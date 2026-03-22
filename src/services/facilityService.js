@@ -198,10 +198,9 @@ function parseFacilities(data, userLat, userLon) {
     seen.add(id)
 
     const { category, label, icon, color } = categorizeFacility(tags)
-    const name = tags.name || tags['name:en'] || tags.operator || `${label} (unnamed)`
-    const street = tags['addr:street'] || ''
-    const city = tags['addr:city'] || ''
-    const address = [street, city].filter(Boolean).join(', ') || 'Address not available'
+    const name = getDisplayName(tags, label)
+    const address = getAddress(tags)
+    const hasName = !!getName(tags)
     const openingHours = tags.opening_hours || null
     const phone = tags.phone || tags['contact:phone'] || null
 
@@ -210,16 +209,91 @@ function parseFacilities(data, userLat, userLon) {
     facilities.push({
       id, name, lat, lon, address, openingHours, phone,
       category, categoryLabel: label, categoryIcon: icon, categoryColor: color,
-      distance,
+      distance, hasName, hasAddress: !!address,
     })
   }
 
-  // Sort by distance (nearest first)
-  if (userLat != null) {
-    facilities.sort((a, b) => a.distance - b.distance)
-  }
+  // Sort: named first, then by distance
+  facilities.sort((a, b) => {
+    if (a.hasName && !b.hasName) return -1
+    if (!a.hasName && b.hasName) return 1
+    if (a.distance != null && b.distance != null) return a.distance - b.distance
+    return 0
+  })
 
   return facilities
+}
+
+/**
+ * Try all possible OSM name tags for Philippine facilities
+ */
+function getName(tags) {
+  return (
+    tags['name'] ||
+    tags['name:en'] ||
+    tags['name:fil'] ||
+    tags['name:tl'] ||
+    tags['operator'] ||
+    tags['brand'] ||
+    tags['official_name'] ||
+    tags['alt_name'] ||
+    tags['short_name'] ||
+    null
+  )
+}
+
+/**
+ * Get display name — fallback to category if no real name
+ */
+function getDisplayName(tags, categoryLabel) {
+  const name = getName(tags)
+  if (name) return name
+
+  if (tags.amenity === 'pharmacy') return 'Pharmacy'
+  if (tags.amenity === 'hospital') return 'Hospital'
+  if (tags.amenity === 'clinic') return 'Clinic'
+  if (tags.amenity === 'doctors') return 'Medical Clinic'
+  if (tags.amenity === 'dentist') return 'Dental Clinic'
+  if (tags.amenity === 'laboratory') return 'Laboratory'
+  if (tags.healthcare === 'pharmacy') return 'Pharmacy'
+  if (tags.healthcare === 'hospital') return 'Hospital'
+  if (tags.healthcare === 'clinic') return 'Clinic'
+  if (tags.healthcare === 'centre') return 'Health Center'
+  if (tags.healthcare === 'doctor') return "Doctor's Clinic"
+  if (tags.healthcare === 'laboratory') return 'Laboratory'
+  if (tags.building === 'hospital') return 'Hospital'
+
+  return categoryLabel || 'Medical Facility'
+}
+
+/**
+ * Build address from Philippine OSM address tags
+ */
+function getAddress(tags) {
+  if (tags['addr:full']) return tags['addr:full']
+
+  const parts = []
+  if (tags['addr:housenumber']) parts.push(tags['addr:housenumber'])
+  if (tags['addr:street']) parts.push(tags['addr:street'])
+  if (tags['addr:barangay']) parts.push('Brgy. ' + tags['addr:barangay'])
+  if (tags['addr:city']) parts.push(tags['addr:city'])
+  else if (tags['addr:municipality']) parts.push(tags['addr:municipality'])
+  if (tags['addr:province']) parts.push(tags['addr:province'])
+
+  if (parts.length > 0) return parts.join(', ')
+
+  if (tags['addr:district']) return tags['addr:district']
+  if (tags['is_in']) return tags['is_in']
+  if (tags['description']) return tags['description']
+
+  if (tags['operator']) {
+    const op = tags['operator']
+    if (op.toLowerCase().includes('barangay') || op.toLowerCase().includes('brgy')) {
+      return op
+    }
+  }
+
+  return null
 }
 
 // ─── API callers ────────────────────────────────────────────────────────────
@@ -250,33 +324,25 @@ async function queryOverpass(lat, lon, radius) {
 }
 
 /**
- * Find nearby medical facilities with progressive radius retry.
- * Calls Overpass API directly — no Flask dependency.
+ * Find nearby medical facilities at the exact radius requested.
+ * No progressive retry — user controls the radius directly.
  */
 export async function findNearbyFacilities(lat, lon, initialRadius = DEFAULT_RADIUS, onStatusChange) {
-  const radii = RADII.filter((r) => r >= initialRadius)
-  if (radii[0] !== initialRadius) radii.unshift(initialRadius)
-
-  for (const radius of radii) {
-    if (radius > radii[0] && onStatusChange) {
-      onStatusChange(`Searching within ${radius / 1000}km...`)
-    }
-
-    try {
-      const facilities = await queryOverpass(lat, lon, radius)
-      console.log(`Overpass: ${facilities.length} facilities within ${radius}m`)
-      if (facilities.length > 0) {
-        return { facilities, radiusUsed: radius }
-      }
-    } catch (err) {
-      console.warn(`Overpass failed at ${radius}m:`, err)
-      if (err.name === 'AbortError') {
-        throw new Error('TIMEOUT')
-      }
-    }
+  if (onStatusChange) {
+    onStatusChange(`Searching within ${initialRadius / 1000}km...`)
   }
 
-  return { facilities: [], radiusUsed: radii[radii.length - 1] }
+  try {
+    const facilities = await queryOverpass(lat, lon, initialRadius)
+    console.log(`Overpass: ${facilities.length} facilities within ${initialRadius}m`)
+    return { facilities, radiusUsed: initialRadius }
+  } catch (err) {
+    console.warn(`Overpass failed at ${initialRadius}m:`, err)
+    if (err.name === 'AbortError') {
+      throw new Error('TIMEOUT')
+    }
+    throw err
+  }
 }
 
 export default {

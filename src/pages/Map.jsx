@@ -440,8 +440,11 @@ function Map() {
                   <span className="popup-badge" style={{ background: f.categoryColor }}>
                     {f.categoryIcon} {f.categoryLabel}
                   </span>
-                  <h4>{f.name}</h4>
-                  <p>{f.address}</p>
+                  <h4 style={{
+                    fontStyle: f.hasName ? 'normal' : 'italic',
+                    color: f.hasName ? undefined : '#666',
+                  }}>{f.name}</h4>
+                  <p>{f.hasAddress ? f.address : 'Address not available on OpenStreetMap'}</p>
                   {f.openingHours && (
                     <p><strong>Hours:</strong> {f.openingHours}</p>
                   )}
@@ -548,7 +551,10 @@ function Map() {
                     <div className="facility-card__header">
                       <div className="facility-card__title-row">
                         <span className="facility-card__icon">{facility.categoryIcon}</span>
-                        <h3 className="facility-card__name">{facility.name}</h3>
+                        <h3 className="facility-card__name" style={{
+                          fontStyle: facility.hasName ? 'normal' : 'italic',
+                          color: facility.hasName ? undefined : '#888',
+                        }}>{facility.name}</h3>
                       </div>
                       <span
                         className="facility-card__type"
@@ -559,7 +565,9 @@ function Map() {
                     </div>
 
                     <div className="facility-card__meta">
-                      <p className="facility-card__address">{facility.address}</p>
+                      <p className="facility-card__address">
+                        {facility.hasAddress ? facility.address : 'Address not available on OpenStreetMap'}
+                      </p>
                       {facility.distance != null && (
                         <span className="facility-card__distance">
                           {formatDistance(facility.distance)}

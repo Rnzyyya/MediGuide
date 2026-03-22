@@ -4,6 +4,7 @@ import { Send, MessageCircle, RotateCcw } from 'lucide-react'
 import Message from '../components/Message'
 import TypingIndicator from '../components/TypingIndicator'
 import { sendMessageToAPI } from '../services/chatEngine'
+import config from '../config'
 import './pages.css'
 
 /**
@@ -32,8 +33,24 @@ function Chat() {
   const [isLoading, setIsLoading] = useState(false)
   const [chips, setChips] = useState(null)
   const [conversationState, setConversationState] = useState({ ...INITIAL_STATE })
+  const [serverOnline, setServerOnline] = useState(null)
   const messagesEndRef = useRef(null)
   const navigate = useNavigate()
+
+  // Check if Flask backend is reachable
+  useEffect(() => {
+    const checkServer = async () => {
+      try {
+        const res = await fetch(`${config.API_URL}/api/health`, {
+          signal: AbortSignal.timeout(3000),
+        })
+        setServerOnline(res.ok)
+      } catch {
+        setServerOnline(false)
+      }
+    }
+    checkServer()
+  }, [])
 
   // Initialize chat on component mount
   useEffect(() => {
@@ -169,6 +186,20 @@ function Chat() {
           <RotateCcw size={20} />
         </button>
       </div>
+
+      {serverOnline === false && (
+        <div style={{
+          background: '#fef3c7',
+          color: '#92400e',
+          padding: '6px 16px',
+          textAlign: 'center',
+          fontSize: '12px',
+          flexShrink: 0,
+          borderBottom: '1px solid #fde68a',
+        }}>
+          ⚠️ Running in basic mode — AI features limited. For full accuracy deploy Flask backend.
+        </div>
+      )}
 
       {/* Messages Container — ONLY this scrolls */}
       <div style={{
