@@ -1,6 +1,6 @@
 import nlp from 'compromise'
 import intentClassifier from './intentClassifier'
-import { initializeConversation, updateConversation, matchSeverity, matchDuration, STATES } from './conversationManager'
+import { initializeConversation, updateConversation, matchSeverity, matchDuration, freshSymptomState, isRestartRequest, STATES } from './conversationManager'
 import { generateResponse } from './responseGenerator'
 
 const YES_VALUES = ['yes', 'y', 'sure', 'ok', 'okay', 'yeah', 'yep']
@@ -94,9 +94,8 @@ export async function sendMessage(userText, conversationState = null) {
   console.log('Current state:', context.state)
 
   // Handle restart from any state
-  if (/\b(start over|restart|reset)\b/i.test(normalizedText)) {
-    const freshState = initializeConversation()
-    freshState.state = STATES.ASK_SYMPTOMS
+  if (isRestartRequest(normalizedText)) {
+    const freshState = freshSymptomState()
     return {
       botReply: {
         message: GREETING_MESSAGE,
@@ -120,7 +119,9 @@ export async function sendMessage(userText, conversationState = null) {
       severity: entities.severity,
       duration: entities.duration,
       bodyParts: entities.bodyParts,
-      confidence: intentResult.confidence
+      confidence: intentResult.confidence,
+      secondaryIntent: intentResult.secondaryIntent || null,
+      secondaryConfidence: intentResult.secondaryConfidence || 0,
     })
     return {
       botReply: { ...reply, confidence: intentResult.confidence, entities },
@@ -180,8 +181,18 @@ export async function sendMessage(userText, conversationState = null) {
         severity: updatedState.severity,
         duration: updatedState.duration,
         bodyParts: updatedState.bodyParts,
-        confidence: 1
+        confidence: 1,
+        secondaryIntent: updatedState.secondaryIntent || null,
+        secondaryConfidence: updatedState.secondaryConfidence || 0,
       })
+
+      // Append facility prompt to the guidance response
+      resp.message += '\n\nWould you like me to show you nearby medical facilities?'
+      resp.suggestions = [
+        { id: 1, text: 'Yes, show map', action: 'show_map' },
+        { id: 2, text: 'No thanks', action: 'no' },
+      ]
+
       return {
         botReply: { ...resp, confidence: 1, entities, isEmergency: false },
         updatedState,
@@ -216,6 +227,12 @@ export async function sendMessage(userText, conversationState = null) {
     duration: entities.duration,
     bodyParts: entities.bodyParts
   })
+
+  // Pass through secondary intent for dual-category support
+  if (intentResult.secondaryIntent) {
+    updatedState.secondaryIntent = intentResult.secondaryIntent
+    updatedState.secondaryConfidence = intentResult.secondaryConfidence
+  }
 
   if (intentResult.confidence < 0.15) {
     const weakReply = {
@@ -286,8 +303,10 @@ export async function sendMessage(userText, conversationState = null) {
       }
     }
   } else if (updatedState.state === STATES.SUGGEST_FACILITY) {
+    // If the conversation was auto-reset by updateConversation (new symptoms detected),
+    // this won't trigger because updatedState would be CLARIFY_SEVERITY instead
     botReply = {
-      message: 'Based on the symptoms, it might help to visit a nearby facility. Do you want to view clinics/hospitals on the map?',
+      message: 'Would you like me to show you nearby medical facilities?',
       suggestions: [
         { id: 1, text: 'Yes', action: 'show_map' },
         { id: 2, text: 'No', action: 'no' }
@@ -296,6 +315,18 @@ export async function sendMessage(userText, conversationState = null) {
       entities
     }
     updatedState.state = STATES.DONE
+  } else if (updatedState.state === STATES.CLARIFY_SEVERITY) {
+    // Auto-reset from GIVE_GUIDANCE/SUGGEST_FACILITY/DONE with new symptoms
+    botReply = {
+      message: 'How severe would you say it is — mild, moderate, or severe?',
+      suggestions: [
+        { id: 1, text: 'Mild', action: 'set_severity' },
+        { id: 2, text: 'Moderate', action: 'set_severity' },
+        { id: 3, text: 'Severe', action: 'set_severity' }
+      ],
+      confidence: intentResult.confidence,
+      entities
+    }
   } else {
     const resp = generateResponse({
       intent: intentResult.intent,
@@ -303,7 +334,9 @@ export async function sendMessage(userText, conversationState = null) {
       severity: updatedState.severity,
       duration: updatedState.duration,
       bodyParts: updatedState.bodyParts,
-      confidence: intentResult.confidence
+      confidence: intentResult.confidence,
+      secondaryIntent: intentResult.secondaryIntent || null,
+      secondaryConfidence: intentResult.secondaryConfidence || 0,
     })
     botReply = { ...resp, confidence: intentResult.confidence, entities }
   }

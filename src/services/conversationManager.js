@@ -10,13 +10,18 @@ export const STATES = {
   DONE: 'DONE'
 }
 
+const RESTART_PHRASES = [
+  'start over', 'restart', 'new symptom', 'different symptom',
+  'another symptom', 'reset', 'begin again', 'start again',
+]
+
 const SEVERITY_VALUES = {
-  mild: ['mild', 'slight', 'a little', 'not that bad', 'minor', 'light'],
-  moderate: ['moderate', 'medium', 'somewhat', 'average', 'manageable'],
-  severe: ['severe', 'very', 'extreme', 'bad', 'really bad', 'unbearable', 'sharp', 'intense', 'terrible', 'horrible'],
+  mild: ['mild', 'slight', 'a little', 'not that bad', 'minor', 'light', 'konti lang', 'kaunti lang', 'onti lang'],
+  moderate: ['moderate', 'medium', 'somewhat', 'average', 'manageable', 'katamtaman'],
+  severe: ['severe', 'very', 'extreme', 'bad', 'really bad', 'unbearable', 'sharp', 'intense', 'terrible', 'horrible', 'super', 'matindi', 'grabe', 'sobra'],
 }
 
-const DURATION_REGEX = /\b(less\s+than\s+a\s+day|a\s+week\s+or\s+more|for\s+\d+\s+(seconds?|minutes?|hours?|days?|weeks?|months?|years?)|since\s+(yesterday|today|this morning|last night|this evening|this afternoon)|for\s+a\s+(day|week|month|few\s+days|couple\s+of\s+days)|\d+\s+(seconds?|minutes?|hours?|days?|weeks?|months?|years?)|a\s+(day|week|month|few\s+days))\b/i
+const DURATION_REGEX = /\b(less\s+than\s+a\s+day|a\s+week\s+or\s+more|for\s+\d+\s+(seconds?|minutes?|hours?|days?|weeks?|months?|years?)|since\s+(yesterday|today|this morning|last night|this evening|this afternoon|last week|last month)|for\s+a\s+(day|week|month|few\s+days|couple\s+of\s+days|long\s+time)|\d+\s+(seconds?|minutes?|hours?|days?|weeks?|months?|years?)\s*(ago|now|already)?|a\s+(day|week|month|few\s+days)|just\s+(started|now|today)|on\s+and\s+off|comes\s+and\s+goes)\b/i
 
 /**
  * Match raw user input against severity words.
@@ -52,6 +57,24 @@ export function initializeConversation() {
   }
 }
 
+export function freshSymptomState() {
+  return {
+    state: STATES.ASK_SYMPTOMS,
+    symptoms: [],
+    severity: null,
+    duration: null,
+    bodyParts: [],
+    lowConfidenceCount: 0,
+    lastIntent: null,
+    collected: {}
+  }
+}
+
+export function isRestartRequest(text) {
+  const normalized = text.toLowerCase().trim()
+  return RESTART_PHRASES.some((phrase) => normalized.includes(phrase))
+}
+
 export function updateConversation(context, { intent, confidence, symptoms, severity, duration, bodyParts }) {
   const next = { ...context }
 
@@ -61,6 +84,24 @@ export function updateConversation(context, { intent, confidence, symptoms, seve
   }
 
   next.lowConfidenceCount = 0
+
+  // If state is GIVE_GUIDANCE, SUGGEST_FACILITY, or DONE and new symptoms arrive,
+  // reset to a fresh conversation so the flow restarts properly
+  if (
+    (next.state === STATES.GIVE_GUIDANCE ||
+      next.state === STATES.SUGGEST_FACILITY ||
+      next.state === STATES.DONE) &&
+    symptoms && symptoms.length > 0
+  ) {
+    const fresh = freshSymptomState()
+    fresh.symptoms = [...symptoms]
+    fresh.lastIntent = intent
+    fresh.state = STATES.CLARIFY_SEVERITY
+    if (severity) fresh.severity = severity
+    if (duration) fresh.duration = duration
+    if (bodyParts) fresh.bodyParts = [...bodyParts]
+    return fresh
+  }
 
   // Merge symptoms without duplicates
   const mergedSymptoms = new Set([...next.symptoms, ...(symptoms || [])])
