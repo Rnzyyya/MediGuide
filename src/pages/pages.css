@@ -13,6 +13,7 @@
   flex-direction: column;
   gap: var(--spacing-8);
   padding: var(--spacing-6) var(--spacing-4);
+  padding-bottom: calc(80px + env(safe-area-inset-bottom));
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
@@ -175,6 +176,7 @@
   display: flex;
   flex-direction: column;
   padding: 0;
+  padding-bottom: calc(80px + env(safe-area-inset-bottom));
   overflow: hidden;
 }
 
@@ -505,7 +507,10 @@
   display: flex;
   flex-direction: column;
   padding: 0;
-  overflow: hidden;
+  padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
   min-width: 0;
 }
 
@@ -539,6 +544,7 @@
 .map-container {
   position: relative;
   height: 300px;
+  flex-shrink: 0;
   background: var(--color-bg-secondary);
 }
 
@@ -743,6 +749,7 @@
   flex-direction: column;
   gap: var(--spacing-4);
   padding: var(--spacing-4);
+  padding-bottom: calc(80px + env(safe-area-inset-bottom));
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   flex: 1;
