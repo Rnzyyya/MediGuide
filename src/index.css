@@ -1,6 +1,11 @@
 /* Global CSS Reset & Theme Variables */
 
 :root {
+  /* Bottom Nav & Safe Area */
+  --bottom-nav-height: 65px;
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --page-bottom-padding: calc(var(--bottom-nav-height) + var(--safe-area-bottom) + 16px);
+
   /* Primary Colors */
   --color-primary: #0f766e;
   --color-primary-light: #14b8a6;
