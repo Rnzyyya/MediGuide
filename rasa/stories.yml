@@ -1,0 +1,72 @@
+version: "3.1"
+
+stories:
+
+- story: greet and goodbye
+  steps:
+  - intent: greet
+  - action: utter_greet
+  - intent: goodbye
+  - action: utter_goodbye
+
+- story: describe symptoms and ask self care
+  steps:
+  - intent: greet
+  - action: utter_greet
+  - intent: describe_symptoms
+  - action: utter_acknowledge_symptom
+  - intent: ask_self_care
+  - action: utter_self_care_advice
+
+- story: describe symptoms and ask doctor type
+  steps:
+  - intent: greet
+  - action: utter_greet
+  - intent: describe_symptoms
+  - action: utter_acknowledge_symptom
+  - intent: ask_doctor_type
+  - action: utter_doctor_recommendation
+
+- story: emergency symptom detected
+  steps:
+  - intent: emergency_symptom
+  - action: utter_emergency_alert
+
+- story: ask for nearby facility
+  steps:
+  - intent: greet
+  - action: utter_greet
+  - intent: ask_nearby_facility
+  - action: utter_facility_handoff
+
+- story: out of scope response
+  steps:
+  - intent: out_of_scope
+  - action: utter_out_of_scope
+
+- story: symptom collection with follow up
+  steps:
+  - intent: greet
+  - action: utter_greet
+  - intent: describe_symptoms
+  - action: utter_ask_more_details
+  - intent: affirm
+  - action: utter_provide_self_care
+  - intent: ask_doctor_type
+  - action: utter_doctor_recommendation
+
+- story: deny more details
+  steps:
+  - intent: greet
+  - action: utter_greet
+  - intent: describe_symptoms
+  - action: utter_ask_more_details
+  - intent: deny
+  - action: utter_provide_self_care
+
+- story: emergency after greeting
+  steps:
+  - intent: greet
+  - action: utter_greet
+  - intent: emergency_symptom
+  - action: utter_emergency_alert

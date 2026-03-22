@@ -1,0 +1,303 @@
+# MediGuide - Progressive Web App
+
+A modern, mobile-first Progressive Web App (PWA) built with React and Vite that serves as a symptom-guided health chatbot with nearby medical facility locator.
+
+## 🚀 Features
+
+- **Progressive Web App (PWA)**: Install as native app, works offline with service worker
+- **Symptom Checker Chatbot**: AI-powered chatbot interface for health guidance
+- **Facility Locator**: Find nearby hospitals, clinics, and medical centers
+- **Mobile-First Design**: Optimized for mobile devices with responsive layout
+- **Offline Support**: Service worker with cache-first strategy for static assets
+- **Modern Tech Stack**: React 18, Vite, React Router v6
+- **Accessibility**: WCAG-compliant components with semantic HTML and ARIA labels
+- **Theme System**: Comprehensive CSS variables for consistent theming
+
+## 📋 Project Structure
+
+```
+mediguide/
+├── public/
+│   └── serviceWorker.js          # Service worker with caching strategy
+├── src/
+│   ├── components/
+│   │   ├── BottomNavigation.jsx   # Mobile bottom nav bar
+│   │   └── BottomNavigation.css   # Navigation styles
+│   ├── pages/
+│   │   ├── Home.jsx               # Landing/home page
+│   │   ├── Chat.jsx               # Chatbot interface
+│   │   ├── Map.jsx                # Facility locator
+│   │   └── pages.css              # Page styles
+│   ├── hooks/                      # Custom React hooks (future)
+│   ├── services/                   # API services (future)
+│   ├── assets/                     # Images, icons, etc. (future)
+│   ├── styles/                     # Additional stylesheets
+│   ├── App.jsx                    # Root component with routing
+│   ├── App.css                    # App layout styles
+│   ├── main.jsx                   # Entry point
+│   └── index.css                  # Global styles & theme
+├── index.html                     # HTML entry point
+├── vite.config.js                 # Vite configuration with PWA plugin
+├── package.json                   # Dependencies and scripts
+├── .gitignore                     # Git ignore rules
+└── README.md                      # This file
+```
+
+## 🎨 Design System
+
+### Color Palette
+
+- **Primary (Teal)**: `#0f766e` - Main brand color
+- **Primary Light**: `#14b8a6`
+- **Accent (Purple)**: `#7c3aed` - Secondary accent
+- **Neutral Grays**: Complete grayscale from `#f9fafb` to `#111827`
+- **Semantic Colors**: Success, warning, error, info
+
+### Responsive Breakpoints
+
+- **Mobile**: ≤480px (full width)
+- **Tablet**: 481px - 1023px (max-width 480px centered)
+- **Desktop**: ≥1024px (480px fixed width, centered)
+
+### Typography
+
+- Font Family: System fonts (-apple-system, BlinkMacSystemFont, Segoe UI, Roboto)
+- Monospace: Menlo, Monaco, Courier New
+- Font Sizes: xs (0.75rem) → 4xl (2.25rem)
+- Line Heights: tight (1.25) → loose (2)
+
+## 📱 Routing
+
+| Route | Component | Purpose |
+|-------|-----------|---------|
+| `/` | Home | Landing page with feature overview |
+| `/chat` | Chat | Interactive chatbot interface |
+| `/map` | Map | Facility locator with list |
+
+## 🔧 Installation & Setup
+
+### Prerequisites
+
+- Node.js 16+ and npm 7+
+- Modern browser with PWA support
+
+### Installation
+
+1. **Clone the repository**
+   ```bash
+   cd MediGuide
+   npm install
+   ```
+
+2. **Start development server**
+   ```bash
+   npm run dev
+   ```
+   Opens at `http://localhost:5173`
+
+3. **Build for production**
+   ```bash
+   npm run build
+   ```
+   Output goes to `dist/`
+
+4. **Preview production build**
+   ```bash
+   npm run preview
+   ```
+
+## 📦 Dependencies
+
+### Core
+- **react@18.2.0**: UI library
+- **react-dom@18.2.0**: React DOM rendering
+- **react-router-dom@6.20.0**: Client-side routing
+
+### Build Tools
+- **vite@5.0.0**: Lightning-fast build tool
+- **@vitejs/plugin-react@4.0.0**: React support for Vite
+
+### PWA
+- **vite-plugin-pwa@0.17.4**: PWA features and manifest generation
+
+### Icons
+- **lucide-react@0.292.0**: Lightweight SVG icon library
+
+## 🛠️ Service Worker
+
+### Features
+- **Cache-First Strategy**: Static assets cached for instant loading
+- **Network Fallback**: Falls back to network if cache unavailable
+- **Offline Support**: Shows offline page when disconnected
+- **Auto-Update**: vite-plugin-pwa handles SW updates
+- **Cache Management**: Built-in cache cleanup on activation
+
+### Implementation
+The service worker is registered in `src/main.jsx` and serves files from `/public/serviceWorker.js`.
+
+```javascript
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/serviceWorker.js')
+  })
+}
+```
+
+## 📲 PWA Installation
+
+### Android
+1. Open the app in Chrome/Edge
+2. Tap menu → "Install app"
+3. Open from home screen
+
+### iOS
+1. Open the app in Safari
+2. Tap share → "Add to Home Screen"
+3. Open from home screen
+
+### Desktop
+1. Open in Chrome/Edge
+2. Click the install icon in address bar
+3. Open from applications
+
+## 🎯 Component Highlights
+
+### BottomNavigation
+- Mobile-first design with three main routes
+- Active state indicators
+- Accessibility features (ARIA labels, keyboard navigation)
+- Responsive icon display
+
+### Home Page
+- Hero section with app branding
+- Feature cards with CTAs
+- Information section with disclaimer
+
+### Chat Page
+- Message history display
+- Real-time input with send button
+- Typing indicator animation
+- Accessible form controls
+
+### Map Page
+- Map placeholder for integration
+- Facility listing with details
+- Distance and status indicators
+- Call and directions buttons
+
+## 🎨 CSS Architecture
+
+- **CSS Variables**: Theme system with 30+ custom properties
+- **Mobile-First**: Base styles for mobile, enhanced for larger screens
+- **Utility Classes**: Reusable helper classes
+- **BEM Methodology**: Block-Element-Modifier naming convention
+- **Accessibility**: Focus states, reduced motion preferences
+
+## ♿ Accessibility
+
+- Semantic HTML (nav, main, section articles)
+- ARIA labels and roles
+- Keyboard navigation support
+- Focus visible states
+- Color contrast compliance
+- Reduced motion preferences
+
+## 🔒 Web Standards
+
+- **Manifest.json**: Complete PWA manifest with icons
+- **Viewport Meta**: Proper mobile viewport configuration
+- **Theme Color**: Customizable theme color
+- **Apple Web App**: iOS progressive web app support
+- **HTTPS Ready**: All PWA features require HTTPS in production
+
+## 📈 Performance
+
+- **Code Splitting**: Separate vendor chunks for React and Router
+- **Asset Optimization**: PNG/SVG compression
+- **Service Worker**: Static asset caching
+- **Lazy Loading**: Route-based code splitting ready
+- **Minification**: Production builds are minified
+
+## 🚀 Deployment
+
+### Build for Production
+```bash
+npm run build
+```
+
+### Deploy to Netlify/Vercel
+1. Connect git repository
+2. Set build command: `npm run build`
+3. Set publish directory: `dist`
+4. Enable redirects for SPA routing
+
+### Deploy to Static Hosting
+1. Build the project: `npm run build`
+2. Upload `dist/` folder to your hosting provider
+3. Configure server to redirect 404s to `index.html`
+4. Ensure HTTPS is enabled for PWA features
+
+## 📝 Environment Variables
+
+Create a `.env.local` file:
+```env
+VITE_API_URL=https://api.example.com
+VITE_APP_VERSION=1.0.0
+```
+
+Access in code with `import.meta.env.VITE_*`
+
+## 🔄 Service Worker Updates
+
+The PWA automatically checks for SW updates. To manually trigger:
+
+```javascript
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.controller?.postMessage({
+    type: 'SKIP_WAITING'
+  })
+}
+```
+
+## 🐛 Troubleshooting
+
+### PWA Not Installing
+- Check HTTPS (required in production)
+- Verify manifest.json is valid
+- Check browser console for errors
+- Clear cache and service worker
+
+### Service Worker Issues
+- Check DevTools → Application → Service Workers
+- Look at Network tab for SW registration
+- Clear cache: Application → Clear Storage
+
+### Cache Problems
+- Open DevTools → Application → Cache Storage
+- Delete old caches manually
+- Service worker auto-cleans on activation
+
+## 📚 Resources
+
+- [Vite Documentation](https://vitejs.dev)
+- [React Router v6](https://reactrouter.com)
+- [PWA Manifest Spec](https://www.w3.org/TR/appmanifest/)
+- [Service Worker API](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API)
+- [Vite PWA Plugin](https://vite-plugin-pwa.web.app/)
+- [Lucide Icons](https://lucide.dev)
+
+## 📄 License
+
+MIT License - Feel free to use this project for personal and commercial use.
+
+## 🤝 Contributing
+
+Contributions are welcome! Please follow the existing code style and add tests for new features.
+
+## ⚠️ Medical Disclaimer
+
+MediGuide is an informational application and not a substitute for professional medical advice. Always consult with qualified healthcare providers for medical diagnosis and treatment.
+
+---
+
+**MediGuide** - Your AI Health Companion 💙

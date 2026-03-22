@@ -1,0 +1,67 @@
+import { useLocation, Link } from 'react-router-dom'
+import { Home, MessageCircle, MapPin } from 'lucide-react'
+import './BottomNavigation.css'
+
+/**
+ * Mobile-first bottom navigation component
+ * Displays three navigation buttons: Home, Chat, and Map
+ * Uses lucide-react icons for consistent, lightweight icons
+ */
+function BottomNavigation() {
+  const location = useLocation()
+
+  const navItems = [
+    {
+      id: 'home',
+      label: 'Home',
+      path: '/',
+      icon: Home,
+      ariaLabel: 'Go to home page'
+    },
+    {
+      id: 'chat',
+      label: 'Chat',
+      path: '/chat',
+      icon: MessageCircle,
+      ariaLabel: 'Open chatbot'
+    },
+    {
+      id: 'map',
+      label: 'Map',
+      path: '/map',
+      icon: MapPin,
+      ariaLabel: 'Find nearby facilities'
+    }
+  ]
+
+  return (
+    <nav className="bottom-nav" role="navigation" aria-label="Main navigation">
+      <div className="bottom-nav__container">
+        {navItems.map(({ id, label, path, icon: Icon, ariaLabel }) => {
+          const isActive = location.pathname === path
+          return (
+            <Link
+              key={id}
+              to={path}
+              className={`bottom-nav__item ${isActive ? 'bottom-nav__item--active' : ''}`}
+              aria-label={ariaLabel}
+              aria-current={isActive ? 'page' : undefined}
+            >
+              <div className="bottom-nav__icon-wrapper">
+                <Icon 
+                  size={24} 
+                  className="bottom-nav__icon"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+              </div>
+              <span className="bottom-nav__label">{label}</span>
+            </Link>
+          )
+        })}
+      </div>
+    </nav>
+  )
+}
+
+export default BottomNavigation

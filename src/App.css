@@ -1,0 +1,81 @@
+/* App Layout Styles */
+
+.app-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background-color: var(--color-bg-primary);
+  position: relative;
+}
+
+.app-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding-bottom: 80px; /* Space for bottom navigation */
+  -webkit-overflow-scrolling: touch; /* Smooth scrolling on iOS */
+}
+
+/* Mobile-First: Full width layout */
+@media (max-width: 480px) {
+  .app-main {
+    padding-bottom: 70px;
+  }
+
+  .app-layout {
+    max-width: 100vw;
+    margin: 0 auto;
+  }
+}
+
+/* Tablet and Desktop: Centered, limited width */
+@media (min-width: 481px) {
+  .app-layout {
+    max-width: 480px;
+    margin: 0 auto;
+    border-left: 1px solid var(--color-neutral-200);
+    border-right: 1px solid var(--color-neutral-200);
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.05);
+  }
+
+  .app-main {
+    padding-bottom: 70px;
+  }
+}
+
+/* Large Desktop: Ensure it stays readable */
+@media (min-width: 1024px) {
+  .app-layout {
+    height: 100vh;
+    max-height: 100vh;
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 480px;
+    box-shadow: 0 0 30px rgba(0, 0, 0, 0.15);
+  }
+
+  .app-main {
+    max-height: calc(100vh - 70px);
+  }
+}
+
+/* Ensure smooth transitions and animations */
+* {
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+/* Prevent layout shift on iOS */
+body {
+  position: fixed;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+}
+
+#root {
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+}

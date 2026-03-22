@@ -1,0 +1,23 @@
+version: "3.1"
+
+rules:
+
+- rule: emergency detection
+  steps:
+  - intent: emergency_symptom
+  - action: utter_emergency_alert
+
+- rule: out of scope fallback
+  steps:
+  - intent: out_of_scope
+  - action: utter_out_of_scope
+
+- rule: greet response
+  steps:
+  - intent: greet
+  - action: utter_greet
+
+- rule: goodbye response
+  steps:
+  - intent: goodbye
+  - action: utter_goodbye
