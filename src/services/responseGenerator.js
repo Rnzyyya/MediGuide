@@ -13,7 +13,7 @@ const chooseRandom = (arr) => arr[Math.floor(Math.random() * arr.length)]
  * Determine urgency from category.urgencyRules instead of old emergency array.
  * Checks EMERGENCY → HIGH → MEDIUM → LOW in that order.
  */
-function determineUrgency(intent, severity, extractedSymptoms) {
+function determineUrgency(intent, severity, extractedSymptoms, duration) {
   const category = SYMPTOM_CATEGORIES[intent]
 
   if (category && category.urgencyRules) {
@@ -49,8 +49,15 @@ function determineUrgency(intent, severity, extractedSymptoms) {
   }
 
   // Severity-based fallback
-  if (severity === 'severe' || severity === 'extreme' || severity === 'unbearable') return 'HIGH'
-  if (severity === 'moderate') return 'MEDIUM'
+  if (severity === 'severe' || severity === 'extreme' || severity === 'unbearable') {
+    // Severe + long duration → escalate to EMERGENCY
+    if (duration && /week|month|year/i.test(duration)) return 'EMERGENCY'
+    return 'HIGH'
+  }
+  if (severity === 'moderate') {
+    if (duration && /week|month|year/i.test(duration)) return 'HIGH'
+    return 'MEDIUM'
+  }
 
   // Cardiovascular is HIGH by default
   if (intent === 'cardiovascular') return 'HIGH'
@@ -162,10 +169,10 @@ export const generateResponse = ({ intent, extractedSymptoms, severity, duration
   const secondaryCategory = secondaryIntent ? SYMPTOM_CATEGORIES[secondaryIntent] : null
 
   // Determine urgency for primary (and secondary if present), use the higher
-  const primaryUrgency = determineUrgency(intent, severity, extractedSymptoms)
+  const primaryUrgency = determineUrgency(intent, severity, extractedSymptoms, duration)
   let finalUrgency = primaryUrgency
   if (secondaryCategory) {
-    const secUrgency = determineUrgency(secondaryIntent, severity, extractedSymptoms)
+    const secUrgency = determineUrgency(secondaryIntent, severity, extractedSymptoms, duration)
     const urgencyRank = { EMERGENCY: 4, HIGH: 3, MEDIUM: 2, LOW: 1 }
     if ((urgencyRank[secUrgency] || 0) > (urgencyRank[primaryUrgency] || 0)) {
       finalUrgency = secUrgency
@@ -224,4 +231,43 @@ export const generateResponse = ({ intent, extractedSymptoms, severity, duration
       { id: 2, text: 'Tell me more', action: 'more_details' },
     ],
   }
+}
+
+/**
+ * Build a complete guidance response from collected conversation state.
+ * Called by processMessage after all 3 stages (symptoms, severity, duration) are complete.
+ */
+export function buildGuidanceResponse(state) {
+  const { intent, symptoms, severity, duration } = state
+  const category = SYMPTOM_CATEGORIES[intent]
+  const isTagalog = wasLastInputTagalog()
+  const tagalogGreeting = isTagalog ? 'Kumusta! ' : ''
+
+  if (!category) {
+    const symptomText = symptoms.length > 0 ? symptoms.join(', ') : 'your symptoms'
+    return (
+      `${tagalogGreeting}Based on your symptoms (${symptomText}), severity: **${severity}**, duration: **${duration}**, please consult a healthcare professional for proper evaluation.\n\n` +
+      MEDICAL_DISCLAIMER
+    )
+  }
+
+  const urgency = determineUrgency(intent, severity, symptoms, duration)
+  const urgencyMsg = getUrgencyMessage(urgency)
+  const symptomText = symptoms.length > 0 ? symptoms.join(', ') : 'your symptoms'
+
+  const shuffledConditions = [...category.conditions].sort(() => Math.random() - 0.5)
+  const suggestedConditions = shuffledConditions.slice(0, 3).join(', ')
+  const selfCareTip = chooseRandom(category.selfCare)
+
+  let message = tagalogGreeting
+  message += `Based on your symptoms (${symptomText}), this appears to be a **${category.label}** concern.\n\n`
+  message += `**Severity:** ${severity}\n`
+  message += `**Duration:** ${duration}\n\n`
+  message += `**Possible conditions:** ${suggestedConditions}. However, only a doctor can give you an accurate diagnosis.\n\n`
+  message += `**Self-care tip:** ${selfCareTip}\n\n`
+  message += `**Recommended specialist:** ${category.doctorType}\n\n`
+  message += `${urgencyMsg}\n\n`
+  message += MEDICAL_DISCLAIMER
+  message += '\n\nFeel free to describe another symptom if you need more help.'
+  return message
 }
