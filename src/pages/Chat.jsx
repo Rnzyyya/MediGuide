@@ -3,27 +3,35 @@ import { useNavigate } from 'react-router-dom'
 import { Send, MessageCircle, RotateCcw } from 'lucide-react'
 import Message from '../components/Message'
 import TypingIndicator from '../components/TypingIndicator'
-import { processMessage, initialState, GREETING_MESSAGE } from '../services/conversationManager'
+import { sendMessageToAPI } from '../services/chatEngine'
 import './pages.css'
 
 /**
  * Chat/Chatbot page component
- * Rule-based chatbot interface with symptom detection and guidance
+ * ML-powered chatbot interface with symptom detection and guidance
  * Features:
  * - Scrollable message history
  * - Fixed input at bottom (mobile-first)
  * - Typing indicator while bot processes
  * - Quick reply suggestion chips
  * - Emergency detection with urgent messaging
- * - Integration with chatEngine for symptom analysis
+ * - Calls Flask backend for NLP-powered symptom analysis
  */
+
+const GREETING_MESSAGE =
+  "Hello! I'm MediGuide, your health assistant. " +
+  'I can help you understand your symptoms and find nearby medical facilities.\n\n' +
+  'Tell me — what symptoms are you experiencing today?'
+
+const INITIAL_STATE = { stage: 'ASK_SYMPTOMS' }
+
 function Chat() {
   // State management
   const [messageList, setMessageList] = useState([])
   const [input, setInput] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [chips, setChips] = useState(null)
-  const [conversationState, setConversationState] = useState({ ...initialState })
+  const [conversationState, setConversationState] = useState({ ...INITIAL_STATE })
   const messagesEndRef = useRef(null)
   const navigate = useNavigate()
 
@@ -54,7 +62,7 @@ function Chat() {
   /**
    * Handle sending a user message
    */
-  const handleSendMessage = (overrideText) => {
+  const handleSendMessage = async (overrideText) => {
     const messageText = overrideText || input
     if (!messageText.trim()) return
 
@@ -73,26 +81,26 @@ function Chat() {
     setIsLoading(true)
 
     try {
-      const { reply, newState, chips: newChips } = processMessage(messageText, conversationState)
+      const result = await sendMessageToAPI(messageText, conversationState)
 
       const botMessage = {
         id: Date.now() + 1,
         type: 'bot',
-        content: reply,
+        content: result.botReply,
         timestamp: new Date(),
         isHTML: true
       }
 
-      setConversationState(newState)
+      setConversationState(result.newState)
       setMessageList((prev) => [...prev, botMessage])
-      setChips(newChips)
+      setChips(result.showChips)
     } catch (error) {
       console.error('Chat error:', error)
       const errorMessage = {
         id: Date.now() + 1,
         type: 'bot',
         content:
-          'Sorry, I encountered an error processing your message. Please try again.',
+          'Sorry, I encountered an error processing your message. Please make sure the server is running and try again.',
         timestamp: new Date(),
         isHTML: false
       }
@@ -123,7 +131,7 @@ function Chat() {
    * Reset entire conversation
    */
   const handleReset = () => {
-    setConversationState({ ...initialState })
+    setConversationState({ ...INITIAL_STATE })
     const initialMessage = {
       id: Date.now(),
       type: 'bot',
