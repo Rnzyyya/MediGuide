@@ -356,23 +356,62 @@ function Map() {
   // ── Render ─────────────────────────────────────────────────────────────
 
   return (
-    <div className="page page--map">
-      {/* Header */}
-      <div className="map-header">
+    <div style={{
+      display: 'flex',
+      flexDirection: 'column',
+      height: '100%',
+      overflow: 'hidden',
+      backgroundColor: '#f8f9fa',
+    }}>
+      {/* Section 1 — Header (fixed height) */}
+      <div className="map-header" style={{ flexShrink: 0 }}>
         <div className="map-header__icon"><MapPin size={24} /></div>
         <h1 className="map-header__title">Find Facilities</h1>
       </div>
 
-      {/* Category filter bar */}
-      <FilterBar
-        categories={FACILITY_CATEGORIES}
-        activeFilter={activeFilter}
-        onFilterChange={setActiveFilter}
-        facilityCounts={categoryCounts}
-      />
+      {/* Filter bar — fixed height, scrollable horizontally */}
+      <div style={{ flexShrink: 0 }}>
+        <FilterBar
+          categories={FACILITY_CATEGORIES}
+          activeFilter={activeFilter}
+          onFilterChange={setActiveFilter}
+          facilityCounts={categoryCounts}
+        />
+      </div>
 
-      {/* Map */}
-      <div className="map-container">
+      {/* Radius selector — fixed height */}
+      <div className="radius-selector" style={{ flexShrink: 0 }}>
+        {RADIUS_OPTIONS.map((opt) => (
+          <button
+            key={opt.value}
+            onClick={() => handleRadiusChange(opt.value)}
+            disabled={loading}
+            style={{
+              background: selectedRadius === opt.value ? '#0f766e' : 'transparent',
+              color: selectedRadius === opt.value ? '#fff' : '#0f766e',
+              border: '2px solid #0f766e',
+              borderRadius: '999px',
+              padding: '4px 12px',
+              flexShrink: 0,
+              whiteSpace: 'nowrap',
+              cursor: loading ? 'not-allowed' : 'pointer',
+              fontWeight: 600,
+              fontSize: '13px',
+              opacity: loading ? 0.5 : 1,
+            }}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Section 2 — Map (fixed height, 35vh) */}
+      <div style={{
+        flexShrink: 0,
+        height: '35vh',
+        position: 'relative',
+        zIndex: 1,
+      }}>
         <MapContainer
           center={[userLat, userLon]}
           zoom={15}
@@ -423,74 +462,67 @@ function Map() {
           ))}
         </MapContainer>
 
-        {/* Radius selector */}
-        <div className="radius-selector">
-          {RADIUS_OPTIONS.map((opt) => (
-            <button
-              key={opt.value}
-              onClick={() => handleRadiusChange(opt.value)}
-              disabled={loading}
-              style={{
-                background: selectedRadius === opt.value ? '#0f766e' : 'transparent',
-                color: selectedRadius === opt.value ? '#fff' : '#0f766e',
-                border: '2px solid #0f766e',
-                borderRadius: '999px',
-                padding: '4px 12px',
-                flexShrink: 0,
-                whiteSpace: 'nowrap',
-                cursor: loading ? 'not-allowed' : 'pointer',
-                fontWeight: 600,
-                fontSize: '13px',
-                opacity: loading ? 0.5 : 1,
-              }}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-
-        {searchStatus && (
-          <div className="location-info location-info--info">
-            <Loader2 size={16} className="spinning" />
-            <p>{searchStatus}</p>
-          </div>
-        )}
-
-        {error && !searchStatus && (
-          <div className="location-info location-info--error">
-            <AlertCircle size={20} />
-            <p>{error}</p>
-            {error.includes('OpenStreetMap data') && (
-              <a
-                href={`https://www.google.com/maps/search/hospital/@${userLat},${userLon},13z`}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  display: 'inline-block', marginTop: '12px',
-                  padding: '10px 20px', background: '#4285f4',
-                  color: '#fff', borderRadius: '8px', textDecoration: 'none',
-                }}
-              >
-                Search on Google Maps instead
-              </a>
-            )}
-          </div>
-        )}
-
+        {/* Find Near Me button — absolute inside map */}
         <button
           className="find-near-me-btn"
           onClick={handleFindNearMe}
           disabled={loading}
           aria-label="Find facilities near me"
+          style={{
+            position: 'absolute',
+            bottom: '12px',
+            right: '12px',
+            zIndex: 1000,
+          }}
         >
           {loading ? <Loader2 size={20} className="spinning" /> : <RefreshCw size={20} />}
           {loading ? 'Searching...' : 'Find Near Me'}
         </button>
       </div>
 
-      {/* Facilities list */}
-      <div className="facilities-list">
-        <h2 className="facilities-list__title">
+      {/* Status messages — between map and list */}
+      {searchStatus && (
+        <div className="location-info location-info--info" style={{ flexShrink: 0 }}>
+          <Loader2 size={16} className="spinning" />
+          <p>{searchStatus}</p>
+        </div>
+      )}
+
+      {error && !searchStatus && (
+        <div className="location-info location-info--error" style={{ flexShrink: 0 }}>
+          <AlertCircle size={20} />
+          <p>{error}</p>
+          {error.includes('OpenStreetMap data') && (
+            <a
+              href={`https://www.google.com/maps/search/hospital/@${userLat},${userLon},13z`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'inline-block', marginTop: '12px',
+                padding: '10px 20px', background: '#4285f4',
+                color: '#fff', borderRadius: '8px', textDecoration: 'none',
+              }}
+            >
+              Search on Google Maps instead
+            </a>
+          )}
+        </div>
+      )}
+
+      {/* Section 3 — Facility List (fills remaining space, ONLY this scrolls) */}
+      <div style={{
+        flex: 1,
+        overflowY: 'auto',
+        overflowX: 'hidden',
+        WebkitOverflowScrolling: 'touch',
+        padding: '12px 16px',
+      }}>
+        <h2 style={{
+          margin: '0 0 12px 0',
+          fontSize: '16px',
+          fontWeight: 700,
+          color: '#1a1a2e',
+        }}>
           Nearby Facilities ({filteredFacilities.length})
         </h2>
 

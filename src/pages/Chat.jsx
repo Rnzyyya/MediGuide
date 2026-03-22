@@ -140,9 +140,14 @@ function Chat() {
   const showChips = chips && chips.length > 0 && !isLoading
 
   return (
-    <div className="page page--chat">
+    <div style={{
+      display: 'flex',
+      flexDirection: 'column',
+      height: '100%',
+      overflow: 'hidden',
+    }}>
       {/* Chat Header */}
-      <div className="chat-header">
+      <div className="chat-header" style={{ flexShrink: 0 }}>
         <div className="chat-header__icon">
           <MessageCircle size={24} />
         </div>
@@ -157,8 +162,18 @@ function Chat() {
         </button>
       </div>
 
-      {/* Messages Container */}
-      <div className="chat-messages">
+      {/* Messages Container — ONLY this scrolls */}
+      <div style={{
+        flex: 1,
+        overflowY: 'auto',
+        overflowX: 'hidden',
+        WebkitOverflowScrolling: 'touch',
+        padding: '12px 16px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--spacing-3)',
+        background: 'var(--color-bg-secondary)',
+      }}>
         {messageList.length === 0 ? (
           <div className="chat-empty-state">
             <MessageCircle size={48} />
@@ -184,7 +199,7 @@ function Chat() {
             <div className="message message--bot">
               <div className="message__avatar">
                 <div className="avatar">
-                  <span className="avatar__icon">🤖</span>
+                  <span className="avatar__icon">&#x1f916;</span>
                 </div>
               </div>
               <div className="message__bubble">
@@ -198,9 +213,9 @@ function Chat() {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Chip-based input for severity/duration */}
+      {/* Chip-based input for severity/duration — always visible above nav */}
       {showChips && (
-        <div className="chat-chips-area">
+        <div className="chat-chips-area" style={{ flexShrink: 0 }}>
           <div className="chat-chips-area__buttons">
             {chips.map((label) => (
               <button
@@ -215,9 +230,9 @@ function Chat() {
         </div>
       )}
 
-      {/* Input Area — hidden when chips are shown */}
+      {/* Input Area — always visible above nav */}
       {!showChips && (
-        <div className="chat-input-area">
+        <div className="chat-input-area" style={{ flexShrink: 0 }}>
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
