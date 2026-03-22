@@ -3,6 +3,7 @@
 import intentClassifier from './intentClassifier'
 import { SYMPTOM_CATEGORIES, EMERGENCY_KEYWORDS } from './intentClassifier'
 import { buildGuidanceResponse } from './responseGenerator'
+import { translateTagalog } from './synonymMap'
 
 export const initialState = {
   stage: 'ASK_SYMPTOMS',
@@ -35,9 +36,9 @@ function isEmergency(text) {
 function detectSeverity(text) {
   const lower = text.toLowerCase().trim()
   const map = {
-    mild: ['mild', 'slight', 'a little', 'not that bad', 'minor', 'light', 'konti lang', 'kaunti lang', 'onti lang'],
-    moderate: ['moderate', 'medium', 'somewhat', 'average', 'manageable', 'katamtaman'],
-    severe: ['severe', 'very', 'extreme', 'bad', 'really bad', 'unbearable', 'sharp', 'intense', 'terrible', 'horrible', 'super', 'matindi', 'grabe', 'sobra'],
+    mild: ['mild', 'slight', 'a little', 'not that bad', 'minor', 'light', 'konti lang', 'kaunti lang', 'onti lang', 'banayad', 'mild / banayad'],
+    moderate: ['moderate', 'medium', 'somewhat', 'average', 'manageable', 'katamtaman', 'moderate / katamtaman'],
+    severe: ['severe', 'very', 'extreme', 'bad', 'really bad', 'unbearable', 'sharp', 'intense', 'terrible', 'horrible', 'super', 'matindi', 'grabe', 'sobra', 'malubha', 'severe / malubha'],
   }
   for (const [level, words] of Object.entries(map)) {
     if (words.some((w) => lower.includes(w))) return level
@@ -84,19 +85,28 @@ export function processMessage(userText, currentState) {
 
   switch (state.stage) {
     case 'ASK_SYMPTOMS': {
-      const result = intentClassifier.scoreIntent(text)
+      // Detect Tagalog and translate before classification
+      const { translated, isTagalog } = translateTagalog(text)
+      const textToClassify = isTagalog ? translated : text
+      const result = intentClassifier.scoreIntent(textToClassify)
 
       if (result.intent === 'emergency' && result.confidence >= 0.15) {
+        const emergencyMsg = isTagalog
+          ? '🚨 Ito ay mukhang emergency. Tumawag agad sa emergency services (911) o pumunta sa pinakamalapit na ER.\n\n🚨 This sounds like a medical emergency. Please call emergency services (911) or go to the nearest ER immediately.'
+          : '🚨 This sounds like a medical emergency. Please call emergency services (911) or go to the nearest ER immediately.\n\nDo not delay seeking help.'
         return {
-          reply: '🚨 This sounds like a medical emergency. Please call emergency services (911) or go to the nearest ER immediately.\n\nDo not delay seeking help.',
+          reply: emergencyMsg,
           newState: { ...initialState },
           chips: null,
         }
       }
 
       if (result.confidence < 0.15 || result.intent === 'unknown') {
+        const unknownMsg = isTagalog
+          ? 'Pasensya, hindi ko lubos na naintindihan. Maaari mo bang ilarawan ang iyong sintomas nang mas detalyado?\n\nI didn\'t quite understand that. Could you describe your symptoms in more detail?'
+          : "I didn't quite understand that. Could you describe your symptoms in more detail? For example: where does it hurt, how long have you had it, and how severe is it?"
         return {
-          reply: "I didn't quite understand that. Could you describe your symptoms in more detail? For example: where does it hurt, how long have you had it, and how severe is it?",
+          reply: unknownMsg,
           newState: state,
           chips: null,
         }
@@ -104,6 +114,21 @@ export function processMessage(userText, currentState) {
 
       const category = SYMPTOM_CATEGORIES[result.intent]
       const label = category ? category.label : result.intent
+
+      if (isTagalog) {
+        return {
+          reply: `Naiintindihan kita — mukhang may **${label}** concern ka. Gaano po ito kalala?\n\nI understand — it sounds like a **${label}** concern. How severe would you say it is?`,
+          newState: {
+            ...state,
+            stage: 'ASK_SEVERITY',
+            intent: result.intent,
+            symptoms: result.extractedSymptoms || [],
+            confidence: result.confidence,
+          },
+          chips: ['Mild / Banayad', 'Moderate / Katamtaman', 'Severe / Malubha'],
+        }
+      }
+
       return {
         reply: `I see — it sounds like a **${label}** concern. How severe would you say it is?`,
         newState: {

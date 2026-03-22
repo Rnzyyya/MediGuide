@@ -34,6 +34,18 @@ export const SYMPTOM_CATEGORIES = {
         'sleep apnea', 'respiratory infection',
       ],
     },
+    conversationalPhrases: [
+      'my nose wont stop running', 'i keep sneezing',
+      'my throat feels scratchy', 'i sound hoarse', 'my voice is gone',
+      'i cant stop coughing', 'my chest feels heavy',
+      'i cant catch my breath', 'i feel like im suffocating',
+      'my breathing feels weird', 'there is mucus in my throat',
+      'my nose is blocked', 'i have post nasal drip',
+      'my lungs feel tight', 'i wheeze when i breathe',
+      'i feel like something is stuck in my throat',
+      'my throat is killing me', 'i woke up with a cold',
+      'i think i have the flu', 'i feel feverish and have a cough',
+    ],
     conditions: [
       'Common Cold', 'Influenza (Flu)', 'COVID-19', 'Asthma',
       'Bronchitis (Acute)', 'Bronchitis (Chronic)', 'Pneumonia',
@@ -98,6 +110,17 @@ export const SYMPTOM_CATEGORIES = {
         'anemia', 'blood clot', 'varicose veins', 'raynaud',
       ],
     },
+    conversationalPhrases: [
+      'my heart is beating really fast', 'i can feel my heart pounding',
+      'my heart skips a beat', 'i feel like my heart is fluttering',
+      'my chest feels tight', 'there is pressure on my chest',
+      'my left arm feels heavy', 'i feel like i am having a heart attack',
+      'my blood pressure is high', 'i feel dizzy when i stand up',
+      'my ankles are swollen', 'my feet are swollen',
+      'i get tired easily', 'i cannot climb stairs without getting tired',
+      'i feel like i am going to pass out', 'my heart races for no reason',
+      'i have hypertension', 'my bp is high', 'i feel cold and sweaty',
+    ],
     conditions: [
       'Hypertension (High Blood Pressure)', 'Hypotension',
       'Heart Attack (Myocardial Infarction)', 'Angina Pectoris',
@@ -173,6 +196,19 @@ export const SYMPTOM_CATEGORIES = {
         'subarachnoid hemorrhage', 'subdural hematoma', 'migraine aura',
       ],
     },
+    conversationalPhrases: [
+      'my head is pounding', 'i have a splitting headache',
+      'my head feels like its going to explode', 'the room is spinning',
+      'i feel like i might faint', 'i keep forgetting things',
+      'my mind feels foggy', 'i cannot focus', 'i have brain fog',
+      'my hands feel numb', 'my feet are asleep',
+      'i feel pins and needles', 'my face feels numb',
+      'i am having a seizure', 'i blacked out earlier',
+      'i feel confused', 'i cannot think straight',
+      'my vision is blurry', 'i see double', 'lights bother my eyes',
+      'i have a migraine', 'my neck is stiff',
+      'i have a tension headache', 'my head aches when i move',
+    ],
     conditions: [
       'Tension Headache', 'Migraine', 'Cluster Headache',
       'Vertigo (BPPV)', 'Stroke', 'TIA (Mini Stroke)',
@@ -251,6 +287,19 @@ export const SYMPTOM_CATEGORIES = {
         'pancreatic cancer', 'cholecystitis',
       ],
     },
+    conversationalPhrases: [
+      'my stomach feels weird', 'my tummy hurts',
+      'i feel like throwing up', 'i keep running to the bathroom',
+      'my stomach wont stop gurgling', 'i have an upset stomach',
+      'i feel bloated', 'i cant keep food down',
+      'everything i eat makes me sick', 'i have been vomiting all day',
+      'i have loose bowel movement', 'my poop is watery',
+      'i havent pooped in days', 'i have lbm',
+      'i feel nauseous after eating', 'my stomach is making noises',
+      'i have pasma', 'my abdomen feels hard',
+      'i have acid', 'my stomach is burning',
+      'i feel full after eating small amount', 'i have difficulty digesting',
+    ],
     conditions: [
       'Gastritis', 'Peptic Ulcer Disease', 'GERD (Acid Reflux)',
       'Irritable Bowel Syndrome (IBS)', 'Inflammatory Bowel Disease',
@@ -333,6 +382,19 @@ export const SYMPTOM_CATEGORIES = {
         'bone cancer', 'sarcoma', 'myositis', 'rhabdomyolysis',
       ],
     },
+    conversationalPhrases: [
+      'my back is killing me', 'i cannot stand up straight',
+      'my knees hurt when i walk', 'my joints are swollen',
+      'i woke up stiff', 'i cannot move my neck',
+      'my shoulder is locked', 'i pulled a muscle',
+      'i twisted my ankle', 'my bones ache',
+      'i feel weak in my legs', 'my arms feel heavy',
+      'i have pain when i move', 'my spine hurts',
+      'i have sciatica', 'my lower back is spasming',
+      'i cannot lift anything', 'my fingers are stiff in the morning',
+      'my hips hurt when i walk', 'i have arthritis pain',
+      'my muscles are sore',
+    ],
     conditions: [
       'Osteoarthritis', 'Rheumatoid Arthritis', 'Gout',
       'Fibromyalgia', 'Osteoporosis', 'Sciatica',
@@ -415,6 +477,18 @@ export const SYMPTOM_CATEGORIES = {
         'stevens johnson syndrome',
       ],
     },
+    conversationalPhrases: [
+      'i have a rash all over', 'my skin is so itchy',
+      'i cannot stop scratching', 'i broke out in hives',
+      'my skin is peeling', 'i have red patches on my skin',
+      'my face is breaking out', 'i have a pimple that wont go away',
+      'there is a lump under my skin', 'my wound is infected',
+      'my cut is not healing', 'i have a rash after taking medicine',
+      'my skin is very dry and cracking', 'i have white patches on my skin',
+      'my mole is changing color', 'i have bumps all over',
+      'my skin is yellow', 'i am losing my hair',
+      'my nails are turning yellow', 'i have fungal infection on my skin',
+    ],
     conditions: [
       'Eczema (Atopic Dermatitis)', 'Psoriasis', 'Acne Vulgaris',
       'Seborrheic Dermatitis', 'Contact Dermatitis',
@@ -500,6 +574,20 @@ export const SYMPTOM_CATEGORIES = {
         'seasonal affective disorder', 'premenstrual dysphoria',
       ],
     },
+    conversationalPhrases: [
+      'i feel so sad all the time', 'i dont want to do anything',
+      'i have no energy to get up', 'i feel hopeless',
+      'nothing makes me happy anymore', 'i am so stressed out',
+      'i feel like i am going crazy', 'i cannot calm down',
+      'i feel like something bad is going to happen',
+      'i have been crying for no reason', 'i feel empty inside',
+      'i cannot sleep at all', 'i wake up at 3am every night',
+      'i sleep too much', 'i feel worthless', 'i do not see the point',
+      'i am having panic attacks', 'my anxiety is really bad',
+      'i feel disconnected from reality', 'i hear things that arent there',
+      'i am so burnt out', 'i feel overwhelmed all the time',
+      'i have been really irritable lately', 'i snap at everyone',
+    ],
     conditions: [
       'Major Depressive Disorder', 'Persistent Depressive Disorder',
       'Bipolar Disorder Type 1', 'Bipolar Disorder Type 2',
@@ -594,6 +682,28 @@ export const SYMPTOM_CATEGORIES = {
         'pheochromocytoma', 'carcinoid syndrome',
       ],
     },
+    conversationalPhrases: [
+      'i am always thirsty no matter how much i drink',
+      'i pee so much especially at night',
+      'i lost a lot of weight without trying',
+      'i feel tired all the time and shaky',
+      'my hands wont stop trembling',
+      'i gained weight even though i barely eat',
+      'my neck looks swollen',
+      'i feel cold all the time even in hot weather',
+      'i am sweating so much for no reason',
+      'i am so fatigued i can barely function',
+      'my hair is falling out and my skin is dry',
+      'i get dizzy when i stand up too fast',
+      'my blood sugar keeps dropping',
+      'i feel jittery and my heart races',
+      'i have dark patches on my skin',
+      'my periods are irregular and i have acne',
+      'i keep getting yeast infections',
+      'my wounds take forever to heal',
+      'i have numbness in my feet',
+      'i feel hungry all the time even after eating',
+    ],
     conditions: [
       'Type 1 Diabetes', 'Type 2 Diabetes', 'Prediabetes',
       'Gestational Diabetes', 'Hypoglycemia', 'Diabetic Ketoacidosis',
@@ -675,6 +785,26 @@ export const SYMPTOM_CATEGORIES = {
         'overactive bladder', 'interstitial cystitis',
       ],
     },
+    conversationalPhrases: [
+      'it burns when i pee',
+      'i have to pee every five minutes',
+      'there is blood in my urine',
+      'my lower back hurts and i have a fever',
+      'i cannot hold my urine',
+      'it feels like i still have to go after i just went',
+      'my urine is cloudy and smells bad',
+      'i have pain in my side near my kidney',
+      'i keep waking up at night to pee',
+      'i feel pressure in my lower belly',
+      'it hurts in my groin when i urinate',
+      'i am peeing way more than usual',
+      'i have a constant urge to urinate',
+      'my urine is really dark colored',
+      'i have pain below my belly button',
+      'i dribble after i finish peeing',
+      'i have trouble starting to urinate',
+      'my stream is really weak',
+    ],
     conditions: [
       'Urinary Tract Infection (UTI)', 'Cystitis (Bladder Infection)',
       'Pyelonephritis (Kidney Infection)', 'Kidney Stones',
@@ -757,6 +887,29 @@ export const SYMPTOM_CATEGORIES = {
         'hydrocele', 'varicocele', 'epididymitis', 'orchitis',
       ],
     },
+    conversationalPhrases: [
+      'my period is really heavy and painful',
+      'i missed my period and i am not pregnant',
+      'i have cramps that make me cry',
+      'there is unusual discharge down there',
+      'i have a lump in my breast',
+      'it hurts during sex',
+      'i have been trying to get pregnant for a year',
+      'my periods are really irregular',
+      'i have hot flashes and night sweats',
+      'i think i might be going through menopause early',
+      'i have itching and burning down below',
+      'i noticed a sore on my private area',
+      'my testicle is swollen and painful',
+      'i have pain during my period that spreads to my back',
+      'i have spotting between periods',
+      'i cannot get an erection',
+      'i have pelvic pain that wont go away',
+      'my breast is tender and swollen',
+      'i have a thick white discharge',
+      'i had unprotected sex and now i have symptoms',
+      'i have lower abdominal pain after intercourse',
+    ],
     conditions: [
       'PCOS (Polycystic Ovary Syndrome)', 'Endometriosis',
       'Uterine Fibroids', 'Ovarian Cysts', 'Cervical Cancer',
@@ -847,6 +1000,30 @@ export const SYMPTOM_CATEGORIES = {
         'thyroid in neck', 'parotid gland', 'salivary gland',
       ],
     },
+    conversationalPhrases: [
+      'my eyes are red and itchy',
+      'i cannot see clearly anymore',
+      'there is ringing in my ears',
+      'my ear is clogged and i cannot hear well',
+      'my throat is so sore i cannot swallow',
+      'my nose is stuffed and i cannot breathe',
+      'i have a runny nose that wont stop',
+      'my sinuses feel like they will explode',
+      'i keep getting nosebleeds',
+      'my eyes are watery and sensitive to light',
+      'i have ear pain especially when i pull on it',
+      'everything sounds muffled',
+      'i have a lump in my throat',
+      'my voice is hoarse and scratchy',
+      'i have sores in my mouth',
+      'my tonsils are huge and covered in white spots',
+      'my gums are bleeding when i brush',
+      'i have pressure behind my eyes',
+      'my jaw clicks and hurts when i chew',
+      'i snore really loud and stop breathing at night',
+      'i have a constant post nasal drip',
+      'my ear is draining fluid',
+    ],
     conditions: [
       'Conjunctivitis (Pink Eye)', 'Dry Eye Syndrome',
       'Glaucoma', 'Cataracts', 'Macular Degeneration',
@@ -934,6 +1111,28 @@ export const SYMPTOM_CATEGORIES = {
         'zika', 'chikungunya', 'hand foot mouth disease',
       ],
     },
+    conversationalPhrases: [
+      'i have a really high fever that wont break',
+      'i have been bitten by mosquitoes and now i am sick',
+      'i have a fever and spots on my body',
+      'everyone in my house is sick',
+      'i ate something and now i have terrible diarrhea',
+      'i think i have dengue my platelets are dropping',
+      'i traveled abroad and now i feel sick',
+      'i have night sweats and a persistent cough',
+      'i was exposed to someone with tuberculosis',
+      'my eyes turned yellow',
+      'i have a fever and my body aches everywhere',
+      'i got scratched by a stray animal',
+      'i have chills and then sweating over and over',
+      'there are red spots all over and they dont blanch',
+      'i have swollen glands and a sore throat',
+      'i have a rash that started on my face and spread',
+      'i have blisters that are really itchy',
+      'i feel like i have the worst flu of my life',
+      'my child has a fever and a rash',
+      'i have watery diarrhea and i am dehydrated',
+    ],
     conditions: [
       'Dengue Fever', 'Severe Dengue (Dengue Hemorrhagic Fever)',
       'Malaria', 'Typhoid Fever', 'Cholera',
@@ -1285,10 +1484,75 @@ const PRIMARY_MATCH_WEIGHT = 0.15
 const SECONDARY_MATCH_WEIGHT = 0.08
 const BODY_PART_MATCH_WEIGHT = 0.10
 const CONDITION_NAME_WEIGHT = 0.20
+const CONVERSATIONAL_PHRASE_WEIGHT = 0.35
 const CONFIDENCE_THRESHOLD = 0.15
 const MIN_MATCH_CONFIDENCE = 0.25
 const DUAL_CATEGORY_THRESHOLD = 0.1
 const SECONDARY_INTENT_MIN = 0.2
+
+// Map obvious single-symptom inputs to intents for instant high-confidence matching
+const OBVIOUS_SYMPTOM_MAP = {
+  'cough': 'respiratory',
+  'coughing': 'respiratory',
+  'runny nose': 'respiratory',
+  'sore throat': 'respiratory',
+  'shortness of breath': 'respiratory',
+  'difficulty breathing': 'respiratory',
+  'asthma': 'respiratory',
+  'headache': 'neurological',
+  'migraine': 'neurological',
+  'dizzy': 'neurological',
+  'dizziness': 'neurological',
+  'seizure': 'neurological',
+  'chest pain': 'cardiovascular',
+  'heart palpitations': 'cardiovascular',
+  'high blood pressure': 'cardiovascular',
+  'stomach ache': 'gastrointestinal',
+  'stomachache': 'gastrointestinal',
+  'diarrhea': 'gastrointestinal',
+  'nausea': 'gastrointestinal',
+  'vomiting': 'gastrointestinal',
+  'constipation': 'gastrointestinal',
+  'back pain': 'musculoskeletal',
+  'joint pain': 'musculoskeletal',
+  'knee pain': 'musculoskeletal',
+  'rash': 'dermatological',
+  'itchy skin': 'dermatological',
+  'acne': 'dermatological',
+  'anxiety': 'mental_health',
+  'depression': 'mental_health',
+  'insomnia': 'mental_health',
+  'fever': 'infectious',
+  'dengue': 'infectious',
+  'uti': 'urinary',
+  'painful urination': 'urinary',
+  'ear pain': 'eent',
+  'sore eyes': 'eent',
+  'toothache': 'eent',
+  'diabetes': 'endocrine',
+  'thyroid': 'endocrine',
+  'irregular period': 'reproductive',
+  'menstrual cramps': 'reproductive',
+}
+
+/**
+ * Check if the input is an obvious single-symptom match.
+ * Returns { intent, confidence } or null.
+ */
+const checkObviousSymptom = (normalizedText) => {
+  // Check longer phrases first to avoid partial matches
+  const sorted = Object.keys(OBVIOUS_SYMPTOM_MAP).sort((a, b) => b.length - a.length)
+  for (const phrase of sorted) {
+    if (normalizedText === phrase || normalizedText === `i have ${phrase}` || normalizedText === `i have a ${phrase}`) {
+      return { intent: OBVIOUS_SYMPTOM_MAP[phrase], confidence: 0.75 }
+    }
+    const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    if (new RegExp(`\\b${escaped}\\b`).test(normalizedText) && normalizedText.split(' ').length <= 6) {
+      return { intent: OBVIOUS_SYMPTOM_MAP[phrase], confidence: 0.65 }
+    }
+  }
+  return null
+}
 
 // Conjunction tokens for splitting multi-symptom input
 const CONJUNCTIONS = /\b(and|also|plus|as well as)\b/i
@@ -1444,6 +1708,17 @@ const scoreClause = (clauseText) => {
       })
     }
 
+    // Conversational phrase scoring
+    if (category.conversationalPhrases) {
+      category.conversationalPhrases.forEach((phrase) => {
+        if (phraseMatchesText(phrase, expanded)) {
+          score += CONVERSATIONAL_PHRASE_WEIGHT
+          extracted.add(phrase)
+          hasPrimaryMatch = true
+        }
+      })
+    }
+
     intentScores[intent] = Math.min(1, score)
     primaryMatched[intent] = hasPrimaryMatch
   })
@@ -1471,6 +1746,19 @@ const scoreIntent = (text) => {
       confidence: 0.95,
       extractedSymptoms: emergencyCheck.matchedKeywords,
       severity: 'severe',
+      duration: null,
+    }
+  }
+
+  // Obvious symptom shortcut — high confidence for clear single-symptom inputs
+  const obvious = checkObviousSymptom(processText)
+  if (obvious) {
+    const category = SYMPTOM_CATEGORIES[obvious.intent]
+    return {
+      intent: obvious.intent,
+      confidence: obvious.confidence,
+      extractedSymptoms: [category ? category.label : obvious.intent],
+      severity: null,
       duration: null,
     }
   }
