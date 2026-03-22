@@ -2,7 +2,7 @@
 
 :root {
   /* Bottom Nav & Safe Area */
-  --bottom-nav-height: 65px;
+  --bottom-nav-height: 72px;
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
   --page-bottom-padding: calc(var(--bottom-nav-height) + var(--safe-area-bottom) + 16px);
 
@@ -318,4 +318,10 @@ textarea {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border-width: 0;
+}
+
+/* Typing indicator bounce */
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
 }

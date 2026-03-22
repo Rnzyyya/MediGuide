@@ -1,5 +1,30 @@
 import config from '../config'
 
+const NAVIGATION_PHRASES = [
+  'go to map', 'open map', 'show map', 'map page',
+  'find nearby', 'nearby clinic', 'nearby hospital',
+  'find clinic', 'find hospital', 'locate clinic',
+  'locate hospital', 'where is a clinic', 'where is a hospital',
+  'show clinic', 'show hospital', 'go to facilities',
+  'medical facilities', 'clinics near me', 'hospitals near me',
+]
+
+const GREETING_PHRASES = [
+  'hello', 'hi', 'hey', 'yo', 'good morning',
+  'good afternoon', 'good evening', 'kumusta',
+  'musta', 'magandang umaga', 'magandang hapon',
+]
+
+function isNavigationIntent(text) {
+  const lower = text.toLowerCase().trim()
+  return NAVIGATION_PHRASES.some((p) => lower.includes(p))
+}
+
+function isGreetingIntent(text) {
+  const lower = text.toLowerCase().trim()
+  return GREETING_PHRASES.some((g) => lower.includes(g))
+}
+
 /**
  * Client-side fallback responses when Flask is offline.
  * Keeps the app functional during development or before backend deployment.
@@ -65,6 +90,7 @@ export async function sendMessageToAPI(message, conversationState = null) {
       botReply: data.reply,
       newState: data.state,
       showChips: data.chips || [],
+      navigateTo: data.navigate_to || null,
       error: false,
       source: 'flask',
     }
@@ -72,6 +98,40 @@ export async function sendMessageToAPI(message, conversationState = null) {
     console.warn('Flask offline, using fallback:', error.message)
 
     const stage = conversationState?.stage || 'ASK_SYMPTOMS'
+
+    // Navigation intent — redirect to map
+    if (isNavigationIntent(message)) {
+      return {
+        botReply:
+          'I\'ll take you to the Map so you can find nearby medical facilities! 📍',
+        newState: conversationState || { stage: 'ASK_SYMPTOMS' },
+        showChips: [],
+        navigateTo: '/map',
+        error: false,
+        source: 'fallback',
+      }
+    }
+
+    // Greeting intent — friendly reply without advancing stage
+    if (isGreetingIntent(message) && stage === 'ASK_SYMPTOMS') {
+      return {
+        botReply:
+          'Hello! I\'m MediGuide, your health assistant. ' +
+          'I can help you understand your symptoms and find nearby medical facilities.\n\n' +
+          'Tell me — what symptoms are you experiencing today?',
+        newState: { stage: 'ASK_SYMPTOMS' },
+        showChips: [
+          'I have a headache',
+          'I feel anxious',
+          'I have a cough',
+          'Find nearby clinic',
+        ],
+        navigateTo: null,
+        error: false,
+        source: 'fallback',
+      }
+    }
+
     const fallback = FALLBACK_RESPONSES[stage] || FALLBACK_RESPONSES.ASK_SYMPTOMS
 
     return {
@@ -81,6 +141,7 @@ export async function sendMessageToAPI(message, conversationState = null) {
         ...fallback.state,
       },
       showChips: fallback.chips,
+      navigateTo: null,
       error: false,
       source: 'fallback',
     }

@@ -111,6 +111,13 @@ function Chat() {
       setConversationState(result.newState)
       setMessageList((prev) => [...prev, botMessage])
       setChips(result.showChips)
+
+      // Auto-navigate if the response includes a navigateTo path
+      if (result.navigateTo) {
+        setTimeout(() => {
+          navigate(result.navigateTo)
+        }, 1200)
+      }
     } catch (error) {
       console.error('Chat error:', error)
       const errorMessage = {
@@ -169,7 +176,9 @@ function Chat() {
       display: 'flex',
       flexDirection: 'column',
       height: '100%',
+      maxHeight: '100%',
       overflow: 'hidden',
+      position: 'relative',
     }}>
       {/* Chat Header */}
       <div className="chat-header" style={{ flexShrink: 0 }}>
@@ -189,21 +198,22 @@ function Chat() {
 
       {serverOnline === false && (
         <div style={{
+          flexShrink: 0,
           background: '#fef3c7',
           color: '#92400e',
           padding: '6px 16px',
           textAlign: 'center',
           fontSize: '12px',
-          flexShrink: 0,
           borderBottom: '1px solid #fde68a',
         }}>
           ⚠️ Running in basic mode — AI features limited. For full accuracy deploy Flask backend.
         </div>
       )}
 
-      {/* Messages Container — ONLY this scrolls */}
+      {/* Messages Container — fills remaining space, ONLY this scrolls */}
       <div style={{
         flex: 1,
+        minHeight: 0,
         overflowY: 'auto',
         overflowX: 'hidden',
         WebkitOverflowScrolling: 'touch',
@@ -252,10 +262,22 @@ function Chat() {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Chip-based input for severity/duration — always visible above nav */}
-      {showChips && (
-        <div className="chat-chips-area" style={{ flexShrink: 0 }}>
-          <div className="chat-chips-area__buttons">
+      {/* Bottom section — chips + input — NEVER covered by nav */}
+      <div style={{
+        flexShrink: 0,
+        backgroundColor: 'white',
+        borderTop: '1px solid #e5e7eb',
+        padding: '8px 12px',
+        paddingBottom: '12px',
+      }}>
+        {/* Quick reply chips */}
+        {showChips && (
+          <div style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '8px',
+            marginBottom: '8px',
+          }}>
             {chips.map((label) => (
               <button
                 key={label}
@@ -266,24 +288,39 @@ function Chat() {
               </button>
             ))}
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Input Area — always visible above nav */}
-      {!showChips && (
-        <div className="chat-input-area" style={{ flexShrink: 0 }}>
+        {/* Text input row — always visible */}
+        <div style={{
+          display: 'flex',
+          gap: '8px',
+          alignItems: 'flex-end',
+        }}>
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyPress={handleKeyPress}
+            onKeyDown={handleKeyPress}
             placeholder="Describe your symptoms..."
             className="chat-input"
-            rows="3"
+            rows={1}
             aria-label="Message input"
             disabled={isLoading}
+            style={{
+              flex: 1,
+              padding: '10px 14px',
+              borderRadius: '20px',
+              border: '1.5px solid #e5e7eb',
+              fontSize: '14px',
+              outline: 'none',
+              resize: 'none',
+              fontFamily: 'inherit',
+              lineHeight: '1.4',
+              maxHeight: '80px',
+              overflowY: 'auto',
+            }}
           />
           <button
-            onClick={handleSendMessage}
+            onClick={() => handleSendMessage()}
             className="chat-send-btn"
             aria-label="Send message"
             disabled={!input.trim() || isLoading}
@@ -291,7 +328,7 @@ function Chat() {
             <Send size={20} />
           </button>
         </div>
-      )}
+      </div>
     </div>
   )
 }

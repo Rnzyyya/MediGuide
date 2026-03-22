@@ -64,6 +64,13 @@ FACILITY_PATTERNS = [
     r'where.*(clinic|hospital)',
 ]
 
+NAVIGATION_PHRASES = [
+    'go to map', 'open map', 'show map', 'map page',
+    'find nearby', 'nearby clinic', 'nearby hospital',
+    'clinics near me', 'hospitals near me',
+    'go to facilities', 'medical facilities',
+]
+
 
 def is_greeting(text):
     lower = text.lower().strip()
@@ -78,6 +85,11 @@ def is_goodbye(text):
 def is_facility_request(text):
     lower = text.lower()
     return any(re.search(p, lower) for p in FACILITY_PATTERNS)
+
+
+def is_navigation(text):
+    lower = text.lower().strip()
+    return any(p in lower for p in NAVIGATION_PHRASES)
 
 
 def is_reset(text):
@@ -227,6 +239,18 @@ def process_message(message, state):
             'chips': [],
         }
 
+    # Check for navigation intent (e.g. "go to map", "open map")
+    if is_navigation(message):
+        return {
+            'reply': (
+                "I'll take you to the Map so you can find nearby "
+                "medical facilities! 📍"
+            ),
+            'state': state,
+            'chips': [],
+            'navigate_to': '/map',
+        }
+
     # Check for facility request
     if is_facility_request(message):
         return {
@@ -237,6 +261,7 @@ def process_message(message, state):
             ),
             'state': state,
             'chips': ['Go to Map', 'Describe my symptoms'],
+            'navigate_to': '/map',
         }
 
     # ── STAGE: ASK_SYMPTOMS ──

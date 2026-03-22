@@ -369,17 +369,7 @@ function Map() {
         <h1 className="map-header__title">Find Facilities</h1>
       </div>
 
-      {/* Filter bar — fixed height, scrollable horizontally */}
-      <div style={{ flexShrink: 0 }}>
-        <FilterBar
-          categories={FACILITY_CATEGORIES}
-          activeFilter={activeFilter}
-          onFilterChange={setActiveFilter}
-          facilityCounts={categoryCounts}
-        />
-      </div>
-
-      {/* Radius selector — fixed height */}
+      {/* Radius selector — fixed height (placed strictly below header per request) */}
       <div className="radius-selector" style={{ flexShrink: 0 }}>
         {RADIUS_OPTIONS.map((opt) => (
           <button
@@ -403,6 +393,16 @@ function Map() {
             {opt.label}
           </button>
         ))}
+      </div>
+
+      {/* Filter bar — fixed height, scrollable horizontally */}
+      <div style={{ flexShrink: 0 }}>
+        <FilterBar
+          categories={FACILITY_CATEGORIES}
+          activeFilter={activeFilter}
+          onFilterChange={setActiveFilter}
+          facilityCounts={categoryCounts}
+        />
       </div>
 
       {/* Section 2 — Map (fixed height, 35vh) */}

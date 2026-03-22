@@ -658,16 +658,19 @@
 
 /* Radius Selector */
 .radius-selector {
-  position: absolute;
-  top: var(--spacing-4);
-  right: var(--spacing-4);
   display: flex;
-  gap: 2px;
-  background: rgba(255, 255, 255, 0.95);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
-  z-index: 3;
-  overflow: hidden;
+  gap: var(--spacing-2);
+  padding: var(--spacing-2) var(--spacing-4);
+  background: var(--color-bg-primary);
+  border-bottom: 1px solid var(--color-neutral-200);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  ms-overflow-style: none;
+}
+
+.radius-selector::-webkit-scrollbar {
+  display: none;
 }
 
 .radius-selector__btn {
@@ -739,7 +742,7 @@
   flex-direction: column;
   gap: var(--spacing-4);
   padding: var(--spacing-4);
-  padding-bottom: var(--page-bottom-padding);
+  padding-bottom: var(--spacing-8); /* Removed page-bottom-padding since layout handles it */
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   flex: 1;
