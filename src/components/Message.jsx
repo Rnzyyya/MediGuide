@@ -14,7 +14,7 @@ function Message({ type, content, timestamp, isHTML = false, isEmergency = false
       {type === 'bot' && (
         <div className="message__avatar">
           <div className="avatar">
-            <span className="avatar__icon">🤖</span>
+            <span className="avatar__icon">OG</span>
           </div>
         </div>
       )}

@@ -27,10 +27,10 @@ function BottomNavigation() {
     },
     {
       id: 'map',
-      label: 'Map',
+      label: 'Clinic',
       path: '/map',
       icon: MapPin,
-      ariaLabel: 'Find nearby facilities'
+      ariaLabel: 'Open partner orthopedic clinic'
     }
   ]
 

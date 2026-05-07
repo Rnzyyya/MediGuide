@@ -1,68 +1,156 @@
 import config from '../config'
+import {
+  analyzeOrthopedicSymptoms,
+  classifySeverity,
+  getSeverityGuidance,
+} from './orthopedicKnowledge'
 
 const NAVIGATION_PHRASES = [
-  'go to map', 'open map', 'show map', 'map page',
-  'find nearby', 'nearby clinic', 'nearby hospital',
-  'find clinic', 'find hospital', 'locate clinic',
-  'locate hospital', 'where is a clinic', 'where is a hospital',
-  'show clinic', 'show hospital', 'go to facilities',
-  'medical facilities', 'clinics near me', 'hospitals near me',
+  'go to clinic', 'open clinic', 'show clinic', 'clinic info',
+  'doctor schedule', 'doctor availability', 'directions',
+  'navigate', 'map', 'location', 'where is the clinic',
 ]
 
 const GREETING_PHRASES = [
-  'hello', 'hi', 'hey', 'yo', 'good morning',
-  'good afternoon', 'good evening', 'kumusta',
-  'musta', 'magandang umaga', 'magandang hapon',
+  'hello', 'hi', 'hey', 'good morning', 'good afternoon',
+  'good evening', 'kumusta', 'musta',
 ]
 
-function isNavigationIntent(text) {
+function includesAny(text, phrases) {
   const lower = text.toLowerCase().trim()
-  return NAVIGATION_PHRASES.some((p) => lower.includes(p))
+  return phrases.some((phrase) => lower.includes(phrase))
 }
 
-function isGreetingIntent(text) {
-  const lower = text.toLowerCase().trim()
-  return GREETING_PHRASES.some((g) => lower.includes(g))
+function buildFallbackGuidance(state, durationText) {
+  const analysis = state.analysis || analyzeOrthopedicSymptoms(state.originalMessage || '')
+  const severity = classifySeverity(`${state.originalMessage || ''} ${durationText}`, state.severity)
+  const severityGuidance = getSeverityGuidance(severity, analysis.redFlags.length > 0)
+  const category = analysis.primary
+
+  if (!category) {
+    return {
+      botReply:
+        'I can only assist with orthopedic concerns such as joint pain, muscle strain, swelling, injuries, bone discomfort, and back or neck pain.\n\n' +
+        'Please describe the affected body part and what happened, or contact the partner clinic for proper guidance.',
+      newState: { stage: 'ASK_SYMPTOMS' },
+      showChips: ['Knee pain', 'Back pain', 'Twisted ankle', 'Clinic info'],
+    }
+  }
+
+  const selfCare = category.selfCare.map((tip) => `<li>${tip}</li>`).join('')
+  const redFlags = analysis.redFlags.length
+    ? `<p><strong>Warning signs noticed:</strong> ${analysis.redFlags.join(', ')}</p>`
+    : ''
+
+  return {
+    botReply: `
+      <p><strong>${severityGuidance.priority}:</strong> ${severityGuidance.message}</p>
+      <p><strong>Orthopedic concern:</strong> ${category.label}</p>
+      <p><strong>Severity level:</strong> ${severityGuidance.label}</p>
+      ${redFlags}
+      <p><strong>General self-care guidance:</strong></p>
+      <ul>${selfCare}</ul>
+      <p><strong>Next step:</strong> Check the partner clinic schedule or request directions if you need in-person orthopedic care.</p>
+      <p><em>This is not a medical diagnosis and is not a substitute for consultation with a licensed healthcare professional.</em></p>
+    `.trim(),
+    newState: { stage: 'ASK_SYMPTOMS' },
+    showChips: ['Clinic info', 'Doctor availability', 'Directions', 'Describe new symptoms'],
+  }
 }
 
-/**
- * Client-side fallback responses when Flask is offline.
- * Keeps the app functional during development or before backend deployment.
- */
-const FALLBACK_RESPONSES = {
-  ASK_SYMPTOMS: {
-    reply: 'I understand. How severe would you say your symptoms are?',
-    chips: ['Mild', 'Moderate', 'Severe'],
-    state: { stage: 'ASK_SEVERITY' },
-  },
-  ASK_SEVERITY: {
-    reply: 'How long have you been experiencing this?',
-    chips: ['Less than a day', 'A few days', 'About a week', 'More than a week'],
-    state: { stage: 'ASK_DURATION' },
-  },
-  ASK_DURATION: {
-    reply:
-      'Thank you for sharing your symptoms.\n\n' +
-      'Based on what you described, I recommend consulting a **General Practitioner** for proper evaluation.\n\n' +
-      '**Self-care tip:** Rest well, stay hydrated, and monitor your symptoms.\n\n' +
-      'If symptoms persist or worsen, please see a doctor soon.\n\n' +
-      '⚠️ This is not a medical diagnosis. Please consult a licensed healthcare professional.',
-    chips: ['Start new symptom', 'Find nearby clinic'],
-    state: {
-      stage: 'ASK_SYMPTOMS',
-      intent: null,
-      symptoms: [],
-      severity: null,
-      duration: null,
-    },
-  },
+function fallbackOrthopedicReply(message, conversationState = null) {
+  const stage = conversationState?.stage || 'ASK_SYMPTOMS'
+
+  if (includesAny(message, NAVIGATION_PHRASES)) {
+    return {
+      botReply: 'Opening the partner orthopedic clinic page with schedule, location, and directions.',
+      newState: conversationState || { stage: 'ASK_SYMPTOMS' },
+      showChips: [],
+      navigateTo: '/map',
+      error: false,
+      source: 'fallback',
+    }
+  }
+
+  if (includesAny(message, GREETING_PHRASES) && stage === 'ASK_SYMPTOMS') {
+    return {
+      botReply:
+        'Hello! I can help with orthopedic concerns only, such as joint pain, muscle strain, swelling, injuries, bone discomfort, or back and neck pain.\n\n' +
+        'What orthopedic symptom are you experiencing today?',
+      newState: { stage: 'ASK_SYMPTOMS' },
+      showChips: ['Knee pain', 'Back pain', 'Twisted ankle', 'Shoulder pain'],
+      navigateTo: null,
+      error: false,
+      source: 'fallback',
+    }
+  }
+
+  if (stage === 'ASK_SYMPTOMS') {
+    const analysis = analyzeOrthopedicSymptoms(message)
+
+    if (!analysis.primary) {
+      return {
+        botReply:
+          'I am focused on orthopedic concerns only. Please describe bone, joint, muscle, posture, or injury-related symptoms, including the affected body part.',
+        newState: { stage: 'ASK_SYMPTOMS' },
+        showChips: ['Joint pain', 'Muscle strain', 'Swelling', 'Back pain'],
+        navigateTo: null,
+        error: false,
+        source: 'fallback',
+      }
+    }
+
+    return {
+      botReply:
+        `I understand this may be related to <strong>${analysis.primary.label}</strong>. ` +
+        'How severe is it right now?',
+      newState: {
+        stage: 'ASK_SEVERITY',
+        originalMessage: message,
+        analysis,
+      },
+      showChips: ['Mild', 'Moderate', 'Severe'],
+      navigateTo: null,
+      error: false,
+      source: 'fallback',
+    }
+  }
+
+  if (stage === 'ASK_SEVERITY') {
+    return {
+      botReply: 'How long has this been happening?',
+      newState: {
+        ...conversationState,
+        stage: 'ASK_DURATION',
+        severity: classifySeverity(conversationState?.originalMessage || '', message),
+      },
+      showChips: ['Today', 'A few days', 'More than a week', 'After an injury'],
+      navigateTo: null,
+      error: false,
+      source: 'fallback',
+    }
+  }
+
+  if (stage === 'ASK_DURATION') {
+    const guidance = buildFallbackGuidance(conversationState || {}, message)
+    return {
+      ...guidance,
+      navigateTo: null,
+      error: false,
+      source: 'fallback',
+    }
+  }
+
+  return {
+    botReply: 'Please describe your orthopedic symptom or open the clinic page for schedule and directions.',
+    newState: { stage: 'ASK_SYMPTOMS' },
+    showChips: ['Describe symptoms', 'Clinic info'],
+    navigateTo: null,
+    error: false,
+    source: 'fallback',
+  }
 }
 
-/**
- * Send a message to the MediGuide Flask API.
- * Falls back to basic client-side responses if Flask is unreachable.
- * Returns { botReply, newState, showChips, error, source }
- */
 export async function sendMessageToAPI(message, conversationState = null) {
   try {
     const controller = new AbortController()
@@ -71,10 +159,7 @@ export async function sendMessageToAPI(message, conversationState = null) {
     const response = await fetch(`${config.API_URL}/api/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        message,
-        state: conversationState,
-      }),
+      body: JSON.stringify({ message, state: conversationState }),
       signal: controller.signal,
     })
 
@@ -95,55 +180,7 @@ export async function sendMessageToAPI(message, conversationState = null) {
       source: 'flask',
     }
   } catch (error) {
-    console.warn('Flask offline, using fallback:', error.message)
-
-    const stage = conversationState?.stage || 'ASK_SYMPTOMS'
-
-    // Navigation intent — redirect to map
-    if (isNavigationIntent(message)) {
-      return {
-        botReply:
-          'I\'ll take you to the Map so you can find nearby medical facilities! 📍',
-        newState: conversationState || { stage: 'ASK_SYMPTOMS' },
-        showChips: [],
-        navigateTo: '/map',
-        error: false,
-        source: 'fallback',
-      }
-    }
-
-    // Greeting intent — friendly reply without advancing stage
-    if (isGreetingIntent(message) && stage === 'ASK_SYMPTOMS') {
-      return {
-        botReply:
-          'Hello! I\'m MediGuide, your health assistant. ' +
-          'I can help you understand your symptoms and find nearby medical facilities.\n\n' +
-          'Tell me — what symptoms are you experiencing today?',
-        newState: { stage: 'ASK_SYMPTOMS' },
-        showChips: [
-          'I have a headache',
-          'I feel anxious',
-          'I have a cough',
-          'Find nearby clinic',
-        ],
-        navigateTo: null,
-        error: false,
-        source: 'fallback',
-      }
-    }
-
-    const fallback = FALLBACK_RESPONSES[stage] || FALLBACK_RESPONSES.ASK_SYMPTOMS
-
-    return {
-      botReply: fallback.reply,
-      newState: {
-        ...conversationState,
-        ...fallback.state,
-      },
-      showChips: fallback.chips,
-      navigateTo: null,
-      error: false,
-      source: 'fallback',
-    }
+    console.warn('Flask offline, using orthopedic fallback:', error.message)
+    return fallbackOrthopedicReply(message, conversationState)
   }
 }

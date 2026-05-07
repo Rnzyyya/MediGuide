@@ -20,9 +20,9 @@ import './pages.css'
  */
 
 const GREETING_MESSAGE =
-  "Hello! I'm MediGuide, your health assistant. " +
-  'I can help you understand your symptoms and find nearby medical facilities.\n\n' +
-  'Tell me — what symptoms are you experiencing today?'
+  "Hello! I'm OrthoGuide, your orthopedic health assistant. " +
+  'I can help with joint pain, muscle strain, swelling, injuries, bone discomfort, and back or neck pain.\n\n' +
+  'Tell me what orthopedic symptom you are experiencing today.'
 
 const INITIAL_STATE = { stage: 'ASK_SYMPTOMS' }
 
@@ -124,7 +124,7 @@ function Chat() {
         id: Date.now() + 1,
         type: 'bot',
         content:
-          'Sorry, I encountered an error processing your message. Please make sure the server is running and try again.',
+          'Sorry, I encountered an error processing your orthopedic symptom. Please try again.',
         timestamp: new Date(),
         isHTML: false
       }
@@ -185,7 +185,7 @@ function Chat() {
         <div className="chat-header__icon">
           <MessageCircle size={24} />
         </div>
-        <h1 className="chat-header__title">Symptom Checker</h1>
+        <h1 className="chat-header__title">Orthopedic Chatbot</h1>
         <button
           className="chat-header__reset"
           onClick={handleReset}
@@ -206,7 +206,7 @@ function Chat() {
           fontSize: '12px',
           borderBottom: '1px solid #fde68a',
         }}>
-          ⚠️ Running in basic mode — AI features limited. For full accuracy deploy Flask backend.
+          Running in basic orthopedic mode. Backend NLP is offline.
         </div>
       )}
 
@@ -226,7 +226,7 @@ function Chat() {
         {messageList.length === 0 ? (
           <div className="chat-empty-state">
             <MessageCircle size={48} />
-            <p>Start a conversation about your symptoms</p>
+            <p>Start a conversation about orthopedic symptoms</p>
           </div>
         ) : (
           messageList.map((message) => (
@@ -300,7 +300,7 @@ function Chat() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyPress}
-            placeholder="Describe your symptoms..."
+            placeholder="Describe orthopedic symptoms..."
             className="chat-input"
             rows={1}
             aria-label="Message input"

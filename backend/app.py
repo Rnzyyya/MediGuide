@@ -1,6 +1,5 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
-import requests
 import os
 import logging
 import re
@@ -35,7 +34,7 @@ logging.basicConfig(level=logging.INFO)
 def health():
     return jsonify({
         'status': 'ok',
-        'message': 'MediGuide API running',
+        'message': 'OrthoGuide API running',
         'nlp_trained': mediguide_nlp.is_trained,
     })
 
@@ -56,19 +55,16 @@ GOODBYE_WORDS = [
 ]
 
 FACILITY_PATTERNS = [
-    r'find.*(clinic|hospital|doctor|medical)',
-    r'nearby.*(clinic|hospital|doctor)',
-    r'(clinic|hospital|doctor).*near',
-    r'locate.*(clinic|hospital)',
-    r'show.*(clinic|hospital)',
-    r'where.*(clinic|hospital)',
+    r'(find|open|show|locate).*(clinic|doctor|schedule)',
+    r'(clinic|doctor).*(schedule|available|availability|location)',
+    r'where.*clinic',
+    r'get.*directions',
 ]
 
 NAVIGATION_PHRASES = [
     'go to map', 'open map', 'show map', 'map page',
-    'find nearby', 'nearby clinic', 'nearby hospital',
-    'clinics near me', 'hospitals near me',
-    'go to facilities', 'medical facilities',
+    'clinic info', 'partner clinic', 'doctor schedule',
+    'doctor availability', 'directions', 'navigate',
 ]
 
 
@@ -134,7 +130,6 @@ def build_guidance_response(state):
     category = CATEGORIES.get(intent, {})
     label = category.get('label', 'General')
     doctor = category.get('doctor', 'General Practitioner')
-    conditions = category.get('conditions', [])
     self_care = category.get('self_care', [])
 
     urgency = mediguide_nlp.determine_urgency(
@@ -166,24 +161,22 @@ def build_guidance_response(state):
         )
 
     symptoms_text = ', '.join(symptoms) if symptoms else 'Not specified'
-    conditions_text = ', '.join(conditions[:5])
     self_care_text = '\n'.join(f'• {tip}' for tip in self_care[:4])
 
     response = f"""{urgency_text}
 
-<strong>Category:</strong> {label}
+<strong>Orthopedic Concern:</strong> {label}
 <strong>Your Symptoms:</strong> {symptoms_text}
 <strong>Severity:</strong> {severity.capitalize()} | <strong>Duration:</strong> {duration.capitalize()}
 
-<strong>Possible Conditions:</strong>
-{conditions_text}
-
 <strong>Recommended Doctor:</strong> {doctor}
 
-<strong>Self-Care Tips:</strong>
+<strong>General Self-Care Guidance:</strong>
 {self_care_text}
 
-⚠️ <em>This is not a medical diagnosis. Please consult a licensed healthcare professional for proper evaluation and treatment.</em>"""
+<strong>Next Step:</strong> Check the partner clinic page for availability, services, and GPS directions.
+
+<em>This is not a medical diagnosis. Please consult a licensed healthcare professional for proper evaluation and treatment.</em>"""
 
     return response.strip()
 
@@ -199,14 +192,14 @@ def process_message(message, state):
         return {
             'reply': (
                 "Conversation restarted. Tell me — what symptoms "
-                "are you experiencing?"
+                "are you experiencing in your joints, muscles, bones, back, or neck?"
             ),
             'state': {'stage': 'ASK_SYMPTOMS'},
             'chips': [
-                'I have a headache',
-                'I feel anxious',
-                'I have a cough',
-                'Find nearby clinic',
+                'Knee pain',
+                'Back pain',
+                'Twisted ankle',
+                'Clinic info',
             ],
         }
 
@@ -214,17 +207,17 @@ def process_message(message, state):
     if is_greeting(message) and stage == 'ASK_SYMPTOMS':
         return {
             'reply': (
-                "Hello! I'm MediGuide, your health assistant. "
-                "I can help you understand your symptoms and find "
-                "nearby medical facilities.\n\n"
-                "Tell me — what symptoms are you experiencing today?"
+                "Hello! I'm OrthoGuide, your orthopedic health assistant. "
+                "I can help with joint pain, muscle strain, swelling, injuries, "
+                "bone discomfort, and back or neck pain.\n\n"
+                "Tell me what orthopedic symptom you are experiencing today."
             ),
             'state': {'stage': 'ASK_SYMPTOMS'},
             'chips': [
-                'I have a headache',
-                'I feel anxious',
-                'I have a cough',
-                'Find nearby clinic',
+                'Knee pain',
+                'Back pain',
+                'Twisted ankle',
+                'Shoulder pain',
             ],
         }
 
@@ -243,8 +236,8 @@ def process_message(message, state):
     if is_navigation(message):
         return {
             'reply': (
-                "I'll take you to the Map so you can find nearby "
-                "medical facilities! 📍"
+                "Opening the partner orthopedic clinic page with schedule, "
+                "services, location, and directions."
             ),
             'state': state,
             'chips': [],
@@ -255,12 +248,12 @@ def process_message(message, state):
     if is_facility_request(message):
         return {
             'reply': (
-                "I can help you find nearby medical facilities! "
-                "Head over to the Map tab to see hospitals and "
-                "clinics in your area. 📍"
+                "I can help you access the partner orthopedic clinic. "
+                "The clinic page includes doctor availability, services, "
+                "location, and GPS directions."
             ),
             'state': state,
-            'chips': ['Go to Map', 'Describe my symptoms'],
+            'chips': ['Clinic info', 'Describe my symptoms'],
             'navigate_to': '/map',
         }
 
@@ -326,18 +319,18 @@ def process_message(message, state):
             return {
                 'reply': (
                     "I want to help, but I need more details about "
-                    "your symptoms. Could you describe what you are "
-                    "feeling? For example:\n\n"
-                    "• 'I have a bad headache'\n"
-                    "• 'My stomach hurts'\n"
-                    "• 'I feel anxious and cannot sleep'"
+                    "your orthopedic symptoms. Could you describe the "
+                    "affected body part and what happened? For example:\n\n"
+                    "• 'My knee hurts after running'\n"
+                    "• 'I twisted my ankle'\n"
+                    "• 'My lower back is stiff'"
                 ),
                 'state': {'stage': 'ASK_SYMPTOMS'},
                 'chips': [
-                    'I have a headache',
-                    'My stomach hurts',
-                    'I have a cough',
-                    'I feel anxious',
+                    'Knee pain',
+                    'Back pain',
+                    'Swelling',
+                    'Muscle strain',
                 ],
             }
 
@@ -372,7 +365,7 @@ def process_message(message, state):
             'state': {'stage': 'ASK_SYMPTOMS'},
             'chips': [
                 'Describe new symptoms',
-                'Find nearby clinic',
+                'Clinic info',
                 'Start over',
             ],
         }
@@ -380,14 +373,14 @@ def process_message(message, state):
     # Fallback
     return {
         'reply': (
-            "I'm here to help with health concerns. "
-            "Could you describe your symptoms?"
+            "I'm here to help with orthopedic concerns only. "
+            "Could you describe your joint, muscle, bone, back, neck, or injury symptoms?"
         ),
         'state': {'stage': 'ASK_SYMPTOMS'},
         'chips': [
-            'I have a headache',
-            'My stomach hurts',
-            'I have a cough',
+            'Joint pain',
+            'Muscle strain',
+            'Swelling',
         ],
     }
 
@@ -417,6 +410,7 @@ def chat():
             'reply': result['reply'],
             'state': result['state'],
             'chips': result.get('chips', []),
+            'navigate_to': result.get('navigate_to'),
         })
 
     except Exception as e:
@@ -430,102 +424,23 @@ def chat():
 
 @app.route('/api/facilities', methods=['GET'])
 def facilities():
-    try:
-        lat = request.args.get('lat')
-        lon = request.args.get('lon')
-        radius = request.args.get('radius', '5000')
-
-        if not lat or not lon:
-            return jsonify({
-                "error": "Latitude and longitude are required",
-            }), 400
-
-        overpass_query = f"""
-        [out:json][timeout:25];
-        (
-          node["amenity"~"hospital|clinic|doctors|health_post|pharmacy|dentist|nursing_home"](around:{radius},{lat},{lon});
-          way["amenity"~"hospital|clinic|doctors|health_post|pharmacy|dentist|nursing_home"](around:{radius},{lat},{lon});
-          node["healthcare"~"hospital|clinic|doctor|centre|pharmacy"](around:{radius},{lat},{lon});
-          way["healthcare"~"hospital|clinic|doctor|centre|pharmacy"](around:{radius},{lat},{lon});
-        );
-        out center;
-        """
-
-        overpass_url = "https://overpass-api.de/api/interpreter"
-        response = requests.post(
-            overpass_url,
-            data={'data': overpass_query},
-            timeout=25,
-        )
-
-        if response.status_code == 200:
-            data = response.json()
-            facilities_list = []
-            seen_ids = set()
-
-            for element in data.get('elements', []):
-                eid = element.get('id')
-                if eid in seen_ids:
-                    continue
-                seen_ids.add(eid)
-
-                tags = element.get('tags', {})
-                el_lat = element.get('lat') or (
-                    element.get('center', {}).get('lat')
-                )
-                el_lon = element.get('lon') or (
-                    element.get('center', {}).get('lon')
-                )
-
-                if el_lat is None or el_lon is None:
-                    continue
-
-                name = (
-                    tags.get('name')
-                    or tags.get('name:en', 'Medical Facility')
-                )
-                ftype = (
-                    tags.get('amenity')
-                    or tags.get('healthcare', 'facility')
-                )
-                street = tags.get('addr:street', '')
-                city = tags.get('addr:city', '')
-                address = (
-                    ', '.join(filter(None, [street, city]))
-                    or 'Address not available'
-                )
-
-                facility = {
-                    "id": eid,
-                    "name": name,
-                    "lat": el_lat,
-                    "lon": el_lon,
-                    "type": ftype,
-                    "address": address,
-                }
-                facilities_list.append(facility)
-
-            logging.info(f"Found {len(facilities_list)} facilities")
-            return jsonify({"facilities": facilities_list})
-        else:
-            logging.error(
-                f"Overpass API error: {response.status_code}"
-            )
-            return jsonify({
-                "error": "Failed to fetch facilities",
-            }), 500
-
-    except requests.exceptions.Timeout:
-        logging.error("Overpass API timed out")
-        return jsonify({
-            "error": "Search timed out. The map service may be busy.",
-        }), 504
-    except requests.exceptions.RequestException as e:
-        logging.error(f"Overpass request error: {e}")
-        return jsonify({"error": "Network error"}), 500
-    except Exception as e:
-        logging.error(f"Unexpected error in facilities: {e}")
-        return jsonify({"error": "Internal server error"}), 500
+    clinic = {
+        "id": "partner-orthopedic-clinic",
+        "name": os.getenv("PARTNER_CLINIC_NAME", "Partner Orthopedic Clinic"),
+        "type": "orthopedic_clinic",
+        "doctor": os.getenv("PARTNER_DOCTOR_NAME", "Orthopedic Specialist"),
+        "address": os.getenv("PARTNER_CLINIC_ADDRESS", "Clinic address to be finalized"),
+        "phone": os.getenv("PARTNER_CLINIC_PHONE", "Contact number to be finalized"),
+        "lat": float(os.getenv("PARTNER_CLINIC_LAT", "14.5995")),
+        "lon": float(os.getenv("PARTNER_CLINIC_LON", "120.9842")),
+        "services": [
+            "Orthopedic consultation",
+            "Joint, muscle, and bone assessment",
+            "Sports injury evaluation",
+            "Back, neck, shoulder, knee, and ankle concerns",
+        ],
+    }
+    return jsonify({"facilities": [clinic]})
 
 
 # ═══════════════════════════════════════════════════
@@ -535,5 +450,5 @@ def facilities():
 if __name__ == '__main__':
     port = int(os.getenv('PORT', 5000))
     is_dev = os.getenv('FLASK_ENV', 'production') == 'development'
-    logging.info(f"Starting MediGuide API on port {port}")
+    logging.info(f"Starting OrthoGuide API on port {port}")
     app.run(host='0.0.0.0', port=port, debug=is_dev)

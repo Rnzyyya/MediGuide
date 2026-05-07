@@ -18,4 +18,6 @@ dist
 out
 build
 node_modules
-__pycache__/
+nul
+dev-dist/
+*.js.map
