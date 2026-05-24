@@ -1,0 +1,182 @@
+Source rows: 246945
+Source columns: 378
+Orthopedic symptom columns selected: 93
+Filtered orthopedic rows: 57176
+Unique diseases in filtered rows: 220
+
+Orthopedic symptom columns:
+- abnormal involuntary movements
+- skin swelling
+- leg pain
+- hip pain
+- elbow weakness
+- back weakness
+- hand or finger pain
+- wrist pain
+- hand or finger swelling
+- arm pain
+- wrist swelling
+- arm stiffness or tightness
+- arm swelling
+- hand or finger stiffness or tightness
+- wrist stiffness or tightness
+- lip swelling
+- back pain
+- neck pain
+- low back pain
+- neck mass
+- neck swelling
+- knee pain
+- foot or toe pain
+- bowlegged or knock-kneed
+- ankle pain
+- bones are painful
+- knee weakness
+- elbow pain
+- knee swelling
+- knee lump or mass
+- problems with movement
+- knee stiffness or tightness
+- leg swelling
+- foot or toe swelling
+- muscle pain
+- weakness
+- neck stiffness or tightness
+- focal weakness
+- shoulder pain
+- shoulder stiffness or tightness
+- shoulder weakness
+- arm cramps or spasms
+- shoulder swelling
+- leg cramps or spasms
+- cramps and spasms
+- leg stiffness or tightness
+- rib pain
+- joint pain
+- muscle stiffness or tightness
+- hand or finger lump or mass
+- shoulder cramps or spasms
+- joint stiffness or tightness
+- wrist weakness
+- muscle swelling
+- low back weakness
+- elbow cramps or spasms
+- back cramps or spasms
+- stiffness all over
+- muscle cramps, contractures, or spasms
+- low back cramps or spasms
+- back mass or lump
+- hip swelling
+- foot or toe cramps or spasms
+- foot or toe lump or mass
+- low back swelling
+- ankle swelling
+- hip lump or mass
+- foot or toe stiffness or tightness
+- elbow swelling
+- elbow stiffness or tightness
+- hand or finger weakness
+- hip stiffness or tightness
+- arm weakness
+- leg lump or mass
+- neck cramps or spasms
+- knee cramps or spasms
+- leg weakness
+- posture problems
+- shoulder lump or mass
+- arm lump or mass
+- elbow lump or mass
+- muscle weakness
+- joint swelling
+- foot or toe weakness
+- hand or finger cramps or spasms
+- back stiffness or tightness
+- wrist lump or mass
+- low back stiffness or tightness
+- hip weakness
+- back swelling
+- ankle stiffness or tightness
+- ankle weakness
+- neck weakness
+
+Top disease groups by matching rows:
+- spondylosis: rows=1216, unique_ortho_symptoms=8, name_score=1; symptoms=neck pain, low back pain, back pain, arm pain, hip pain, knee pain, shoulder pain, leg pain
+- sprain or strain: rows=1212, unique_ortho_symptoms=11, name_score=2; symptoms=back pain, arm pain, wrist pain, foot or toe pain, low back pain, shoulder pain, neck pain, hand or finger pain
+- gout: rows=1211, unique_ortho_symptoms=12, name_score=1; symptoms=knee pain, foot or toe pain, knee swelling, foot or toe swelling, ankle pain, wrist swelling, ankle swelling, hand or finger swelling
+- bursitis: rows=1208, unique_ortho_symptoms=12, name_score=1; symptoms=elbow swelling, knee pain, hip pain, arm swelling, arm pain, elbow pain, arm stiffness or tightness, knee swelling
+- arthritis of the hip: rows=1208, unique_ortho_symptoms=8, name_score=2; symptoms=knee pain, hip stiffness or tightness, problems with movement, hip pain, back pain, low back pain, joint pain, leg pain
+- spinal stenosis: rows=1207, unique_ortho_symptoms=8, name_score=1; symptoms=back pain, neck pain, problems with movement, arm pain, hip pain, low back pain, leg pain, shoulder pain
+- injury to the arm: rows=1205, unique_ortho_symptoms=11, name_score=0; symptoms=wrist swelling, elbow swelling, arm stiffness or tightness, elbow pain, joint pain, arm pain, bones are painful, wrist pain
+- complex regional pain syndrome: rows=1201, unique_ortho_symptoms=9, name_score=0; symptoms=back pain, foot or toe pain, neck pain, leg pain, arm pain, hand or finger pain, low back pain, abnormal involuntary movements
+- injury to the leg: rows=1201, unique_ortho_symptoms=10, name_score=0; symptoms=leg swelling, problems with movement, knee swelling, knee pain, ankle swelling, foot or toe pain, foot or toe swelling, ankle pain
+- peripheral nerve disorder: rows=1179, unique_ortho_symptoms=8, name_score=0; symptoms=leg weakness, arm pain, back pain, foot or toe pain, leg pain, abnormal involuntary movements, arm weakness, problems with movement
+- degenerative disc disease: rows=909, unique_ortho_symptoms=8, name_score=1; symptoms=shoulder pain, neck pain, low back pain, joint pain, back pain, leg pain, hip pain, arm pain
+- chronic back pain: rows=897, unique_ortho_symptoms=7, name_score=1; symptoms=back cramps or spasms, low back pain, hip pain, neck pain, back stiffness or tightness, back pain, leg pain
+- herniated disk: rows=897, unique_ortho_symptoms=9, name_score=0; symptoms=arm pain, low back pain, back pain, neck pain, hip pain, leg weakness, leg pain, shoulder pain
+- osteoarthritis: rows=896, unique_ortho_symptoms=11, name_score=2; symptoms=hip pain, knee weakness, knee pain, ankle pain, muscle pain, knee swelling, elbow pain, back pain
+- carpal tunnel syndrome: rows=895, unique_ortho_symptoms=9, name_score=2; symptoms=elbow pain, wrist swelling, neck pain, wrist pain, hand or finger stiffness or tightness, arm weakness, arm pain, hand or finger pain
+- brachial neuritis: rows=891, unique_ortho_symptoms=8, name_score=0; symptoms=elbow pain, neck pain, low back pain, back pain, hand or finger pain, shoulder pain, hand or finger weakness, arm pain
+- fracture of the rib: rows=868, unique_ortho_symptoms=6, name_score=1; symptoms=back pain, rib pain, back mass or lump, bones are painful, hip pain, shoulder pain
+- pyogenic skin infection: rows=866, unique_ortho_symptoms=7, name_score=0; symptoms=foot or toe pain, leg swelling, hand or finger swelling, foot or toe swelling, leg pain, skin swelling, hand or finger pain
+- injury to the trunk: rows=861, unique_ortho_symptoms=7, name_score=0; symptoms=neck pain, shoulder pain, back pain, low back pain, rib pain, wrist pain, bones are painful
+- sickle cell crisis: rows=817, unique_ortho_symptoms=6, name_score=0; symptoms=arm pain, knee pain, back pain, leg pain, low back pain, hip pain
+- multiple sclerosis: rows=783, unique_ortho_symptoms=5, name_score=0; symptoms=abnormal involuntary movements, leg weakness, weakness, problems with movement, focal weakness
+- sebaceous cyst: rows=734, unique_ortho_symptoms=5, name_score=0; symptoms=hand or finger lump or mass, neck mass, skin swelling, back mass or lump, arm lump or mass
+- pain after an operation: rows=712, unique_ortho_symptoms=4, name_score=0; symptoms=leg pain, low back pain, neck pain, back pain
+- muscle spasm: rows=678, unique_ortho_symptoms=7, name_score=1; symptoms=low back pain, leg pain, neck pain, arm pain, back pain, muscle cramps, contractures, or spasms, abnormal involuntary movements
+- fracture of the leg: rows=678, unique_ortho_symptoms=10, name_score=1; symptoms=knee weakness, leg stiffness or tightness, ankle swelling, knee swelling, hip pain, problems with movement, leg swelling, knee pain
+- tendinitis: rows=678, unique_ortho_symptoms=10, name_score=1; symptoms=hand or finger swelling, ankle pain, arm pain, shoulder pain, knee pain, foot or toe pain, hip pain, hand or finger pain
+- rheumatoid arthritis: rows=678, unique_ortho_symptoms=8, name_score=2; symptoms=wrist swelling, elbow swelling, wrist pain, joint swelling, knee pain, joint pain, hand or finger swelling, hand or finger pain
+- mononeuritis: rows=676, unique_ortho_symptoms=9, name_score=0; symptoms=hand or finger pain, leg pain, wrist pain, hand or finger weakness, ankle pain, arm pain, elbow pain, foot or toe pain
+- ganglion cyst: rows=673, unique_ortho_symptoms=9, name_score=0; symptoms=knee lump or mass, leg pain, foot or toe pain, hand or finger pain, knee swelling, wrist lump or mass, wrist swelling, knee pain
+- spondylolisthesis: rows=673, unique_ortho_symptoms=8, name_score=1; symptoms=leg cramps or spasms, hip pain, low back pain, back pain, neck pain, leg weakness, leg pain, problems with movement
+- sciatica: rows=667, unique_ortho_symptoms=7, name_score=1; symptoms=leg pain, problems with movement, low back pain, leg weakness, hip pain, back cramps or spasms, leg cramps or spasms
+- fibromyalgia: rows=656, unique_ortho_symptoms=7, name_score=1; symptoms=low back pain, hip pain, leg pain, arm pain, muscle pain, neck pain, back pain
+- neuralgia: rows=654, unique_ortho_symptoms=7, name_score=0; symptoms=hip pain, back pain, shoulder pain, neck pain, low back pain, arm pain, leg pain
+- lipoma: rows=643, unique_ortho_symptoms=6, name_score=0; symptoms=bones are painful, arm lump or mass, shoulder lump or mass, neck mass, back mass or lump, skin swelling
+- chronic pain disorder: rows=631, unique_ortho_symptoms=6, name_score=0; symptoms=leg pain, low back pain, back pain, knee pain, hip pain, shoulder pain
+- concussion: rows=609, unique_ortho_symptoms=3, name_score=0; symptoms=rib pain, back pain, neck pain
+- ankylosing spondylitis: rows=605, unique_ortho_symptoms=7, name_score=1; symptoms=elbow pain, low back pain, stiffness all over, knee pain, back pain, leg pain, hip pain
+- hypoglycemia: rows=594, unique_ortho_symptoms=3, name_score=0; symptoms=weakness, abnormal involuntary movements, problems with movement
+- insect bite: rows=534, unique_ortho_symptoms=4, name_score=0; symptoms=leg swelling, hand or finger swelling, lip swelling, skin swelling
+- pulmonary embolism: rows=513, unique_ortho_symptoms=3, name_score=0; symptoms=leg pain, leg swelling, weakness
+- injury to the shoulder: rows=510, unique_ortho_symptoms=9, name_score=1; symptoms=shoulder stiffness or tightness, bones are painful, muscle cramps, contractures, or spasms, arm stiffness or tightness, elbow pain, shoulder pain, back pain, neck pain
+- parkinson disease: rows=488, unique_ortho_symptoms=6, name_score=0; symptoms=stiffness all over, focal weakness, leg stiffness or tightness, abnormal involuntary movements, weakness, problems with movement
+- spondylitis: rows=451, unique_ortho_symptoms=7, name_score=1; symptoms=stiffness all over, low back pain, back pain, back mass or lump, leg pain, hip pain, neck pain
+- joint effusion: rows=449, unique_ortho_symptoms=9, name_score=1; symptoms=wrist pain, knee stiffness or tightness, ankle swelling, knee swelling, ankle pain, problems with movement, wrist swelling, knee pain
+- tooth abscess: rows=440, unique_ortho_symptoms=3, name_score=0; symptoms=neck swelling, skin swelling, lip swelling
+- fracture of the arm: rows=437, unique_ortho_symptoms=10, name_score=1; symptoms=shoulder stiffness or tightness, wrist swelling, arm pain, elbow pain, elbow swelling, shoulder pain, arm swelling, wrist pain
+- thrombophlebitis: rows=435, unique_ortho_symptoms=6, name_score=0; symptoms=skin swelling, arm swelling, arm pain, foot or toe pain, leg pain, leg swelling
+- stroke: rows=405, unique_ortho_symptoms=3, name_score=0; symptoms=problems with movement, abnormal involuntary movements, focal weakness
+- hemiplegia: rows=401, unique_ortho_symptoms=4, name_score=0; symptoms=weakness, arm stiffness or tightness, problems with movement, abnormal involuntary movements
+- diabetic peripheral neuropathy: rows=386, unique_ortho_symptoms=5, name_score=0; symptoms=foot or toe stiffness or tightness, leg pain, foot or toe swelling, foot or toe pain, problems with movement
+- ingrown toe nail: rows=385, unique_ortho_symptoms=3, name_score=0; symptoms=neck swelling, foot or toe swelling, foot or toe pain
+- paronychia: rows=383, unique_ortho_symptoms=5, name_score=0; symptoms=hand or finger swelling, foot or toe swelling, foot or toe pain, hand or finger pain, hand or finger lump or mass
+- bell palsy: rows=381, unique_ortho_symptoms=3, name_score=0; symptoms=abnormal involuntary movements, focal weakness, weakness
+- osteoporosis: rows=378, unique_ortho_symptoms=6, name_score=2; symptoms=leg cramps or spasms, back pain, bones are painful, hip pain, joint pain, muscle cramps, contractures, or spasms
+- pain disorder affecting the neck: rows=368, unique_ortho_symptoms=5, name_score=0; symptoms=neck stiffness or tightness, arm pain, neck pain, back pain, low back pain
+- envenomation from spider or animal bite: rows=363, unique_ortho_symptoms=4, name_score=0; symptoms=arm swelling, hand or finger swelling, skin swelling, foot or toe swelling
+- fracture of the facial bones: rows=342, unique_ortho_symptoms=1, name_score=2; symptoms=lip swelling
+- lateral epicondylitis (tennis elbow): rows=335, unique_ortho_symptoms=7, name_score=0; symptoms=joint pain, hand or finger stiffness or tightness, hand or finger pain, arm pain, elbow pain, wrist pain, shoulder pain
+- callus: rows=333, unique_ortho_symptoms=3, name_score=0; symptoms=foot or toe swelling, skin swelling, foot or toe pain
+- lymphadenitis: rows=325, unique_ortho_symptoms=4, name_score=0; symptoms=neck swelling, neck mass, neck pain, skin swelling
+- pleural effusion: rows=322, unique_ortho_symptoms=3, name_score=0; symptoms=weakness, rib pain, back pain
+- vulvodynia: rows=304, unique_ortho_symptoms=2, name_score=0; symptoms=back pain, cramps and spasms
+- lymphedema: rows=299, unique_ortho_symptoms=3, name_score=0; symptoms=foot or toe swelling, leg pain, leg swelling
+- delirium: rows=298, unique_ortho_symptoms=3, name_score=0; symptoms=problems with movement, focal weakness, abnormal involuntary movements
+- hypertensive heart disease: rows=296, unique_ortho_symptoms=2, name_score=0; symptoms=leg swelling, weakness
+- psoriasis: rows=291, unique_ortho_symptoms=2, name_score=0; symptoms=skin swelling, joint pain
+- dental caries: rows=290, unique_ortho_symptoms=2, name_score=0; symptoms=skin swelling, neck swelling
+- nerve impingement near the shoulder: rows=280, unique_ortho_symptoms=8, name_score=1; symptoms=hand or finger stiffness or tightness, neck pain, problems with movement, shoulder pain, elbow pain, shoulder stiffness or tightness, arm pain, shoulder weakness
+- fracture of the vertebra: rows=270, unique_ortho_symptoms=7, name_score=1; symptoms=hand or finger stiffness or tightness, bones are painful, low back pain, neck pain, back pain, hip pain, leg stiffness or tightness
+- torticollis: rows=258, unique_ortho_symptoms=6, name_score=0; symptoms=arm pain, abnormal involuntary movements, neck stiffness or tightness, shoulder pain, neck cramps or spasms, neck pain
+- bone disorder: rows=255, unique_ortho_symptoms=6, name_score=1; symptoms=leg cramps or spasms, leg pain, muscle stiffness or tightness, knee pain, bones are painful, back pain
+- problem during pregnancy: rows=242, unique_ortho_symptoms=2, name_score=0; symptoms=back pain, cramps and spasms
+- threatened pregnancy: rows=239, unique_ortho_symptoms=2, name_score=0; symptoms=back pain, cramps and spasms
+- deep vein thrombosis (dvt): rows=235, unique_ortho_symptoms=6, name_score=0; symptoms=leg cramps or spasms, leg stiffness or tightness, arm swelling, leg pain, leg swelling, foot or toe swelling
+- kidney stone: rows=233, unique_ortho_symptoms=2, name_score=0; symptoms=back pain, low back pain
+- athlete's foot: rows=232, unique_ortho_symptoms=3, name_score=0; symptoms=skin swelling, foot or toe swelling, foot or toe pain
+- pyelonephritis: rows=231, unique_ortho_symptoms=2, name_score=0; symptoms=back pain, low back pain
+- vasculitis: rows=229, unique_ortho_symptoms=3, name_score=0; symptoms=leg stiffness or tightness, foot or toe swelling, leg pain
+- viral warts: rows=226, unique_ortho_symptoms=2, name_score=0; symptoms=skin swelling, lip swelling
+- heart failure: rows=221, unique_ortho_symptoms=2, name_score=0; symptoms=leg swelling, weakness

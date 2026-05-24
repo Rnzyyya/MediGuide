@@ -1,0 +1,59 @@
+Curated orthopedic rows: 28938
+Curated unique diseases: 55
+Orthopedic symptom columns: 86
+
+spondylosis: 1216 rows; common symptoms: neck pain, low back pain, back pain, arm pain, hip pain, lower body pain, knee pain, shoulder pain, leg pain
+complex regional pain syndrome: 1216 rows; common symptoms: back pain, foot or toe pain, neck pain, leg pain, arm pain, hand or finger pain, low back pain, problems with movement
+sprain or strain: 1212 rows; common symptoms: back pain, arm pain, wrist pain, foot or toe pain, low back pain, shoulder pain, neck pain, hand or finger pain, ankle pain, knee pain
+gout: 1211 rows; common symptoms: knee pain, foot or toe pain, knee swelling, ankle pain, wrist swelling, ankle swelling, hand or finger swelling, wrist pain, joint pain, hand or finger pain
+injury to the arm: 1209 rows; common symptoms: wrist swelling, elbow swelling, arm stiffness or tightness, elbow pain, joint pain, arm pain, bones are painful, wrist pain, arm swelling, hand or finger swelling
+arthritis of the hip: 1209 rows; common symptoms: knee pain, hip stiffness or tightness, problems with movement, hip pain, back pain, lower body pain, low back pain, joint pain, leg pain
+bursitis: 1208 rows; common symptoms: elbow swelling, knee pain, hip pain, arm swelling, arm pain, elbow pain, arm stiffness or tightness, knee swelling, shoulder stiffness or tightness, leg pain
+spinal stenosis: 1207 rows; common symptoms: back pain, neck pain, problems with movement, arm pain, lower body pain, hip pain, low back pain, leg pain, shoulder pain
+injury to the leg: 1205 rows; common symptoms: problems with movement, knee swelling, knee pain, ankle swelling, foot or toe pain, ankle pain, leg pain, knee stiffness or tightness
+degenerative disc disease: 909 rows; common symptoms: shoulder pain, neck pain, low back pain, joint pain, lower body pain, back pain, leg pain, hip pain, arm pain
+herniated disk: 908 rows; common symptoms: arm pain, low back pain, back pain, neck pain, hip pain, leg pain, leg weakness, shoulder pain, arm weakness
+brachial neuritis: 907 rows; common symptoms: elbow pain, neck pain, low back pain, back pain, shoulder pain, hand or finger pain, hand or finger weakness, arm pain
+injury to the trunk: 904 rows; common symptoms: neck pain, back pain, shoulder pain, rib pain, lower body pain, low back pain, wrist pain, bones are painful
+chronic back pain: 899 rows; common symptoms: back cramps or spasms, low back pain, hip pain, neck pain, back stiffness or tightness, back pain, lower body pain, leg pain
+osteoarthritis: 896 rows; common symptoms: hip pain, knee weakness, knee pain, ankle pain, muscle pain, knee swelling, elbow pain, back pain, leg pain, hand or finger pain
+carpal tunnel syndrome: 895 rows; common symptoms: elbow pain, wrist swelling, neck pain, wrist pain, hand or finger stiffness or tightness, arm weakness, arm pain, hand or finger pain, hand or finger swelling
+fracture of the rib: 868 rows; common symptoms: back pain, rib pain, back mass or lump, bones are painful, hip pain, shoulder pain
+fracture of the leg: 678 rows; common symptoms: knee weakness, leg stiffness or tightness, ankle swelling, knee swelling, hip pain, problems with movement, knee pain, leg pain, ankle pain
+tendinitis: 678 rows; common symptoms: hand or finger swelling, ankle pain, arm pain, shoulder pain, knee pain, foot or toe pain, hip pain, hand or finger pain, wrist pain, leg pain
+rheumatoid arthritis: 678 rows; common symptoms: wrist swelling, elbow swelling, wrist pain, joint swelling, knee pain, joint pain, hand or finger swelling, hand or finger pain
+muscle spasm: 677 rows; common symptoms: low back pain, leg pain, neck pain, arm pain, back pain, muscle cramps, contractures, or spasms
+spondylolisthesis: 673 rows; common symptoms: leg cramps or spasms, hip pain, low back pain, back pain, neck pain, leg weakness, leg pain, problems with movement
+sciatica: 668 rows; common symptoms: leg pain, problems with movement, low back pain, lower body pain, leg weakness, hip pain, back cramps or spasms, leg cramps or spasms
+fibromyalgia: 656 rows; common symptoms: low back pain, hip pain, leg pain, arm pain, muscle pain, neck pain, back pain
+ankylosing spondylitis: 606 rows; common symptoms: elbow pain, low back pain, stiffness all over, knee pain, lower body pain, back pain, leg pain, hip pain
+injury to the shoulder: 510 rows; common symptoms: shoulder stiffness or tightness, bones are painful, muscle cramps, contractures, or spasms, arm stiffness or tightness, elbow pain, shoulder pain, back pain, neck pain, arm pain
+spondylitis: 451 rows; common symptoms: stiffness all over, low back pain, back pain, back mass or lump, lower body pain, leg pain, hip pain, neck pain
+joint effusion: 449 rows; common symptoms: wrist pain, knee stiffness or tightness, ankle swelling, knee swelling, ankle pain, problems with movement, wrist swelling, knee pain, elbow pain
+fracture of the arm: 437 rows; common symptoms: shoulder stiffness or tightness, wrist swelling, arm pain, elbow pain, elbow swelling, shoulder pain, arm swelling, wrist pain, arm stiffness or tightness, wrist stiffness or tightness
+pain disorder affecting the neck: 387 rows; common symptoms: neck stiffness or tightness, arm pain, neck pain, back pain, low back pain
+osteoporosis: 378 rows; common symptoms: leg cramps or spasms, back pain, bones are painful, hip pain, joint pain, muscle cramps, contractures, or spasms
+lateral epicondylitis (tennis elbow): 337 rows; common symptoms: joint pain, hand or finger stiffness or tightness, hand or finger pain, arm pain, elbow pain, wrist pain, shoulder pain
+fracture of the vertebra: 270 rows; common symptoms: hand or finger stiffness or tightness, bones are painful, low back pain, neck pain, back pain, hip pain, leg stiffness or tightness
+bone disorder: 255 rows; common symptoms: leg cramps or spasms, leg pain, muscle stiffness or tightness, knee pain, bones are painful, back pain
+plantar fasciitis: 199 rows; common symptoms: muscle pain, problems with movement, bones are painful, knee pain, foot or toe pain, ankle pain, ankle swelling
+injury of the ankle: 182 rows; common symptoms: wrist swelling, ankle pain, joint pain, foot or toe weakness, ankle swelling, leg pain, foot or toe pain
+fracture of the pelvis: 179 rows; common symptoms: knee pain, back pain, hip pain, leg pain
+scoliosis: 171 rows; common symptoms: knee stiffness or tightness, knee swelling, low back pain, problems with movement, lower body pain, leg pain, back pain
+fracture of the shoulder: 162 rows; common symptoms: shoulder swelling, shoulder pain, bones are painful, arm pain, arm stiffness or tightness, shoulder stiffness or tightness
+lumbago: 156 rows; common symptoms: hip pain, muscle pain, low back cramps or spasms, low back pain, back pain, leg pain
+chronic knee pain: 150 rows; common symptoms: knee pain, leg pain, back pain, knee swelling, knee weakness, knee stiffness or tightness, hip pain, joint pain
+temporomandibular joint disorder: 148 rows; common symptoms: neck pain
+injury to the hand: 126 rows; common symptoms: wrist swelling, hand or finger swelling, hand or finger pain, joint pain, wrist pain, hand or finger stiffness or tightness
+fracture of the hand: 111 rows; common symptoms: arm stiffness or tightness, wrist swelling, arm pain, wrist stiffness or tightness, hand or finger pain, wrist pain, hand or finger swelling, hand or finger stiffness or tightness
+osteochondrosis: 109 rows; common symptoms: elbow pain, hand or finger pain, bowlegged or knock-kneed, ankle pain, knee pain, foot or toe pain
+fracture of the patella: 79 rows; common symptoms: bones are painful, hip pain, knee pain, leg weakness, knee swelling, leg pain
+fracture of the jaw: 64 rows; common symptoms: bones are painful
+septic arthritis: 62 rows; common symptoms: leg pain, hip pain, knee swelling, knee pain
+fracture of the neck: 41 rows; common symptoms: lower body pain, elbow pain, leg pain, hip pain, low back pain
+fracture of the ankle: 36 rows; common symptoms: foot or toe pain, knee weakness, ankle swelling, ankle pain, ankle weakness, leg pain
+juvenile rheumatoid arthritis: 33 rows; common symptoms: wrist swelling, hand or finger pain, joint pain, knee pain, back pain
+bone spur of the calcaneous: 31 rows; common symptoms: elbow pain, foot or toe pain, ankle pain, leg pain
+fracture of the foot: 14 rows; common symptoms: foot or toe pain, foot or toe weakness, ankle pain, ankle swelling, foot or toe stiffness or tightness
+reactive arthritis: 10 rows; common symptoms: hip pain, knee lump or mass
+fracture of the finger: 8 rows; common symptoms: foot or toe pain, hand or finger swelling, hand or finger stiffness or tightness, hand or finger pain

@@ -1,10 +1,14 @@
-from flask import Flask, request, jsonify
-from flask_cors import CORS
-import os
+import html
 import logging
+import os
 import re
+
 from dotenv import load_dotenv
-from nlp_engine import mediguide_nlp, CATEGORIES
+from flask import Flask, jsonify, request
+from flask_cors import CORS
+
+from nlp_engine import CATEGORIES, mediguide_nlp
+
 
 load_dotenv()
 
@@ -25,404 +29,525 @@ CORS(app, resources={
 
 logging.basicConfig(level=logging.INFO)
 
-
-# ═══════════════════════════════════════════════════
-# HEALTH CHECK
-# ═══════════════════════════════════════════════════
-
-@app.route('/api/health', methods=['GET'])
-def health():
-    return jsonify({
-        'status': 'ok',
-        'message': 'OrthoGuide API running',
-        'nlp_trained': mediguide_nlp.is_trained,
-    })
-
-
-# ═══════════════════════════════════════════════════
-# CHAT ENDPOINT
-# ═══════════════════════════════════════════════════
-
-GREET_WORDS = [
-    'hello', 'hi', 'hey', 'yo', 'good morning',
-    'good afternoon', 'good evening', 'kumusta',
-    'musta', 'magandang umaga', 'magandang hapon',
+GREETING_WORDS = [
+    "hello",
+    "hi",
+    "hey",
+    "good morning",
+    "good afternoon",
+    "good evening",
+    "kumusta",
+    "kamusta",
+    "musta",
+    "magandang umaga",
+    "magandang hapon",
+    "magandang gabi",
 ]
 
 GOODBYE_WORDS = [
-    'bye', 'goodbye', 'see you', 'farewell',
-    'thanks bye', 'salamat', 'paalam',
+    "bye",
+    "goodbye",
+    "see you",
+    "thanks",
+    "thank you",
+    "salamat",
+    "paalam",
 ]
 
-FACILITY_PATTERNS = [
-    r'(find|open|show|locate).*(clinic|doctor|schedule)',
-    r'(clinic|doctor).*(schedule|available|availability|location)',
-    r'where.*clinic',
-    r'get.*directions',
+RESET_WORDS = [
+    "start over",
+    "reset",
+    "new conversation",
+    "restart",
+    "clear",
+    "ulit",
+    "simula ulit",
+    "bagong usapan",
 ]
 
 NAVIGATION_PHRASES = [
-    'go to map', 'open map', 'show map', 'map page',
-    'clinic info', 'partner clinic', 'doctor schedule',
-    'doctor availability', 'directions', 'navigate',
+    "go to map",
+    "open map",
+    "show map",
+    "map page",
+    "clinic info",
+    "partner clinic",
+    "doctor schedule",
+    "doctor availability",
+    "directions",
+    "navigate",
+    "open clinic",
+    "show clinic",
+    "klinika",
+    "iskedyul",
+    "doktor",
+    "direksyon",
+    "lokasyon",
 ]
 
 
-def is_greeting(text):
+def language_for(message, state=None):
+    if state and state.get("language") in {"english", "filipino"}:
+        return state["language"]
+    return mediguide_nlp.detect_language(message)
+
+
+def pick(language, english, filipino):
+    return filipino if language == "filipino" else english
+
+
+def contains_any(text, phrases):
     lower = text.lower().strip()
-    return any(g in lower for g in GREET_WORDS)
-
-
-def is_goodbye(text):
-    lower = text.lower().strip()
-    return any(g in lower for g in GOODBYE_WORDS)
-
-
-def is_facility_request(text):
-    lower = text.lower()
-    return any(re.search(p, lower) for p in FACILITY_PATTERNS)
-
-
-def is_navigation(text):
-    lower = text.lower().strip()
-    return any(p in lower for p in NAVIGATION_PHRASES)
+    return any(phrase in lower for phrase in phrases)
 
 
 def is_reset(text):
-    lower = text.lower().strip()
-    return lower in [
-        'start over', 'reset', 'new conversation',
-        'restart', 'clear', 'ulit',
-    ]
+    return contains_any(text, RESET_WORDS)
+
+
+def is_greeting(text):
+    return contains_any(text, GREETING_WORDS)
+
+
+def is_goodbye(text):
+    return contains_any(text, GOODBYE_WORDS)
+
+
+def is_navigation(text):
+    return contains_any(text, NAVIGATION_PHRASES)
 
 
 def detect_severity(text):
     lower = text.lower()
-    severe = ['severe', 'extreme', 'unbearable', 'worst',
-              'very bad', 'intense', 'terrible', 'awful',
-              'excruciating', 'grabe', 'sobra']
-    moderate = ['moderate', 'medium', 'somewhat', 'quite',
-                'fairly', 'katamtaman', 'medyo']
-    if any(w in lower for w in severe):
-        return 'severe'
-    if any(w in lower for w in moderate):
-        return 'moderate'
-    return 'mild'
+    severe = [
+        "severe",
+        "extreme",
+        "unbearable",
+        "worst",
+        "very bad",
+        "intense",
+        "terrible",
+        "awful",
+        "excruciating",
+        "malubha",
+        "matindi",
+        "sobrang sakit",
+        "grabe",
+        "sobra",
+    ]
+    moderate = [
+        "moderate",
+        "medium",
+        "somewhat",
+        "quite",
+        "fairly",
+        "katamtaman",
+        "medyo",
+        "hindi gaanong",
+    ]
+    mild = ["mild", "banayad", "kaunti", "konti", "tolerable"]
+
+    if any(word in lower for word in severe):
+        return "severe"
+    if any(word in lower for word in moderate):
+        return "moderate"
+    if any(word in lower for word in mild):
+        return "mild"
+    return "mild"
 
 
 def detect_duration(text):
     lower = text.lower()
-    if re.search(r'(week|month|year|chronic|long time|matagal)', lower):
-        return 'chronic'
-    if re.search(r'(few days|couple days|2.*day|3.*day|ilang araw)', lower):
-        return 'days'
-    if re.search(r'(today|just now|hour|kanina|ngayon)', lower):
-        return 'acute'
-    return 'unknown'
+    if re.search(r"(week|month|year|chronic|long time|matagal|linggo|buwan|taon)", lower):
+        return "chronic"
+    if re.search(r"(few days|couple days|2.*day|3.*day|ilang araw|mga araw|araw)", lower):
+        return "days"
+    if re.search(r"(today|just now|hour|kanina|ngayon|kahapon|oras)", lower):
+        return "acute"
+    return "unknown"
+
+
+def severity_label(severity, language):
+    labels = {
+        "english": {
+            "mild": "Mild",
+            "moderate": "Moderate",
+            "severe": "Severe",
+        },
+        "filipino": {
+            "mild": "Banayad",
+            "moderate": "Katamtaman",
+            "severe": "Malubha",
+        },
+    }
+    return labels[language].get(severity, severity.capitalize())
+
+
+def duration_label(duration, language):
+    labels = {
+        "english": {
+            "acute": "Today or recent",
+            "days": "A few days",
+            "chronic": "More than a week or recurring",
+            "unknown": "Not specified",
+        },
+        "filipino": {
+            "acute": "Ngayon o kamakailan",
+            "days": "Ilang araw",
+            "chronic": "Mahigit isang linggo o paulit-ulit",
+            "unknown": "Hindi nabanggit",
+        },
+    }
+    return labels[language].get(duration, duration.capitalize())
+
+
+def severity_chips(language):
+    return pick(
+        language,
+        ["Mild", "Moderate", "Severe"],
+        ["Banayad", "Katamtaman", "Malubha"],
+    )
+
+
+def duration_chips(language):
+    return pick(
+        language,
+        ["Just today", "A few days", "More than a week"],
+        ["Ngayon lang", "Ilang araw", "Mahigit isang linggo"],
+    )
+
+
+def starter_chips(language):
+    return pick(
+        language,
+        ["Knee pain", "Back pain", "Twisted ankle", "Shoulder pain"],
+        ["Masakit ang tuhod", "Masakit ang likod", "Napilay", "Masakit ang balikat"],
+    )
+
+
+def next_step_chips(language):
+    return pick(
+        language,
+        ["Describe new symptoms", "Clinic info", "Start over"],
+        ["Bagong sintomas", "Impormasyon ng klinika", "Ulit"],
+    )
+
+
+def list_items(items):
+    return "".join(f"<li>{html.escape(item)}</li>" for item in items)
 
 
 def build_guidance_response(state):
-    intent = state.get('intent', '')
-    severity = state.get('severity', 'mild')
-    duration = state.get('duration', 'unknown')
-    symptoms = state.get('symptoms', [])
+    language = state.get("language", "english")
+    intent = state.get("intent", "")
+    severity = state.get("severity", "mild")
+    duration = state.get("duration", "unknown")
+    symptoms = state.get("symptoms", [])
 
     category = CATEGORIES.get(intent, {})
-    label = category.get('label', 'General')
-    doctor = category.get('doctor', 'General Practitioner')
-    self_care = category.get('self_care', [])
-
-    urgency = mediguide_nlp.determine_urgency(
-        intent,
-        ' '.join(symptoms),
-        severity,
+    label = category.get("label", "Orthopedic concern")
+    doctor = category.get("doctor", "Orthopedic Specialist")
+    self_care = category.get(
+        "self_care_fil" if language == "filipino" else "self_care",
+        [],
     )
 
-    if urgency == 'EMERGENCY':
-        urgency_text = (
-            '🚨 <strong>URGENT:</strong> Your symptoms suggest you '
-            'should seek immediate medical attention. Please go to the '
-            'nearest emergency room or call emergency services.'
-        )
-    elif urgency == 'HIGH':
-        urgency_text = (
-            '⚠️ <strong>High Priority:</strong> Please see a doctor '
-            'as soon as possible, ideally within 24 hours.'
-        )
-    elif urgency == 'MEDIUM':
-        urgency_text = (
-            '📋 <strong>Moderate Priority:</strong> Schedule a doctor '
-            'visit within the next few days.'
-        )
-    else:
-        urgency_text = (
-            '📝 <strong>Low Priority:</strong> Monitor your symptoms. '
-            'If they persist or worsen, consult a doctor.'
-        )
+    urgency = mediguide_nlp.determine_urgency(intent, " ".join(symptoms), severity)
 
-    symptoms_text = ', '.join(symptoms) if symptoms else 'Not specified'
-    self_care_text = '\n'.join(f'• {tip}' for tip in self_care[:4])
+    if language == "filipino":
+        urgency_text = {
+            "EMERGENCY": (
+                "<strong>Agad na magpatingin:</strong> May babalang palatandaan sa "
+                "iyong sintomas. Pumunta sa emergency room o tumawag sa emergency services."
+            ),
+            "HIGH": (
+                "<strong>Mataas na prayoridad:</strong> Magpatingin sa doktor sa lalong madaling panahon, "
+                "lalo na kung hirap gumalaw o maglakad."
+            ),
+            "MEDIUM": (
+                "<strong>Katamtamang prayoridad:</strong> Mainam na magpa-schedule ng clinic visit "
+                "sa mga susunod na araw."
+            ),
+            "LOW": (
+                "<strong>Banayad na prayoridad:</strong> Obserbahan ang sintomas. "
+                "Kung nagpapatuloy o lumalala, kumonsulta sa doktor."
+            ),
+        }[urgency]
+        symptoms_text = ", ".join(symptoms) if symptoms else "Hindi nabanggit"
+        return f"""
+<p>{urgency_text}</p>
+<p><strong>Orthopedic concern:</strong> {html.escape(label)}</p>
+<p><strong>Mga sintomas:</strong> {html.escape(symptoms_text)}</p>
+<p><strong>Antas:</strong> {severity_label(severity, language)} | <strong>Tagal:</strong> {duration_label(duration, language)}</p>
+<p><strong>Inirerekomendang doktor:</strong> {html.escape(doctor)}</p>
+<p><strong>Pangkalahatang payo:</strong></p>
+<ul>{list_items(self_care[:4])}</ul>
+<p><strong>Susunod na hakbang:</strong> Tingnan ang partner clinic page para sa schedule, serbisyo, lokasyon, at GPS directions.</p>
+<p><em>Hindi ito diagnosis at hindi kapalit ng konsultasyon sa lisensyadong healthcare professional.</em></p>
+""".strip()
 
-    response = f"""{urgency_text}
+    urgency_text = {
+        "EMERGENCY": (
+            "<strong>Urgent:</strong> Your symptoms include warning signs. "
+            "Please go to an emergency room or call emergency services."
+        ),
+        "HIGH": (
+            "<strong>High priority:</strong> Please see a doctor as soon as possible, "
+            "especially if movement or walking is limited."
+        ),
+        "MEDIUM": (
+            "<strong>Moderate priority:</strong> Schedule an orthopedic clinic visit "
+            "within the next few days."
+        ),
+        "LOW": (
+            "<strong>Low priority:</strong> Monitor your symptoms. If they persist "
+            "or worsen, consult a doctor."
+        ),
+    }[urgency]
+    symptoms_text = ", ".join(symptoms) if symptoms else "Not specified"
 
-<strong>Orthopedic Concern:</strong> {label}
-<strong>Your Symptoms:</strong> {symptoms_text}
-<strong>Severity:</strong> {severity.capitalize()} | <strong>Duration:</strong> {duration.capitalize()}
+    return f"""
+<p>{urgency_text}</p>
+<p><strong>Orthopedic concern:</strong> {html.escape(label)}</p>
+<p><strong>Your symptoms:</strong> {html.escape(symptoms_text)}</p>
+<p><strong>Severity:</strong> {severity_label(severity, language)} | <strong>Duration:</strong> {duration_label(duration, language)}</p>
+<p><strong>Recommended doctor:</strong> {html.escape(doctor)}</p>
+<p><strong>General self-care guidance:</strong></p>
+<ul>{list_items(self_care[:4])}</ul>
+<p><strong>Next step:</strong> Check the partner clinic page for availability, services, location, and GPS directions.</p>
+<p><em>This is not a medical diagnosis and is not a substitute for consultation with a licensed healthcare professional.</em></p>
+""".strip()
 
-<strong>Recommended Doctor:</strong> {doctor}
 
-<strong>General Self-Care Guidance:</strong>
-{self_care_text}
-
-<strong>Next Step:</strong> Check the partner clinic page for availability, services, and GPS directions.
-
-<em>This is not a medical diagnosis. Please consult a licensed healthcare professional for proper evaluation and treatment.</em>"""
-
-    return response.strip()
+@app.route("/api/health", methods=["GET"])
+def health():
+    return jsonify({
+        "status": "ok",
+        "message": "OrthoGuide API running",
+        "nlp_trained": mediguide_nlp.is_trained,
+        "training": mediguide_nlp.training_summary(),
+    })
 
 
 def process_message(message, state):
     if state is None:
-        state = {'stage': 'ASK_SYMPTOMS'}
+        state = {"stage": "ASK_SYMPTOMS"}
 
-    stage = state.get('stage', 'ASK_SYMPTOMS')
+    stage = state.get("stage", "ASK_SYMPTOMS")
+    language = language_for(message, state)
 
-    # Check for reset
     if is_reset(message):
         return {
-            'reply': (
-                "Conversation restarted. Tell me — what symptoms "
-                "are you experiencing in your joints, muscles, bones, back, or neck?"
+            "reply": pick(
+                language,
+                "Conversation restarted. Tell me what joint, muscle, bone, back, neck, or injury symptom you are experiencing.",
+                "Na-restart ang usapan. Sabihin mo kung anong sintomas sa kasukasuan, kalamnan, buto, likod, leeg, o injury ang nararamdaman mo.",
             ),
-            'state': {'stage': 'ASK_SYMPTOMS'},
-            'chips': [
-                'Knee pain',
-                'Back pain',
-                'Twisted ankle',
-                'Clinic info',
-            ],
+            "state": {"stage": "ASK_SYMPTOMS", "language": language},
+            "chips": starter_chips(language),
         }
 
-    # Check for greeting
-    if is_greeting(message) and stage == 'ASK_SYMPTOMS':
+    if is_greeting(message) and stage == "ASK_SYMPTOMS":
         return {
-            'reply': (
-                "Hello! I'm OrthoGuide, your orthopedic health assistant. "
-                "I can help with joint pain, muscle strain, swelling, injuries, "
-                "bone discomfort, and back or neck pain.\n\n"
-                "Tell me what orthopedic symptom you are experiencing today."
+            "reply": pick(
+                language,
+                (
+                    "Hello! I'm OrthoGuide, your orthopedic health assistant. "
+                    "I can help with joint pain, muscle strain, swelling, injuries, bone discomfort, and back or neck pain.\n\n"
+                    "Tell me what orthopedic symptom you are experiencing today."
+                ),
+                (
+                    "Kumusta! Ako si OrthoGuide, ang iyong orthopedic health assistant. "
+                    "Makakatulong ako sa joint pain, muscle strain, pamamaga, injury, pananakit ng buto, at sakit sa likod o leeg.\n\n"
+                    "Anong orthopedic symptom ang nararamdaman mo ngayon?"
+                ),
             ),
-            'state': {'stage': 'ASK_SYMPTOMS'},
-            'chips': [
-                'Knee pain',
-                'Back pain',
-                'Twisted ankle',
-                'Shoulder pain',
-            ],
+            "state": {"stage": "ASK_SYMPTOMS", "language": language},
+            "chips": starter_chips(language),
         }
 
-    # Check for goodbye
     if is_goodbye(message):
         return {
-            'reply': (
-                "Take care of yourself! Remember, if your symptoms "
-                "worsen, please see a doctor. Stay healthy! 💙"
+            "reply": pick(
+                language,
+                "Take care. If your symptoms worsen or movement becomes difficult, please see a doctor.",
+                "Ingat. Kung lumala ang sintomas o nahihirapan kang gumalaw, magpatingin sa doktor.",
             ),
-            'state': {'stage': 'ASK_SYMPTOMS'},
-            'chips': [],
+            "state": {"stage": "ASK_SYMPTOMS", "language": language},
+            "chips": [],
         }
 
-    # Check for navigation intent (e.g. "go to map", "open map")
     if is_navigation(message):
         return {
-            'reply': (
-                "Opening the partner orthopedic clinic page with schedule, "
-                "services, location, and directions."
+            "reply": pick(
+                language,
+                "Opening the partner orthopedic clinic page with schedule, services, location, and directions.",
+                "Bubuksan ko ang partner orthopedic clinic page na may schedule, serbisyo, lokasyon, at direksyon.",
             ),
-            'state': state,
-            'chips': [],
-            'navigate_to': '/map',
+            "state": {**state, "language": language},
+            "chips": [],
+            "navigate_to": "/map",
         }
 
-    # Check for facility request
-    if is_facility_request(message):
-        return {
-            'reply': (
-                "I can help you access the partner orthopedic clinic. "
-                "The clinic page includes doctor availability, services, "
-                "location, and GPS directions."
-            ),
-            'state': state,
-            'chips': ['Clinic info', 'Describe my symptoms'],
-            'navigate_to': '/map',
-        }
-
-    # ── STAGE: ASK_SYMPTOMS ──
-    if stage == 'ASK_SYMPTOMS':
-        # Check emergency first
+    if stage == "ASK_SYMPTOMS":
         emergency = mediguide_nlp.check_emergency(message)
-        if emergency == 'MENTAL_HEALTH_CRISIS':
+        if emergency == "MENTAL_HEALTH_CRISIS":
             return {
-                'reply': (
-                    "💙 I hear you, and I want you to know that "
-                    "you matter. Please reach out for help:\n\n"
-                    "• National Crisis Hotline: 1553\n"
-                    "• HOPELINE: (02) 804-4673\n"
-                    "• 0917-558-4673 (Globe/TM)\n"
-                    "• 0918-873-4673 (Smart/Sun)\n\n"
-                    "You are not alone. A trained counselor can "
-                    "help you through this."
+                "reply": pick(
+                    language,
+                    (
+                        "I hear you. Please reach out for immediate help: National Crisis Hotline 1553, "
+                        "HOPELINE (02) 804-4673, 0917-558-4673, or 0918-873-4673."
+                    ),
+                    (
+                        "Naririnig kita. Humingi agad ng tulong: National Crisis Hotline 1553, "
+                        "HOPELINE (02) 804-4673, 0917-558-4673, o 0918-873-4673."
+                    ),
                 ),
-                'state': {'stage': 'ASK_SYMPTOMS'},
-                'chips': ['I want to talk about something else'],
+                "state": {"stage": "ASK_SYMPTOMS", "language": language},
+                "chips": [],
             }
 
-        if emergency == 'EMERGENCY':
+        if emergency == "EMERGENCY":
             return {
-                'reply': (
-                    "🚨 This sounds like a medical EMERGENCY!\n\n"
-                    "Please call emergency services or go to the "
-                    "nearest emergency room IMMEDIATELY.\n\n"
-                    "• Emergency Hotline: 911\n"
-                    "• Philippine Red Cross: 143\n\n"
-                    "Do not delay seeking urgent medical care."
+                "reply": pick(
+                    language,
+                    (
+                        "This may be urgent. Please call emergency services or go to the nearest emergency room immediately. "
+                        "Emergency Hotline: 911. Philippine Red Cross: 143."
+                    ),
+                    (
+                        "Maaaring urgent ito. Tumawag sa emergency services o pumunta agad sa pinakamalapit na emergency room. "
+                        "Emergency Hotline: 911. Philippine Red Cross: 143."
+                    ),
                 ),
-                'state': {'stage': 'ASK_SYMPTOMS'},
-                'chips': ['Find nearest hospital'],
+                "state": {"stage": "ASK_SYMPTOMS", "language": language},
+                "chips": pick(language, ["Clinic info"], ["Impormasyon ng klinika"]),
             }
 
-        # Classify the symptoms
         result = mediguide_nlp.classify(message)
-        if result and result['confidence'] > 0.15:
-            state = {
-                'stage': 'ASK_SEVERITY',
-                'intent': result['intent'],
-                'symptoms': result['extracted_symptoms'],
-                'confidence': result['confidence'],
-                'original_message': message,
+        if result and result["confidence"] >= 0.02:
+            result_language = result.get("language", language)
+            category = CATEGORIES.get(result["intent"], {})
+            label = category.get("label", result["intent"])
+            symptoms = result["extracted_symptoms"]
+            symptom_text = ", ".join(symptoms)
+
+            new_state = {
+                "stage": "ASK_SEVERITY",
+                "language": result_language,
+                "intent": result["intent"],
+                "symptoms": symptoms,
+                "confidence": result["confidence"],
+                "original_message": message,
             }
-            label = CATEGORIES.get(
-                result['intent'], {},
-            ).get('label', result['intent'])
 
             return {
-                'reply': (
-                    f"I understand you may be experiencing "
-                    f"<strong>{label}</strong> symptoms "
-                    f"({', '.join(result['extracted_symptoms'])}).\n\n"
-                    f"How severe are your symptoms?"
+                "reply": pick(
+                    result_language,
+                    (
+                        f"Your symptoms match orthopedic patterns related to <strong>{html.escape(label)}</strong> "
+                        f"({html.escape(symptom_text)}). This is not a diagnosis.\n\n"
+                        "How severe are your symptoms right now?"
+                    ),
+                    (
+                        f"Ang sintomas mo ay tumutugma sa orthopedic patterns na may kaugnayan sa "
+                        f"<strong>{html.escape(label)}</strong> ({html.escape(symptom_text)}). Hindi ito diagnosis.\n\n"
+                        "Gaano kalala ang sintomas mo ngayon?"
+                    ),
                 ),
-                'state': state,
-                'chips': ['Mild', 'Moderate', 'Severe'],
+                "state": new_state,
+                "chips": severity_chips(result_language),
             }
-        else:
-            return {
-                'reply': (
-                    "I want to help, but I need more details about "
-                    "your orthopedic symptoms. Could you describe the "
-                    "affected body part and what happened? For example:\n\n"
-                    "• 'My knee hurts after running'\n"
-                    "• 'I twisted my ankle'\n"
-                    "• 'My lower back is stiff'"
-                ),
-                'state': {'stage': 'ASK_SYMPTOMS'},
-                'chips': [
-                    'Knee pain',
-                    'Back pain',
-                    'Swelling',
-                    'Muscle strain',
-                ],
-            }
-
-    # ── STAGE: ASK_SEVERITY ──
-    if stage == 'ASK_SEVERITY':
-        severity = detect_severity(message)
-        state['severity'] = severity
-        state['stage'] = 'ASK_DURATION'
 
         return {
-            'reply': (
-                f"Got it — {severity} severity. "
-                f"How long have you been experiencing these symptoms?"
+            "reply": pick(
+                language,
+                (
+                    "I can help with orthopedic concerns only. Please describe the affected body part, "
+                    "the symptom, and what happened. Example: 'My knee hurts after running.'"
+                ),
+                (
+                    "Orthopedic concerns lang ang sakop ko. Pakilarawan ang apektadong bahagi, "
+                    "sintomas, at kung ano ang nangyari. Halimbawa: 'Masakit ang tuhod ko pagkatapos tumakbo.'"
+                ),
             ),
-            'state': state,
-            'chips': [
-                'Just today',
-                'A few days',
-                'More than a week',
-            ],
+            "state": {"stage": "ASK_SYMPTOMS", "language": language},
+            "chips": starter_chips(language),
         }
 
-    # ── STAGE: ASK_DURATION ──
-    if stage == 'ASK_DURATION':
-        duration = detect_duration(message)
-        state['duration'] = duration
-        state['stage'] = 'GUIDANCE'
-
-        guidance = build_guidance_response(state)
+    if stage == "ASK_SEVERITY":
+        severity = detect_severity(message)
+        new_state = {
+            **state,
+            "stage": "ASK_DURATION",
+            "language": language,
+            "severity": severity,
+        }
         return {
-            'reply': guidance,
-            'state': {'stage': 'ASK_SYMPTOMS'},
-            'chips': [
-                'Describe new symptoms',
-                'Clinic info',
-                'Start over',
-            ],
+            "reply": pick(
+                language,
+                f"Got it: {severity_label(severity, language)} severity. How long has this been happening?",
+                f"Naitala ko: {severity_label(severity, language)} ang antas. Gaano na ito katagal?",
+            ),
+            "state": new_state,
+            "chips": duration_chips(language),
         }
 
-    # Fallback
+    if stage == "ASK_DURATION":
+        duration = detect_duration(message)
+        guidance_state = {
+            **state,
+            "stage": "GUIDANCE",
+            "language": language,
+            "duration": duration,
+        }
+        return {
+            "reply": build_guidance_response(guidance_state),
+            "state": {"stage": "ASK_SYMPTOMS", "language": language},
+            "chips": next_step_chips(language),
+        }
+
     return {
-        'reply': (
-            "I'm here to help with orthopedic concerns only. "
-            "Could you describe your joint, muscle, bone, back, neck, or injury symptoms?"
+        "reply": pick(
+            language,
+            "Please describe your orthopedic symptom or open the clinic page for schedule and directions.",
+            "Pakilarawan ang orthopedic symptom mo o buksan ang clinic page para sa schedule at direksyon.",
         ),
-        'state': {'stage': 'ASK_SYMPTOMS'},
-        'chips': [
-            'Joint pain',
-            'Muscle strain',
-            'Swelling',
-        ],
+        "state": {"stage": "ASK_SYMPTOMS", "language": language},
+        "chips": starter_chips(language),
     }
 
 
-@app.route('/api/chat', methods=['POST'])
+@app.route("/api/chat", methods=["POST"])
 def chat():
     try:
         data = request.get_json()
-        if not data or 'message' not in data:
-            return jsonify({
-                "error": "Invalid request. 'message' is required",
-            }), 400
+        if not data or "message" not in data:
+            return jsonify({"error": "Invalid request. 'message' is required"}), 400
 
-        message = data['message'].strip()
-        conversation_state = data.get('state', None)
+        message = data["message"].strip()
+        conversation_state = data.get("state", None)
 
         if not message:
-            return jsonify({
-                "error": "'message' cannot be empty",
-            }), 400
+            return jsonify({"error": "'message' cannot be empty"}), 400
 
-        logging.info(f"Chat: '{message}' | State: {conversation_state}")
-
+        logging.info("Chat: %r | State: %s", message, conversation_state)
         result = process_message(message, conversation_state)
 
         return jsonify({
-            'reply': result['reply'],
-            'state': result['state'],
-            'chips': result.get('chips', []),
-            'navigate_to': result.get('navigate_to'),
+            "reply": result["reply"],
+            "state": result["state"],
+            "chips": result.get("chips", []),
+            "navigate_to": result.get("navigate_to"),
         })
 
-    except Exception as e:
-        logging.error(f"Chat error: {e}")
+    except Exception as exc:
+        logging.exception("Chat error: %s", exc)
         return jsonify({"error": "Internal server error"}), 500
 
 
-# ═══════════════════════════════════════════════════
-# FACILITIES ENDPOINT
-# ═══════════════════════════════════════════════════
-
-@app.route('/api/facilities', methods=['GET'])
+@app.route("/api/facilities", methods=["GET"])
 def facilities():
     clinic = {
         "id": "partner-orthopedic-clinic",
@@ -443,12 +568,8 @@ def facilities():
     return jsonify({"facilities": [clinic]})
 
 
-# ═══════════════════════════════════════════════════
-# RUN
-# ═══════════════════════════════════════════════════
-
-if __name__ == '__main__':
-    port = int(os.getenv('PORT', 5000))
-    is_dev = os.getenv('FLASK_ENV', 'production') == 'development'
-    logging.info(f"Starting OrthoGuide API on port {port}")
-    app.run(host='0.0.0.0', port=port, debug=is_dev)
+if __name__ == "__main__":
+    port = int(os.getenv("PORT", 5000))
+    is_dev = os.getenv("FLASK_ENV", "production") == "development"
+    logging.info("Starting OrthoGuide API on port %s", port)
+    app.run(host="0.0.0.0", port=port, debug=is_dev)

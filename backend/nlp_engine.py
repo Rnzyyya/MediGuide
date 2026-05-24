@@ -1,144 +1,635 @@
+import csv
+import os
 import re
+from collections import Counter, defaultdict
+from pathlib import Path
+
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import Pipeline
 
 
-ORTHOPEDIC_CATEGORIES = {
-    "joint_pain": {
-        "label": "Joint pain",
-        "doctor": "Orthopedic Specialist",
-        "terms": [
-            "joint pain", "knee pain", "hip pain", "shoulder pain",
-            "elbow pain", "wrist pain", "ankle pain", "arthritis",
-            "kasukasuan", "tuhod", "balikat",
-        ],
-        "self_care": [
-            "Rest the affected joint and avoid activities that increase pain.",
-            "Use a cold compress for swelling or recent injury.",
-            "Keep the joint supported and avoid forcing movement.",
-            "Consult the partner orthopedic clinic if symptoms persist or worsen.",
-        ],
-    },
-    "muscle_strain": {
-        "label": "Muscle strain",
-        "doctor": "Orthopedic Specialist",
-        "terms": [
-            "muscle pain", "strain", "pulled muscle", "cramp",
-            "stiffness", "spasm", "overuse", "kalamnan",
-        ],
-        "self_care": [
-            "Rest from strenuous activity for the first 24 to 48 hours.",
-            "Apply cold compresses early, then gentle heat later if stiffness remains.",
-            "Move gently only within a comfortable range.",
-            "Seek care if weakness, bruising, or movement pain is significant.",
-        ],
-    },
-    "swelling_injury": {
-        "label": "Swelling or injury",
-        "doctor": "Orthopedic Specialist",
-        "terms": [
-            "swelling", "sprain", "twisted", "fall", "injury",
-            "bruise", "sports injury", "namamaga", "napilay",
-        ],
-        "self_care": [
-            "Rest and protect the injured area.",
-            "Apply a cold compress and elevate the injured part when possible.",
-            "Avoid putting full weight on it if painful.",
-            "Visit the clinic promptly if swelling increases or function is limited.",
-        ],
-    },
-    "bone_concern": {
-        "label": "Bone discomfort",
-        "doctor": "Orthopedic Specialist",
-        "terms": [
-            "bone pain", "fracture", "broken bone", "deformity",
-            "crack", "cannot move", "cannot walk", "sharp pain", "buto",
-        ],
-        "self_care": [
-            "Keep the injured area still and avoid realigning it yourself.",
-            "Use support only if it can be done safely.",
-            "Seek urgent medical evaluation for possible fracture or deformity.",
-            "Do not massage a suspected fracture or serious injury.",
-        ],
-    },
-    "back_neck": {
-        "label": "Back or neck pain",
-        "doctor": "Orthopedic Specialist",
-        "terms": [
-            "back pain", "lower back", "neck pain", "stiff neck",
-            "sciatica", "posture", "spine", "slipped disc", "likod", "leeg",
-        ],
-        "self_care": [
-            "Avoid heavy lifting and prolonged positions that trigger pain.",
-            "Use gentle stretching only if it does not worsen symptoms.",
-            "Maintain comfortable posture and take short movement breaks.",
-            "Consult the clinic if pain radiates, persists, or affects walking.",
-        ],
-    },
-}
-
-CATEGORIES = ORTHOPEDIC_CATEGORIES
+DATASET_PATH = Path(
+    os.getenv(
+        "ORTHO_DATASET_PATH",
+        Path(__file__).resolve().parent / "data" / "orthopedic_dataset_curated.csv",
+    )
+)
 
 RED_FLAGS = [
-    "bone sticking out", "open fracture", "severe bleeding",
-    "cannot feel", "numb after injury", "limb is blue",
-    "cannot move", "cannot walk", "deformed", "deformity",
-    "loss of bladder", "loss of bowel", "car accident", "after accident",
+    "bone sticking out",
+    "open fracture",
+    "severe bleeding",
+    "cannot feel",
+    "numb after injury",
+    "limb is blue",
+    "cannot move",
+    "cannot walk",
+    "deformed",
+    "deformity",
+    "loss of bladder",
+    "loss of bowel",
+    "car accident",
+    "after accident",
+    "hindi makalakad",
+    "hindi maigalaw",
+    "nakalabas ang buto",
+    "malakas ang pagdurugo",
 ]
+
+MENTAL_HEALTH_CRISIS_PHRASES = [
+    "suicidal",
+    "want to die",
+    "kill myself",
+    "end my life",
+    "hurt myself",
+    "self harm",
+    "ayoko na mabuhay",
+]
+
+TAGALOG_HINTS = [
+    "ako",
+    "ko",
+    "ang",
+    "ng",
+    "sa",
+    "may",
+    "masakit",
+    "sakit",
+    "namamaga",
+    "napilay",
+    "nabali",
+    "buto",
+    "tuhod",
+    "likod",
+    "balikat",
+    "kamay",
+    "paa",
+    "leeg",
+    "kasu-kasuan",
+    "kasukasuan",
+    "kalamnan",
+]
+
+BODY_PARTS_TL = {
+    "tuhod": "knee",
+    "likod": "back",
+    "ibabang likod": "low back",
+    "leeg": "neck",
+    "balikat": "shoulder",
+    "braso": "arm",
+    "siko": "elbow",
+    "pulso": "wrist",
+    "kamay": "hand",
+    "daliri": "finger",
+    "balakang": "hip",
+    "hita": "leg",
+    "binti": "leg",
+    "bukong bukong": "ankle",
+    "bukong-bukong": "ankle",
+    "paa": "foot",
+    "daliri ng paa": "toe",
+    "kasukasuan": "joint",
+    "kasu-kasuan": "joint",
+    "kalamnan": "muscle",
+    "buto": "bone",
+    "tadyang": "rib",
+}
+
+TAGALOG_PHRASES = {
+    "masakit ang tuhod": "knee pain",
+    "sakit ng tuhod": "knee pain",
+    "namamaga ang tuhod": "knee swelling",
+    "naninigas ang tuhod": "knee stiffness",
+    "mahina ang tuhod": "knee weakness",
+    "masakit ang likod": "back pain",
+    "sakit ng likod": "back pain",
+    "masakit ang ibabang likod": "low back pain",
+    "sakit ng ibabang likod": "low back pain",
+    "pananakit ng likod": "back pain",
+    "naninigas ang likod": "back stiffness",
+    "masakit ang leeg": "neck pain",
+    "sakit ng leeg": "neck pain",
+    "naninigas ang leeg": "neck stiffness",
+    "masakit ang balikat": "shoulder pain",
+    "sakit ng balikat": "shoulder pain",
+    "namamaga ang balikat": "shoulder swelling",
+    "masakit ang braso": "arm pain",
+    "sakit ng braso": "arm pain",
+    "namamaga ang braso": "arm swelling",
+    "masakit ang siko": "elbow pain",
+    "namamaga ang siko": "elbow swelling",
+    "masakit ang pulso": "wrist pain",
+    "namamaga ang pulso": "wrist swelling",
+    "masakit ang kamay": "hand or finger pain",
+    "namamaga ang kamay": "hand or finger swelling",
+    "masakit ang daliri": "hand or finger pain",
+    "namamaga ang daliri": "hand or finger swelling",
+    "masakit ang balakang": "hip pain",
+    "sakit ng balakang": "hip pain",
+    "namamaga ang balakang": "hip swelling",
+    "masakit ang binti": "leg pain",
+    "sakit ng binti": "leg pain",
+    "namamaga ang binti": "leg swelling",
+    "masakit ang paa": "foot or toe pain",
+    "sakit ng paa": "foot or toe pain",
+    "namamaga ang paa": "foot or toe swelling",
+    "masakit ang bukong bukong": "ankle pain",
+    "masakit ang bukong-bukong": "ankle pain",
+    "namamaga ang bukong bukong": "ankle swelling",
+    "namamaga ang bukong-bukong": "ankle swelling",
+    "masakit ang kasukasuan": "joint pain",
+    "pananakit ng kasukasuan": "joint pain",
+    "namamaga ang kasukasuan": "joint swelling",
+    "naninigas ang kasukasuan": "joint stiffness",
+    "masakit ang kalamnan": "muscle pain",
+    "pananakit ng kalamnan": "muscle pain",
+    "pulikat": "muscle cramps spasms",
+    "masakit ang buto": "bones are painful",
+    "sakit ng buto": "bones are painful",
+    "nabali ang buto": "fracture broken bone",
+    "bali ang buto": "fracture broken bone",
+    "napilay": "sprain or strain ankle pain",
+    "pilay": "sprain or strain",
+    "namamaga": "swelling",
+    "hindi makalakad": "cannot walk problems with movement",
+    "hirap maglakad": "problems with movement",
+    "hindi maigalaw": "cannot move problems with movement",
+    "pamamanhid": "numbness",
+    "nangangalay": "weakness stiffness",
+    "bukol": "lump or mass",
+}
+
+
+def normalize_spaces(text):
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def title_label(text):
+    small_words = {"of", "the", "or", "and", "to"}
+    words = []
+    for index, word in enumerate(text.split()):
+        if index > 0 and word in small_words:
+            words.append(word)
+        else:
+            words.append(word.capitalize())
+    return " ".join(words)
 
 
 class OrthoGuideNLP:
-    def __init__(self):
+    def __init__(self, dataset_path=DATASET_PATH):
+        self.dataset_path = Path(dataset_path)
+        self.classifier = None
+        self.categories = {}
+        self.symptom_vocabulary = []
+        self.training_examples = 0
+        self.dataset_rows = 0
+        self.is_trained = False
+        self._train()
+
+    def _train(self):
+        if not self.dataset_path.exists():
+            raise FileNotFoundError(f"Orthopedic dataset not found: {self.dataset_path}")
+
+        disease_symptoms = defaultdict(Counter)
+        dataset_rows = 0
+
+        with self.dataset_path.open(newline="", encoding="utf-8-sig") as handle:
+            reader = csv.DictReader(handle)
+            for row in reader:
+                disease = row.get("diseases", "").strip().lower()
+                if not disease:
+                    continue
+
+                active_symptoms = self._active_symptoms(row)
+                if not active_symptoms:
+                    continue
+
+                dataset_rows += 1
+                disease_symptoms[disease].update(active_symptoms)
+
+        examples = {}
+        for disease, symptom_counter in disease_symptoms.items():
+            active_symptoms = [symptom for symptom, _ in symptom_counter.most_common(20)]
+            for text in self._training_texts(disease, active_symptoms):
+                normalized = self._normalize_for_model(text)
+                if normalized:
+                    examples[(normalized, disease)] = None
+
+        if not examples:
+            raise RuntimeError("No orthopedic training examples were generated.")
+
+        texts = [item[0] for item in examples.keys()]
+        labels = [item[1] for item in examples.keys()]
+
+        self.classifier = Pipeline([
+            ("tfidf", TfidfVectorizer(
+                ngram_range=(1, 3),
+                min_df=1,
+                max_features=8000,
+                sublinear_tf=True,
+            )),
+            ("clf", LogisticRegression(
+                max_iter=1000,
+                class_weight="balanced",
+                solver="lbfgs",
+            )),
+        ])
+        self.classifier.fit(texts, labels)
+
+        self.symptom_vocabulary = sorted(
+            {symptom for counter in disease_symptoms.values() for symptom in counter},
+            key=len,
+            reverse=True,
+        )
+        self.categories = {
+            disease: self._category_info(disease, counter)
+            for disease, counter in disease_symptoms.items()
+        }
+        self.training_examples = len(texts)
+        self.dataset_rows = dataset_rows
         self.is_trained = True
 
-    def classify(self, text):
-        normalized = text.lower()
-        matches = []
+    def _active_symptoms(self, row):
+        packed = row.get("_active_orthopedic_symptoms", "")
+        if packed:
+            return [symptom.strip().lower() for symptom in packed.split(";") if symptom.strip()]
 
-        for intent, category in ORTHOPEDIC_CATEGORIES.items():
-            matched_terms = [term for term in category["terms"] if term in normalized]
-            if matched_terms:
-                matches.append((intent, category, matched_terms))
+        ignored = {"diseases", "_orthopedic_symptom_count", "_active_orthopedic_symptoms"}
+        return [
+            column.strip().lower()
+            for column, value in row.items()
+            if column not in ignored and value == "1"
+        ]
 
-        if not matches:
-            return None
+    def _training_texts(self, disease, active_symptoms):
+        symptoms_text = " ".join(active_symptoms)
+        texts = [
+            symptoms_text,
+            f"i have {symptoms_text}",
+            f"orthopedic symptoms {symptoms_text}",
+            f"{disease} symptoms {symptoms_text}",
+            disease,
+        ]
 
-        matches.sort(key=lambda item: len(item[2]), reverse=True)
-        intent, category, matched_terms = matches[0]
+        for symptom in active_symptoms[:8]:
+            texts.append(symptom)
+            texts.append(f"i have {symptom}")
+            texts.append(f"patient has {symptom}")
 
-        return {
-            "intent": intent,
-            "confidence": min(0.95, 0.35 + (len(matched_terms) * 0.2)),
-            "extracted_symptoms": self.extract_symptoms(normalized, matched_terms),
-            "was_tagalog": any(term in normalized for term in ["tuhod", "balikat", "likod", "leeg", "napilay", "namamaga"]),
-            "top_categories": [
-                {"intent": item[0], "confidence": min(0.95, 0.35 + (len(item[2]) * 0.2))}
-                for item in matches[:2]
-            ],
-            "translated_text": None,
+            if symptom.endswith(" pain"):
+                body = symptom.removesuffix(" pain")
+                texts.append(f"my {body} hurts")
+                texts.append(f"pain in my {body}")
+
+            tagalog = self._tagalog_example_for_symptom(symptom)
+            if tagalog:
+                texts.append(tagalog)
+
+        return texts
+
+    def _tagalog_example_for_symptom(self, symptom):
+        reverse_body = {
+            "knee": "tuhod",
+            "back": "likod",
+            "low back": "ibabang likod",
+            "neck": "leeg",
+            "shoulder": "balikat",
+            "arm": "braso",
+            "elbow": "siko",
+            "wrist": "pulso",
+            "hand or finger": "kamay",
+            "hip": "balakang",
+            "leg": "binti",
+            "ankle": "bukong bukong",
+            "foot or toe": "paa",
+            "joint": "kasukasuan",
+            "muscle": "kalamnan",
+            "bones are": "buto",
+            "rib": "tadyang",
         }
 
-    def extract_symptoms(self, text, matched_terms):
-        if matched_terms:
-            return matched_terms[:3]
+        for english, tagalog in reverse_body.items():
+            if symptom.startswith(english):
+                if "swelling" in symptom:
+                    return f"namamaga ang {tagalog}"
+                if "stiffness" in symptom:
+                    return f"naninigas ang {tagalog}"
+                if "weakness" in symptom:
+                    return f"mahina ang {tagalog}"
+                if "cramps" in symptom or "spasms" in symptom:
+                    return f"pulikat sa {tagalog}"
+                if "pain" in symptom or "painful" in symptom:
+                    return f"masakit ang {tagalog}"
+        return None
 
-        words = re.findall(r"\b[a-z]{3,}\b", text)
-        stop = {"have", "feel", "pain", "with", "from", "that", "this", "when"}
-        return [word for word in words if word not in stop][:3]
+    def _category_info(self, disease, symptom_counter):
+        top_symptoms = [symptom for symptom, _ in symptom_counter.most_common(12)]
+        english, filipino = self._self_care_for(disease)
+        return {
+            "label": title_label(disease),
+            "doctor": "Orthopedic Specialist",
+            "self_care": english,
+            "self_care_fil": filipino,
+            "top_symptoms": top_symptoms,
+        }
+
+    def _self_care_for(self, disease):
+        name = disease.lower()
+
+        if "fracture" in name or "bone" in name:
+            return (
+                [
+                    "Keep the injured area still and avoid putting weight on it.",
+                    "Do not massage or attempt to realign a possible fracture.",
+                    "Use a splint or support only if it can be done safely.",
+                    "Seek urgent orthopedic care for deformity, severe pain, or loss of movement.",
+                ],
+                [
+                    "Panatilihing hindi gumagalaw ang apektadong bahagi at iwasang apakan o bigatan ito.",
+                    "Huwag imasahe o subukang ituwid ang posibleng bali.",
+                    "Gumamit lamang ng suporta kung ligtas itong gawin.",
+                    "Magpatingin agad kung may deformity, matinding sakit, o hindi maigalaw ang bahagi.",
+                ],
+            )
+
+        if any(term in name for term in ["sprain", "strain", "injury", "ligament", "meniscus"]):
+            return (
+                [
+                    "Rest and protect the injured area for the first 24 to 48 hours.",
+                    "Apply a cold compress for 15 to 20 minutes at a time.",
+                    "Elevate the area and avoid activities that increase pain.",
+                    "Schedule a clinic visit if swelling, weakness, or difficulty walking persists.",
+                ],
+                [
+                    "Ipahinga at protektahan ang napinsalang bahagi sa unang 24 hanggang 48 oras.",
+                    "Maglagay ng cold compress nang 15 hanggang 20 minuto bawat beses.",
+                    "Itaas ang bahagi kung maaari at iwasan ang galaw na nagpapalala ng sakit.",
+                    "Magpa-schedule sa clinic kung tuloy-tuloy ang pamamaga, panghihina, o hirap maglakad.",
+                ],
+            )
+
+        if any(term in name for term in ["back", "spinal", "spondyl", "sciatica", "herniated", "lumbago", "neck"]):
+            return (
+                [
+                    "Avoid heavy lifting, twisting, and prolonged positions that worsen pain.",
+                    "Use gentle movement only within a comfortable range.",
+                    "Maintain supported posture and take short movement breaks.",
+                    "Seek care quickly if pain radiates, numbness appears, or walking becomes difficult.",
+                ],
+                [
+                    "Iwasan ang pagbubuhat, pagpilipit, at matagal na posisyon na nagpapalala ng sakit.",
+                    "Gumalaw lamang nang dahan-dahan at hanggang komportable.",
+                    "Panatilihin ang maayos na postura at magpahinga sa matagal na pag-upo o pagtayo.",
+                    "Magpatingin agad kung kumakalat ang sakit, may pamamanhid, o nahihirapang maglakad.",
+                ],
+            )
+
+        if any(term in name for term in ["arthritis", "gout", "bursitis", "tendinitis", "joint", "elbow"]):
+            return (
+                [
+                    "Rest the affected joint and avoid repetitive or high-impact activity.",
+                    "Use cold compresses for swelling or warmth for stiffness, whichever feels better.",
+                    "Keep movement gentle and do not force painful range of motion.",
+                    "Consult the orthopedic clinic if pain limits daily activity or keeps recurring.",
+                ],
+                [
+                    "Ipahinga ang apektadong kasukasuan at iwasan ang paulit-ulit o mabigat na aktibidad.",
+                    "Gumamit ng cold compress sa pamamaga o warm compress sa paninigas kung mas komportable.",
+                    "Dahan-dahan lamang ang galaw at huwag pilitin kung masakit.",
+                    "Kumonsulta sa orthopedic clinic kung naaapektuhan ang araw-araw na gawain o paulit-ulit ang sakit.",
+                ],
+            )
+
+        if any(term in name for term in ["carpal", "nerve", "neuritis", "regional pain"]):
+            return (
+                [
+                    "Avoid repetitive movements that trigger pain, tingling, or weakness.",
+                    "Support the affected limb in a comfortable neutral position.",
+                    "Monitor numbness, weakness, or spreading pain closely.",
+                    "Seek orthopedic evaluation if symptoms affect grip, walking, or daily function.",
+                ],
+                [
+                    "Iwasan ang paulit-ulit na galaw na nagpapasakit, nagpapamanhid, o nagpapahina.",
+                    "Suportahan ang apektadong bahagi sa komportableng posisyon.",
+                    "Bantayan ang pamamanhid, panghihina, o sakit na kumakalat.",
+                    "Magpatingin kung naapektuhan ang paghawak, paglakad, o araw-araw na gawain.",
+                ],
+            )
+
+        return (
+            [
+                "Rest the affected area and avoid activities that worsen symptoms.",
+                "Use cold compresses for swelling or recent injury.",
+                "Keep movement gentle and stop if pain increases.",
+                "Consult the partner orthopedic clinic if symptoms persist, worsen, or limit movement.",
+            ],
+            [
+                "Ipahinga ang apektadong bahagi at iwasan ang nagpapalala ng sintomas.",
+                "Gumamit ng cold compress kung may pamamaga o bagong injury.",
+                "Dahan-dahan lamang ang galaw at itigil kung lumalala ang sakit.",
+                "Kumonsulta sa partner orthopedic clinic kung nagpapatuloy, lumalala, o nalilimitahan ang galaw.",
+            ],
+        )
+
+    def detect_language(self, text):
+        lower = text.lower()
+        tokens = set(re.findall(r"\b[a-zA-Z-]+\b", lower))
+        for hint in TAGALOG_HINTS:
+            if " " in hint or "-" in hint:
+                if hint in lower:
+                    return "filipino"
+            elif hint in tokens:
+                return "filipino"
+        return "english"
+
+    def translate_tagalog(self, text):
+        normalized = text.lower()
+        was_translated = False
+
+        for phrase, replacement in sorted(TAGALOG_PHRASES.items(), key=lambda item: len(item[0]), reverse=True):
+            if phrase in normalized:
+                normalized = normalized.replace(phrase, replacement)
+                was_translated = True
+
+        for tagalog, english in sorted(BODY_PARTS_TL.items(), key=lambda item: len(item[0]), reverse=True):
+            patterns = [
+                (rf"masakit (ang |yung |ang aking |yung aking )?{re.escape(tagalog)}", f"{english} pain"),
+                (rf"sakit (ng |sa )?{re.escape(tagalog)}", f"{english} pain"),
+                (rf"namamaga (ang |yung |ang aking |yung aking )?{re.escape(tagalog)}", f"{english} swelling"),
+                (rf"naninigas (ang |yung |ang aking |yung aking )?{re.escape(tagalog)}", f"{english} stiffness"),
+                (rf"mahina (ang |yung |ang aking |yung aking )?{re.escape(tagalog)}", f"{english} weakness"),
+            ]
+            for pattern, replacement in patterns:
+                updated = re.sub(pattern, replacement, normalized)
+                if updated != normalized:
+                    normalized = updated
+                    was_translated = True
+
+        return normalize_spaces(normalized), was_translated
+
+    def _normalize_for_model(self, text):
+        translated, _ = self.translate_tagalog(text)
+        normalized = translated.replace("-", " ")
+        normalized = normalized.replace("lower back", "low back")
+
+        body_pattern = (
+            "knee|back|low back|neck|shoulder|arm|elbow|wrist|hand|finger|"
+            "hip|leg|ankle|foot|toe|joint|muscle|bone|rib"
+        )
+        normalized = re.sub(rf"\bmy ({body_pattern}) hurts\b", r"\1 pain", normalized)
+        normalized = re.sub(rf"\b({body_pattern}) hurts\b", r"\1 pain", normalized)
+        normalized = re.sub(rf"\bmy ({body_pattern}) is swollen\b", r"\1 swelling", normalized)
+        normalized = re.sub(rf"\b({body_pattern}) is swollen\b", r"\1 swelling", normalized)
+        normalized = re.sub(rf"\bmy ({body_pattern}) feels weak\b", r"\1 weakness", normalized)
+        normalized = re.sub(rf"\b({body_pattern}) feels weak\b", r"\1 weakness", normalized)
+
+        normalized = re.sub(r"[^a-z0-9\s]", " ", normalized)
+        return normalize_spaces(normalized)
 
     def check_emergency(self, text):
         normalized = text.lower()
-        if any(flag in normalized for flag in RED_FLAGS):
-            return "EMERGENCY"
+
+        for phrase in MENTAL_HEALTH_CRISIS_PHRASES:
+            if phrase in normalized:
+                return "MENTAL_HEALTH_CRISIS"
+
+        translated, _ = self.translate_tagalog(text)
+        combined = f"{normalized} {translated}"
+        for phrase in RED_FLAGS:
+            if phrase in combined:
+                return "EMERGENCY"
+
         return None
 
+    def has_orthopedic_signal(self, normalized):
+        signal_terms = [
+            "pain",
+            "swelling",
+            "stiffness",
+            "weakness",
+            "cramp",
+            "spasm",
+            "fracture",
+            "sprain",
+            "strain",
+            "injury",
+            "joint",
+            "muscle",
+            "bone",
+            "knee",
+            "back",
+            "neck",
+            "shoulder",
+            "arm",
+            "elbow",
+            "wrist",
+            "hand",
+            "finger",
+            "hip",
+            "leg",
+            "ankle",
+            "foot",
+            "toe",
+            "rib",
+            "posture",
+            "movement",
+            "walk",
+        ]
+        return any(term in normalized for term in signal_terms)
+
+    def classify(self, text):
+        if not self.is_trained:
+            return None
+
+        language = self.detect_language(text)
+        translated, was_tagalog = self.translate_tagalog(text)
+        normalized = self._normalize_for_model(translated)
+
+        if not self.has_orthopedic_signal(normalized):
+            return None
+
+        probabilities = self.classifier.predict_proba([normalized])[0]
+        classes = self.classifier.classes_
+        ranked = probabilities.argsort()[-3:][::-1]
+        predicted_index = ranked[0]
+        confidence = float(probabilities[predicted_index])
+        intent = str(classes[predicted_index])
+
+        symptoms = self.extract_symptoms(normalized)
+
+        if confidence < 0.08 and not symptoms:
+            return None
+
+        return {
+            "intent": intent,
+            "confidence": confidence,
+            "extracted_symptoms": symptoms or [normalized[:80]],
+            "was_tagalog": was_tagalog or language == "filipino",
+            "language": language,
+            "top_categories": [
+                {
+                    "intent": str(classes[index]),
+                    "confidence": float(probabilities[index]),
+                }
+                for index in ranked
+            ],
+            "translated_text": translated if was_tagalog else None,
+        }
+
+    def extract_symptoms(self, normalized_text):
+        found = []
+        for symptom in self.symptom_vocabulary:
+            if symptom in normalized_text:
+                found.append(symptom)
+            if len(found) == 5:
+                break
+
+        if found:
+            return found
+
+        words = re.findall(r"\b[a-z]{3,}\b", normalized_text)
+        stop = {
+            "have",
+            "feel",
+            "with",
+            "from",
+            "that",
+            "this",
+            "when",
+            "very",
+            "really",
+            "much",
+            "after",
+        }
+        return [word for word in words if word not in stop][:5]
+
     def determine_urgency(self, intent, symptoms_text, severity):
-        normalized = symptoms_text.lower()
+        normalized = self._normalize_for_model(f"{intent} {symptoms_text}")
+
         if any(flag in normalized for flag in RED_FLAGS):
             return "EMERGENCY"
+
+        if "fracture" in intent or "septic arthritis" in intent:
+            return "HIGH" if severity != "severe" else "EMERGENCY"
+
         if severity == "severe":
             return "HIGH"
+
         if severity == "moderate":
             return "MEDIUM"
+
         return "LOW"
+
+    def training_summary(self):
+        return {
+            "dataset_path": str(self.dataset_path),
+            "dataset_rows": self.dataset_rows,
+            "training_examples": self.training_examples,
+            "disease_count": len(self.categories),
+            "symptom_count": len(self.symptom_vocabulary),
+        }
 
 
 mediguide_nlp = OrthoGuideNLP()
+CATEGORIES = mediguide_nlp.categories
