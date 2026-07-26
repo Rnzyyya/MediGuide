@@ -1,4 +1,12 @@
-import { BrowserRouter as Router, Routes, Route, Outlet } from 'react-router-dom'
+import { useEffect } from 'react'
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom'
 import { WifiOff } from 'lucide-react'
 import BottomNavigation from './components/BottomNavigation'
 import { useOnlineStatus } from './hooks/useCustomHooks'
@@ -31,6 +39,23 @@ function Layout() {
   )
 }
 
+function RecoveryRedirect() {
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.hash.replace(/^#/, ''))
+    if (params.get('type') === 'recovery' && location.pathname !== '/clinic-admin') {
+      navigate({
+        pathname: '/clinic-admin',
+        hash: location.hash,
+      }, { replace: true })
+    }
+  }, [location.hash, location.pathname, navigate])
+
+  return null
+}
+
 /**
  * Root App component with React Router setup
  * Routes:
@@ -43,6 +68,7 @@ function Layout() {
 function App() {
   return (
     <Router>
+      <RecoveryRedirect />
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />

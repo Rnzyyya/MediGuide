@@ -93,10 +93,8 @@ export async function requestClinicAdminPasswordReset(email) {
     throw new Error('Clinic admin authentication is not configured')
   }
 
-  return authRequest('/recover', {
-    email,
-    redirect_to: `${window.location.origin}/clinic-admin`,
-  })
+  const redirectTo = encodeURIComponent(`${window.location.origin}/clinic-admin`)
+  return authRequest(`/recover?redirect_to=${redirectTo}`, { email })
 }
 
 export function getPasswordRecoveryToken() {
