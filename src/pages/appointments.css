@@ -636,6 +636,19 @@
   gap: var(--spacing-3);
 }
 
+.admin-recovery-btn {
+  align-self: center;
+  min-height: 36px;
+  padding: 0 var(--spacing-2);
+  background: transparent;
+  color: var(--color-primary);
+  font-weight: 800;
+}
+
+.admin-recovery-btn:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
 .admin-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;

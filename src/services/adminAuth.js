@@ -25,9 +25,9 @@ export function clearAdminSession() {
   window.sessionStorage.removeItem(SESSION_KEY)
 }
 
-async function authRequest(path, body, accessToken = '') {
+async function authRequest(path, body, accessToken = '', method = 'POST') {
   const response = await fetch(`${config.SUPABASE_URL}/auth/v1${path}`, {
-    method: 'POST',
+    method,
     headers: {
       apikey: config.SUPABASE_PUBLISHABLE_KEY,
       'Content-Type': 'application/json',
@@ -86,6 +86,34 @@ export async function signInClinicAdmin(email, password) {
   }
 
   return saveAdminSession(session)
+}
+
+export async function requestClinicAdminPasswordReset(email) {
+  if (!isAdminAuthConfigured()) {
+    throw new Error('Clinic admin authentication is not configured')
+  }
+
+  return authRequest('/recover', {
+    email,
+    redirect_to: `${window.location.origin}/clinic-admin`,
+  })
+}
+
+export function getPasswordRecoveryToken() {
+  const params = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+  if (params.get('type') !== 'recovery') {
+    return ''
+  }
+  return params.get('access_token') || ''
+}
+
+export async function updateClinicAdminPassword(accessToken, password) {
+  if (!accessToken) {
+    throw new Error('The password recovery link is invalid or has expired')
+  }
+
+  await authRequest('/user', { password }, accessToken, 'PUT')
+  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
 }
 
 async function refreshAdminSession(session) {

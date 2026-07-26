@@ -30,9 +30,12 @@ import {
 import {
   clearAdminSession,
   getAdminSession,
+  getPasswordRecoveryToken,
   isAdminAuthConfigured,
+  requestClinicAdminPasswordReset,
   signInClinicAdmin,
   signOutClinicAdmin,
+  updateClinicAdminPassword,
 } from '../services/adminAuth'
 import './appointments.css'
 
@@ -81,6 +84,8 @@ function dateLabel(value) {
 function ClinicAdmin() {
   const [adminSession, setAdminSession] = useState(getAdminSession)
   const [loginForm, setLoginForm] = useState({ email: '', password: '' })
+  const [recoveryToken, setRecoveryToken] = useState(getPasswordRecoveryToken)
+  const [resetForm, setResetForm] = useState({ password: '', confirmation: '' })
   const [isAuthenticating, setIsAuthenticating] = useState(false)
   const [activeTab, setActiveTab] = useState('appointments')
   const [doctors, setDoctors] = useState([])
@@ -137,6 +142,53 @@ function ClinicAdmin() {
       )
       setLoginForm({ email: '', password: '' })
       setAdminSession(session)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setIsAuthenticating(false)
+    }
+  }
+
+  async function handlePasswordResetRequest() {
+    const email = loginForm.email.trim()
+    if (!email) {
+      setError('Enter the clinic staff email address first.')
+      return
+    }
+
+    setIsAuthenticating(true)
+    setError('')
+    setStatusMessage('')
+    try {
+      await requestClinicAdminPasswordReset(email)
+      setStatusMessage('Password reset email sent. Open the link in that email to choose a new password.')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setIsAuthenticating(false)
+    }
+  }
+
+  async function handlePasswordUpdate(event) {
+    event.preventDefault()
+    setError('')
+    setStatusMessage('')
+
+    if (resetForm.password.length < 8) {
+      setError('Use at least 8 characters for the new password.')
+      return
+    }
+    if (resetForm.password !== resetForm.confirmation) {
+      setError('The new passwords do not match.')
+      return
+    }
+
+    setIsAuthenticating(true)
+    try {
+      await updateClinicAdminPassword(recoveryToken, resetForm.password)
+      setRecoveryToken('')
+      setResetForm({ password: '', confirmation: '' })
+      setStatusMessage('Password updated. You can now sign in with the new password.')
     } catch (err) {
       setError(err.message)
     } finally {
@@ -338,8 +390,12 @@ function ClinicAdmin() {
                 <LockKeyhole size={24} />
               </span>
               <div>
-                <h2>Clinic staff sign in</h2>
-                <p>Use an authorized clinic account to continue.</p>
+                <h2>{recoveryToken ? 'Reset clinic staff password' : 'Clinic staff sign in'}</h2>
+                <p>
+                  {recoveryToken
+                    ? 'Choose a new password for the authorized clinic account.'
+                    : 'Use an authorized clinic account to continue.'}
+                </p>
               </div>
             </div>
 
@@ -357,44 +413,102 @@ function ClinicAdmin() {
               </div>
             )}
 
-            <form className="admin-login-form" onSubmit={handleAdminLogin}>
-              <label className="appointment-field">
-                <span>Email address</span>
-                <input
-                  type="email"
-                  value={loginForm.email}
-                  onChange={(event) => setLoginForm((current) => ({
-                    ...current,
-                    email: event.target.value,
-                  }))}
-                  autoComplete="username"
-                  required
-                />
-              </label>
-              <label className="appointment-field">
-                <span>Password</span>
-                <input
-                  type="password"
-                  value={loginForm.password}
-                  onChange={(event) => setLoginForm((current) => ({
-                    ...current,
-                    password: event.target.value,
-                  }))}
-                  autoComplete="current-password"
-                  required
-                />
-              </label>
-              <button
-                className="appointment-primary-btn"
-                type="submit"
-                disabled={!authConfigured || isAuthenticating}
-              >
-                {isAuthenticating
-                  ? <Loader2 size={18} className="spinning" />
-                  : <LogIn size={18} />}
-                Sign in
-              </button>
-            </form>
+            {statusMessage && (
+              <div className="appointment-alert appointment-alert--success">
+                <CheckCircle2 size={16} />
+                {statusMessage}
+              </div>
+            )}
+
+            {recoveryToken ? (
+              <form className="admin-login-form" onSubmit={handlePasswordUpdate}>
+                <label className="appointment-field">
+                  <span>New password</span>
+                  <input
+                    type="password"
+                    value={resetForm.password}
+                    onChange={(event) => setResetForm((current) => ({
+                      ...current,
+                      password: event.target.value,
+                    }))}
+                    autoComplete="new-password"
+                    minLength={8}
+                    required
+                  />
+                </label>
+                <label className="appointment-field">
+                  <span>Confirm new password</span>
+                  <input
+                    type="password"
+                    value={resetForm.confirmation}
+                    onChange={(event) => setResetForm((current) => ({
+                      ...current,
+                      confirmation: event.target.value,
+                    }))}
+                    autoComplete="new-password"
+                    minLength={8}
+                    required
+                  />
+                </label>
+                <button
+                  className="appointment-primary-btn"
+                  type="submit"
+                  disabled={isAuthenticating}
+                >
+                  {isAuthenticating
+                    ? <Loader2 size={18} className="spinning" />
+                    : <LockKeyhole size={18} />}
+                  Update password
+                </button>
+              </form>
+            ) : (
+              <form className="admin-login-form" onSubmit={handleAdminLogin}>
+                <label className="appointment-field">
+                  <span>Email address</span>
+                  <input
+                    type="email"
+                    value={loginForm.email}
+                    onChange={(event) => setLoginForm((current) => ({
+                      ...current,
+                      email: event.target.value,
+                    }))}
+                    autoComplete="username"
+                    required
+                  />
+                </label>
+                <label className="appointment-field">
+                  <span>Password</span>
+                  <input
+                    type="password"
+                    value={loginForm.password}
+                    onChange={(event) => setLoginForm((current) => ({
+                      ...current,
+                      password: event.target.value,
+                    }))}
+                    autoComplete="current-password"
+                    required
+                  />
+                </label>
+                <button
+                  className="appointment-primary-btn"
+                  type="submit"
+                  disabled={!authConfigured || isAuthenticating}
+                >
+                  {isAuthenticating
+                    ? <Loader2 size={18} className="spinning" />
+                    : <LogIn size={18} />}
+                  Sign in
+                </button>
+                <button
+                  className="admin-recovery-btn"
+                  type="button"
+                  onClick={handlePasswordResetRequest}
+                  disabled={!authConfigured || isAuthenticating}
+                >
+                  Forgot password?
+                </button>
+              </form>
+            )}
           </section>
         </div>
       </div>
