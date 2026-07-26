@@ -37,6 +37,26 @@ RED_FLAGS = [
     "malakas ang pagdurugo",
 ]
 
+RED_FLAG_PATTERNS = [
+    r"\bbone (?:is )?sticking out\b",
+    r"\bopen fracture\b",
+    r"\b(?:heavy|severe|uncontrolled) bleeding\b",
+    r"\b(?:limb|arm|hand|leg|foot|finger|toe).{0,18}\b(?:blue|pale|cold)\b",
+    r"\b(?:blue|pale|cold).{0,18}\b(?:limb|arm|hand|leg|foot|finger|toe)\b",
+    r"\b(?:cannot|can't|unable to) (?:move|walk|stand)\b.{0,30}\b(?:injury|fall|fell|accident|hit|twisted)\b",
+    r"\b(?:injury|fall|fell|accident|hit|twisted)\b.{0,30}\b(?:cannot|can't|unable to) (?:move|walk|stand)\b",
+    r"\b(?:deformed|deformity|odd angle|changed shape)\b.{0,30}\b(?:injury|fall|accident|hit)\b",
+    r"\b(?:loss|lost|difficulty|unable).{0,15}\b(?:bladder|bowel)\b",
+    r"\b(?:bladder|bowel).{0,15}\b(?:trouble|difficulty|loss|control|retention)\b",
+    r"\b(?:saddle|groin|inner thigh).{0,15}\b(?:numb|numbness)\b",
+    r"\b(?:hindi|di) (?:ako )?(?:maka)?lakad\b.{0,35}\b(?:aksidente|nahulog|nadulas|madulas|injury)\b",
+    r"\b(?:aksidente|nahulog|nadulas|madulas|injury)\b.{0,35}\b(?:hindi|di) (?:ako )?(?:maka)?lakad\b",
+    r"\b(?:hindi|di) (?:ko )?maigalaw\b.{0,35}\b(?:aksidente|nahulog|nadulas|injury)\b",
+    r"\b(?:tabingi|baluktot).{0,30}\b(?:aksidente|nahulog|nadulas|injury)\b",
+    r"\b(?:nakalabas|lumalabas) ang buto\b",
+    r"\bmalakas ang pagdurugo\b",
+]
+
 MENTAL_HEALTH_CRISIS_PHRASES = [
     "suicidal",
     "want to die",
@@ -145,6 +165,7 @@ TAGALOG_PHRASES = {
     "masakit ang kalamnan": "muscle pain",
     "pananakit ng kalamnan": "muscle pain",
     "pulikat": "muscle cramps spasms",
+    "pinupulikat": "muscle cramps spasms",
     "masakit ang buto": "bones are painful",
     "sakit ng buto": "bones are painful",
     "nabali ang buto": "fracture broken bone",
@@ -152,13 +173,97 @@ TAGALOG_PHRASES = {
     "napilay": "sprain or strain ankle pain",
     "pilay": "sprain or strain",
     "namamaga": "swelling",
+    "naninigas": "stiffness",
+    "mahina": "weakness",
     "hindi makalakad": "cannot walk problems with movement",
     "hirap maglakad": "problems with movement",
     "hindi maigalaw": "cannot move problems with movement",
     "pamamanhid": "numbness",
+    "namamanhid": "numbness",
+    "manhid": "numbness",
     "nangangalay": "weakness stiffness",
+    "mahina ang hawak": "grip weakness",
+    "kumakalat ang sakit": "radiating pain",
+    "parang kinukuryente": "tingling",
+    "tinutusok tusok": "tingling",
+    "tinutusok-tusok": "tingling",
+    "hindi makatapak": "cannot bear weight",
+    "di makatapak": "cannot bear weight",
+    "hindi makatayo": "cannot stand",
+    "di makatayo": "cannot stand",
+    "hindi makatulog": "cannot sleep",
+    "di makatulog": "cannot sleep",
+    "palala nang palala": "getting worse",
+    "lumalala": "getting worse",
+    "tabingi": "deformed",
+    "baluktot": "deformed",
+    "naaksidente": "after accident",
+    "matapos maaksidente": "after accident",
+    "pagkatapos madulas": "after fall",
+    "matapos madulas": "after fall",
     "bukol": "lump or mass",
 }
+
+BODY_TERMS = [
+    "low back",
+    "lower back",
+    "hand",
+    "finger",
+    "wrist",
+    "elbow",
+    "shoulder",
+    "neck",
+    "back",
+    "rib",
+    "hip",
+    "knee",
+    "ankle",
+    "foot",
+    "toe",
+    "leg",
+    "arm",
+    "joint",
+    "muscle",
+    "bone",
+]
+
+SYMPTOM_TERMS = [
+    "pain",
+    "ache",
+    "aching",
+    "sore",
+    "swelling",
+    "swollen",
+    "stiffness",
+    "stiff",
+    "weakness",
+    "weak",
+    "numbness",
+    "numb",
+    "tingling",
+    "cramp",
+    "spasm",
+    "lump",
+    "mass",
+    "deformed",
+    "movement",
+]
+
+INJURY_TERMS = [
+    "injury",
+    "injured",
+    "fracture",
+    "broken",
+    "sprain",
+    "sprained",
+    "strain",
+    "strained",
+    "twisted",
+    "fall",
+    "fell",
+    "accident",
+    "hit",
+]
 
 
 def normalize_spaces(text):
@@ -465,6 +570,10 @@ class OrthoGuideNLP:
                 if updated != normalized:
                     normalized = updated
                     was_translated = True
+            updated = re.sub(rf"\b{re.escape(tagalog)}\b", english, normalized)
+            if updated != normalized:
+                normalized = updated
+                was_translated = True
 
         return normalize_spaces(normalized), was_translated
 
@@ -472,6 +581,47 @@ class OrthoGuideNLP:
         translated, _ = self.translate_tagalog(text)
         normalized = translated.replace("-", " ")
         normalized = normalized.replace("lower back", "low back")
+        normalized = re.sub(
+            r"\b(?:no|without|walang) (?:recent )?(?:injury|fall|accident)\b",
+            " ",
+            normalized,
+        )
+        normalized = re.sub(
+            r"\b(fingers|hands|wrists|elbows|shoulders|knees|ankles|feet|toes|"
+            r"legs|arms|hips|joints|muscles|bones|ribs)\b",
+            lambda match: {
+                "fingers": "finger",
+                "hands": "hand",
+                "wrists": "wrist",
+                "elbows": "elbow",
+                "shoulders": "shoulder",
+                "knees": "knee",
+                "ankles": "ankle",
+                "feet": "foot",
+                "toes": "toe",
+                "legs": "leg",
+                "arms": "arm",
+                "hips": "hip",
+                "joints": "joint",
+                "muscles": "muscle",
+                "bones": "bone",
+                "ribs": "rib",
+            }[match.group(1)],
+            normalized,
+        )
+        replacements = [
+            (r"\b(?:aches|aching|ache|sore|painful)\b", "pain"),
+            (r"\b(?:swollen|swells)\b", "swelling"),
+            (r"\b(?:stiff|tight)\b", "stiffness"),
+            (r"\b(?:weak|weakened)\b", "weakness"),
+            (r"\b(?:numb|pins and needles)\b", "numbness"),
+            (r"\b(?:shooting|radiates|radiating)\b", "radiating"),
+            (r"\b(?:twist|twisted)\b", "sprain injury"),
+            (r"\bcramps\b", "cramp"),
+            (r"\bspasms\b", "spasm"),
+        ]
+        for pattern, replacement in replacements:
+            normalized = re.sub(pattern, replacement, normalized)
 
         body_pattern = (
             "knee|back|low back|neck|shoulder|arm|elbow|wrist|hand|finger|"
@@ -496,6 +646,9 @@ class OrthoGuideNLP:
 
         translated, _ = self.translate_tagalog(text)
         combined = f"{normalized} {translated}"
+        for pattern in RED_FLAG_PATTERNS:
+            if re.search(pattern, combined):
+                return "EMERGENCY"
         for phrase in RED_FLAGS:
             if phrase in combined:
                 return "EMERGENCY"
@@ -503,40 +656,85 @@ class OrthoGuideNLP:
         return None
 
     def has_orthopedic_signal(self, normalized):
-        signal_terms = [
-            "pain",
-            "swelling",
-            "stiffness",
-            "weakness",
-            "cramp",
-            "spasm",
-            "fracture",
-            "sprain",
-            "strain",
-            "injury",
-            "joint",
-            "muscle",
-            "bone",
-            "knee",
-            "back",
-            "neck",
-            "shoulder",
-            "arm",
-            "elbow",
-            "wrist",
-            "hand",
-            "finger",
-            "hip",
-            "leg",
-            "ankle",
-            "foot",
-            "toe",
-            "rib",
-            "posture",
-            "movement",
-            "walk",
+        def contains_any_term(terms):
+            return any(
+                re.search(rf"\b{re.escape(term)}\b", normalized)
+                for term in terms
+            )
+
+        has_body_part = contains_any_term(BODY_TERMS)
+        has_symptom = contains_any_term(SYMPTOM_TERMS)
+        has_injury = contains_any_term(INJURY_TERMS)
+        return (has_body_part and has_symptom) or has_injury
+
+    def _care_category(self, normalized, _intent):
+        def contains_any_term(terms):
+            return any(
+                re.search(rf"\b{re.escape(term)}\b", normalized)
+                for term in terms
+            )
+
+        if contains_any_term(INJURY_TERMS):
+            return "injury"
+        if contains_any_term([
+            "numbness", "tingling", "radiating", "nerve", "sciatica",
+            "carpal", "neuritis",
+        ]):
+            return "nerve"
+        if contains_any_term([
+            "low back", "back", "neck", "spinal", "spondyl", "disk", "lumbago",
+        ]):
+            return "spine"
+        if contains_any_term(["bone", "rib", "osteoporosis"]):
+            return "bone"
+        if contains_any_term(["muscle", "cramp", "spasm"]):
+            return "muscle"
+        return "joint"
+
+    def _display_label(self, normalized, care_category):
+        labels = {
+            "injury": "Orthopedic injury concern",
+            "nerve": "Nerve-related orthopedic concern",
+            "spine": "Back or neck concern",
+            "bone": "Bone-related concern",
+            "muscle": "Muscle or soft-tissue concern",
+            "joint": "Joint-related concern",
+        }
+        body_labels = [
+            ("low back", "Lower-back concern"),
+            ("knee", "Knee or joint concern"),
+            ("ankle", "Ankle or foot concern"),
+            ("foot", "Ankle or foot concern"),
+            ("toe", "Foot or toe concern"),
+            ("shoulder", "Shoulder or arm concern"),
+            ("elbow", "Elbow or arm concern"),
+            ("wrist", "Wrist or hand concern"),
+            ("hand", "Wrist or hand concern"),
+            ("finger", "Hand or finger concern"),
+            ("hip", "Hip or leg concern"),
+            ("neck", "Neck or upper-back concern"),
+            ("back", "Back concern"),
         ]
-        return any(term in normalized for term in signal_terms)
+        for term, label in body_labels:
+            if re.search(rf"\b{re.escape(term)}\b", normalized):
+                if care_category == "injury":
+                    return f"{label.removesuffix(' concern')} injury concern"
+                return label
+        return labels[care_category]
+
+    def guidance_for(self, care_category, language):
+        pseudo_conditions = {
+            "injury": "sprain injury",
+            "nerve": "nerve",
+            "spine": "back",
+            "bone": "bone",
+            "muscle": "strain",
+            "joint": "joint",
+        }
+        english, filipino = self._self_care_for(
+            pseudo_conditions.get(care_category, "joint")
+        )
+        return filipino if language == "filipino" else english
 
     def classify(self, text):
         if not self.is_trained:
@@ -557,6 +755,7 @@ class OrthoGuideNLP:
         intent = str(classes[predicted_index])
 
         symptoms = self.extract_symptoms(normalized)
+        care_category = self._care_category(normalized, intent)
 
         if confidence < 0.08 and not symptoms:
             return None
@@ -575,18 +774,35 @@ class OrthoGuideNLP:
                 for index in ranked
             ],
             "translated_text": translated if was_tagalog else None,
+            "care_category": care_category,
+            "display_label": self._display_label(normalized, care_category),
         }
 
     def extract_symptoms(self, normalized_text):
         found = []
         for symptom in self.symptom_vocabulary:
             if symptom in normalized_text:
+                if any(symptom in existing or existing in symptom for existing in found):
+                    continue
                 found.append(symptom)
             if len(found) == 5:
                 break
 
         if found:
             return found
+
+        descriptors = []
+        for body in BODY_TERMS:
+            if not re.search(rf"\b{re.escape(body)}\b", normalized_text):
+                continue
+            for symptom in [
+                "pain", "swelling", "stiffness", "weakness",
+                "numbness", "tingling", "cramp", "spasm",
+            ]:
+                if re.search(rf"\b{symptom}\w*\b", normalized_text):
+                    descriptors.append(f"{body} {symptom}")
+        if descriptors:
+            return list(dict.fromkeys(descriptors))[:5]
 
         words = re.findall(r"\b[a-z]{3,}\b", normalized_text)
         stop = {
@@ -601,6 +817,8 @@ class OrthoGuideNLP:
             "really",
             "much",
             "after",
+            "and",
+            "cannot",
         }
         return [word for word in words if word not in stop][:5]
 

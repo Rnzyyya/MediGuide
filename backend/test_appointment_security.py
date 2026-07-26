@@ -1,0 +1,102 @@
+import os
+import unittest
+from contextlib import contextmanager
+from unittest.mock import patch
+
+import app as app_module
+
+
+class EmptyCursor:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return False
+
+    def execute(self, *_args):
+        raise AssertionError("Database query should not run without an access code")
+
+
+class EmptyConnection:
+    def cursor(self):
+        return EmptyCursor()
+
+
+@contextmanager
+def empty_connection():
+    yield EmptyConnection()
+
+
+class AppointmentSecurityTests(unittest.TestCase):
+    def setUp(self):
+        self.client = app_module.app.test_client()
+
+    def test_normalizes_philippine_mobile_numbers(self):
+        self.assertEqual(
+            app_module.normalize_contact_number("+63 917 123 4567"),
+            "09171234567",
+        )
+        self.assertEqual(
+            app_module.normalize_contact_number("639171234567"),
+            "09171234567",
+        )
+
+    def test_rejects_invalid_mobile_number(self):
+        with self.assertRaisesRegex(ValueError, "valid Philippine mobile number"):
+            app_module.normalize_contact_number("12345")
+
+    def test_access_code_hash_is_case_insensitive_and_peppered(self):
+        with patch.dict(os.environ, {"PATIENT_ACCESS_PEPPER": "test-only-pepper"}):
+            first = app_module.hash_access_code("ABCD2345EFGH")
+            second = app_module.hash_access_code("abcd2345efgh")
+        self.assertEqual(first, second)
+        self.assertNotEqual(first, "ABCD2345EFGH")
+
+    def test_booking_requires_explicit_consent(self):
+        response = self.client.post("/api/appointments", json={})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Consent", response.get_json()["error"])
+
+    def test_booking_rejects_invalid_contact_before_database_access(self):
+        with patch.dict(os.environ, {"PATIENT_ACCESS_PEPPER": "test-only-pepper"}):
+            response = self.client.post("/api/appointments", json={
+                "schedule_id": "schedule-id",
+                "patient_name": "Test Patient",
+                "contact_number": "not-a-number",
+                "concern": "Knee pain",
+                "consent_to_data_processing": True,
+            })
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Philippine mobile number", response.get_json()["error"])
+
+    def test_patient_lookup_requires_access_code(self):
+        with patch.object(app_module, "get_connection", empty_connection):
+            response = self.client.get(
+                "/api/appointments?contact_number=09171234567"
+            )
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.get_json()["code"], "patient_access_required")
+
+    def test_patient_messages_require_access_code(self):
+        with patch.object(app_module, "get_connection", empty_connection):
+            response = self.client.get(
+                "/api/clinic-messages?appointment_id=appointment-id"
+            )
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.get_json()["code"], "patient_access_required")
+
+    def test_cors_allows_patient_access_code_header(self):
+        response = self.client.options(
+            "/api/appointments",
+            headers={
+                "Origin": "http://localhost:5173",
+                "Access-Control-Request-Method": "GET",
+                "Access-Control-Request-Headers": "X-Appointment-Access-Code",
+            },
+        )
+        allowed_headers = response.headers.get("Access-Control-Allow-Headers", "")
+        self.assertIn("X-Appointment-Access-Code", allowed_headers)
+
+
+if __name__ == "__main__":
+    unittest.main()

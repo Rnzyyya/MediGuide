@@ -1,6 +1,7 @@
 export const ORTHOPEDIC_CATEGORIES = {
   joint_pain: {
     label: 'Joint pain',
+    labelFil: 'Concern sa kasukasuan',
     symptoms: ['joint pain', 'knee pain', 'hip pain', 'shoulder pain', 'elbow pain', 'wrist pain', 'ankle pain', 'arthritis'],
     selfCare: [
       'Rest the affected joint and avoid activities that increase pain.',
@@ -10,7 +11,8 @@ export const ORTHOPEDIC_CATEGORIES = {
     ],
   },
   muscle_strain: {
-    label: 'Muscle strain',
+    label: 'Muscle or soft-tissue concern',
+    labelFil: 'Concern sa kalamnan o soft tissue',
     symptoms: ['muscle pain', 'strain', 'pulled muscle', 'cramp', 'stiffness', 'spasm', 'overuse', 'sore muscle'],
     selfCare: [
       'Rest from strenuous activity for the first 24 to 48 hours.',
@@ -21,6 +23,7 @@ export const ORTHOPEDIC_CATEGORIES = {
   },
   swelling_injury: {
     label: 'Swelling or injury',
+    labelFil: 'Pamamaga o orthopedic injury',
     symptoms: ['swelling', 'sprain', 'twisted', 'fall', 'injury', 'bruise', 'tender', 'inflamed', 'sports injury'],
     selfCare: [
       'Rest, protect the area, and avoid putting full weight on it if painful.',
@@ -31,6 +34,7 @@ export const ORTHOPEDIC_CATEGORIES = {
   },
   bone_concern: {
     label: 'Bone discomfort',
+    labelFil: 'Concern sa buto',
     symptoms: ['bone pain', 'fracture', 'broken bone', 'deformity', 'crack', 'cannot move', 'cannot walk', 'sharp pain'],
     selfCare: [
       'Keep the injured area still and avoid attempting to realign it.',
@@ -41,12 +45,27 @@ export const ORTHOPEDIC_CATEGORIES = {
   },
   back_neck: {
     label: 'Back or neck pain',
+    labelFil: 'Concern sa likod o leeg',
     symptoms: ['back pain', 'lower back', 'neck pain', 'stiff neck', 'sciatica', 'posture', 'spine', 'slipped disc'],
     selfCare: [
       'Avoid heavy lifting and prolonged positions that trigger pain.',
       'Use gentle stretching only if it does not worsen symptoms.',
       'Maintain comfortable posture and take short movement breaks.',
       'Consult an orthopedic specialist if pain radiates, persists, or affects walking.',
+    ],
+  },
+  nerve_concern: {
+    label: 'Nerve-related orthopedic concern',
+    labelFil: 'Nerve-related orthopedic concern',
+    symptoms: [
+      'numbness', 'tingling', 'pins and needles', 'grip weakness',
+      'hand weakness', 'radiating pain',
+    ],
+    selfCare: [
+      'Avoid repetitive movement that worsens numbness, tingling, or weakness.',
+      'Support the affected area in a comfortable neutral position.',
+      'Do not force movement or grip through increasing symptoms.',
+      'Seek prompt care if weakness, numbness, or loss of function progresses.',
     ],
   },
 }
@@ -66,6 +85,17 @@ export const ORTHOPEDIC_RED_FLAGS = [
   'loss of bowel',
   'after accident',
   'car accident',
+  'after fall',
+  'odd angle',
+  'changed shape',
+  'pale limb',
+  'cold limb',
+  'bladder trouble',
+  'bowel trouble',
+  'saddle numbness',
+  'nakalabas ang buto',
+  'malakas ang pagdurugo',
+  'tabingi',
 ]
 
 export const TAGALOG_ORTHOPEDIC_MAP = {
@@ -80,7 +110,25 @@ export const TAGALOG_ORTHOPEDIC_MAP = {
   'namamaga': 'swelling',
   'napilay': 'sprain twisted ankle',
   'nangangalay': 'numbness tingling',
+  'namamanhid': 'numbness',
+  'manhid': 'numbness',
+  'pinupulikat': 'muscle cramp',
+  'pulikat': 'muscle cramp',
+  'naninigas': 'stiffness',
+  'mahina': 'weakness',
+  'lumalala': 'getting worse',
+  'hindi makatapak': 'cannot bear weight',
+  'di makatapak': 'cannot bear weight',
+  'hindi makatulog': 'cannot sleep',
+  'di makatulog': 'cannot sleep',
   'hindi makalakad': 'cannot walk',
+  'kamay': 'hand',
+  'hawak': 'grip',
+  'braso': 'arm',
+  'binti': 'leg',
+  'balikat': 'shoulder',
+  'tuhod': 'knee',
+  'paa': 'foot',
 }
 
 export function normalizeOrthopedicText(text) {
@@ -88,6 +136,10 @@ export function normalizeOrthopedicText(text) {
   Object.entries(TAGALOG_ORTHOPEDIC_MAP).forEach(([phrase, replacement]) => {
     normalized = normalized.replaceAll(phrase, replacement)
   })
+  normalized = normalized
+    .replace(/\b(?:hindi|di) (?:ako )?makalakad\b/g, 'cannot walk')
+    .replace(/\b(?:hindi|di) (?:ko )?maigalaw\b/g, 'cannot move')
+    .replace(/\b(?:matapos|pagkatapos) (?:maaksidente|madulas)\b/g, 'after accident')
   return normalized
 }
 
@@ -111,22 +163,62 @@ export function analyzeOrthopedicSymptoms(text) {
 
 export function classifySeverity(message, selectedSeverity) {
   const normalized = normalizeOrthopedicText(`${message} ${selectedSeverity || ''}`)
+  const scoreMatch = normalized.match(/\b(10|[0-9])\s*(?:\/|out of)\s*10\b/)
+  if (scoreMatch) {
+    const score = Number(scoreMatch[1])
+    if (score >= 7) return 'severe'
+    if (score >= 4) return 'moderate'
+    return 'mild'
+  }
 
   if (
-    ['severe', 'unbearable', 'extreme', 'very painful', 'cannot walk', 'cannot move', 'deformed', 'grabe', 'sobra']
+    ['severe', 'unbearable', 'extreme', 'very painful', 'cannot walk', 'cannot move',
+      'cannot bear weight', 'cannot sleep', 'deformed', 'grabe', 'sobra', 'sobrang sakit']
+      .concat(['malubha', 'matindi'])
       .some((term) => normalized.includes(term))
   ) {
     return 'severe'
   }
 
   if (
-    ['moderate', 'swelling', 'few days', 'worse', 'painful to move', 'medyo', 'katamtaman']
+    ['moderate', 'swelling', 'few days', 'worse', 'getting worse',
+      'painful to move', 'medyo', 'katamtaman']
       .some((term) => normalized.includes(term))
   ) {
     return 'moderate'
   }
 
-  return 'mild'
+  if (
+    ['mild', 'slight', 'a little', 'tolerable', 'banayad', 'kaunti', 'konti']
+      .some((term) => normalized.includes(term))
+  ) {
+    return 'mild'
+  }
+
+  return null
+}
+
+export function classifyDuration(message) {
+  const normalized = normalizeOrthopedicText(message)
+  if (
+    /\b(\d+\s*(weeks?|months?|years?)|weeks?|months?|years?|chronic|long time)\b/.test(normalized)
+    || /(matagal|linggo|buwan|taon|paulit-ulit|paulit ulit)/.test(normalized)
+  ) {
+    return 'chronic'
+  }
+  if (
+    /\b(\d+\s*days?|few days|couple days)\b/.test(normalized)
+    || /(ilang araw|mga araw)/.test(normalized)
+  ) {
+    return 'days'
+  }
+  if (
+    /\b(today|just now|hours?|yesterday)\b/.test(normalized)
+    || /(ngayon|kanina|kahapon|oras)/.test(normalized)
+  ) {
+    return 'acute'
+  }
+  return null
 }
 
 export function getSeverityGuidance(severity, hasRedFlags = false) {

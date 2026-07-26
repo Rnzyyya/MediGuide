@@ -1,5 +1,5 @@
 import { useLocation, Link } from 'react-router-dom'
-import { Home, MessageCircle, MapPin } from 'lucide-react'
+import { CalendarCheck, Home, MessageCircle, MapPin } from 'lucide-react'
 import './BottomNavigation.css'
 
 /**
@@ -24,6 +24,13 @@ function BottomNavigation() {
       path: '/chat',
       icon: MessageCircle,
       ariaLabel: 'Open chatbot'
+    },
+    {
+      id: 'appointments',
+      label: 'Book',
+      path: '/appointments',
+      icon: CalendarCheck,
+      ariaLabel: 'Open appointment booking'
     },
     {
       id: 'map',

@@ -1,0 +1,84 @@
+create extension if not exists pgcrypto;
+
+create table if not exists doctors (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  specialty text not null default 'Orthopedic Specialist',
+  phone text,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists clinic_schedules (
+  id uuid primary key default gen_random_uuid(),
+  doctor_id uuid references doctors(id) on delete cascade,
+  schedule_date date not null,
+  start_time time not null,
+  end_time time not null,
+  slot_label text,
+  is_available boolean not null default true,
+  created_at timestamptz not null default now(),
+  unique (doctor_id, schedule_date, start_time)
+);
+
+create table if not exists appointments (
+  id uuid primary key default gen_random_uuid(),
+  schedule_id uuid references clinic_schedules(id) on delete set null,
+  doctor_id uuid references doctors(id) on delete set null,
+  patient_name text not null,
+  contact_number text not null,
+  email text,
+  concern text not null,
+  symptom_description text,
+  attachment_url text,
+  preferred_date date not null,
+  preferred_time time not null,
+  status text not null default 'pending'
+    check (status in ('pending', 'approved', 'confirmed', 'declined', 'cancelled', 'completed')),
+  clinic_reply text,
+  access_code_hash text,
+  privacy_notice_version text,
+  privacy_consent_at timestamptz,
+  retention_until date,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists clinic_messages (
+  id uuid primary key default gen_random_uuid(),
+  appointment_id uuid references appointments(id) on delete set null,
+  sender text not null check (sender in ('user', 'clinic')),
+  patient_name text,
+  contact_number text,
+  message text not null,
+  created_at timestamptz not null default now()
+);
+
+alter table appointments add column if not exists doctor_id uuid references doctors(id) on delete set null;
+alter table appointments add column if not exists schedule_id uuid references clinic_schedules(id) on delete set null;
+alter table appointments add column if not exists symptom_description text;
+alter table appointments add column if not exists attachment_url text;
+alter table appointments add column if not exists access_code_hash text;
+alter table appointments add column if not exists privacy_notice_version text;
+alter table appointments add column if not exists privacy_consent_at timestamptz;
+alter table appointments add column if not exists retention_until date;
+alter table appointments drop constraint if exists appointments_status_check;
+alter table appointments add constraint appointments_status_check
+  check (status in ('pending', 'approved', 'confirmed', 'declined', 'cancelled', 'completed'));
+
+insert into doctors (name, specialty, phone)
+select 'Orthopedic Specialist', 'Orthopedic Specialist', 'Contact number to be finalized'
+where not exists (select 1 from doctors);
+
+create index if not exists idx_appointments_status on appointments(status);
+create index if not exists idx_appointments_schedule on appointments(preferred_date, preferred_time);
+create unique index if not exists uq_active_appointment_slot
+  on appointments (doctor_id, preferred_date, preferred_time)
+  where status in ('pending', 'approved', 'confirmed');
+create index if not exists idx_clinic_messages_appointment_id on clinic_messages(appointment_id);
+create index if not exists idx_clinic_schedules_date on clinic_schedules(schedule_date, start_time);
+
+alter table doctors enable row level security;
+alter table clinic_schedules enable row level security;
+alter table appointments enable row level security;
+alter table clinic_messages enable row level security;

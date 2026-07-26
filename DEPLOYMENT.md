@@ -1,546 +1,175 @@
-# Deployment Guide - MediGuide
+# OrthoGuide Free Deployment Guide
 
-This guide covers deploying MediGuide to various hosting platforms.
+OrthoGuide uses three services:
 
-## Pre-Deployment Checklist
+| Layer | Free service | Purpose |
+| --- | --- | --- |
+| Frontend | Vercel Hobby | React/Vite PWA and HTTPS |
+| Backend | Render Free Web Service | Flask NLP and clinic API |
+| Database and authentication | Supabase Free | PostgreSQL and clinic admin login |
 
-- [ ] All tests passing
-- [ ] Build completes without errors: `npm run build`
-- [ ] No console errors/warnings in production build
-- [ ] Service worker tested in preview: `npm run preview`
-- [ ] Environment variables configured in `.env.local`
-- [ ] HTTPS enabled on hosting platform
-- [ ] Manifest.json valid and accessible
-- [ ] Icons and assets loading correctly
+Do not store database passwords, access tokens, admin passwords, or
+`PATIENT_ACCESS_PEPPER` in Git or in a `VITE_` variable.
 
-## Building for Production
+## 1. Prepare GitHub
 
-```bash
-# Install dependencies
-npm install
+The deployment services build from the GitHub repository. Before connecting
+them, commit the reviewed project changes and push the deployment branch.
 
-# Build optimized production assets
-npm run build
+Required files include:
 
-# Test production build locally
-npm run preview
+- `render.yaml`
+- `vercel.json`
+- `backend/requirements.txt`
+- `backend/supabase_schema.sql`
+- `public/manifest.webmanifest`
+- `public/serviceWorker.js`
+
+## 2. Create the Supabase Project
+
+1. Create a Supabase Free project in a region near the partner clinic and
+   Render service.
+2. Store the generated database password in a password manager.
+3. Open **SQL Editor** and run the complete
+   `backend/supabase_schema.sql` file.
+4. Open **Authentication > Users** and create the clinic administrator.
+5. Mark the clinic administrator email as confirmed.
+6. Open **Project Settings > API** and record:
+   - Project URL
+   - Publishable key, or the legacy `anon` key
+7. Click **Connect** and copy the **Session pooler** connection string on
+   port `5432`. Replace the password placeholder with the database password.
+
+Use the session pooler because Render may require an IPv4-compatible database
+endpoint. Never use the Supabase service-role or secret key in the browser.
+
+## 3. Deploy the Flask API to Render
+
+1. In Render, select **New > Blueprint**.
+2. Connect the GitHub repository.
+3. Use `/render.yaml` as the Blueprint path.
+4. Confirm that the service plan is **Free**.
+5. Enter these environment values when prompted:
+
+| Render variable | Value |
+| --- | --- |
+| `FRONTEND_URL` | Temporary value `http://localhost:5173`; replace after Vercel deployment |
+| `SUPABASE_DB_URL` | Supabase Session pooler connection string |
+| `SUPABASE_URL` | Supabase Project URL |
+| `SUPABASE_PUBLISHABLE_KEY` | Supabase publishable or legacy anon key |
+| `ADMIN_EMAILS` | Confirmed clinic administrator email |
+
+Render generates `PATIENT_ACCESS_PEPPER`. Preserve this generated value when
+changing settings or redeploying. Changing it invalidates existing patient
+appointment access codes.
+
+After deployment, record the API URL:
+
+```text
+https://orthoguide-api.onrender.com
 ```
 
-Output goes to `dist/` folder. This is what gets deployed.
+The exact subdomain can differ. Verify:
 
-## Deployment Platforms
-
-### Netlify (Recommended for PWA)
-
-#### Method 1: Git Connected
-
-1. Sign up at [netlify.com](https://netlify.com)
-2. Click "New site from Git"
-3. Select your repository
-4. Configure build:
-   - **Build command**: `npm run build`
-   - **Publish directory**: `dist`
-5. Enable "Redirects for SPA" in deployment settings
-6. Deploy
-
-#### Method 2: Manual Deploy
-
-```bash
-npm install -g netlify-cli
-npm run build
-netlify deploy --prod --dir=dist
+```text
+GET https://YOUR-API.onrender.com/api/health
+GET https://YOUR-API.onrender.com/api/db/health
 ```
 
-#### Netlify Configuration File
+The first request after a period of inactivity can take about a minute because
+Render Free web services sleep.
 
-Create `netlify.toml`:
+## 4. Deploy the PWA to Vercel
 
-```toml
-[build]
-  command = "npm run build"
-  publish = "dist"
-
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
-
-[[headers]]
-  for = "/serviceWorker.js"
-  [headers.values]
-    Cache-Control = "max-age=0, must-revalidate"
-    Service-Worker-Allowed = "/"
-
-[[headers]]
-  for = "/*.woff2"
-  [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
-```
-
-### Vercel
-
-1. Sign up at [vercel.com](https://vercel.com)
-2. Import your repository
-3. Vercel auto-detects Vite:
+1. In Vercel, select **Add New > Project**.
+2. Import the same GitHub repository.
+3. Keep the repository root as the project root.
+4. Vercel should use:
    - Framework: Vite
    - Build command: `npm run build`
    - Output directory: `dist`
-4. Deploy
+5. Add these variables to **Production**, **Preview**, and **Development**:
 
-Vercel automatically:
-- Enables HTTPS
-- Configures SPA redirects
-- Sets appropriate cache headers
-- Optimizes images
+| Vercel variable | Value |
+| --- | --- |
+| `VITE_API_URL` | Render API URL without a trailing slash |
+| `VITE_SUPABASE_URL` | Supabase Project URL |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable or legacy anon key |
 
-### GitHub Pages
+6. Deploy and record the production URL:
 
-Requires manual build and push:
-
-```bash
-# Build the project
-npm run build
-
-# Copy dist to docs folder (if using docs for GH Pages)
-cp -r dist/* docs/
-
-# Push to GitHub
-git add .
-git commit -m "Deploy: production build"
-git push origin main
+```text
+https://YOUR-PROJECT.vercel.app
 ```
 
-**Note**: GitHub Pages is free but slower for PWAs. Netlify/Vercel recommended.
+Only variables beginning with `VITE_` are included in the frontend build.
+Therefore, never put database credentials, the service-role key, an admin
+password, or `PATIENT_ACCESS_PEPPER` in Vercel.
 
-### Firebase Hosting
+## 5. Complete CORS Configuration
 
-```bash
-# Install Firebase CLI
-npm install -g firebase-tools
+Return to the Render service and replace `FRONTEND_URL` with the exact Vercel
+production origin:
 
-# Login to Firebase
-firebase login
-
-# Initialize Firebase in project
-firebase init
-
-# Build
-npm run build
-
-# Deploy
-firebase deploy
+```text
+https://YOUR-PROJECT.vercel.app
 ```
 
-Create `firebase.json`:
+Do not add a trailing slash. Redeploy the latest commit after saving.
 
-```json
-{
-  "hosting": {
-    "public": "dist",
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
-    "rewrites": [
-      {
-        "source": "**",
-        "destination": "/index.html"
-      }
-    ],
-    "headers": [
-      {
-        "source": "/serviceWorker.js",
-        "headers": [
-          {
-            "key": "Cache-Control",
-            "value": "no-cache"
-          },
-          {
-            "key": "Service-Worker-Allowed",
-            "value": "/"
-          }
-        ]
-      }
-    ]
-  }
-}
-```
+Preview deployments use different Vercel origins. The production API
+intentionally allows only the configured production frontend plus local
+development origins.
 
-### AWS S3 + CloudFront
+## 6. Configure the Clinic Identity
 
-1. Create S3 bucket for static hosting
-2. Build project: `npm run build`
-3. Upload `dist/` contents to S3
-4. Create CloudFront distribution pointing to S3
-5. Configure origin response to redirect 404 → index.html
-6. Set cache behaviors:
-   - Default: 86400s
-   - `/index.html`: 0s
-   - `/serviceWorker.js`: 0s
-   - Static assets: 31536000s
-
-### Azure Static Web Apps
-
-```bash
-# Install Azure CLI
-npm install -g @azure/static-web-apps-cli
-
-# Build
-npm run build
-
-# Deploy
-swa deploy dist
-```
-
-Create `staticwebapp.config.json`:
-
-```json
-{
-  "routes": [
-    {
-      "route": "/*",
-      "serve": "/index.html",
-      "statusCode": 200
-    }
-  ],
-  "responseOverrides": {
-    "404": {
-      "rewrite": "/index.html"
-    }
-  }
-}
-```
-
-## Environment Configuration
-
-### Production Environment Variables
-
-Create `.env.production.local`:
+Add the following optional Render variables when the partner clinic provides
+its final information:
 
 ```env
-VITE_API_URL=https://api.mediguide.app
-VITE_API_TIMEOUT=10000
-VITE_APP_ENV=production
-VITE_ENABLE_ANALYTICS=true
-VITE_CHAT_API_KEY=your-production-key
+PARTNER_CLINIC_NAME=Clinic name
+PARTNER_DOCTOR_NAME=Doctor name
+PARTNER_CLINIC_ADDRESS=Full clinic address
+PARTNER_CLINIC_PHONE=Clinic contact number
+PARTNER_CLINIC_LAT=14.5995
+PARTNER_CLINIC_LON=120.9842
 ```
 
-**Note**: Never commit `.env.production.local` to git.
+Changing these variables requires a Render redeploy.
 
-## PWA-Specific Deployment Considerations
+## 7. Verify Production
 
-### HTTPS Requirement
+Run:
 
-PWA features require HTTPS in production:
-- Service worker registration
-- Manifest file loading
-- Offline functionality
-
-All recommended platforms provide free HTTPS.
-
-### Service Worker Cache Strategy
-
-The service worker caches:
-- Static assets (JS, CSS, images)
-- HTML documents (network-first)
-- API responses (short-lived)
-
-### Cache Headers
-
-Configure your hosting platform:
-
-```
-/serviceWorker.js:
-  Cache-Control: no-cache, max-age=0, must-revalidate
-  Service-Worker-Allowed: /
-
-/*.js, /*.css:
-  Cache-Control: public, max-age=31536000, immutable
-
-/index.html:
-  Cache-Control: no-cache, max-age=0, must-revalidate
+```powershell
+.\scripts\verify-production.ps1 `
+  -FrontendUrl "https://YOUR-PROJECT.vercel.app" `
+  -ApiUrl "https://YOUR-API.onrender.com"
 ```
 
-### Manifest File
-
-Ensure `manifest.json` is accessible at root:
-- Location: `/manifest.json`
-- Content-Type: `application/manifest+json`
-- No authentication required
-
-## Performance Optimization
-
-### Before Deployment
-
-```bash
-# Analyze bundle size
-npm run build -- --emptyOutDir
-
-# Check production bundle
-ls -lh dist/
-```
-
-Target sizes:
-- Total: < 500KB
-- JS bundle: < 300KB
-- CSS: < 50KB
-
-### Compression
-
-Most platforms auto-enable gzip compression.
-
-Manual nginx example:
-
-```nginx
-gzip on;
-gzip_types text/plain text/css application/javascript application/json;
-gzip_min_length 1000;
-```
-
-### Image Optimization
-
-Use modern formats:
-- WebP for images
-- SVG for icons (current)
-- Responsive images with srcset
-
-## Monitoring & Analytics
-
-### Error Tracking
-
-Add error handler (example with Sentry):
-
-```javascript
-import * as Sentry from "@sentry/react";
-
-Sentry.init({
-  dsn: import.meta.env.VITE_SENTRY_DSN,
-  environment: import.meta.env.VITE_APP_ENV,
-});
-```
-
-### Performance Monitoring
-
-```javascript
-if ('performance' in window && 'PerformanceObserver' in window) {
-  const observer = new PerformanceObserver((list) => {
-    for (const entry of list.getEntries()) {
-      console.log('Performance:', entry);
-    }
-  });
-  observer.observe({ entryTypes: ['navigation', 'resource', 'paint'] });
-}
-```
-
-### PWA Analytics
-
-Track PWA installs and usage:
-
-```javascript
-window.addEventListener('beforeinstallprompt', (e) => {
-  // Log PWA install prompt shown
-  console.log('PWA install prompt shown');
-});
-
-window.addEventListener('appinstalled', () => {
-  // Log PWA installed
-  console.log('PWA installed');
-});
-```
-
-## SSL/TLS Certificates
-
-All recommended platforms provide free SSL certificates:
-- Netlify: Automatic via Let's Encrypt
-- Vercel: Automatic for vercel.app
-- Firebase: Automatic for firebase.app domain
-- GitHub Pages: Automatic for github.io
-
-Custom domains:
-- Most platforms support free certificates
-- Some may require cert upload
-
-## Database & Backend Setup
-
-If using a backend service:
-
-1. Deploy API server first
-2. Update `VITE_API_URL` in environment
-3. Ensure CORS configured:
-
-```javascript
-// Backend CORS example
-app.use(cors({
-  origin: ['https://mediguide.app', 'https://www.mediguide.app'],
-  credentials: true
-}));
-```
-
-4. Deploy frontend pointing to backend URL
-
-## Rollback Procedures
-
-### Netlify
-1. Deployments tab
-2. Select previous deployment
-3. Click "Publish deploy"
-
-### Vercel
-1. Deployments tab
-2. Right-click previous deployment
-3. Select "Create Production Deployment"
-
-### Manual Deploy
-Keep backup of previous `dist/` folder:
-
-```bash
-# Create backup
-cp -r dist dist-backup-$(date +%s)
-
-# Deploy new version
-npm run build && deploy
-
-# Rollback if needed
-cp -r dist-backup-<timestamp>/* hosting/
-```
-
-## Domain Configuration
-
-### Custom Domain
-
-1. Purchase domain (GoDaddy, Namecheap, etc.)
-2. Point DNS to platform:
-   - Netlify: IP or DNS records
-   - Vercel: DNS records
-   - Firebase: Google-managed DNS
-3. Configure in platform dashboard
-4. Wait for DNS propagation (15 min - 48 hours)
-
-### Subdomain
-
-Update manifest.json and app:
-
-```json
-{
-  "start_url": "/mediguide/",
-  "scope": "/mediguide/"
-}
-```
-
-```jsx
-<Router basename="/mediguide">
-  {/* routes */}
-</Router>
-```
-
-## Continuous Deployment
-
-### GitHub Actions Example
-
-Create `.github/workflows/deploy.yml`:
-
-```yaml
-name: Deploy to Netlify
-
-on:
-  push:
-    branches: [main]
-
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
-        with:
-          node-version: 18
-      - run: npm install
-      - run: npm run build
-      - uses: nwtgck/actions-netlify@v2
-        with:
-          publish-dir: './dist'
-          production-branch: main
-          production-deploy-true
-```
-
-## Security Checklist
-
-- [ ] HTTPS enabled
-- [ ] Security headers configured
-- [ ] CORS properly configured
-- [ ] No sensitive data in client code
-- [ ] Environment variables secured
-- [ ] Dependencies up-to-date
-- [ ] Service worker Content Security Policy
-- [ ] API authentication/authorization
-
-Required headers:
-
-```
-X-Content-Type-Options: nosniff
-X-Frame-Options: DENY
-X-XSS-Protection: 1; mode=block
-Content-Security-Policy: default-src 'self'
-Permissions-Policy: geolocation=(), camera=(), microphone=()
-```
-
-## Post-Deployment Testing
-
-1. **PWA Installation Test**
-   - Desktop: Install button appears
-   - Mobile: Install prompt appears
-   - Launch standalone: App opens full-screen
-
-2. **Offline Testing**
-   - Enable offline in DevTools
-   - Navigate pages: Works offline
-   - API calls: Show cached or error
-
-3. **Performance Test**
-   - First contentful paint: < 2s
-   - Time to interactive: < 3s
-   - Lighthouse score: 90+
-
-4. **Accessibility Test**
-   - Keyboard navigation works
-   - Screen reader friendly
-   - Color contrast sufficient
-
-5. **Cross-browser Test**
-   - Chrome/Edge: Works
-   - Firefox: Works
-   - Safari: Works
-   - iOS Safari: Works
-   - Android Chrome: Works
-
-## Troubleshooting Deployments
-
-### Service Worker Not Updating
-- Clear platform cache manually
-- Check cache headers on serviceWorker.js
-- Force browser cache clear
-
-### CORS Errors
-- Check API server CORS configuration
-- Verify domain in allowlist
-- Check request headers
-
-### Build Fails
-- Check Node/npm versions match
-- Verify all dependencies installed
-- Check for environment variable issues
-
-### PWA Not Installing
-- Verify HTTPS enabled
-- Check manifest.json syntax
-- Clear browser cache and service worker
-
-## Support
-
-For deployment issues:
-- Check platform documentation
-- Review server logs
-- Test locally with `npm run preview`
-- Check browser DevTools
-- Clear cache and rebuild
-
----
-
-**Last Updated**: March 21, 2026 | **Version**: 1.0.0
+Then manually verify:
+
+1. Install the PWA from a mobile browser.
+2. Send one English and one Filipino/Tagalog orthopedic symptom.
+3. Test an emergency phrase without submitting real patient information.
+4. Create a clinic schedule while signed in as the admin.
+5. Book that slot as a test patient and record the access code.
+6. Confirm that the same slot cannot be booked again.
+7. Cancel the test appointment and confirm the slot becomes available.
+8. Verify directions from the clinic page.
+
+Delete all test appointments and messages after validation.
+
+## Free-Tier Limitations
+
+- Render Free web services sleep after 15 minutes without inbound traffic and
+  can take about one minute to wake.
+- Supabase Free projects may pause after a week of low activity and have no
+  automatic database backups.
+- Vercel Hobby is intended for personal and non-commercial projects.
+- Free tiers are suitable for a capstone demonstration, not dependable clinical
+  production use.
+
+Do not use synthetic uptime traffic to evade free-tier sleeping or pausing.
+For a real clinic deployment, use paid infrastructure with backups, monitoring,
+formal privacy review, incident response, and a service-level agreement.

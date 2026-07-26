@@ -1,0 +1,749 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  AlertCircle,
+  CalendarCheck,
+  CalendarDays,
+  CheckCircle2,
+  Clock3,
+  Copy,
+  KeyRound,
+  Link as LinkIcon,
+  Loader2,
+  Mail,
+  MessageSquare,
+  Phone,
+  RefreshCw,
+  Send,
+  Stethoscope,
+  User,
+  XCircle,
+} from 'lucide-react'
+import {
+  cancelAppointment,
+  createAppointment,
+  listAppointments,
+  listClinicMessages,
+  listDoctors,
+  listSchedules,
+  sendClinicMessage,
+  updateAppointment,
+} from '../services/appointmentService'
+import './appointments.css'
+
+const CONTACT_STORAGE_KEY = 'mediguide_contact_number'
+const PATIENT_SESSION_KEY = 'orthoguide_patient_appointment_access'
+
+const STATUS_LABELS = {
+  pending: 'Pending review',
+  approved: 'Approved',
+  confirmed: 'Confirmed',
+  declined: 'Declined',
+  cancelled: 'Cancelled',
+  completed: 'Completed',
+}
+
+function todayValue() {
+  return new Date().toISOString().slice(0, 10)
+}
+
+function timeLabel(value) {
+  if (!value) return ''
+  const [hourText, minuteText] = value.split(':')
+  const hour = Number(hourText)
+  const minute = minuteText || '00'
+  const suffix = hour >= 12 ? 'PM' : 'AM'
+  const displayHour = hour % 12 || 12
+  return `${displayHour}:${minute.padStart(2, '0')} ${suffix}`
+}
+
+function dateLabel(value) {
+  if (!value) return ''
+  return new Intl.DateTimeFormat('en-PH', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(new Date(`${value}T00:00:00`))
+}
+
+function initialForm() {
+  const storedContact = window.localStorage.getItem(CONTACT_STORAGE_KEY) || ''
+  return {
+    schedule_id: '',
+    doctor_id: '',
+    patient_name: '',
+    contact_number: storedContact,
+    email: '',
+    concern: '',
+    symptom_description: '',
+    attachment_url: '',
+    preferred_date: todayValue(),
+    preferred_time: '',
+    consent_to_data_processing: false,
+  }
+}
+
+function storedPatientAccess() {
+  try {
+    return JSON.parse(window.sessionStorage.getItem(PATIENT_SESSION_KEY) || '{}')
+  } catch {
+    return {}
+  }
+}
+
+function Appointments() {
+  const [doctors, setDoctors] = useState([])
+  const [schedules, setSchedules] = useState([])
+  const [appointments, setAppointments] = useState([])
+  const [messagesByAppointment, setMessagesByAppointment] = useState({})
+  const [form, setForm] = useState(initialForm)
+  const storedAccess = storedPatientAccess()
+  const [lookupContact, setLookupContact] = useState(storedAccess.contactNumber || form.contact_number)
+  const [lookupAccessCode, setLookupAccessCode] = useState(storedAccess.accessCode || '')
+  const [newAccessCode, setNewAccessCode] = useState('')
+  const [messageDrafts, setMessageDrafts] = useState({})
+  const [editingAppointmentId, setEditingAppointmentId] = useState('')
+  const [rescheduleForm, setRescheduleForm] = useState({
+    schedule_id: '',
+    doctor_id: '',
+    preferred_date: '',
+    preferred_time: '',
+  })
+  const [isLoading, setIsLoading] = useState(true)
+  const [isSaving, setIsSaving] = useState(false)
+  const [statusMessage, setStatusMessage] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    loadStartupData()
+  }, [])
+
+  const filteredSlots = useMemo(() => {
+    return schedules.filter((slot) => {
+      if (!slot.is_available) return false
+      if (form.doctor_id && slot.doctor_id !== form.doctor_id) return false
+      if (form.preferred_date && slot.schedule_date !== form.preferred_date) return false
+      return true
+    })
+  }, [form.doctor_id, form.preferred_date, schedules])
+
+  async function loadStartupData() {
+    setIsLoading(true)
+    setError('')
+    try {
+      const [doctorData, scheduleData] = await Promise.all([
+        listDoctors(),
+        listSchedules({ availableOnly: true }),
+      ])
+      setDoctors(doctorData.doctors || [])
+      setSchedules(scheduleData.schedules || [])
+
+      const storedContact = window.localStorage.getItem(CONTACT_STORAGE_KEY)
+      if (storedAccess.contactNumber && storedAccess.accessCode) {
+        await refreshAppointments(storedAccess.contactNumber, storedAccess.accessCode)
+      }
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  async function refreshAppointments(contact = lookupContact, accessCode = lookupAccessCode) {
+    const trimmedContact = contact.trim()
+    const trimmedAccessCode = accessCode.trim().toUpperCase()
+    if (!trimmedContact || !trimmedAccessCode) {
+      setError('Enter both your contact number and appointment access code.')
+      return
+    }
+
+    const data = await listAppointments({
+      contactNumber: trimmedContact,
+      accessCode: trimmedAccessCode,
+    })
+    const nextAppointments = data.appointments || []
+    setAppointments(nextAppointments)
+    setLookupContact(trimmedContact)
+    setLookupAccessCode(trimmedAccessCode)
+    window.localStorage.setItem(CONTACT_STORAGE_KEY, trimmedContact)
+    window.sessionStorage.setItem(PATIENT_SESSION_KEY, JSON.stringify({
+      contactNumber: trimmedContact,
+      accessCode: trimmedAccessCode,
+    }))
+
+    const messageResults = await Promise.all(
+      nextAppointments.map((appointment) => (
+        listClinicMessages(appointment.id, { accessCode: trimmedAccessCode })
+          .catch(() => ({ messages: [] }))
+      )),
+    )
+    const nextMessages = {}
+    nextAppointments.forEach((appointment, index) => {
+      nextMessages[appointment.id] = messageResults[index].messages || []
+    })
+    setMessagesByAppointment(nextMessages)
+  }
+
+  function updateForm(field, value) {
+    setForm((current) => ({ ...current, [field]: value }))
+  }
+
+  function chooseSlot(slot) {
+    setForm((current) => ({
+      ...current,
+      doctor_id: slot.doctor_id || current.doctor_id,
+      schedule_id: slot.id,
+      preferred_date: slot.schedule_date,
+      preferred_time: slot.start_time.slice(0, 5),
+    }))
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    setIsSaving(true)
+    setError('')
+    setStatusMessage('')
+
+    try {
+      if (!form.schedule_id) {
+        throw new Error('Choose one of the clinic appointment slots.')
+      }
+      const payload = {
+        ...form,
+        preferred_time: form.preferred_time.length === 5 ? `${form.preferred_time}:00` : form.preferred_time,
+      }
+      const data = await createAppointment(payload)
+      const accessCode = data.access_code
+      setNewAccessCode(accessCode)
+      setStatusMessage('Appointment request sent. Keep the access code below.')
+      window.localStorage.setItem(CONTACT_STORAGE_KEY, payload.contact_number)
+      setLookupContact(payload.contact_number)
+      setLookupAccessCode(accessCode)
+      window.sessionStorage.setItem(PATIENT_SESSION_KEY, JSON.stringify({
+        contactNumber: payload.contact_number,
+        accessCode,
+      }))
+      setAppointments((current) => [data.appointment, ...current])
+      setForm({
+        ...initialForm(),
+        contact_number: payload.contact_number,
+        patient_name: payload.patient_name,
+        email: payload.email,
+        doctor_id: payload.doctor_id,
+      })
+      const scheduleData = await listSchedules({ availableOnly: true })
+      setSchedules(scheduleData.schedules || [])
+      await refreshAppointments(payload.contact_number, accessCode)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  function startReschedule(appointment) {
+    setEditingAppointmentId(appointment.id)
+    setRescheduleForm({
+      schedule_id: '',
+      doctor_id: appointment.doctor_id || '',
+      preferred_date: appointment.preferred_date || todayValue(),
+      preferred_time: appointment.preferred_time?.slice(0, 5) || '',
+    })
+  }
+
+  async function saveReschedule(appointmentId) {
+    setError('')
+    setStatusMessage('')
+    try {
+      if (!rescheduleForm.schedule_id) {
+        throw new Error('Choose an available clinic slot.')
+      }
+      await updateAppointment(appointmentId, {
+        schedule_id: rescheduleForm.schedule_id,
+      }, { accessCode: lookupAccessCode })
+      setEditingAppointmentId('')
+      setStatusMessage('Reschedule request sent.')
+      await refreshAppointments(lookupContact)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function changeStatus(appointmentId, status) {
+    setError('')
+    setStatusMessage('')
+    try {
+      await updateAppointment(
+        appointmentId,
+        { status },
+        { accessCode: lookupAccessCode },
+      )
+      setStatusMessage(status === 'confirmed' ? 'Appointment confirmed.' : 'Appointment updated.')
+      await refreshAppointments(lookupContact)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function handleCancel(appointmentId) {
+    setError('')
+    setStatusMessage('')
+    try {
+      await cancelAppointment(appointmentId, lookupAccessCode)
+      setStatusMessage('Appointment cancelled.')
+      await refreshAppointments(lookupContact)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function handleMessageSubmit(appointment) {
+    const draft = (messageDrafts[appointment.id] || '').trim()
+    if (!draft) return
+
+    setError('')
+    try {
+      await sendClinicMessage({
+        appointment_id: appointment.id,
+        sender: 'user',
+        patient_name: appointment.patient_name,
+        contact_number: appointment.contact_number,
+        message: draft,
+      }, { accessCode: lookupAccessCode })
+      setMessageDrafts((current) => ({ ...current, [appointment.id]: '' }))
+      await refreshAppointments(appointment.contact_number)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function copyAccessCode() {
+    await navigator.clipboard.writeText(newAccessCode)
+    setStatusMessage('Access code copied.')
+  }
+
+  return (
+    <div className="page appointment-page">
+      <header className="appointment-header">
+        <div className="appointment-header__icon">
+          <CalendarCheck size={24} />
+        </div>
+        <div>
+          <h1>Appointments</h1>
+          <p>Book orthopedic care and stay connected with the clinic.</p>
+        </div>
+      </header>
+
+      <div className="appointment-content">
+        {isLoading && (
+          <div className="appointment-alert appointment-alert--info">
+            <Loader2 size={16} className="spinning" />
+            Loading clinic schedule.
+          </div>
+        )}
+
+        {error && (
+          <div className="appointment-alert appointment-alert--error">
+            <AlertCircle size={16} />
+            {error}
+          </div>
+        )}
+
+        {statusMessage && (
+          <div className="appointment-alert appointment-alert--success">
+            <CheckCircle2 size={16} />
+            {statusMessage}
+          </div>
+        )}
+
+        {newAccessCode && (
+          <section className="patient-access-panel" aria-live="polite">
+            <div>
+              <strong>Your private appointment access code</strong>
+              <p>Use this with your contact number to view, change, or message about this appointment.</p>
+            </div>
+            <div className="patient-access-code">
+              <code>{newAccessCode}</code>
+              <button type="button" onClick={copyAccessCode} title="Copy access code">
+                <Copy size={17} />
+              </button>
+            </div>
+            <p>Store it somewhere private. For security, the clinic cannot display this code again.</p>
+          </section>
+        )}
+
+        <section className="appointment-section">
+          <div className="appointment-section__title">
+            <Stethoscope size={18} />
+            <h2>Book a Visit</h2>
+          </div>
+
+          <form className="appointment-form" onSubmit={handleSubmit}>
+            <label className="appointment-field">
+              <span>Doctor</span>
+              <select
+                value={form.doctor_id}
+                onChange={(event) => setForm((current) => ({
+                  ...current,
+                  doctor_id: event.target.value,
+                  schedule_id: '',
+                  preferred_time: '',
+                }))}
+                required={doctors.length > 0}
+              >
+                <option value="">Orthopedic specialist</option>
+                {doctors.map((doctor) => (
+                  <option key={doctor.id} value={doctor.id}>
+                    {doctor.name} - {doctor.specialty}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="appointment-grid">
+              <label className="appointment-field">
+                <span>Date</span>
+                <input
+                  type="date"
+                  min={todayValue()}
+                  value={form.preferred_date}
+                  onChange={(event) => setForm((current) => ({
+                    ...current,
+                    preferred_date: event.target.value,
+                    schedule_id: '',
+                    preferred_time: '',
+                  }))}
+                  required
+                />
+              </label>
+
+              <label className="appointment-field">
+                <span>Time</span>
+                <input
+                  type="time"
+                  value={form.preferred_time}
+                  readOnly
+                  aria-label="Time selected from clinic availability"
+                  required
+                />
+              </label>
+            </div>
+
+            {filteredSlots.length > 0 && (
+              <div className="slot-picker">
+                {filteredSlots.map((slot) => (
+                  <button
+                    className={form.schedule_id === slot.id ? 'selected' : ''}
+                    type="button"
+                    key={slot.id}
+                    onClick={() => chooseSlot(slot)}
+                  >
+                    <Clock3 size={16} />
+                    {dateLabel(slot.schedule_date)} {timeLabel(slot.start_time)}
+                  </button>
+                ))}
+              </div>
+            )}
+            {!isLoading && filteredSlots.length === 0 && (
+              <p className="appointment-empty">No available clinic slots match this date and doctor.</p>
+            )}
+
+            <label className="appointment-field">
+              <span>Name</span>
+              <div className="appointment-input-icon">
+                <User size={16} />
+                <input
+                  type="text"
+                  value={form.patient_name}
+                  onChange={(event) => updateForm('patient_name', event.target.value)}
+                  required
+                />
+              </div>
+            </label>
+
+            <label className="appointment-field">
+              <span>Contact number</span>
+              <div className="appointment-input-icon">
+                <Phone size={16} />
+                <input
+                  type="tel"
+                  value={form.contact_number}
+                  onChange={(event) => updateForm('contact_number', event.target.value)}
+                  required
+                />
+              </div>
+            </label>
+
+            <label className="appointment-field">
+              <span>Email</span>
+              <div className="appointment-input-icon">
+                <Mail size={16} />
+                <input
+                  type="email"
+                  value={form.email}
+                  onChange={(event) => updateForm('email', event.target.value)}
+                />
+              </div>
+            </label>
+
+            <label className="appointment-field">
+              <span>Main concern</span>
+              <input
+                type="text"
+                value={form.concern}
+                onChange={(event) => updateForm('concern', event.target.value)}
+                required
+              />
+            </label>
+
+            <label className="appointment-field">
+              <span>Symptoms before visit</span>
+              <textarea
+                value={form.symptom_description}
+                onChange={(event) => updateForm('symptom_description', event.target.value)}
+                rows={4}
+              />
+            </label>
+
+            <label className="appointment-field">
+              <span>File or image link</span>
+              <div className="appointment-input-icon">
+                <LinkIcon size={16} />
+                <input
+                  type="url"
+                  value={form.attachment_url}
+                  onChange={(event) => updateForm('attachment_url', event.target.value)}
+                />
+              </div>
+            </label>
+
+            <div className="privacy-notice">
+              <strong>Appointment privacy notice</strong>
+              <p>
+                OrthoGuide collects the details in this form so the partner clinic can
+                review, schedule, and communicate about your orthopedic visit. Only
+                authorized clinic staff and the system providers needed to operate the
+                service should process it.
+              </p>
+              <p>
+                Use your private access code to retrieve the record. Completed,
+                cancelled, or declined appointment data is marked for deletion or
+                anonymization after 12 months, unless the clinic must retain it longer
+                for a lawful purpose. You may contact the partner clinic to request
+                access, correction, or deletion where applicable.
+              </p>
+              <label className="privacy-consent">
+                <input
+                  type="checkbox"
+                  checked={form.consent_to_data_processing}
+                  onChange={(event) => updateForm(
+                    'consent_to_data_processing',
+                    event.target.checked,
+                  )}
+                  required
+                />
+                <span>I have read this notice and consent to processing my data for this appointment.</span>
+              </label>
+            </div>
+
+            <button className="appointment-primary-btn" type="submit" disabled={isSaving}>
+              {isSaving ? <Loader2 size={18} className="spinning" /> : <CalendarCheck size={18} />}
+              Send Request
+            </button>
+          </form>
+        </section>
+
+        <section className="appointment-section">
+          <div className="appointment-section__title">
+            <RefreshCw size={18} />
+            <h2>Status Updates</h2>
+          </div>
+
+          <div className="lookup-fields">
+            <input
+              type="tel"
+              value={lookupContact}
+              onChange={(event) => setLookupContact(event.target.value)}
+              placeholder="Contact number"
+            />
+            <div className="access-code-input">
+              <KeyRound size={16} />
+              <input
+                type="password"
+                value={lookupAccessCode}
+                onChange={(event) => setLookupAccessCode(event.target.value.toUpperCase())}
+                placeholder="Appointment access code"
+                autoComplete="off"
+              />
+            </div>
+            <button type="button" onClick={() => refreshAppointments()}>
+              <RefreshCw size={17} />
+              <span>Load appointment</span>
+            </button>
+          </div>
+
+          <div className="appointment-list">
+            {appointments.length === 0 ? (
+              <p className="appointment-empty">No appointment records loaded.</p>
+            ) : (
+              appointments.map((appointment) => (
+                <article className="appointment-card" key={appointment.id}>
+                  <div className="appointment-card__top">
+                    <div>
+                      <h3>{appointment.concern}</h3>
+                      <p>{appointment.doctor_name || 'Orthopedic specialist'}</p>
+                    </div>
+                    <span className={`status-pill status-pill--${appointment.status}`}>
+                      {STATUS_LABELS[appointment.status] || appointment.status}
+                    </span>
+                  </div>
+
+                  <div className="appointment-meta">
+                    <span><CalendarDays size={15} /> {dateLabel(appointment.preferred_date)}</span>
+                    <span><Clock3 size={15} /> {timeLabel(appointment.preferred_time)}</span>
+                    <span><Phone size={15} /> {appointment.contact_number}</span>
+                  </div>
+
+                  {appointment.symptom_description && (
+                    <p className="appointment-note">{appointment.symptom_description}</p>
+                  )}
+
+                  {appointment.attachment_url && (
+                    <a className="appointment-link" href={appointment.attachment_url} target="_blank" rel="noreferrer">
+                      <LinkIcon size={15} />
+                      Attached reference
+                    </a>
+                  )}
+
+                  {appointment.clinic_reply && (
+                    <div className="clinic-reply">
+                      <strong>Clinic reply</strong>
+                      <p>{appointment.clinic_reply}</p>
+                    </div>
+                  )}
+
+                  {editingAppointmentId === appointment.id ? (
+                    <div className="reschedule-box">
+                      <select
+                        value={rescheduleForm.doctor_id}
+                        onChange={(event) => setRescheduleForm((current) => ({
+                          ...current,
+                          doctor_id: event.target.value,
+                          schedule_id: '',
+                          preferred_time: '',
+                        }))}
+                      >
+                        <option value="">Orthopedic specialist</option>
+                        {doctors.map((doctor) => (
+                          <option key={doctor.id} value={doctor.id}>
+                            {doctor.name}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="date"
+                        min={todayValue()}
+                        value={rescheduleForm.preferred_date}
+                        onChange={(event) => setRescheduleForm((current) => ({
+                          ...current,
+                          preferred_date: event.target.value,
+                          schedule_id: '',
+                          preferred_time: '',
+                        }))}
+                      />
+                      <div className="slot-picker">
+                        {schedules
+                          .filter((slot) => (
+                            slot.is_available
+                            && (!rescheduleForm.doctor_id || slot.doctor_id === rescheduleForm.doctor_id)
+                            && (!rescheduleForm.preferred_date || slot.schedule_date === rescheduleForm.preferred_date)
+                          ))
+                          .map((slot) => (
+                            <button
+                              className={rescheduleForm.schedule_id === slot.id ? 'selected' : ''}
+                              type="button"
+                              key={slot.id}
+                              onClick={() => setRescheduleForm((current) => ({
+                                ...current,
+                                schedule_id: slot.id,
+                                doctor_id: slot.doctor_id,
+                                preferred_date: slot.schedule_date,
+                                preferred_time: slot.start_time.slice(0, 5),
+                              }))}
+                            >
+                              <Clock3 size={16} />
+                              {timeLabel(slot.start_time)}
+                            </button>
+                          ))}
+                      </div>
+                      <div className="appointment-actions">
+                        <button type="button" onClick={() => saveReschedule(appointment.id)}>
+                          <CalendarCheck size={16} />
+                          Save
+                        </button>
+                        <button type="button" onClick={() => setEditingAppointmentId('')}>
+                          <XCircle size={16} />
+                          Close
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="appointment-actions">
+                      {appointment.status === 'approved' && (
+                        <button type="button" onClick={() => changeStatus(appointment.id, 'confirmed')}>
+                          <CheckCircle2 size={16} />
+                          Confirm
+                        </button>
+                      )}
+                      {!['cancelled', 'completed', 'declined'].includes(appointment.status) && (
+                        <>
+                          <button type="button" onClick={() => startReschedule(appointment)}>
+                            <CalendarDays size={16} />
+                            Reschedule
+                          </button>
+                          <button type="button" onClick={() => handleCancel(appointment.id)}>
+                            <XCircle size={16} />
+                            Cancel
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="message-thread">
+                    {(messagesByAppointment[appointment.id] || []).map((message) => (
+                      <div
+                        className={`thread-message thread-message--${message.sender}`}
+                        key={message.id}
+                      >
+                        <span>{message.sender === 'clinic' ? 'Clinic' : 'You'}</span>
+                        <p>{message.message}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="message-compose">
+                    <MessageSquare size={17} />
+                    <input
+                      type="text"
+                      value={messageDrafts[appointment.id] || ''}
+                      onChange={(event) => setMessageDrafts((current) => ({
+                        ...current,
+                        [appointment.id]: event.target.value,
+                      }))}
+                      placeholder="Message the clinic"
+                    />
+                    <button type="button" onClick={() => handleMessageSubmit(appointment)}>
+                      <Send size={16} />
+                    </button>
+                  </div>
+                </article>
+              ))
+            )}
+          </div>
+        </section>
+      </div>
+    </div>
+  )
+}
+
+export default Appointments

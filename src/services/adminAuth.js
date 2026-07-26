@@ -1,0 +1,133 @@
+import config from '../config'
+
+const SESSION_KEY = 'orthoguide-clinic-admin-session'
+const EXPIRY_BUFFER_MS = 60_000
+
+export function isAdminAuthConfigured() {
+  return Boolean(config.SUPABASE_URL && config.SUPABASE_PUBLISHABLE_KEY)
+}
+
+export function getAdminSession() {
+  try {
+    const stored = window.sessionStorage.getItem(SESSION_KEY)
+    return stored ? JSON.parse(stored) : null
+  } catch {
+    return null
+  }
+}
+
+function saveAdminSession(session) {
+  window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session))
+  return session
+}
+
+export function clearAdminSession() {
+  window.sessionStorage.removeItem(SESSION_KEY)
+}
+
+async function authRequest(path, body, accessToken = '') {
+  const response = await fetch(`${config.SUPABASE_URL}/auth/v1${path}`, {
+    method: 'POST',
+    headers: {
+      apikey: config.SUPABASE_PUBLISHABLE_KEY,
+      'Content-Type': 'application/json',
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  })
+
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    throw new Error(data.msg || data.error_description || data.message || 'Authentication failed')
+  }
+
+  return data
+}
+
+function normalizeSession(data) {
+  return {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token,
+    expires_at: Date.now() + Number(data.expires_in || 3600) * 1000,
+    user: data.user || null,
+  }
+}
+
+async function verifyClinicAdmin(accessToken) {
+  const response = await fetch(`${config.API_URL}/api/admin/session`, {
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  })
+  const data = await response.json().catch(() => ({}))
+
+  if (!response.ok) {
+    const error = new Error(data.error || 'This account cannot access clinic administration')
+    error.status = response.status
+    throw error
+  }
+
+  return data
+}
+
+export async function signInClinicAdmin(email, password) {
+  if (!isAdminAuthConfigured()) {
+    throw new Error('Clinic admin authentication is not configured')
+  }
+
+  const data = await authRequest('/token?grant_type=password', { email, password })
+  const session = normalizeSession(data)
+
+  try {
+    await verifyClinicAdmin(session.access_token)
+  } catch (error) {
+    await authRequest('/logout', null, session.access_token).catch(() => {})
+    throw error
+  }
+
+  return saveAdminSession(session)
+}
+
+async function refreshAdminSession(session) {
+  const data = await authRequest('/token?grant_type=refresh_token', {
+    refresh_token: session.refresh_token,
+  })
+  return saveAdminSession(normalizeSession(data))
+}
+
+export async function getAdminAccessToken() {
+  const session = getAdminSession()
+  if (!session?.access_token) {
+    return null
+  }
+
+  if (session.expires_at > Date.now() + EXPIRY_BUFFER_MS) {
+    return session.access_token
+  }
+
+  if (!session.refresh_token) {
+    clearAdminSession()
+    return null
+  }
+
+  try {
+    const refreshed = await refreshAdminSession(session)
+    return refreshed.access_token
+  } catch {
+    clearAdminSession()
+    return null
+  }
+}
+
+export async function signOutClinicAdmin() {
+  const session = getAdminSession()
+  try {
+    if (session?.access_token && isAdminAuthConfigured()) {
+      await authRequest('/logout', null, session.access_token)
+    }
+  } catch {
+    // Local sign-out must still complete when Supabase is temporarily unavailable.
+  } finally {
+    clearAdminSession()
+  }
+}

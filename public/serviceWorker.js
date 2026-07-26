@@ -1,17 +1,20 @@
 /**
- * MediGuide Service Worker
+ * OrthoGuide Service Worker
  * Implements cache-first strategy for static assets with network fallback
  * Handles offline functionality and PWA features
  */
 
-const CACHE_NAME = 'mediguide-v1'
+const CACHE_NAME = 'orthoguide-v2'
 const NETWORK_TIMEOUT = 10000 // 10 seconds
 
 // Assets to cache on install
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
-  '/manifest.json'
+  '/manifest.webmanifest',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/apple-touch-icon.png'
 ]
 
 /**
@@ -153,12 +156,20 @@ async function networkFirst(request) {
     return networkResponse
   } catch (error) {
     console.warn('[ServiceWorker] Network request failed:', request.url, error)
-    
+
     // Fallback to cache
     const cachedResponse = await caches.match(request)
     if (cachedResponse) {
       console.log('[ServiceWorker] Returning cached response:', request.url)
       return cachedResponse
+    }
+
+    // Let React Router handle direct navigation to cached app routes.
+    if (request.headers.get('accept')?.includes('text/html')) {
+      const appShell = await caches.match('/index.html')
+      if (appShell) {
+        return appShell
+      }
     }
 
     // Return offline response
@@ -192,7 +203,7 @@ function createOfflineResponse() {
       <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>MediGuide - Offline</title>
+        <title>OrthoGuide - Offline</title>
         <style>
           body { font-family: sans-serif; padding: 2rem; text-align: center; color: #333; }
           h1 { color: #0f766e; }
@@ -201,7 +212,7 @@ function createOfflineResponse() {
       </head>
       <body>
         <h1>You're Offline</h1>
-        <p>MediGuide is currently unavailable. It looks like you've lost your internet connection.</p>
+        <p>OrthoGuide is currently unavailable. It looks like you've lost your internet connection.</p>
         <p>Please check your network and try again.</p>
       </body>
     </html>`,

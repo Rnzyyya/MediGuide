@@ -19,6 +19,25 @@
   min-height: 0;
 }
 
+.offline-banner {
+  min-height: 38px;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #fff3cd;
+  border-bottom: 1px solid #e7c965;
+  color: #624b00;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.offline-banner svg {
+  flex: 0 0 auto;
+}
+
 /* Mobile-First: Full width layout */
 @media (max-width: 480px) {
   .app-layout {
@@ -44,6 +63,7 @@
     height: 100vh;
     max-height: 100vh;
     position: fixed;
+    top: 0;
     left: 50%;
     transform: translateX(-50%);
     width: 480px;

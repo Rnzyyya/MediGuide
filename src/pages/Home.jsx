@@ -1,4 +1,4 @@
-import { Bone, CalendarDays, MessageCircle } from 'lucide-react'
+import { Bone, CalendarCheck, CalendarDays, ClipboardList, MessageCircle } from 'lucide-react'
 import './pages.css'
 
 function Home() {
@@ -39,6 +39,28 @@ function Home() {
                 View partner clinic details, orthopedic doctor availability, services, and GPS directions.
               </p>
               <span className="feature-card__cta">Open clinic</span>
+            </a>
+
+            <a href="/appointments" className="feature-card">
+              <div className="feature-card__icon">
+                <CalendarCheck size={40} />
+              </div>
+              <h3 className="feature-card__title">Appointment Booking</h3>
+              <p className="feature-card__description">
+                Request an orthopedic consultation, track status, reschedule, and message the clinic.
+              </p>
+              <span className="feature-card__cta">Book visit</span>
+            </a>
+
+            <a href="/clinic-admin" className="feature-card">
+              <div className="feature-card__icon">
+                <ClipboardList size={40} />
+              </div>
+              <h3 className="feature-card__title">Clinic Admin</h3>
+              <p className="feature-card__description">
+                Review appointment requests, manage availability, and reply to patient messages.
+              </p>
+              <span className="feature-card__cta">Open admin</span>
             </a>
           </div>
         </section>

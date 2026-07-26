@@ -1,33 +1,161 @@
 import html
+import hashlib
+import hmac
 import logging
 import os
 import re
+import secrets
+from datetime import date, datetime
+from functools import wraps
+from urllib.parse import urlparse
 
+import requests
 from dotenv import load_dotenv
-from flask import Flask, jsonify, request
+from flask import Flask, g, jsonify, request
 from flask_cors import CORS
 
-from nlp_engine import CATEGORIES, mediguide_nlp
+from db import get_connection, row_to_json, rows_to_json
+from nlp_engine import mediguide_nlp
 
 
 load_dotenv()
 
 app = Flask(__name__)
 
+allowed_frontend_origins = [
+    "http://localhost:5173",
+    "http://localhost:3000",
+    "http://127.0.0.1:5173",
+]
+if os.getenv("FRONTEND_URL"):
+    allowed_frontend_origins.append(os.getenv("FRONTEND_URL"))
+
 CORS(app, resources={
     r"/api/*": {
-        "origins": [
-            "http://localhost:5173",
-            "http://localhost:3000",
-            "http://127.0.0.1:5173",
-            "https://*.vercel.app",
-            "https://mediaguide.vercel.app",
-            os.getenv("FRONTEND_URL", ""),
-        ]
+        "origins": allowed_frontend_origins,
+        "allow_headers": [
+            "Content-Type",
+            "Authorization",
+            "X-Appointment-Access-Code",
+        ],
     }
 })
 
 logging.basicConfig(level=logging.INFO)
+
+
+def supabase_auth_config():
+    return (
+        os.getenv("SUPABASE_URL", "").rstrip("/"),
+        os.getenv("SUPABASE_PUBLISHABLE_KEY") or os.getenv("SUPABASE_ANON_KEY", ""),
+    )
+
+
+def admin_email_allowlist():
+    return {
+        email.strip().lower()
+        for email in os.getenv("ADMIN_EMAILS", "").split(",")
+        if email.strip()
+    }
+
+
+def authenticate_admin_request():
+    authorization = request.headers.get("Authorization", "")
+    if not authorization.startswith("Bearer "):
+        return None, (
+            jsonify({
+                "error": "Clinic admin authentication required",
+                "code": "admin_auth_required",
+            }),
+            401,
+        )
+
+    supabase_url, publishable_key = supabase_auth_config()
+    if not supabase_url or not publishable_key:
+        return None, (
+            jsonify({
+                "error": "Clinic admin authentication is not configured",
+                "code": "admin_auth_unavailable",
+            }),
+            503,
+        )
+
+    access_token = authorization.removeprefix("Bearer ").strip()
+    if not access_token:
+        return None, (
+            jsonify({
+                "error": "Clinic admin authentication required",
+                "code": "admin_auth_required",
+            }),
+            401,
+        )
+
+    try:
+        response = requests.get(
+            f"{supabase_url}/auth/v1/user",
+            headers={
+                "apikey": publishable_key,
+                "Authorization": f"Bearer {access_token}",
+            },
+            timeout=8,
+        )
+    except requests.RequestException as exc:
+        logging.warning("Supabase Auth verification failed: %s", exc)
+        return None, (
+            jsonify({
+                "error": "Unable to verify clinic admin session",
+                "code": "admin_auth_unavailable",
+            }),
+            503,
+        )
+
+    if response.status_code != 200:
+        return None, (
+            jsonify({
+                "error": "Clinic admin session is invalid or expired",
+                "code": "admin_auth_invalid",
+            }),
+            401,
+        )
+
+    try:
+        payload = response.json()
+    except ValueError:
+        return None, (
+            jsonify({
+                "error": "Clinic admin session could not be verified",
+                "code": "admin_auth_invalid",
+            }),
+            401,
+        )
+    user = payload.get("user", payload)
+    email = str(user.get("email", "")).strip().lower()
+    app_metadata = user.get("app_metadata") or {}
+    role = app_metadata.get("role") or app_metadata.get("user_role")
+    is_allowed = role in {"admin", "clinic_admin"} or email in admin_email_allowlist()
+
+    if not is_allowed:
+        return None, (
+            jsonify({
+                "error": "This account is not authorized for clinic administration",
+                "code": "admin_forbidden",
+            }),
+            403,
+        )
+
+    return user, None
+
+
+def require_admin(handler):
+    @wraps(handler)
+    def protected_handler(*args, **kwargs):
+        user, error_response = authenticate_admin_request()
+        if error_response:
+            return error_response
+        g.admin_user = user
+        return handler(*args, **kwargs)
+
+    return protected_handler
 
 GREETING_WORDS = [
     "hello",
@@ -85,6 +213,20 @@ NAVIGATION_PHRASES = [
     "lokasyon",
 ]
 
+APPOINTMENT_PHRASES = [
+    "book appointment",
+    "appointment",
+    "schedule visit",
+    "book visit",
+    "consultation",
+    "see doctor",
+    "clinic booking",
+    "magpa appointment",
+    "magpa-appointment",
+    "magpa schedule",
+    "konsultasyon",
+]
+
 
 def language_for(message, state=None):
     if state and state.get("language") in {"english", "filipino"}:
@@ -98,7 +240,10 @@ def pick(language, english, filipino):
 
 def contains_any(text, phrases):
     lower = text.lower().strip()
-    return any(phrase in lower for phrase in phrases)
+    return any(
+        re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", lower)
+        for phrase in phrases
+    )
 
 
 def is_reset(text):
@@ -117,8 +262,21 @@ def is_navigation(text):
     return contains_any(text, NAVIGATION_PHRASES)
 
 
+def is_appointment_request(text):
+    return contains_any(text, APPOINTMENT_PHRASES)
+
+
 def detect_severity(text):
     lower = text.lower()
+    score_match = re.search(r"\b(10|[0-9])\s*(?:/|out of)\s*10\b", lower)
+    if score_match:
+        score = int(score_match.group(1))
+        if score >= 7:
+            return "severe"
+        if score >= 4:
+            return "moderate"
+        return "mild"
+
     severe = [
         "severe",
         "extreme",
@@ -134,6 +292,18 @@ def detect_severity(text):
         "sobrang sakit",
         "grabe",
         "sobra",
+        "cannot bear weight",
+        "unable to bear weight",
+        "cannot sleep",
+        "can't sleep",
+        "unable to sleep",
+        "cannot do daily",
+        "unable to do daily",
+        "hindi makatapak",
+        "di makatapak",
+        "hindi makatulog",
+        "di makatulog",
+        "hindi magawa ang pang araw araw",
     ]
     moderate = [
         "moderate",
@@ -144,8 +314,22 @@ def detect_severity(text):
         "katamtaman",
         "medyo",
         "hindi gaanong",
+        "getting worse",
+        "worsening",
+        "limits my activity",
+        "hirap kumilos",
+        "lumalala",
+        "palala nang palala",
     ]
-    mild = ["mild", "banayad", "kaunti", "konti", "tolerable"]
+    mild = [
+        "mild",
+        "slight",
+        "a little",
+        "banayad",
+        "kaunti",
+        "konti",
+        "tolerable",
+    ]
 
     if any(word in lower for word in severe):
         return "severe"
@@ -153,16 +337,20 @@ def detect_severity(text):
         return "moderate"
     if any(word in lower for word in mild):
         return "mild"
-    return "mild"
+    return None
 
 
 def detect_duration(text):
     lower = text.lower()
-    if re.search(r"(week|month|year|chronic|long time|matagal|linggo|buwan|taon)", lower):
+    if re.search(
+        r"(\d+\s*(week|month|year)|week|month|year|chronic|long time|"
+        r"matagal|linggo|buwan|taon|paulit ulit|paulit-ulit)",
+        lower,
+    ):
         return "chronic"
-    if re.search(r"(few days|couple days|2.*day|3.*day|ilang araw|mga araw|araw)", lower):
+    if re.search(r"(\d+\s*days?|few days|couple days|ilang araw|mga araw|araw)", lower):
         return "days"
-    if re.search(r"(today|just now|hour|kanina|ngayon|kahapon|oras)", lower):
+    if re.search(r"(today|just now|hours?|kanina|ngayon|kahapon|oras)", lower):
         return "acute"
     return "unknown"
 
@@ -228,8 +416,8 @@ def starter_chips(language):
 def next_step_chips(language):
     return pick(
         language,
-        ["Describe new symptoms", "Clinic info", "Start over"],
-        ["Bagong sintomas", "Impormasyon ng klinika", "Ulit"],
+        ["Book appointment", "Describe new symptoms", "Clinic info", "Start over"],
+        ["Magpa-appointment", "Bagong sintomas", "Impormasyon ng klinika", "Ulit"],
     )
 
 
@@ -239,20 +427,23 @@ def list_items(items):
 
 def build_guidance_response(state):
     language = state.get("language", "english")
-    intent = state.get("intent", "")
+    care_category = state.get("care_category", "joint")
     severity = state.get("severity", "mild")
     duration = state.get("duration", "unknown")
     symptoms = state.get("symptoms", [])
 
-    category = CATEGORIES.get(intent, {})
-    label = category.get("label", "Orthopedic concern")
-    doctor = category.get("doctor", "Orthopedic Specialist")
-    self_care = category.get(
-        "self_care_fil" if language == "filipino" else "self_care",
-        [],
+    label = state.get("display_label", "Orthopedic concern")
+    doctor = "Orthopedic Specialist"
+    self_care = mediguide_nlp.guidance_for(
+        state.get("care_category", "joint"),
+        language,
     )
 
-    urgency = mediguide_nlp.determine_urgency(intent, " ".join(symptoms), severity)
+    urgency = mediguide_nlp.determine_urgency(
+        care_category,
+        f"{' '.join(symptoms)} {state.get('original_message', '')}",
+        severity,
+    )
 
     if language == "filipino":
         urgency_text = {
@@ -329,6 +520,874 @@ def health():
     })
 
 
+@app.route("/api/db/health", methods=["GET"])
+def db_health():
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("select now() as server_time")
+                row = cursor.fetchone()
+        return jsonify({
+            "status": "ok",
+            "message": "Supabase PostgreSQL connected",
+            "server_time": row["server_time"].isoformat(),
+        })
+    except Exception as exc:
+        logging.exception("Database health check failed: %s", exc)
+        return jsonify({
+            "status": "error",
+            "message": str(exc),
+        }), 500
+
+
+@app.route("/api/admin/session", methods=["GET"])
+@require_admin
+def admin_session():
+    return jsonify({
+        "authenticated": True,
+        "user": {
+            "id": g.admin_user.get("id"),
+            "email": g.admin_user.get("email"),
+        },
+    })
+
+
+ALLOWED_APPOINTMENT_STATUSES = {
+    "pending",
+    "approved",
+    "confirmed",
+    "declined",
+    "cancelled",
+    "completed",
+}
+ACTIVE_APPOINTMENT_STATUSES = {"pending", "approved", "confirmed"}
+PATIENT_STATUS_TRANSITIONS = {
+    "approved": {"confirmed", "cancelled"},
+    "pending": {"cancelled"},
+    "confirmed": {"cancelled"},
+}
+PRIVACY_NOTICE_VERSION = "2026-07-26"
+ACCESS_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+def clean_field(data, field):
+    value = data.get(field)
+    if value is None:
+        return None
+    value = str(value).strip()
+    return value or None
+
+
+def limited_field(data, field, max_length, required=False):
+    value = clean_field(data, field)
+    if required and not value:
+        raise ValueError(f"{field.replace('_', ' ').title()} is required")
+    if value and len(value) > max_length:
+        raise ValueError(
+            f"{field.replace('_', ' ').title()} must be {max_length} characters or fewer"
+        )
+    return value
+
+
+def normalize_contact_number(value):
+    compact = re.sub(r"[\s()-]", "", str(value or "").strip())
+    if compact.startswith("+63"):
+        compact = f"0{compact[3:]}"
+    elif compact.startswith("63") and len(compact) == 12:
+        compact = f"0{compact[2:]}"
+    if not re.fullmatch(r"09\d{9}", compact):
+        raise ValueError("Enter a valid Philippine mobile number, such as 09171234567")
+    return compact
+
+
+def validate_date_and_time(date_value, time_value):
+    try:
+        parsed_date = datetime.strptime(date_value, "%Y-%m-%d").date()
+        parsed_time = datetime.strptime(time_value[:8], "%H:%M:%S").time()
+    except (TypeError, ValueError):
+        raise ValueError("Select a valid appointment date and time") from None
+    if parsed_date < date.today():
+        raise ValueError("Appointment date cannot be in the past")
+    return parsed_date, parsed_time
+
+
+def validate_optional_url(value):
+    if not value:
+        return None
+    parsed = urlparse(value)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        raise ValueError("Attachment link must be a valid http or https URL")
+    return value
+
+
+def access_code_pepper():
+    return os.getenv("PATIENT_ACCESS_PEPPER", "")
+
+
+def hash_access_code(access_code):
+    pepper = access_code_pepper()
+    if not pepper:
+        raise RuntimeError("PATIENT_ACCESS_PEPPER is not configured")
+    return hmac.new(
+        pepper.encode("utf-8"),
+        access_code.strip().upper().encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+
+
+def generate_access_code():
+    return "".join(secrets.choice(ACCESS_CODE_ALPHABET) for _ in range(12))
+
+
+def is_unique_violation(error):
+    return getattr(error, "pgcode", None) == "23505"
+
+
+def patient_access_code():
+    return request.headers.get("X-Appointment-Access-Code", "").strip().upper()
+
+
+def verify_patient_access(cursor, appointment_id=None, contact_number=None):
+    access_code = patient_access_code()
+    if not access_code:
+        return None, (
+            jsonify({
+                "error": "Appointment access code is required",
+                "code": "patient_access_required",
+            }),
+            401,
+        )
+
+    try:
+        access_hash = hash_access_code(access_code)
+    except RuntimeError:
+        return None, (
+            jsonify({
+                "error": "Patient appointment access is not configured",
+                "code": "patient_access_unavailable",
+            }),
+            503,
+        )
+
+    filters = ["access_code_hash = %s"]
+    params = [access_hash]
+    if appointment_id:
+        filters.append("id = %s")
+        params.append(appointment_id)
+    if contact_number:
+        try:
+            normalized_contact = normalize_contact_number(contact_number)
+        except ValueError as exc:
+            return None, (jsonify({"error": str(exc)}), 400)
+        filters.append("contact_number = %s")
+        params.append(normalized_contact)
+
+    cursor.execute(
+        f"""
+            select id, status, schedule_id
+            from appointments
+            where {' and '.join(filters)}
+        """,
+        tuple(params),
+    )
+    appointment = cursor.fetchone()
+    if not appointment:
+        return None, (
+            jsonify({
+                "error": "Contact number or appointment access code is incorrect",
+                "code": "patient_access_invalid",
+            }),
+            403,
+        )
+    return appointment, None
+
+
+def appointment_select_sql(where_clause=""):
+    return f"""
+        select
+            a.id,
+            a.schedule_id,
+            a.doctor_id,
+            d.name as doctor_name,
+            d.specialty as doctor_specialty,
+            a.patient_name,
+            a.contact_number,
+            a.email,
+            a.concern,
+            a.symptom_description,
+            a.attachment_url,
+            a.preferred_date,
+            a.preferred_time,
+            a.status,
+            a.clinic_reply,
+            a.privacy_notice_version,
+            a.privacy_consent_at,
+            a.retention_until,
+            a.created_at,
+            a.updated_at
+        from appointments a
+        left join doctors d on d.id = a.doctor_id
+        {where_clause}
+    """
+
+
+@app.route("/api/doctors", methods=["GET"])
+def list_doctors():
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    select id, name, specialty, phone, is_active, created_at
+                    from doctors
+                    where is_active = true
+                    order by name asc
+                """)
+                doctors = rows_to_json(cursor.fetchall())
+        return jsonify({"doctors": doctors})
+    except Exception as exc:
+        logging.exception("List doctors failed: %s", exc)
+        return jsonify({"error": "Unable to load doctors"}), 500
+
+
+@app.route("/api/doctors", methods=["POST"])
+@require_admin
+def create_doctor():
+    data = request.get_json() or {}
+    name = clean_field(data, "name")
+    specialty = clean_field(data, "specialty") or "Orthopedic Specialist"
+    phone = clean_field(data, "phone")
+
+    if not name:
+        return jsonify({"error": "Doctor name is required"}), 400
+
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    insert into doctors (name, specialty, phone)
+                    values (%s, %s, %s)
+                    returning id, name, specialty, phone, is_active, created_at
+                """, (name, specialty, phone))
+                doctor = row_to_json(cursor.fetchone())
+        return jsonify({"doctor": doctor}), 201
+    except Exception as exc:
+        logging.exception("Create doctor failed: %s", exc)
+        return jsonify({"error": "Unable to create doctor"}), 500
+
+
+@app.route("/api/schedules", methods=["GET"])
+def list_schedules():
+    doctor_id = request.args.get("doctor_id")
+    only_available = request.args.get("available", "false").lower() == "true"
+
+    filters = []
+    params = []
+    if doctor_id:
+        filters.append("s.doctor_id = %s")
+        params.append(doctor_id)
+    if only_available:
+        filters.append("s.is_available = true")
+        filters.append("s.schedule_date >= current_date")
+
+    where_sql = f"where {' and '.join(filters)}" if filters else ""
+
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(f"""
+                    select
+                        s.id,
+                        s.doctor_id,
+                        d.name as doctor_name,
+                        d.specialty as doctor_specialty,
+                        s.schedule_date,
+                        s.start_time,
+                        s.end_time,
+                        s.slot_label,
+                        s.is_available,
+                        s.created_at
+                    from clinic_schedules s
+                    left join doctors d on d.id = s.doctor_id
+                    {where_sql}
+                    order by s.schedule_date asc, s.start_time asc
+                    limit 120
+                """, tuple(params))
+                schedules = rows_to_json(cursor.fetchall())
+        return jsonify({"schedules": schedules})
+    except Exception as exc:
+        logging.exception("List schedules failed: %s", exc)
+        return jsonify({"error": "Unable to load schedules"}), 500
+
+
+@app.route("/api/schedules", methods=["POST"])
+@require_admin
+def create_schedule():
+    data = request.get_json() or {}
+    required = ["doctor_id", "schedule_date", "start_time", "end_time"]
+    missing = [field for field in required if not clean_field(data, field)]
+    if missing:
+        return jsonify({"error": f"Missing required fields: {', '.join(missing)}"}), 400
+
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    insert into clinic_schedules (
+                        doctor_id, schedule_date, start_time, end_time, slot_label, is_available
+                    )
+                    values (%s, %s, %s, %s, %s, %s)
+                    on conflict (doctor_id, schedule_date, start_time)
+                    do update set
+                        end_time = excluded.end_time,
+                        slot_label = excluded.slot_label,
+                        is_available = case
+                            when exists (
+                                select 1
+                                from appointments a
+                                where a.schedule_id = clinic_schedules.id
+                                  and a.status in ('pending', 'approved', 'confirmed')
+                            ) then false
+                            else excluded.is_available
+                        end
+                    returning id, doctor_id, schedule_date, start_time, end_time,
+                              slot_label, is_available, created_at
+                """, (
+                    clean_field(data, "doctor_id"),
+                    clean_field(data, "schedule_date"),
+                    clean_field(data, "start_time"),
+                    clean_field(data, "end_time"),
+                    clean_field(data, "slot_label"),
+                    bool(data.get("is_available", True)),
+                ))
+                schedule = row_to_json(cursor.fetchone())
+        return jsonify({"schedule": schedule}), 201
+    except Exception as exc:
+        logging.exception("Create schedule failed: %s", exc)
+        return jsonify({"error": "Unable to save schedule"}), 500
+
+
+@app.route("/api/schedules/<schedule_id>", methods=["PATCH"])
+@require_admin
+def update_schedule(schedule_id):
+    data = request.get_json() or {}
+    allowed_fields = {
+        "doctor_id": "doctor_id",
+        "schedule_date": "schedule_date",
+        "start_time": "start_time",
+        "end_time": "end_time",
+        "slot_label": "slot_label",
+        "is_available": "is_available",
+    }
+    updates = []
+    params = []
+
+    for field, column in allowed_fields.items():
+        if field in data:
+            updates.append(f"{column} = %s")
+            params.append(bool(data[field]) if field == "is_available" else clean_field(data, field))
+
+    if not updates:
+        return jsonify({"error": "No schedule fields to update"}), 400
+
+    params.append(schedule_id)
+
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                if data.get("is_available") is True:
+                    cursor.execute("""
+                        select 1
+                        from appointments
+                        where schedule_id = %s
+                          and status in ('pending', 'approved', 'confirmed')
+                        limit 1
+                    """, (schedule_id,))
+                    if cursor.fetchone():
+                        return jsonify({
+                            "error": "A booked slot cannot be reopened until the appointment is closed",
+                            "code": "slot_booked",
+                        }), 409
+                cursor.execute(f"""
+                    update clinic_schedules
+                    set {', '.join(updates)}
+                    where id = %s
+                    returning id, doctor_id, schedule_date, start_time, end_time,
+                              slot_label, is_available, created_at
+                """, tuple(params))
+                row = cursor.fetchone()
+                if not row:
+                    return jsonify({"error": "Schedule not found"}), 404
+                schedule = row_to_json(row)
+        return jsonify({"schedule": schedule})
+    except Exception as exc:
+        logging.exception("Update schedule failed: %s", exc)
+        return jsonify({"error": "Unable to update schedule"}), 500
+
+
+@app.route("/api/appointments", methods=["GET"])
+def list_appointments():
+    status = request.args.get("status")
+    contact_number = request.args.get("contact_number")
+    if status and status not in ALLOWED_APPOINTMENT_STATUSES:
+        return jsonify({"error": "Invalid appointment status"}), 400
+
+    is_admin = request.headers.get("Authorization", "").startswith("Bearer ")
+    if is_admin:
+        _, error_response = authenticate_admin_request()
+        if error_response:
+            return error_response
+    elif not contact_number:
+        return jsonify({"error": "Contact number and access code are required"}), 400
+
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                filters = []
+                params = []
+                if status:
+                    filters.append("a.status = %s")
+                    params.append(status)
+                if not is_admin:
+                    appointment, error_response = verify_patient_access(
+                        cursor,
+                        contact_number=contact_number,
+                    )
+                    if error_response:
+                        return error_response
+                    filters.append("a.id = %s")
+                    params.append(appointment["id"])
+
+                where_sql = f"where {' and '.join(filters)}" if filters else ""
+                cursor.execute(
+                    appointment_select_sql(where_sql) +
+                    " order by a.preferred_date asc, a.preferred_time asc, a.created_at desc limit 100",
+                    tuple(params),
+                )
+                appointments = rows_to_json(cursor.fetchall())
+        return jsonify({"appointments": appointments})
+    except Exception as exc:
+        logging.exception("List appointments failed: %s", exc)
+        return jsonify({"error": "Unable to load appointments"}), 500
+
+
+@app.route("/api/appointments", methods=["POST"])
+def create_appointment():
+    data = request.get_json() or {}
+    if data.get("consent_to_data_processing") is not True:
+        return jsonify({
+            "error": "Consent to the appointment privacy notice is required"
+        }), 400
+
+    try:
+        schedule_id = limited_field(data, "schedule_id", 64, required=True)
+        patient_name = limited_field(data, "patient_name", 120, required=True)
+        contact_number = normalize_contact_number(data.get("contact_number"))
+        email = limited_field(data, "email", 254)
+        if email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            raise ValueError("Enter a valid email address")
+        concern = limited_field(data, "concern", 200, required=True)
+        symptom_description = limited_field(data, "symptom_description", 2000)
+        attachment_url = validate_optional_url(limited_field(data, "attachment_url", 1000))
+        access_code = generate_access_code()
+        access_hash = hash_access_code(access_code)
+    except (ValueError, RuntimeError) as exc:
+        status_code = 503 if isinstance(exc, RuntimeError) else 400
+        return jsonify({"error": str(exc)}), status_code
+
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    select id, doctor_id, schedule_date, start_time, is_available
+                    from clinic_schedules
+                    where id = %s
+                    for update
+                """, (schedule_id,))
+                schedule = cursor.fetchone()
+                if not schedule:
+                    return jsonify({"error": "Selected clinic schedule was not found"}), 404
+                if not schedule["is_available"]:
+                    return jsonify({
+                        "error": "That appointment slot is no longer available",
+                        "code": "slot_unavailable",
+                    }), 409
+                if schedule["schedule_date"] < date.today():
+                    return jsonify({"error": "Appointment date cannot be in the past"}), 400
+
+                cursor.execute("""
+                    insert into appointments (
+                        schedule_id, doctor_id, patient_name, contact_number, email,
+                        concern, symptom_description, attachment_url,
+                        preferred_date, preferred_time, access_code_hash,
+                        privacy_notice_version, privacy_consent_at
+                    )
+                    values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now())
+                    returning id
+                """, (
+                    schedule["id"],
+                    schedule["doctor_id"],
+                    patient_name,
+                    contact_number,
+                    email,
+                    concern,
+                    symptom_description,
+                    attachment_url,
+                    schedule["schedule_date"],
+                    schedule["start_time"],
+                    access_hash,
+                    PRIVACY_NOTICE_VERSION,
+                ))
+                appointment_id = cursor.fetchone()["id"]
+                cursor.execute(
+                    "update clinic_schedules set is_available = false where id = %s",
+                    (schedule_id,),
+                )
+                cursor.execute(
+                    appointment_select_sql("where a.id = %s"),
+                    (appointment_id,),
+                )
+                appointment = row_to_json(cursor.fetchone())
+
+        return jsonify({
+            "appointment": appointment,
+            "access_code": access_code,
+            "privacy_notice_version": PRIVACY_NOTICE_VERSION,
+        }), 201
+    except Exception as exc:
+        if is_unique_violation(exc):
+            return jsonify({
+                "error": "That appointment slot was just booked. Please choose another slot.",
+                "code": "slot_unavailable",
+            }), 409
+        logging.exception("Create appointment failed: %s", exc)
+        return jsonify({"error": "Unable to create appointment"}), 500
+
+
+@app.route("/api/appointments/<appointment_id>", methods=["PATCH"])
+def update_appointment(appointment_id):
+    data = request.get_json() or {}
+    if "status" in data and data["status"] not in ALLOWED_APPOINTMENT_STATUSES:
+        return jsonify({"error": "Invalid appointment status"}), 400
+
+    is_admin = request.headers.get("Authorization", "").startswith("Bearer ")
+    if is_admin:
+        _, error_response = authenticate_admin_request()
+        if error_response:
+            return error_response
+
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                if is_admin:
+                    cursor.execute("""
+                        select id, status, schedule_id
+                        from appointments
+                        where id = %s
+                        for update
+                    """, (appointment_id,))
+                    current = cursor.fetchone()
+                    if not current:
+                        return jsonify({"error": "Appointment not found"}), 404
+                else:
+                    current, error_response = verify_patient_access(
+                        cursor,
+                        appointment_id=appointment_id,
+                    )
+                    if error_response:
+                        return error_response
+                    cursor.execute(
+                        "select id, status, schedule_id from appointments where id = %s for update",
+                        (appointment_id,),
+                    )
+                    current = cursor.fetchone()
+
+                requested_status = data.get("status")
+                if not is_admin and requested_status:
+                    allowed_next = PATIENT_STATUS_TRANSITIONS.get(current["status"], set())
+                    if requested_status not in allowed_next:
+                        return jsonify({
+                            "error": "That appointment status change is not allowed"
+                        }), 403
+
+                schedule_fields = {
+                    "schedule_id", "doctor_id", "preferred_date", "preferred_time"
+                }
+                wants_reschedule = bool(schedule_fields.intersection(data))
+                if not is_admin and wants_reschedule and not data.get("schedule_id"):
+                    return jsonify({
+                        "error": "Choose an available clinic schedule to reschedule"
+                    }), 400
+                if (
+                    not is_admin
+                    and wants_reschedule
+                    and current["status"] not in ACTIVE_APPOINTMENT_STATUSES
+                ):
+                    return jsonify({
+                        "error": "A closed appointment cannot be rescheduled"
+                    }), 409
+                if (
+                    is_admin
+                    and requested_status in ACTIVE_APPOINTMENT_STATUSES
+                    and current["status"] not in ACTIVE_APPOINTMENT_STATUSES
+                    and not wants_reschedule
+                ):
+                    return jsonify({
+                        "error": "Choose an available clinic schedule before reopening this appointment"
+                    }), 409
+
+                updates = []
+                params = []
+                new_schedule = None
+                if wants_reschedule:
+                    schedule_id = clean_field(data, "schedule_id")
+                    if schedule_id:
+                        cursor.execute("""
+                            select id, doctor_id, schedule_date, start_time, is_available
+                            from clinic_schedules
+                            where id = %s
+                            for update
+                        """, (schedule_id,))
+                    else:
+                        doctor_id = clean_field(data, "doctor_id")
+                        preferred_date = clean_field(data, "preferred_date")
+                        preferred_time = clean_field(data, "preferred_time")
+                        if not all([doctor_id, preferred_date, preferred_time]):
+                            return jsonify({
+                                "error": "Doctor, date, and time are required to change a schedule"
+                            }), 400
+                        validate_date_and_time(preferred_date, preferred_time)
+                        cursor.execute("""
+                            select id, doctor_id, schedule_date, start_time, is_available
+                            from clinic_schedules
+                            where doctor_id = %s
+                              and schedule_date = %s
+                              and start_time = %s
+                            for update
+                        """, (doctor_id, preferred_date, preferred_time))
+                    new_schedule = cursor.fetchone()
+                    if not new_schedule:
+                        return jsonify({"error": "Choose a valid clinic schedule"}), 400
+                    if (
+                        not new_schedule["is_available"]
+                        and new_schedule["id"] != current["schedule_id"]
+                    ):
+                        return jsonify({
+                            "error": "That appointment slot is no longer available",
+                            "code": "slot_unavailable",
+                        }), 409
+                    if new_schedule["schedule_date"] < date.today():
+                        return jsonify({"error": "Appointment date cannot be in the past"}), 400
+
+                    if current["schedule_id"] and current["schedule_id"] != new_schedule["id"]:
+                        cursor.execute(
+                            "update clinic_schedules set is_available = true where id = %s",
+                            (current["schedule_id"],),
+                        )
+                    cursor.execute(
+                        "update clinic_schedules set is_available = false where id = %s",
+                        (new_schedule["id"],),
+                    )
+                    updates.extend([
+                        "schedule_id = %s",
+                        "doctor_id = %s",
+                        "preferred_date = %s",
+                        "preferred_time = %s",
+                    ])
+                    params.extend([
+                        new_schedule["id"],
+                        new_schedule["doctor_id"],
+                        new_schedule["schedule_date"],
+                        new_schedule["start_time"],
+                    ])
+                    if not is_admin:
+                        requested_status = "pending"
+
+                if "clinic_reply" in data:
+                    if not is_admin:
+                        return jsonify({"error": "Clinic reply is an admin-only field"}), 403
+                    updates.append("clinic_reply = %s")
+                    params.append(limited_field(data, "clinic_reply", 2000))
+
+                if requested_status:
+                    updates.append("status = %s")
+                    params.append(requested_status)
+                    if requested_status in {"cancelled", "declined", "completed"}:
+                        updates.append("retention_until = current_date + interval '12 months'")
+                        schedule_to_release = (
+                            new_schedule["id"] if new_schedule else current["schedule_id"]
+                        )
+                        if schedule_to_release:
+                            cursor.execute(
+                                "update clinic_schedules set is_available = true where id = %s",
+                                (schedule_to_release,),
+                            )
+                    else:
+                        updates.append("retention_until = null")
+
+                if not updates:
+                    return jsonify({"error": "No appointment fields to update"}), 400
+
+                updates.append("updated_at = now()")
+                params.append(appointment_id)
+                cursor.execute(f"""
+                    update appointments
+                    set {', '.join(updates)}
+                    where id = %s
+                    returning id
+                """, tuple(params))
+                row = cursor.fetchone()
+                if not row:
+                    return jsonify({"error": "Appointment not found"}), 404
+
+                cursor.execute(
+                    appointment_select_sql("where a.id = %s"),
+                    (appointment_id,),
+                )
+                appointment = row_to_json(cursor.fetchone())
+        return jsonify({"appointment": appointment})
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception as exc:
+        if is_unique_violation(exc):
+            return jsonify({
+                "error": "That appointment slot is no longer available",
+                "code": "slot_unavailable",
+            }), 409
+        logging.exception("Update appointment failed: %s", exc)
+        return jsonify({"error": "Unable to update appointment"}), 500
+
+
+@app.route("/api/appointments/<appointment_id>/cancel", methods=["POST"])
+def cancel_appointment(appointment_id):
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                current, error_response = verify_patient_access(
+                    cursor,
+                    appointment_id=appointment_id,
+                )
+                if error_response:
+                    return error_response
+                if current["status"] not in ACTIVE_APPOINTMENT_STATUSES:
+                    return jsonify({"error": "This appointment can no longer be cancelled"}), 409
+                cursor.execute("""
+                    update appointments
+                    set status = 'cancelled',
+                        retention_until = current_date + interval '12 months',
+                        updated_at = now()
+                    where id = %s
+                    returning id
+                """, (appointment_id,))
+                row = cursor.fetchone()
+                if not row:
+                    return jsonify({"error": "Appointment not found"}), 404
+                if current["schedule_id"]:
+                    cursor.execute(
+                        "update clinic_schedules set is_available = true where id = %s",
+                        (current["schedule_id"],),
+                    )
+
+                cursor.execute(
+                    appointment_select_sql("where a.id = %s"),
+                    (appointment_id,),
+                )
+                appointment = row_to_json(cursor.fetchone())
+        return jsonify({"appointment": appointment})
+    except Exception as exc:
+        logging.exception("Cancel appointment failed: %s", exc)
+        return jsonify({"error": "Unable to cancel appointment"}), 500
+
+
+@app.route("/api/clinic-messages", methods=["GET"])
+def list_clinic_messages():
+    appointment_id = request.args.get("appointment_id")
+    is_admin = request.headers.get("Authorization", "").startswith("Bearer ")
+    if is_admin:
+        _, error_response = authenticate_admin_request()
+        if error_response:
+            return error_response
+    elif not appointment_id:
+        return jsonify({"error": "Appointment ID is required"}), 400
+
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                if not is_admin:
+                    _, error_response = verify_patient_access(
+                        cursor,
+                        appointment_id=appointment_id,
+                    )
+                    if error_response:
+                        return error_response
+                if appointment_id:
+                    cursor.execute("""
+                        select id, appointment_id, sender, message, created_at
+                        from clinic_messages
+                        where appointment_id = %s
+                        order by created_at asc
+                    """, (appointment_id,))
+                else:
+                    cursor.execute("""
+                        select id, appointment_id, sender, message, created_at
+                        from clinic_messages
+                        order by created_at desc
+                        limit 100
+                    """)
+                messages = rows_to_json(cursor.fetchall())
+        return jsonify({"messages": messages})
+    except Exception as exc:
+        logging.exception("List clinic messages failed: %s", exc)
+        return jsonify({"error": "Unable to load clinic messages"}), 500
+
+
+@app.route("/api/clinic-messages", methods=["POST"])
+def create_clinic_message():
+    data = request.get_json() or {}
+    message = str(data.get("message", "")).strip()
+    sender = str(data.get("sender", "user")).strip().lower()
+
+    if not message:
+        return jsonify({"error": "Message is required"}), 400
+    if sender not in {"user", "clinic"}:
+        return jsonify({"error": "Sender must be either user or clinic"}), 400
+    if sender == "clinic":
+        _, error_response = authenticate_admin_request()
+        if error_response:
+            return error_response
+    elif not data.get("appointment_id"):
+        return jsonify({"error": "Appointment ID is required"}), 400
+    if len(message) > 2000:
+        return jsonify({"error": "Message must be 2000 characters or fewer"}), 400
+
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                if sender == "user":
+                    appointment, error_response = verify_patient_access(
+                        cursor,
+                        appointment_id=data.get("appointment_id"),
+                    )
+                    if error_response:
+                        return error_response
+                cursor.execute("""
+                    insert into clinic_messages (
+                        appointment_id, sender, message
+                    )
+                    values (%s, %s, %s)
+                    returning id, appointment_id, sender, message, created_at
+                """, (
+                    data.get("appointment_id") or None,
+                    sender,
+                    message,
+                ))
+                saved_message = row_to_json(cursor.fetchone())
+
+        return jsonify({"message": saved_message}), 201
+    except Exception as exc:
+        logging.exception("Create clinic message failed: %s", exc)
+        return jsonify({"error": "Unable to send clinic message"}), 500
+
+
 def process_message(message, state):
     if state is None:
         state = {"stage": "ASK_SYMPTOMS"}
@@ -366,6 +1425,42 @@ def process_message(message, state):
             "chips": starter_chips(language),
         }
 
+    emergency = mediguide_nlp.check_emergency(message)
+    if emergency == "MENTAL_HEALTH_CRISIS":
+        return {
+            "reply": pick(
+                language,
+                (
+                    "You deserve immediate human support. Please contact emergency services now, "
+                    "go to the nearest emergency room, or ask a trusted person to stay with you."
+                ),
+                (
+                    "Mahalaga ang kaligtasan mo. Tumawag agad sa emergency services, pumunta sa "
+                    "pinakamalapit na emergency room, o magpasama sa taong pinagkakatiwalaan mo."
+                ),
+            ),
+            "state": {"stage": "ASK_SYMPTOMS", "language": language},
+            "chips": [],
+        }
+
+    if emergency == "EMERGENCY":
+        return {
+            "reply": pick(
+                language,
+                (
+                    "This may need emergency assessment. Keep the injured area still, do not try "
+                    "to straighten it, and call 911 or go to the nearest emergency room now."
+                ),
+                (
+                    "Maaaring kailangan ito ng emergency assessment. Huwag igalaw o subukang "
+                    "ituwid ang napinsalang bahagi. Tumawag sa 911 o pumunta agad sa pinakamalapit "
+                    "na emergency room."
+                ),
+            ),
+            "state": {"stage": "ASK_SYMPTOMS", "language": language},
+            "chips": pick(language, ["Clinic info"], ["Impormasyon ng klinika"]),
+        }
+
     if is_goodbye(message):
         return {
             "reply": pick(
@@ -389,57 +1484,33 @@ def process_message(message, state):
             "navigate_to": "/map",
         }
 
+    if is_appointment_request(message):
+        return {
+            "reply": pick(
+                language,
+                "Opening appointment booking so you can request an orthopedic consultation.",
+                "Bubuksan ko ang appointment booking para makapag-request ka ng orthopedic consultation.",
+            ),
+            "state": {**state, "language": language},
+            "chips": [],
+            "navigate_to": "/appointments",
+        }
+
     if stage == "ASK_SYMPTOMS":
-        emergency = mediguide_nlp.check_emergency(message)
-        if emergency == "MENTAL_HEALTH_CRISIS":
-            return {
-                "reply": pick(
-                    language,
-                    (
-                        "I hear you. Please reach out for immediate help: National Crisis Hotline 1553, "
-                        "HOPELINE (02) 804-4673, 0917-558-4673, or 0918-873-4673."
-                    ),
-                    (
-                        "Naririnig kita. Humingi agad ng tulong: National Crisis Hotline 1553, "
-                        "HOPELINE (02) 804-4673, 0917-558-4673, o 0918-873-4673."
-                    ),
-                ),
-                "state": {"stage": "ASK_SYMPTOMS", "language": language},
-                "chips": [],
-            }
-
-        if emergency == "EMERGENCY":
-            return {
-                "reply": pick(
-                    language,
-                    (
-                        "This may be urgent. Please call emergency services or go to the nearest emergency room immediately. "
-                        "Emergency Hotline: 911. Philippine Red Cross: 143."
-                    ),
-                    (
-                        "Maaaring urgent ito. Tumawag sa emergency services o pumunta agad sa pinakamalapit na emergency room. "
-                        "Emergency Hotline: 911. Philippine Red Cross: 143."
-                    ),
-                ),
-                "state": {"stage": "ASK_SYMPTOMS", "language": language},
-                "chips": pick(language, ["Clinic info"], ["Impormasyon ng klinika"]),
-            }
-
         result = mediguide_nlp.classify(message)
-        if result and result["confidence"] >= 0.02:
+        if result:
             result_language = result.get("language", language)
-            category = CATEGORIES.get(result["intent"], {})
-            label = category.get("label", result["intent"])
+            label = result["display_label"]
             symptoms = result["extracted_symptoms"]
             symptom_text = ", ".join(symptoms)
 
             new_state = {
                 "stage": "ASK_SEVERITY",
                 "language": result_language,
-                "intent": result["intent"],
                 "symptoms": symptoms,
-                "confidence": result["confidence"],
                 "original_message": message,
+                "care_category": result["care_category"],
+                "display_label": result["display_label"],
             }
 
             return {
@@ -478,6 +1549,16 @@ def process_message(message, state):
 
     if stage == "ASK_SEVERITY":
         severity = detect_severity(message)
+        if severity is None:
+            return {
+                "reply": pick(
+                    language,
+                    "Please choose mild, moderate, or severe, or enter a pain score such as 6/10.",
+                    "Piliin ang banayad, katamtaman, o malubha, o magbigay ng pain score gaya ng 6/10.",
+                ),
+                "state": {**state, "language": language},
+                "chips": severity_chips(language),
+            }
         new_state = {
             **state,
             "stage": "ASK_DURATION",
@@ -496,6 +1577,16 @@ def process_message(message, state):
 
     if stage == "ASK_DURATION":
         duration = detect_duration(message)
+        if duration == "unknown":
+            return {
+                "reply": pick(
+                    language,
+                    "Please tell me whether it started today, a few days ago, or more than a week ago.",
+                    "Sabihin kung nagsimula ito ngayon, ilang araw na, o mahigit isang linggo na.",
+                ),
+                "state": {**state, "language": language},
+                "chips": duration_chips(language),
+            }
         guidance_state = {
             **state,
             "stage": "GUIDANCE",
