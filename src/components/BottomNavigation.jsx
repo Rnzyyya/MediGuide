@@ -1,5 +1,6 @@
 import { useLocation, Link } from 'react-router-dom'
-import { CalendarCheck, Home, MessageCircle, MapPin } from 'lucide-react'
+import { CalendarCheck, ClipboardList, Home, MessageCircle, MapPin } from 'lucide-react'
+import { useAdminSessionStatus } from '../hooks/useCustomHooks'
 import './BottomNavigation.css'
 
 /**
@@ -9,6 +10,7 @@ import './BottomNavigation.css'
  */
 function BottomNavigation() {
   const location = useLocation()
+  const isAdmin = useAdminSessionStatus()
 
   const navItems = [
     {
@@ -25,13 +27,21 @@ function BottomNavigation() {
       icon: MessageCircle,
       ariaLabel: 'Open chatbot'
     },
-    {
-      id: 'appointments',
-      label: 'Book',
-      path: '/appointments',
-      icon: CalendarCheck,
-      ariaLabel: 'Open appointment booking'
-    },
+    isAdmin
+      ? {
+          id: 'admin',
+          label: 'Admin',
+          path: '/clinic-admin',
+          icon: ClipboardList,
+          ariaLabel: 'Open clinic administration',
+        }
+      : {
+          id: 'appointments',
+          label: 'Book',
+          path: '/appointments',
+          icon: CalendarCheck,
+          ariaLabel: 'Open appointment booking',
+        },
     {
       id: 'map',
       label: 'Clinic',
@@ -55,8 +65,8 @@ function BottomNavigation() {
               aria-current={isActive ? 'page' : undefined}
             >
               <div className="bottom-nav__icon-wrapper">
-                <Icon 
-                  size={24} 
+                <Icon
+                  size={24}
                   className="bottom-nav__icon"
                   strokeWidth={2}
                   aria-hidden="true"

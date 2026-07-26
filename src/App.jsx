@@ -4,12 +4,13 @@ import {
   Routes,
   Route,
   Outlet,
+  Navigate,
   useLocation,
   useNavigate,
 } from 'react-router-dom'
 import { WifiOff } from 'lucide-react'
 import BottomNavigation from './components/BottomNavigation'
-import { useOnlineStatus } from './hooks/useCustomHooks'
+import { useAdminSessionStatus, useOnlineStatus } from './hooks/useCustomHooks'
 import Home from './pages/Home'
 import Chat from './pages/Chat'
 import Map from './pages/Map'
@@ -56,6 +57,12 @@ function RecoveryRedirect() {
   return null
 }
 
+function PatientOnlyRoute() {
+  const isAdmin = useAdminSessionStatus()
+
+  return isAdmin ? <Navigate to="/clinic-admin" replace /> : <Outlet />
+}
+
 /**
  * Root App component with React Router setup
  * Routes:
@@ -73,7 +80,9 @@ function App() {
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
           <Route path="/chat" element={<Chat />} />
-          <Route path="/appointments" element={<Appointments />} />
+          <Route element={<PatientOnlyRoute />}>
+            <Route path="/appointments" element={<Appointments />} />
+          </Route>
           <Route path="/map" element={<Map />} />
           <Route path="/clinic-admin" element={<ClinicAdmin />} />
         </Route>

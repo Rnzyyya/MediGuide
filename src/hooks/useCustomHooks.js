@@ -4,6 +4,19 @@
  */
 
 import { useState, useEffect } from 'react'
+import { getAdminSession, subscribeToAdminSession } from '../services/adminAuth'
+
+export function useAdminSessionStatus() {
+  const [isAdmin, setIsAdmin] = useState(() => Boolean(getAdminSession()))
+
+  useEffect(() => {
+    return subscribeToAdminSession(() => {
+      setIsAdmin(Boolean(getAdminSession()))
+    })
+  }, [])
+
+  return isAdmin
+}
 
 export function useOnlineStatus() {
   const [isOnline, setIsOnline] = useState(() => navigator.onLine)

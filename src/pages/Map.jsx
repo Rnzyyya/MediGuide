@@ -4,6 +4,7 @@ import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet'
 import { CalendarCheck, CalendarDays, Clock3, Loader2, MapPin, Navigation, Phone } from 'lucide-react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import { useAdminSessionStatus } from '../hooks/useCustomHooks'
 import { getPartnerClinic } from '../services/facilityService'
 import './pages.css'
 
@@ -36,6 +37,7 @@ const userIcon = new L.Icon({
 })
 
 function Map() {
+  const isAdmin = useAdminSessionStatus()
   const [userLocation, setUserLocation] = useState(null)
   const [locationState, setLocationState] = useState('loading')
 
@@ -112,10 +114,12 @@ function Map() {
               <Phone size={18} />
               Call
             </a>
-            <Link className="clinic-action clinic-action--secondary" to="/appointments">
-              <CalendarCheck size={18} />
-              Book
-            </Link>
+            {!isAdmin && (
+              <Link className="clinic-action clinic-action--secondary" to="/appointments">
+                <CalendarCheck size={18} />
+                Book
+              </Link>
+            )}
           </div>
 
           <div className="clinic-stats">
