@@ -6,6 +6,10 @@ import {
   getSeverityGuidance,
 } from './orthopedicKnowledge'
 
+const CHAT_API_TIMEOUT_MS = 1200
+const BACKEND_RETRY_DELAY_MS = 60000
+let backendUnavailableUntil = 0
+
 const NAVIGATION_PHRASES = [
   'go to clinic', 'open clinic', 'show clinic', 'clinic info',
   'doctor schedule', 'doctor availability', 'directions',
@@ -283,18 +287,21 @@ function fallbackOrthopedicReply(message, conversationState = null) {
 }
 
 export async function sendMessageToAPI(message, conversationState = null) {
-  try {
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 65000)
+  const browserIsOffline = typeof navigator !== 'undefined' && !navigator.onLine
+  if (browserIsOffline || Date.now() < backendUnavailableUntil) {
+    return fallbackOrthopedicReply(message, conversationState)
+  }
 
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), CHAT_API_TIMEOUT_MS)
+
+  try {
     const response = await fetch(`${config.API_URL}/api/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message, state: conversationState }),
       signal: controller.signal,
     })
-
-    clearTimeout(timeout)
 
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`)
@@ -311,7 +318,10 @@ export async function sendMessageToAPI(message, conversationState = null) {
       source: 'flask',
     }
   } catch (error) {
-    console.warn('Flask offline, using orthopedic fallback:', error.message)
+    backendUnavailableUntil = Date.now() + BACKEND_RETRY_DELAY_MS
+    console.info('Using instant local orthopedic guidance:', error.message)
     return fallbackOrthopedicReply(message, conversationState)
+  } finally {
+    clearTimeout(timeout)
   }
 }

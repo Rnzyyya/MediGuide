@@ -35,26 +35,17 @@ function Chat() {
   const [isLoading, setIsLoading] = useState(false)
   const [chips, setChips] = useState(null)
   const [conversationState, setConversationState] = useState({ ...INITIAL_STATE })
-  const [serverOnline, setServerOnline] = useState(null)
   const [hasChatConsent, setHasChatConsent] = useState(
     () => window.localStorage.getItem(CHAT_CONSENT_KEY) === 'accepted',
   )
   const messagesEndRef = useRef(null)
   const navigate = useNavigate()
 
-  // Check if Flask backend is reachable
+  // Wake the optional hosted NLP service without blocking the local chat experience.
   useEffect(() => {
-    const checkServer = async () => {
-      try {
-        const res = await fetch(`${config.API_URL}/api/health`, {
-          signal: AbortSignal.timeout(BACKEND_WAKE_TIMEOUT),
-        })
-        setServerOnline(res.ok)
-      } catch {
-        setServerOnline(false)
-      }
-    }
-    checkServer()
+    fetch(`${config.API_URL}/api/health`, {
+      signal: AbortSignal.timeout(BACKEND_WAKE_TIMEOUT),
+    }).catch(() => {})
   }, [])
 
   // Initialize chat on component mount
@@ -207,34 +198,6 @@ function Chat() {
           <RotateCcw size={20} />
         </button>
       </div>
-
-      {serverOnline === null && (
-        <div style={{
-          flexShrink: 0,
-          background: '#eff6ff',
-          color: '#1e40af',
-          padding: '6px 16px',
-          textAlign: 'center',
-          fontSize: '12px',
-          borderBottom: '1px solid #bfdbfe',
-        }}>
-          Starting the orthopedic NLP service...
-        </div>
-      )}
-
-      {serverOnline === false && (
-        <div style={{
-          flexShrink: 0,
-          background: '#fef3c7',
-          color: '#92400e',
-          padding: '6px 16px',
-          textAlign: 'center',
-          fontSize: '12px',
-          borderBottom: '1px solid #fde68a',
-        }}>
-          Running in basic orthopedic mode. Backend NLP is offline.
-        </div>
-      )}
 
       {/* Messages Container — fills remaining space, ONLY this scrolls */}
       <div className="chat-message-list" style={{

@@ -137,6 +137,14 @@ export function normalizeOrthopedicText(text) {
     normalized = normalized.replaceAll(phrase, replacement)
   })
   normalized = normalized
+    .replace(
+      /\b(?:my\s+)?(knee|hip|shoulder|elbow|wrist|ankle|back|neck|arm|hand|finger|leg|foot|toe)s?\s+(?:hurts?|aches?|is\s+sore)\b/g,
+      '$1 pain',
+    )
+    .replace(
+      /\b(?:painful|sore)\s+(knee|hip|shoulder|elbow|wrist|ankle|back|neck|arm|hand|finger|leg|foot|toe)s?\b/g,
+      '$1 pain',
+    )
     .replace(/\b(?:hindi|di) (?:ako )?makalakad\b/g, 'cannot walk')
     .replace(/\b(?:hindi|di) (?:ko )?maigalaw\b/g, 'cannot move')
     .replace(/\b(?:matapos|pagkatapos) (?:maaksidente|madulas)\b/g, 'after accident')
