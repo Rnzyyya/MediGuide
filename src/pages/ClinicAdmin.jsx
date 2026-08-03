@@ -401,7 +401,7 @@ function ClinicAdmin() {
     const authConfigured = isAdminAuthConfigured()
 
     return (
-      <div className="page appointment-page">
+      <div className="page appointment-page admin-page">
         {adminHeader}
         <div className="appointment-content admin-auth-content">
           <section className="appointment-section admin-login-panel">
@@ -536,7 +536,7 @@ function ClinicAdmin() {
   }
 
   return (
-    <div className="page appointment-page">
+    <div className="page appointment-page admin-page">
       {adminHeader}
 
       <div className="appointment-content">

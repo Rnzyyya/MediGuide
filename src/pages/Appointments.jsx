@@ -322,7 +322,7 @@ function Appointments() {
   }
 
   return (
-    <div className="page appointment-page">
+    <div className="page appointment-page patient-appointment-page">
       <header className="appointment-header">
         <div className="appointment-header__icon">
           <CalendarCheck size={24} />

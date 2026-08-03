@@ -184,7 +184,7 @@ function Chat() {
   const showChips = chips && chips.length > 0 && !isLoading
 
   return (
-    <div style={{
+    <div className="chat-layout" style={{
       display: 'flex',
       flexDirection: 'column',
       height: '100%',
@@ -237,7 +237,7 @@ function Chat() {
       )}
 
       {/* Messages Container — fills remaining space, ONLY this scrolls */}
-      <div style={{
+      <div className="chat-message-list" style={{
         flex: 1,
         minHeight: 0,
         overflowY: 'auto',
@@ -309,7 +309,7 @@ function Chat() {
       </div>
 
       {/* Bottom section — chips + input — NEVER covered by nav */}
-      <div style={{
+      <div className="chat-composer" style={{
         flexShrink: 0,
         backgroundColor: 'white',
         borderTop: '1px solid #e5e7eb',

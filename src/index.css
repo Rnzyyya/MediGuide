@@ -292,18 +292,9 @@ textarea {
   }
 }
 
-/* Tablet */
-@media (min-width: 768px) {
+@media (min-width: 700px) {
   body {
-    padding: var(--spacing-4);
-  }
-}
-
-/* Desktop */
-@media (min-width: 1024px) {
-  #root {
-    max-width: 480px;
-    margin: 0 auto;
+    background: #eef2f6;
   }
 }
 

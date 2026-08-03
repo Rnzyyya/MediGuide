@@ -1,5 +1,5 @@
 import { useLocation, Link } from 'react-router-dom'
-import { CalendarCheck, ClipboardList, Home, MessageCircle, MapPin } from 'lucide-react'
+import { Bone, CalendarCheck, ClipboardList, Home, MessageCircle, MapPin } from 'lucide-react'
 import { useAdminSessionStatus } from '../hooks/useCustomHooks'
 import './BottomNavigation.css'
 
@@ -53,6 +53,13 @@ function BottomNavigation() {
 
   return (
     <nav className="bottom-nav" role="navigation" aria-label="Main navigation">
+      <Link className="bottom-nav__brand" to="/" aria-label="Open OrthoGuide home">
+        <span className="bottom-nav__brand-icon"><Bone size={24} /></span>
+        <span>
+          <strong>OrthoGuide</strong>
+          <small>AIC San Pablo partner</small>
+        </span>
+      </Link>
       <div className="bottom-nav__container">
         {navItems.map(({ id, label, path, icon: Icon, ariaLabel }) => {
           const isActive = location.pathname === path

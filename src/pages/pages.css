@@ -1378,6 +1378,154 @@
   }
 }
 
+/* Tablet and desktop workspaces */
+@media (min-width: 700px) {
+  .page__content {
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: var(--spacing-8);
+  }
+
+  .feature-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .feature-card {
+    min-height: 210px;
+  }
+
+  .clinic-map {
+    height: 40vh;
+    min-height: 300px;
+  }
+}
+
+@media (min-width: 900px) {
+  .hero {
+    align-items: flex-start;
+    gap: var(--spacing-3);
+    padding: var(--spacing-4) 0 var(--spacing-6);
+    text-align: left;
+  }
+
+  .hero__icon {
+    width: 72px;
+    height: 72px;
+    margin-bottom: var(--spacing-2);
+    border-radius: var(--radius-lg);
+  }
+
+  .hero__main-icon {
+    width: 42px;
+    height: 42px;
+  }
+
+  .hero__subtitle {
+    max-width: 720px;
+    font-size: var(--font-size-base);
+  }
+
+  .features__title {
+    text-align: left;
+  }
+
+  .feature-card {
+    min-height: 190px;
+    padding: var(--spacing-5);
+    border-radius: var(--radius-lg);
+  }
+
+  .feature-card__icon {
+    width: 48px;
+    height: 48px;
+  }
+
+  .feature-card__icon svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .info-section {
+    border-radius: var(--radius-lg);
+  }
+
+  .chat-layout {
+    width: min(100%, 920px);
+    margin: 0 auto;
+    border-right: 1px solid var(--color-neutral-200);
+    border-left: 1px solid var(--color-neutral-200);
+    background: white;
+    box-shadow: 0 0 24px rgba(15, 23, 42, 0.06);
+  }
+
+  .chat-header,
+  .map-header {
+    padding: var(--spacing-4) var(--spacing-6);
+  }
+
+  .chat-message-list {
+    padding: var(--spacing-5) var(--spacing-8) !important;
+  }
+
+  .chat-composer {
+    padding: var(--spacing-3) var(--spacing-8) var(--spacing-4) !important;
+  }
+
+  .chat-consent-panel {
+    max-width: 560px;
+  }
+
+  .clinic-actions {
+    grid-template-columns: repeat(3, minmax(108px, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .page--clinic {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(380px, 0.7fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .page--clinic .map-header {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .page--clinic .clinic-map {
+    grid-column: 1;
+    grid-row: 2;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .page--clinic .clinic-panel {
+    grid-column: 2;
+    grid-row: 2;
+    min-width: 0;
+    padding: var(--spacing-5);
+    border-left: 1px solid var(--color-neutral-200);
+  }
+
+}
+
+@media (min-width: 1200px) {
+  .page__content {
+    padding: var(--spacing-10);
+  }
+
+  .feature-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .feature-card {
+    min-height: 230px;
+  }
+}
+
 /* Animations */
 @keyframes slideIn {
   from {
