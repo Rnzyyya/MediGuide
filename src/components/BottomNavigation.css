@@ -206,6 +206,11 @@
     color: var(--color-primary-dark);
   }
 
+  .bottom-nav__item--active:hover {
+    background: #d5f2ee;
+    color: var(--color-primary-dark);
+  }
+
   .bottom-nav__icon-wrapper,
   .bottom-nav__item:hover .bottom-nav__icon-wrapper {
     width: 38px;
@@ -216,6 +221,11 @@
 
   .bottom-nav__item--active .bottom-nav__icon-wrapper {
     background: var(--color-primary);
+    color: white;
+  }
+
+  .bottom-nav__item--active:hover .bottom-nav__icon-wrapper {
+    background: var(--color-primary-dark);
     color: white;
   }
 
