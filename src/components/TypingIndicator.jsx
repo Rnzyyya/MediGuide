@@ -1,3 +1,5 @@
+import './TypingIndicator.css'
+
 /**
  * TypingIndicator Component
  * Shows animated dots while bot is "typing"

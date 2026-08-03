@@ -1,3 +1,5 @@
+import './Message.css'
+
 /**
  * Message Component
  * Renders individual chat messages with different styles for user and bot
