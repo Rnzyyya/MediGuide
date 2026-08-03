@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
   CalendarCheck,
@@ -34,6 +34,8 @@ const CONTACT_STORAGE_KEY = 'mediguide_contact_number'
 const PATIENT_SESSION_KEY = 'orthoguide_patient_appointment_access'
 const SCHEDULE_CACHE_KEY = 'orthoguide_public_schedule_cache_v1'
 const SCHEDULE_CACHE_MAX_AGE = 5 * 60 * 1000
+const SCHEDULE_RETRY_DELAY = 4000
+const SCHEDULE_RETRY_LIMIT = 12
 
 const STATUS_LABELS = {
   pending: 'Pending review',
@@ -126,13 +128,17 @@ function Appointments() {
   const [statusMessage, setStatusMessage] = useState('')
   const [error, setError] = useState('')
   const [scheduleNotice, setScheduleNotice] = useState('')
+  const scheduleRetryTimerRef = useRef(null)
+  const scheduleRetryCountRef = useRef(0)
 
   useEffect(() => {
-    loadStartupData()
+    loadStartupData({ autoRetry: true })
     if (storedAccess.contactNumber && storedAccess.accessCode) {
       refreshAppointments(storedAccess.contactNumber, storedAccess.accessCode)
         .catch((err) => setError(err.message))
     }
+
+    return () => window.clearTimeout(scheduleRetryTimerRef.current)
   }, [])
 
   const filteredSlots = useMemo(() => {
@@ -144,9 +150,12 @@ function Appointments() {
     })
   }, [form.doctor_id, form.preferred_date, schedules])
 
-  async function loadStartupData() {
-    if (!startupCache) setIsLoading(true)
-    setScheduleNotice('')
+  async function loadStartupData({ autoRetry = false } = {}) {
+    window.clearTimeout(scheduleRetryTimerRef.current)
+    const isFirstAttempt = scheduleRetryCountRef.current === 0
+    if (!startupCache && isFirstAttempt) setIsLoading(true)
+    if (isFirstAttempt) setScheduleNotice('')
+
     try {
       const [doctorData, scheduleData] = await Promise.all([
         listDoctors(),
@@ -161,15 +170,33 @@ function Appointments() {
         schedules: nextSchedules,
         savedAt: Date.now(),
       }))
+      scheduleRetryCountRef.current = 0
+      setScheduleNotice('')
     } catch (err) {
-      setScheduleNotice(
-        startupCache || doctors.length > 0 || schedules.length > 0
-          ? 'Showing the recently loaded schedule while the live clinic service reconnects.'
-          : 'The live clinic schedule is taking longer than expected. Please retry in a moment.',
-      )
+      const hasSavedSchedule = startupCache || doctors.length > 0 || schedules.length > 0
+      scheduleRetryCountRef.current += 1
+
+      if (autoRetry && scheduleRetryCountRef.current <= SCHEDULE_RETRY_LIMIT) {
+        setScheduleNotice(
+          hasSavedSchedule
+            ? 'Showing the recently loaded schedule while the live clinic service reconnects automatically.'
+            : 'Connecting to the live clinic schedule automatically. You can continue filling in your details.',
+        )
+        scheduleRetryTimerRef.current = window.setTimeout(
+          () => loadStartupData({ autoRetry: true }),
+          SCHEDULE_RETRY_DELAY,
+        )
+      } else {
+        setScheduleNotice('The live clinic schedule is temporarily unavailable. Try again when you are ready.')
+      }
     } finally {
       setIsLoading(false)
     }
+  }
+
+  function retryScheduleNow() {
+    scheduleRetryCountRef.current = 0
+    loadStartupData({ autoRetry: true })
   }
 
   async function refreshAppointments(contact = lookupContact, accessCode = lookupAccessCode) {
@@ -367,10 +394,13 @@ function Appointments() {
 
         {!isLoading && scheduleNotice && (
           <div className="appointment-alert appointment-alert--info appointment-alert--retry">
-            <span>{scheduleNotice}</span>
-            <button type="button" onClick={loadStartupData}>
+            <span className="appointment-alert__message">
+              <Loader2 size={16} className="spinning" />
+              {scheduleNotice}
+            </span>
+            <button type="button" onClick={retryScheduleNow}>
               <RefreshCw size={15} />
-              Retry
+              Retry now
             </button>
           </div>
         )}

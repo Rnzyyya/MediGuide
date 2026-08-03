@@ -221,6 +221,12 @@
   justify-content: space-between;
 }
 
+.appointment-alert__message {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
 .appointment-alert--retry button {
   display: inline-flex;
   align-items: center;

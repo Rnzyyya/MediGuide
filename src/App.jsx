@@ -16,6 +16,7 @@ import Chat from './pages/Chat'
 import Map from './pages/Map'
 import Appointments from './pages/Appointments'
 import ClinicAdmin from './pages/ClinicAdmin'
+import config from './config'
 import './App.css'
 
 /**
@@ -23,6 +24,18 @@ import './App.css'
  */
 function Layout() {
   const isOnline = useOnlineStatus()
+
+  useEffect(() => {
+    const warmBackend = () => {
+      fetch(`${config.API_URL}/api/health`, {
+        signal: AbortSignal.timeout(65000),
+      }).catch(() => {})
+    }
+
+    warmBackend()
+    const keepWarmInterval = window.setInterval(warmBackend, 10 * 60 * 1000)
+    return () => window.clearInterval(keepWarmInterval)
+  }, [])
 
   return (
     <div className="app-layout">
