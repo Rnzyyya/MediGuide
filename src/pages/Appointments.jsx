@@ -32,6 +32,8 @@ import './appointments.css'
 
 const CONTACT_STORAGE_KEY = 'mediguide_contact_number'
 const PATIENT_SESSION_KEY = 'orthoguide_patient_appointment_access'
+const SCHEDULE_CACHE_KEY = 'orthoguide_public_schedule_cache_v1'
+const SCHEDULE_CACHE_MAX_AGE = 5 * 60 * 1000
 
 const STATUS_LABELS = {
   pending: 'Pending review',
@@ -90,9 +92,20 @@ function storedPatientAccess() {
   }
 }
 
+function readScheduleCache() {
+  try {
+    const cached = JSON.parse(window.sessionStorage.getItem(SCHEDULE_CACHE_KEY) || '{}')
+    if (!cached.savedAt || Date.now() - cached.savedAt > SCHEDULE_CACHE_MAX_AGE) return null
+    return cached
+  } catch {
+    return null
+  }
+}
+
 function Appointments() {
-  const [doctors, setDoctors] = useState([])
-  const [schedules, setSchedules] = useState([])
+  const [startupCache] = useState(readScheduleCache)
+  const [doctors, setDoctors] = useState(startupCache?.doctors || [])
+  const [schedules, setSchedules] = useState(startupCache?.schedules || [])
   const [appointments, setAppointments] = useState([])
   const [messagesByAppointment, setMessagesByAppointment] = useState({})
   const [form, setForm] = useState(initialForm)
@@ -108,13 +121,18 @@ function Appointments() {
     preferred_date: '',
     preferred_time: '',
   })
-  const [isLoading, setIsLoading] = useState(true)
+  const [isLoading, setIsLoading] = useState(!startupCache)
   const [isSaving, setIsSaving] = useState(false)
   const [statusMessage, setStatusMessage] = useState('')
   const [error, setError] = useState('')
+  const [scheduleNotice, setScheduleNotice] = useState('')
 
   useEffect(() => {
     loadStartupData()
+    if (storedAccess.contactNumber && storedAccess.accessCode) {
+      refreshAppointments(storedAccess.contactNumber, storedAccess.accessCode)
+        .catch((err) => setError(err.message))
+    }
   }, [])
 
   const filteredSlots = useMemo(() => {
@@ -127,22 +145,28 @@ function Appointments() {
   }, [form.doctor_id, form.preferred_date, schedules])
 
   async function loadStartupData() {
-    setIsLoading(true)
-    setError('')
+    if (!startupCache) setIsLoading(true)
+    setScheduleNotice('')
     try {
       const [doctorData, scheduleData] = await Promise.all([
         listDoctors(),
         listSchedules({ availableOnly: true }),
       ])
-      setDoctors(doctorData.doctors || [])
-      setSchedules(scheduleData.schedules || [])
-
-      const storedContact = window.localStorage.getItem(CONTACT_STORAGE_KEY)
-      if (storedAccess.contactNumber && storedAccess.accessCode) {
-        await refreshAppointments(storedAccess.contactNumber, storedAccess.accessCode)
-      }
+      const nextDoctors = doctorData.doctors || []
+      const nextSchedules = scheduleData.schedules || []
+      setDoctors(nextDoctors)
+      setSchedules(nextSchedules)
+      window.sessionStorage.setItem(SCHEDULE_CACHE_KEY, JSON.stringify({
+        doctors: nextDoctors,
+        schedules: nextSchedules,
+        savedAt: Date.now(),
+      }))
     } catch (err) {
-      setError(err.message)
+      setScheduleNotice(
+        startupCache || doctors.length > 0 || schedules.length > 0
+          ? 'Showing the recently loaded schedule while the live clinic service reconnects.'
+          : 'The live clinic schedule is taking longer than expected. Please retry in a moment.',
+      )
     } finally {
       setIsLoading(false)
     }
@@ -338,6 +362,16 @@ function Appointments() {
           <div className="appointment-alert appointment-alert--info">
             <Loader2 size={16} className="spinning" />
             Loading clinic schedule.
+          </div>
+        )}
+
+        {!isLoading && scheduleNotice && (
+          <div className="appointment-alert appointment-alert--info appointment-alert--retry">
+            <span>{scheduleNotice}</span>
+            <button type="button" onClick={loadStartupData}>
+              <RefreshCw size={15} />
+              Retry
+            </button>
           </div>
         )}
 

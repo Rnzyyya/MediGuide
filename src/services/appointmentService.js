@@ -1,17 +1,19 @@
 import config from '../config'
 import { clearAdminSession, getAdminAccessToken } from './adminAuth'
 
-const API_TIMEOUT = 65000
+const API_TIMEOUT = 15000
+const PUBLIC_SCHEDULE_TIMEOUT = 2000
 
 async function request(endpoint, options = {}) {
   const {
     admin = false,
     accessCode = '',
+    timeoutMs = API_TIMEOUT,
     headers: optionHeaders = {},
     ...fetchOptions
   } = options
   const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), API_TIMEOUT)
+  const timeout = setTimeout(() => controller.abort(), timeoutMs)
 
   try {
     const adminAccessToken = admin ? await getAdminAccessToken() : null
@@ -44,13 +46,20 @@ async function request(endpoint, options = {}) {
     }
 
     return data
+  } catch (error) {
+    if (controller.signal.aborted) {
+      const timeoutError = new Error('The clinic service is taking longer than expected. Please try again.')
+      timeoutError.code = 'request_timeout'
+      throw timeoutError
+    }
+    throw error
   } finally {
     clearTimeout(timeout)
   }
 }
 
 export function listDoctors() {
-  return request('/api/doctors')
+  return request('/api/doctors', { timeoutMs: PUBLIC_SCHEDULE_TIMEOUT })
 }
 
 export function listSchedules({ doctorId = '', availableOnly = false } = {}) {
@@ -58,7 +67,9 @@ export function listSchedules({ doctorId = '', availableOnly = false } = {}) {
   if (doctorId) params.set('doctor_id', doctorId)
   if (availableOnly) params.set('available', 'true')
   const query = params.toString()
-  return request(`/api/schedules${query ? `?${query}` : ''}`)
+  return request(`/api/schedules${query ? `?${query}` : ''}`, {
+    timeoutMs: PUBLIC_SCHEDULE_TIMEOUT,
+  })
 }
 
 export function createSchedule(payload) {
