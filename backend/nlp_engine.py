@@ -4,6 +4,7 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
+import joblib
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
@@ -13,6 +14,12 @@ DATASET_PATH = Path(
     os.getenv(
         "ORTHO_DATASET_PATH",
         Path(__file__).resolve().parent / "data" / "orthopedic_dataset_curated.csv",
+    )
+)
+MODEL_PATH = Path(
+    os.getenv(
+        "ORTHO_MODEL_PATH",
+        Path(__file__).resolve().parent / "data" / "orthopedic_nlp.joblib",
     )
 )
 
@@ -282,15 +289,49 @@ def title_label(text):
 
 
 class OrthoGuideNLP:
-    def __init__(self, dataset_path=DATASET_PATH):
+    def __init__(self, dataset_path=DATASET_PATH, model_path=MODEL_PATH):
         self.dataset_path = Path(dataset_path)
+        self.model_path = Path(model_path)
         self.classifier = None
         self.categories = {}
         self.symptom_vocabulary = []
         self.training_examples = 0
         self.dataset_rows = 0
         self.is_trained = False
-        self._train()
+        if self.model_path.exists():
+            try:
+                self._load_model()
+            except (EOFError, KeyError, OSError, ValueError):
+                self._train()
+        else:
+            self._train()
+
+    def _load_model(self):
+        artifact = joblib.load(self.model_path)
+        self.classifier = artifact["classifier"]
+        self.categories = artifact["categories"]
+        self.symptom_vocabulary = artifact["symptom_vocabulary"]
+        self.training_examples = artifact["training_examples"]
+        self.dataset_rows = artifact["dataset_rows"]
+        self.is_trained = True
+
+    def save_model(self):
+        if not self.is_trained:
+            raise RuntimeError("The orthopedic NLP model has not been trained.")
+
+        self.model_path.parent.mkdir(parents=True, exist_ok=True)
+        joblib.dump(
+            {
+                "classifier": self.classifier,
+                "categories": self.categories,
+                "symptom_vocabulary": self.symptom_vocabulary,
+                "training_examples": self.training_examples,
+                "dataset_rows": self.dataset_rows,
+            },
+            self.model_path,
+            compress=3,
+        )
+        return self.model_path
 
     def _train(self):
         if not self.dataset_path.exists():
