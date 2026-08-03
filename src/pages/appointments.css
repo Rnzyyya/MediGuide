@@ -766,7 +766,7 @@
 @media (min-width: 700px) {
   .appointment-header,
   .admin-header {
-    padding: var(--spacing-4) var(--spacing-6);
+    padding: var(--spacing-4) clamp(24px, 3vw, 48px);
   }
 
   .appointment-header h1,
@@ -776,9 +776,9 @@
 
   .appointment-content {
     width: 100%;
-    max-width: 1180px;
+    max-width: 1600px;
     margin: 0 auto;
-    padding: var(--spacing-6);
+    padding: clamp(24px, 3vw, 48px);
   }
 
   .appointment-section {
@@ -796,7 +796,7 @@
 
 @media (min-width: 900px) {
   .admin-page .appointment-content {
-    max-width: 1120px;
+    max-width: 1600px;
   }
 
   .admin-page .admin-card-actions {
@@ -820,9 +820,10 @@
 @media (min-width: 1100px) {
   .patient-appointment-page .appointment-content {
     display: grid;
-    grid-template-columns: minmax(360px, 0.9fr) minmax(420px, 1.1fr);
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
     align-items: start;
-    gap: var(--spacing-5);
+    column-gap: clamp(24px, 2.5vw, 40px);
+    row-gap: clamp(20px, 2vw, 32px);
   }
 
   .patient-appointment-page .appointment-content > .appointment-alert,
@@ -836,11 +837,5 @@
 
   .admin-page .admin-grid {
     grid-template-columns: 1.35fr repeat(2, minmax(130px, 0.75fr)) minmax(120px, 0.6fr);
-  }
-}
-
-@media (min-width: 1200px) {
-  .appointment-content {
-    padding: var(--spacing-8);
   }
 }
