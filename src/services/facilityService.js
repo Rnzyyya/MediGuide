@@ -1,23 +1,29 @@
 export const PARTNER_CLINIC = {
-  id: 'partner-orthopedic-clinic',
-  name: import.meta.env.VITE_PARTNER_CLINIC_NAME || 'Partner Orthopedic Clinic',
+  id: 'aic-health-hub-san-pablo',
+  name: import.meta.env.VITE_PARTNER_CLINIC_NAME || 'AIC Health Hub San Pablo City',
   doctor: import.meta.env.VITE_PARTNER_DOCTOR_NAME || 'Orthopedic Specialist',
-  address: import.meta.env.VITE_PARTNER_CLINIC_ADDRESS || 'Clinic address to be finalized',
-  phone: import.meta.env.VITE_PARTNER_CLINIC_PHONE || 'Contact number to be finalized',
-  lat: Number(import.meta.env.VITE_PARTNER_CLINIC_LAT || 14.5995),
-  lon: Number(import.meta.env.VITE_PARTNER_CLINIC_LON || 120.9842),
+  address:
+    import.meta.env.VITE_PARTNER_CLINIC_ADDRESS
+    || 'M. Alimario St. cor. Lt. R. Brion St., Brgy. III-F, San Pablo City, Laguna',
+  phone: import.meta.env.VITE_PARTNER_CLINIC_PHONE || '09171055885',
+  phoneDisplay: import.meta.env.VITE_PARTNER_CLINIC_PHONE || '0917 105 5885',
+  email: 'aichealthhub@gmail.com',
+  website: 'https://aichealthhub.com/pages/aic-health-hub-san-pablo-city',
+  lat: Number(import.meta.env.VITE_PARTNER_CLINIC_LAT || 14.0685491),
+  lon: Number(import.meta.env.VITE_PARTNER_CLINIC_LON || 121.3279795),
   schedule: [
-    { day: 'Monday', hours: '9:00 AM - 4:00 PM', status: 'Available' },
-    { day: 'Wednesday', hours: '9:00 AM - 4:00 PM', status: 'Available' },
-    { day: 'Friday', hours: '9:00 AM - 4:00 PM', status: 'Available' },
-    { day: 'Saturday', hours: 'By appointment', status: 'Limited slots' },
+    { day: 'Orthopedic clinic', hours: 'By appointment', status: 'Call to confirm' },
+  ],
+  clinicHours: [
+    { day: 'Monday - Friday', hours: '8:00 AM - 6:00 PM' },
+    { day: 'Saturday', hours: '9:00 AM - 4:00 PM' },
+    { day: 'Sunday', hours: 'Closed' },
   ],
   services: [
     'Orthopedic consultation',
-    'Joint, muscle, and bone assessment',
-    'Sports injury evaluation',
-    'Back, neck, shoulder, knee, and ankle concerns',
-    'Referral guidance for imaging or rehabilitation when needed',
+    'Physical therapy and rehabilitation',
+    'X-ray and ultrasound',
+    'Laboratory and diagnostic services',
   ],
 }
 

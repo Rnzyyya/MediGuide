@@ -153,12 +153,12 @@ Add the following optional Render variables when the partner clinic provides
 its final information:
 
 ```env
-PARTNER_CLINIC_NAME=Clinic name
-PARTNER_DOCTOR_NAME=Doctor name
-PARTNER_CLINIC_ADDRESS=Full clinic address
-PARTNER_CLINIC_PHONE=Clinic contact number
-PARTNER_CLINIC_LAT=14.5995
-PARTNER_CLINIC_LON=120.9842
+PARTNER_CLINIC_NAME=AIC Health Hub San Pablo City
+PARTNER_DOCTOR_NAME=Orthopedic Specialist
+PARTNER_CLINIC_ADDRESS=M. Alimario St. cor. Lt. R. Brion St., Brgy. III-F, San Pablo City, Laguna
+PARTNER_CLINIC_PHONE=0917 105 5885
+PARTNER_CLINIC_LAT=14.0685491
+PARTNER_CLINIC_LON=121.3279795
 ```
 
 Changing these variables requires a Render redeploy.

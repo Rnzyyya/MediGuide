@@ -59,6 +59,26 @@
   margin: 0;
 }
 
+.hero__partner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-2);
+  padding: var(--spacing-2) var(--spacing-3);
+  border: 1px solid rgba(15, 118, 110, 0.24);
+  border-radius: var(--radius-md);
+  background: #ecfdf5;
+  color: var(--color-primary-dark);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.hero__partner:hover {
+  background: #d1fae5;
+  color: var(--color-primary-dark);
+  text-decoration: none;
+}
+
 /* Features Section */
 
 .features {
@@ -570,6 +590,14 @@
   flex-shrink: 0;
 }
 
+.map-header__eyebrow {
+  margin: 0 0 2px;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
 .clinic-panel {
   flex: 1;
   overflow-y: auto;
@@ -601,6 +629,20 @@
   margin: var(--spacing-2) 0 0;
   color: var(--color-neutral-600);
   font-size: var(--font-size-sm);
+}
+
+.clinic-card__address,
+.clinic-card__contact {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-2);
+}
+
+.clinic-card__address svg,
+.clinic-card__contact svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--color-primary);
 }
 
 .clinic-card--primary {
@@ -657,6 +699,10 @@
 }
 
 .clinic-stats span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-2);
   padding: var(--spacing-3);
   background: var(--color-bg-secondary);
   border-radius: var(--radius-md);
@@ -664,6 +710,15 @@
   font-size: var(--font-size-sm);
   font-weight: 700;
   text-align: center;
+}
+
+.clinic-website-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  width: fit-content;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
 }
 
 .clinic-notice {
@@ -689,6 +744,59 @@
   align-items: center;
   gap: var(--spacing-2);
   color: var(--color-primary);
+}
+
+.clinic-section-title h2,
+.clinic-section-title p {
+  margin: 0;
+}
+
+.clinic-section-title p {
+  margin-top: 3px;
+  font-size: var(--font-size-xs);
+}
+
+.schedule-loading {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-height: 54px;
+  padding: var(--spacing-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-secondary);
+  color: var(--color-neutral-600);
+  font-size: var(--font-size-sm);
+}
+
+.clinic-schedule-note {
+  margin: 0 !important;
+  color: var(--color-neutral-500) !important;
+  font-size: var(--font-size-xs) !important;
+}
+
+.clinic-card--compact {
+  gap: var(--spacing-3);
+}
+
+.clinic-hours-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.clinic-hours-list div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  padding-bottom: var(--spacing-2);
+  border-bottom: 1px solid var(--color-neutral-200);
+  color: var(--color-neutral-700);
+  font-size: var(--font-size-sm);
+}
+
+.clinic-hours-list div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 
 .schedule-list {

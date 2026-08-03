@@ -1,4 +1,4 @@
-import { Bone, CalendarCheck, CalendarDays, ClipboardList, MessageCircle } from 'lucide-react'
+import { Bone, Building2, CalendarCheck, CalendarDays, ClipboardList, MessageCircle } from 'lucide-react'
 import { useAdminSessionStatus } from '../hooks/useCustomHooks'
 import './pages.css'
 
@@ -14,8 +14,12 @@ function Home() {
           </div>
           <h1 className="hero__title">OrthoGuide</h1>
           <p className="hero__subtitle">
-            Orthopedic symptom guidance connected to a partner clinic for schedules and directions
+            Orthopedic symptom guidance, clinic schedules, and navigation in one accessible app.
           </p>
+          <a className="hero__partner" href="/map">
+            <Building2 size={17} />
+            Partnered with AIC Health Hub San Pablo City
+          </a>
         </section>
 
         <section className="features">
@@ -39,7 +43,7 @@ function Home() {
               </div>
               <h3 className="feature-card__title">Clinic Access</h3>
               <p className="feature-card__description">
-                View partner clinic details, orthopedic doctor availability, services, and GPS directions.
+                View AIC Health Hub San Pablo details, orthopedic availability, services, and GPS directions.
               </p>
               <span className="feature-card__cta">Open clinic</span>
             </a>
@@ -61,7 +65,7 @@ function Home() {
               <div className="feature-card__icon">
                 <ClipboardList size={40} />
               </div>
-              <h3 className="feature-card__title">Clinic Admin</h3>
+              <h3 className="feature-card__title">AIC Clinic Admin</h3>
               <p className="feature-card__description">
                 Review appointment requests, manage availability, and reply to patient messages.
               </p>
@@ -75,7 +79,7 @@ function Home() {
           <p className="info-section__text">
             OrthoGuide is a Progressive Web App for preliminary orthopedic guidance. It helps users
             describe symptoms in natural language, estimate severity, and connect with one partner
-            orthopedic clinic for actual healthcare access.
+            clinic, AIC Health Hub San Pablo City, for actual healthcare access.
           </p>
           <p className="info-section__disclaimer">
             <strong>Ethical notice:</strong> This app does not diagnose conditions and does not replace

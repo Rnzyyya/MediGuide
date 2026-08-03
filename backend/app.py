@@ -1696,19 +1696,25 @@ def chat():
 @app.route("/api/facilities", methods=["GET"])
 def facilities():
     clinic = {
-        "id": "partner-orthopedic-clinic",
-        "name": os.getenv("PARTNER_CLINIC_NAME", "Partner Orthopedic Clinic"),
+        "id": "aic-health-hub-san-pablo",
+        "name": os.getenv("PARTNER_CLINIC_NAME", "AIC Health Hub San Pablo City"),
         "type": "orthopedic_clinic",
-        "doctor": os.getenv("PARTNER_DOCTOR_NAME", "Orthopedic Specialist"),
-        "address": os.getenv("PARTNER_CLINIC_ADDRESS", "Clinic address to be finalized"),
-        "phone": os.getenv("PARTNER_CLINIC_PHONE", "Contact number to be finalized"),
-        "lat": float(os.getenv("PARTNER_CLINIC_LAT", "14.5995")),
-        "lon": float(os.getenv("PARTNER_CLINIC_LON", "120.9842")),
+        "doctor": os.getenv(
+            "PARTNER_DOCTOR_NAME",
+            "Orthopedic Specialist",
+        ),
+        "address": os.getenv(
+            "PARTNER_CLINIC_ADDRESS",
+            "M. Alimario St. cor. Lt. R. Brion St., Brgy. III-F, San Pablo City, Laguna",
+        ),
+        "phone": os.getenv("PARTNER_CLINIC_PHONE", "0917 105 5885"),
+        "lat": float(os.getenv("PARTNER_CLINIC_LAT", "14.0685491")),
+        "lon": float(os.getenv("PARTNER_CLINIC_LON", "121.3279795")),
         "services": [
             "Orthopedic consultation",
-            "Joint, muscle, and bone assessment",
-            "Sports injury evaluation",
-            "Back, neck, shoulder, knee, and ankle concerns",
+            "Physical therapy and rehabilitation",
+            "X-ray and ultrasound",
+            "Laboratory and diagnostic services",
         ],
     }
     return jsonify({"facilities": [clinic]})

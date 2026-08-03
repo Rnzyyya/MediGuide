@@ -67,7 +67,7 @@ alter table appointments add constraint appointments_status_check
   check (status in ('pending', 'approved', 'confirmed', 'declined', 'cancelled', 'completed'));
 
 insert into doctors (name, specialty, phone)
-select 'Orthopedic Specialist', 'Orthopedic Specialist', 'Contact number to be finalized'
+select 'Orthopedic Specialist', 'Orthopedic Specialist', '0917 105 5885'
 where not exists (select 1 from doctors);
 
 create index if not exists idx_appointments_status on appointments(status);

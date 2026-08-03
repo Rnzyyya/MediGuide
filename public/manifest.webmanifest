@@ -2,7 +2,7 @@
   "id": "/",
   "name": "OrthoGuide",
   "short_name": "OrthoGuide",
-  "description": "Orthopedic symptom guidance with appointment and partner clinic access.",
+  "description": "Orthopedic symptom guidance with appointments and AIC Health Hub San Pablo clinic access.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

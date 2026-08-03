@@ -329,7 +329,7 @@ function Appointments() {
         </div>
         <div>
           <h1>Appointments</h1>
-          <p>Book orthopedic care and stay connected with the clinic.</p>
+          <p>Book orthopedic care and stay connected with AIC Health Hub San Pablo.</p>
         </div>
       </header>
 
@@ -519,7 +519,7 @@ function Appointments() {
             <div className="privacy-notice">
               <strong>Appointment privacy notice</strong>
               <p>
-                OrthoGuide collects the details in this form so the partner clinic can
+                OrthoGuide collects the details in this form so AIC Health Hub San Pablo can
                 review, schedule, and communicate about your orthopedic visit. Only
                 authorized clinic staff and the system providers needed to operate the
                 service should process it.
@@ -528,7 +528,7 @@ function Appointments() {
                 Use your private access code to retrieve the record. Completed,
                 cancelled, or declined appointment data is marked for deletion or
                 anonymization after 12 months, unless the clinic must retain it longer
-                for a lawful purpose. You may contact the partner clinic to request
+                for a lawful purpose. You may contact AIC Health Hub San Pablo to request
                 access, correction, or deletion where applicable.
               </p>
               <label className="privacy-consent">

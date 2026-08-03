@@ -380,8 +380,8 @@ function ClinicAdmin() {
         <ClipboardList size={24} />
       </div>
       <div>
-        <h1>Clinic Admin</h1>
-        <p>Manage bookings, availability, and clinic replies.</p>
+        <h1>AIC Clinic Admin</h1>
+        <p>Manage San Pablo bookings, availability, and clinic replies.</p>
       </div>
       {adminSession && (
         <button
