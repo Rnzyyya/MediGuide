@@ -15,9 +15,11 @@ import {
   RefreshCw,
   Send,
   Stethoscope,
+  Trash2,
   XCircle,
 } from 'lucide-react'
 import {
+  cleanupExpiredAppointmentData,
   createSchedule,
   listAppointments,
   listClinicMessages,
@@ -105,6 +107,7 @@ function ClinicAdmin() {
   })
   const [isLoading, setIsLoading] = useState(Boolean(adminSession))
   const [isSaving, setIsSaving] = useState(false)
+  const [isCleaningRetention, setIsCleaningRetention] = useState(false)
   const [statusMessage, setStatusMessage] = useState('')
   const [error, setError] = useState('')
 
@@ -354,6 +357,23 @@ function ClinicAdmin() {
     }
   }
 
+  async function handleRetentionCleanup() {
+    setIsCleaningRetention(true)
+    setError('')
+    setStatusMessage('')
+    try {
+      const result = await cleanupExpiredAppointmentData()
+      setStatusMessage(
+        `Retention cleanup complete. ${result.anonymized_appointments || 0} appointment record(s) anonymized and ${result.deleted_messages || 0} message(s) deleted.`,
+      )
+      await loadAdminData()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setIsCleaningRetention(false)
+    }
+  }
+
   const adminHeader = (
     <header className="admin-header">
       <div className="appointment-header__icon">
@@ -575,6 +595,22 @@ function ClinicAdmin() {
               </select>
               <button className="admin-action-btn" type="button" onClick={loadAdminData}>
                 <RefreshCw size={17} />
+              </button>
+            </div>
+
+            <div className="retention-cleanup-panel">
+              <div>
+                <strong>Data retention cleanup</strong>
+                <p>Anonymize expired closed appointments and delete related message threads.</p>
+              </div>
+              <button
+                className="admin-action-btn"
+                type="button"
+                onClick={handleRetentionCleanup}
+                disabled={isCleaningRetention}
+              >
+                {isCleaningRetention ? <Loader2 size={16} className="spinning" /> : <Trash2 size={16} />}
+                Run cleanup
               </button>
             </div>
 

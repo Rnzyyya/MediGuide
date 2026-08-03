@@ -1,7 +1,7 @@
 import config from '../config'
 import { clearAdminSession, getAdminAccessToken } from './adminAuth'
 
-const API_TIMEOUT = 10000
+const API_TIMEOUT = 65000
 
 async function request(endpoint, options = {}) {
   const {
@@ -131,5 +131,13 @@ export function sendClinicMessage(payload, { admin = false, accessCode = '' } = 
     accessCode,
     method: 'POST',
     body: JSON.stringify(payload),
+  })
+}
+
+export function cleanupExpiredAppointmentData() {
+  return request('/api/privacy/retention-cleanup', {
+    admin: true,
+    method: 'POST',
+    body: JSON.stringify({}),
   })
 }

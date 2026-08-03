@@ -79,6 +79,32 @@ GET https://YOUR-API.onrender.com/api/db/health
 The first request after a period of inactivity can take about a minute because
 Render Free web services sleep.
 
+## Alternative: Deploy the Flask API to Koyeb
+
+Koyeb can run the same Flask API from the repository root. The included
+`Procfile` starts the backend, and the root `requirements.txt` installs the
+backend dependencies.
+
+1. In Koyeb, create a **Web Service** from the GitHub repository.
+2. Select the `master` branch and the repository root as the work directory.
+3. Choose **Buildpack** as the builder and the **Free** instance.
+4. Keep the run command from the repository `Procfile`, or enter:
+
+```text
+gunicorn --chdir backend app:app --bind 0.0.0.0:$PORT --timeout 120 --workers 1
+```
+
+5. Add the same backend variables listed in the Render section:
+   `FRONTEND_URL`, `SUPABASE_DB_URL`, `SUPABASE_URL`,
+   `SUPABASE_PUBLISHABLE_KEY`, `ADMIN_EMAILS`, and
+   `PATIENT_ACCESS_PEPPER`.
+6. Deploy and verify `https://YOUR-KOYEB-DOMAIN/api/health`.
+7. Change Vercel's `VITE_API_URL` to the Koyeb domain without a trailing slash,
+   then redeploy the Vercel frontend.
+
+Preserve the existing `PATIENT_ACCESS_PEPPER` value when migrating. Changing it
+invalidates existing patient appointment access codes.
+
 ## 4. Deploy the PWA to Vercel
 
 1. In Vercel, select **Add New > Project**.

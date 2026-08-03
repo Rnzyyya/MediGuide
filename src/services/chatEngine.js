@@ -285,7 +285,7 @@ function fallbackOrthopedicReply(message, conversationState = null) {
 export async function sendMessageToAPI(message, conversationState = null) {
   try {
     const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 5000)
+    const timeout = setTimeout(() => controller.abort(), 65000)
 
     const response = await fetch(`${config.API_URL}/api/chat`, {
       method: 'POST',

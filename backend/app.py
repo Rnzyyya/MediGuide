@@ -1298,6 +1298,61 @@ def cancel_appointment(appointment_id):
         return jsonify({"error": "Unable to cancel appointment"}), 500
 
 
+@app.route("/api/privacy/retention-cleanup", methods=["POST"])
+@require_admin
+def cleanup_expired_retention_records():
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    select id
+                    from appointments
+                    where retention_until is not null
+                      and retention_until <= current_date
+                      and status in ('cancelled', 'declined', 'completed')
+                    for update
+                """)
+                appointment_ids = [str(row["id"]) for row in cursor.fetchall()]
+
+                if not appointment_ids:
+                    return jsonify({
+                        "anonymized_appointments": 0,
+                        "deleted_messages": 0,
+                    })
+
+                cursor.execute("""
+                    delete from clinic_messages
+                    where appointment_id = any(%s::uuid[])
+                    returning id
+                """, (appointment_ids,))
+                deleted_messages = cursor.rowcount
+
+                cursor.execute("""
+                    update appointments
+                    set patient_name = 'Deleted record',
+                        contact_number = 'Deleted',
+                        email = null,
+                        concern = 'Deleted per retention policy',
+                        symptom_description = null,
+                        attachment_url = null,
+                        clinic_reply = null,
+                        access_code_hash = null,
+                        retention_until = null,
+                        updated_at = now()
+                    where id = any(%s::uuid[])
+                    returning id
+                """, (appointment_ids,))
+                anonymized_appointments = cursor.rowcount
+
+        return jsonify({
+            "anonymized_appointments": anonymized_appointments,
+            "deleted_messages": deleted_messages,
+        })
+    except Exception as exc:
+        logging.exception("Retention cleanup failed: %s", exc)
+        return jsonify({"error": "Unable to run retention cleanup"}), 500
+
+
 @app.route("/api/clinic-messages", methods=["GET"])
 def list_clinic_messages():
     appointment_id = request.args.get("appointment_id")

@@ -85,6 +85,11 @@ class AppointmentSecurityTests(unittest.TestCase):
         self.assertEqual(response.status_code, 401)
         self.assertEqual(response.get_json()["code"], "patient_access_required")
 
+    def test_retention_cleanup_requires_admin_authentication(self):
+        response = self.client.post("/api/privacy/retention-cleanup", json={})
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.get_json()["code"], "admin_auth_required")
+
     def test_cors_allows_patient_access_code_header(self):
         response = self.client.options(
             "/api/appointments",

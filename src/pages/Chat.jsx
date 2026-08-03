@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Send, MessageCircle, RotateCcw } from 'lucide-react'
+import { Send, MessageCircle, RotateCcw, ShieldCheck } from 'lucide-react'
 import Message from '../components/Message'
 import TypingIndicator from '../components/TypingIndicator'
 import { sendMessageToAPI } from '../services/chatEngine'
@@ -25,6 +25,8 @@ const GREETING_MESSAGE =
   'Tell me what orthopedic symptom you are experiencing today.'
 
 const INITIAL_STATE = { stage: 'ASK_SYMPTOMS' }
+const CHAT_CONSENT_KEY = 'orthoguide_chat_privacy_consent_v1'
+const BACKEND_WAKE_TIMEOUT = 65000
 
 function Chat() {
   // State management
@@ -34,6 +36,9 @@ function Chat() {
   const [chips, setChips] = useState(null)
   const [conversationState, setConversationState] = useState({ ...INITIAL_STATE })
   const [serverOnline, setServerOnline] = useState(null)
+  const [hasChatConsent, setHasChatConsent] = useState(
+    () => window.localStorage.getItem(CHAT_CONSENT_KEY) === 'accepted',
+  )
   const messagesEndRef = useRef(null)
   const navigate = useNavigate()
 
@@ -42,7 +47,7 @@ function Chat() {
     const checkServer = async () => {
       try {
         const res = await fetch(`${config.API_URL}/api/health`, {
-          signal: AbortSignal.timeout(3000),
+          signal: AbortSignal.timeout(BACKEND_WAKE_TIMEOUT),
         })
         setServerOnline(res.ok)
       } catch {
@@ -54,6 +59,8 @@ function Chat() {
 
   // Initialize chat on component mount
   useEffect(() => {
+    if (!hasChatConsent) return
+
     const initialMessage = {
       id: Date.now(),
       type: 'bot',
@@ -62,7 +69,7 @@ function Chat() {
       isHTML: false
     }
     setMessageList([initialMessage])
-  }, [])
+  }, [hasChatConsent])
 
   // Auto-scroll to latest message
   useEffect(() => {
@@ -169,6 +176,11 @@ function Chat() {
     setIsLoading(false)
   }
 
+  const handleAcceptChatConsent = () => {
+    window.localStorage.setItem(CHAT_CONSENT_KEY, 'accepted')
+    setHasChatConsent(true)
+  }
+
   const showChips = chips && chips.length > 0 && !isLoading
 
   return (
@@ -195,6 +207,20 @@ function Chat() {
           <RotateCcw size={20} />
         </button>
       </div>
+
+      {serverOnline === null && (
+        <div style={{
+          flexShrink: 0,
+          background: '#eff6ff',
+          color: '#1e40af',
+          padding: '6px 16px',
+          textAlign: 'center',
+          fontSize: '12px',
+          borderBottom: '1px solid #bfdbfe',
+        }}>
+          Starting the orthopedic NLP service...
+        </div>
+      )}
 
       {serverOnline === false && (
         <div style={{
@@ -223,7 +249,27 @@ function Chat() {
         gap: 'var(--spacing-3)',
         background: 'var(--color-bg-secondary)',
       }}>
-        {messageList.length === 0 ? (
+        {!hasChatConsent ? (
+          <section className="chat-consent-panel">
+            <div className="chat-consent-panel__icon">
+              <ShieldCheck size={26} />
+            </div>
+            <h2>Privacy consent before chat</h2>
+            <p>
+              OrthoGuide will process the symptom text you type to provide
+              general, non-diagnostic orthopedic guidance. Do not include
+              passwords, ID numbers, or details you do not want processed.
+            </p>
+            <p>
+              The chatbot is not a medical diagnosis or emergency service. For
+              severe symptoms, injury, numbness, weakness, fever, or loss of
+              bladder or bowel control, seek urgent in-person care.
+            </p>
+            <button type="button" onClick={handleAcceptChatConsent}>
+              I understand and consent
+            </button>
+          </section>
+        ) : messageList.length === 0 ? (
           <div className="chat-empty-state">
             <MessageCircle size={48} />
             <p>Start a conversation about orthopedic symptoms</p>
@@ -304,7 +350,7 @@ function Chat() {
             className="chat-input"
             rows={1}
             aria-label="Message input"
-            disabled={isLoading}
+            disabled={isLoading || !hasChatConsent}
             style={{
               flex: 1,
               padding: '10px 14px',
@@ -323,7 +369,7 @@ function Chat() {
             onClick={() => handleSendMessage()}
             className="chat-send-btn"
             aria-label="Send message"
-            disabled={!input.trim() || isLoading}
+            disabled={!input.trim() || isLoading || !hasChatConsent}
           >
             <Send size={20} />
           </button>

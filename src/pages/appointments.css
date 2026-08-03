@@ -677,6 +677,35 @@
   width: 100%;
 }
 
+.retention-cleanup-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3);
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-md);
+  background: #f8fafc;
+}
+
+.retention-cleanup-panel strong {
+  display: block;
+  margin-bottom: var(--spacing-1);
+  color: var(--color-neutral-900);
+}
+
+.retention-cleanup-panel p {
+  margin: 0;
+  color: var(--color-neutral-600);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-normal);
+}
+
+.retention-cleanup-panel button {
+  flex-shrink: 0;
+  min-width: 118px;
+}
+
 .admin-card-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -701,6 +730,11 @@
 }
 
 @media (max-width: 360px) {
+  .retention-cleanup-panel {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
   .appointment-grid,
   .admin-grid,
   .slot-picker,

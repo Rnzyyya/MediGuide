@@ -90,8 +90,9 @@ prototype records through the updated booking form if patients need to access
 them.
 
 The app marks completed, cancelled, and declined appointments with a retention
-date 12 months later. The clinic must still run a cleanup process to delete or
-anonymize records at that date, subject to any lawful retention obligation.
+date 12 months later. Clinic staff can run retention cleanup from the admin
+dashboard to delete related messages and anonymize expired appointment records,
+subject to any lawful retention obligation.
 
 ## 7. Install the Backend Dependencies
 
