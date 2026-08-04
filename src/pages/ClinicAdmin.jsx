@@ -6,6 +6,8 @@ import {
   CalendarDays,
   CalendarPlus,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ClipboardList,
   Clock3,
   LockKeyhole,
@@ -110,6 +112,7 @@ function ClinicAdmin() {
   const [archivedDoctors, setArchivedDoctors] = useState([])
   const [archivedSchedules, setArchivedSchedules] = useState([])
   const [messagesByAppointment, setMessagesByAppointment] = useState({})
+  const [expandedThreads, setExpandedThreads] = useState({})
   const [statusFilter, setStatusFilter] = useState('')
   const [replyDrafts, setReplyDrafts] = useState({})
   const [appointmentEdits, setAppointmentEdits] = useState({})
@@ -771,6 +774,11 @@ function ClinicAdmin() {
               ) : (
                 appointments.map((appointment) => {
                   const edit = editFor(appointment)
+                  const threadMessages = messagesByAppointment[appointment.id] || []
+                  const isThreadExpanded = Boolean(expandedThreads[appointment.id])
+                  const visibleMessages = isThreadExpanded
+                    ? threadMessages
+                    : threadMessages.slice(-4)
 
                   return (
                     <article className="admin-appointment-card" key={appointment.id}>
@@ -872,16 +880,43 @@ function ClinicAdmin() {
                         )}
                       </div>
 
-                      <div className="message-thread">
-                        {(messagesByAppointment[appointment.id] || []).map((message) => (
-                          <div
-                            className={`thread-message thread-message--${message.sender}`}
-                            key={message.id}
-                          >
-                            <span>{message.sender === 'clinic' ? 'Clinic' : appointment.patient_name}</span>
-                            <p>{message.message}</p>
+                      <div className="admin-conversation">
+                        <div className="admin-conversation__header">
+                          <div>
+                            <MessageSquare size={16} />
+                            <strong>Conversation</strong>
+                            <span>{threadMessages.length}</span>
                           </div>
-                        ))}
+                          {threadMessages.length > 4 && (
+                            <button
+                              type="button"
+                              onClick={() => setExpandedThreads((current) => ({
+                                ...current,
+                                [appointment.id]: !current[appointment.id],
+                              }))}
+                              aria-expanded={isThreadExpanded}
+                            >
+                              {isThreadExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                              {isThreadExpanded ? 'Show latest' : 'Show all'}
+                            </button>
+                          )}
+                        </div>
+
+                        {visibleMessages.length > 0 ? (
+                          <div className={`message-thread${isThreadExpanded ? ' message-thread--expanded' : ''}`}>
+                            {visibleMessages.map((message) => (
+                              <div
+                                className={`thread-message thread-message--${message.sender}`}
+                                key={message.id}
+                              >
+                                <span>{message.sender === 'clinic' ? 'Clinic' : appointment.patient_name}</span>
+                                <p>{message.message}</p>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="admin-conversation__empty">No messages yet.</p>
+                        )}
                       </div>
 
                       <div className="admin-reply">
@@ -891,8 +926,8 @@ function ClinicAdmin() {
                             ...current,
                             [appointment.id]: event.target.value,
                           }))}
-                          rows={3}
-                          placeholder="Clinic reply"
+                          rows={2}
+                          placeholder="Write a clinic reply"
                         />
                         <button
                           className="appointment-primary-btn"
