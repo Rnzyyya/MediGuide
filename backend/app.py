@@ -132,8 +132,44 @@ def authenticate_admin_request():
     user = payload.get("user", payload)
     email = str(user.get("email", "")).strip().lower()
     app_metadata = user.get("app_metadata") or {}
-    role = app_metadata.get("role") or app_metadata.get("user_role")
-    is_allowed = role in {"admin", "clinic_admin"} or email in admin_email_allowlist()
+    metadata_role = app_metadata.get("role") or app_metadata.get("user_role")
+    role = "super_admin" if metadata_role == "admin" else metadata_role
+    staff_record = None
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    select user_id, email, full_name, role, is_active
+                    from clinic_staff
+                    where user_id = %s
+                """, (user.get("id"),))
+                staff_record = cursor.fetchone()
+    except Exception as exc:
+        # The role table is additive; metadata remains a safe fallback while a
+        # deployment is waiting for its database migration.
+        logging.info("Clinic staff role lookup unavailable: %s", exc)
+
+    if staff_record:
+        if not staff_record["is_active"]:
+            return None, (
+                jsonify({
+                    "error": "This clinic staff account has been deactivated",
+                    "code": "admin_forbidden",
+                }),
+                403,
+            )
+        role = staff_record["role"]
+        user = {
+            **user,
+            "clinic_role": role,
+            "clinic_staff_name": staff_record.get("full_name"),
+        }
+
+    allowed_roles = {"super_admin", "clinic_admin", "doctor", "secretary"}
+    is_allowed = role in allowed_roles or email in admin_email_allowlist()
+    if email in admin_email_allowlist() and role not in allowed_roles:
+        role = "super_admin"
+        user = {**user, "clinic_role": role}
 
     if not is_allowed:
         return None, (
@@ -153,6 +189,26 @@ def require_admin(handler):
         user, error_response = authenticate_admin_request()
         if error_response:
             return error_response
+        g.admin_user = user
+        return handler(*args, **kwargs)
+
+    return protected_handler
+
+
+def require_super_admin(handler):
+    @wraps(handler)
+    def protected_handler(*args, **kwargs):
+        user, error_response = authenticate_admin_request()
+        if error_response:
+            return error_response
+        role = user.get("clinic_role") or (
+            (user.get("app_metadata") or {}).get("role")
+        )
+        if role not in {"super_admin", "admin"}:
+            return jsonify({
+                "error": "Super-admin access is required",
+                "code": "super_admin_required",
+            }), 403
         g.admin_user = user
         return handler(*args, **kwargs)
 
@@ -565,11 +621,17 @@ def db_health():
 @app.route("/api/admin/session", methods=["GET"])
 @require_admin
 def admin_session():
+    app_metadata = g.admin_user.get("app_metadata") or {}
+    role = g.admin_user.get("clinic_role") or app_metadata.get("role") or app_metadata.get("user_role")
+    if role == "admin":
+        role = "super_admin"
     return jsonify({
         "authenticated": True,
         "user": {
             "id": g.admin_user.get("id"),
             "email": g.admin_user.get("email"),
+            "name": g.admin_user.get("clinic_staff_name"),
+            "role": role or "clinic_admin",
         },
     })
 
@@ -601,6 +663,581 @@ def list_audit_logs():
     except Exception as exc:
         logging.exception("List audit logs failed: %s", exc)
         return jsonify({"error": "Unable to load audit logs"}), 500
+
+
+PATIENT_PROFILE_FIELDS = {
+    "full_name": "full_name",
+    "date_of_birth": "date_of_birth",
+    "gender": "gender",
+    "complete_address": "complete_address",
+    "contact_number": "contact_number",
+    "email": "email",
+    "company_name": "company_name",
+    "hmo_provider": "hmo_provider",
+    "hmo_card_number": "hmo_card_number",
+    "height_cm": "height_cm",
+    "weight_kg": "weight_kg",
+    "clinical_notes": "clinical_notes",
+}
+
+
+def patient_profile_values(data, require_identity=False):
+    values = {}
+    for field in PATIENT_PROFILE_FIELDS:
+        if field in data:
+            values[field] = clean_field(data, field)
+    if require_identity and (not values.get("full_name") or not values.get("contact_number")):
+        raise ValueError("Patient name and contact number are required")
+    if values.get("contact_number"):
+        values["contact_number"] = normalize_contact_number(values["contact_number"])
+    if values.get("email") and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", values["email"]):
+        raise ValueError("Enter a valid email address")
+    for field in ("height_cm", "weight_kg"):
+        if values.get(field) is not None:
+            try:
+                number = float(values[field])
+            except ValueError as exc:
+                raise ValueError(f"{field.replace('_', ' ').title()} must be a number") from exc
+            if number <= 0 or number > 999:
+                raise ValueError(f"Enter a valid {field.replace('_', ' ')}")
+            values[field] = number
+    return values
+
+
+@app.route("/api/patients", methods=["GET"])
+@require_admin
+def list_patients():
+    search = (request.args.get("search") or "").strip()
+    archived = request.args.get("archived", "false").lower() == "true"
+    try:
+        page = max(1, int(request.args.get("page", "1")))
+        page_size = min(50, max(5, int(request.args.get("page_size", "20"))))
+    except ValueError:
+        return jsonify({"error": "Invalid pagination values"}), 400
+
+    filters = ["p.archived_at is not null" if archived else "p.archived_at is null"]
+    params = []
+    if search:
+        filters.append("(p.full_name ilike %s or p.contact_number ilike %s or coalesce(p.email, '') ilike %s)")
+        term = f"%{search}%"
+        params.extend([term, term, term])
+    where_sql = " and ".join(filters)
+
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(f"select count(*) as total from patient_profiles p where {where_sql}", tuple(params))
+                total = cursor.fetchone()["total"]
+                cursor.execute(f"""
+                    select p.*,
+                           count(a.id) filter (where a.archived_at is null) as appointment_count,
+                           max(a.preferred_date) filter (where a.archived_at is null) as last_visit
+                    from patient_profiles p
+                    left join appointments a on a.patient_id = p.id
+                    where {where_sql}
+                    group by p.id
+                    order by p.full_name asc
+                    limit %s offset %s
+                """, tuple(params + [page_size, (page - 1) * page_size]))
+                patients = rows_to_json(cursor.fetchall())
+        return jsonify({
+            "patients": patients,
+            "pagination": {
+                "page": page,
+                "page_size": page_size,
+                "total": total,
+                "pages": max(1, (total + page_size - 1) // page_size),
+            },
+        })
+    except Exception as exc:
+        logging.exception("List patients failed: %s", exc)
+        return jsonify({"error": "Unable to load patient records"}), 500
+
+
+@app.route("/api/patients/<patient_id>", methods=["GET"])
+@require_admin
+def get_patient(patient_id):
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("select * from patient_profiles where id = %s", (patient_id,))
+                patient = row_to_json(cursor.fetchone())
+                if not patient:
+                    return jsonify({"error": "Patient record not found"}), 404
+                cursor.execute(
+                    appointment_select_sql("where a.patient_id = %s") +
+                    " order by a.preferred_date desc, a.preferred_time desc limit 100",
+                    (patient_id,),
+                )
+                appointments = rows_to_json(cursor.fetchall())
+                cursor.execute("""
+                    select e.*, d.name as doctor_name
+                    from patient_encounters e
+                    left join doctors d on d.id = e.doctor_id
+                    where e.patient_id = %s and e.archived_at is null
+                    order by e.visit_date desc, e.created_at desc
+                """, (patient_id,))
+                encounters = rows_to_json(cursor.fetchall())
+                cursor.execute("""
+                    select * from patient_documents
+                    where patient_id = %s and archived_at is null
+                    order by created_at desc
+                """, (patient_id,))
+                documents = rows_to_json(cursor.fetchall())
+                cursor.execute("""
+                    select * from patient_encounters
+                    where patient_id = %s and archived_at is not null
+                    order by visit_date desc
+                """, (patient_id,))
+                archived_encounters = rows_to_json(cursor.fetchall())
+                cursor.execute("""
+                    select * from patient_documents
+                    where patient_id = %s and archived_at is not null
+                    order by created_at desc
+                """, (patient_id,))
+                archived_documents = rows_to_json(cursor.fetchall())
+        return jsonify({
+            "patient": patient,
+            "appointments": appointments,
+            "encounters": encounters,
+            "documents": documents,
+            "archived_encounters": archived_encounters,
+            "archived_documents": archived_documents,
+        })
+    except Exception as exc:
+        logging.exception("Get patient failed: %s", exc)
+        return jsonify({"error": "Unable to load the patient record"}), 500
+
+
+@app.route("/api/patients", methods=["POST"])
+@require_admin
+def create_patient():
+    data = request.get_json() or {}
+    try:
+        values = patient_profile_values(data, require_identity=True)
+        columns = list(values)
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    f"""insert into patient_profiles ({', '.join(columns)})
+                    values ({', '.join(['%s'] * len(columns))}) returning *""",
+                    tuple(values[column] for column in columns),
+                )
+                patient = row_to_json(cursor.fetchone())
+                write_audit_log(cursor, "create", "patient", patient["id"], {"name": patient["full_name"]})
+        return jsonify({"patient": patient}), 201
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception as exc:
+        if is_unique_violation(exc):
+            return jsonify({"error": "A patient with this name and contact number already exists"}), 409
+        logging.exception("Create patient failed: %s", exc)
+        return jsonify({"error": "Unable to create patient record"}), 500
+
+
+@app.route("/api/patients/<patient_id>", methods=["PATCH"])
+@require_admin
+def update_patient(patient_id):
+    try:
+        values = patient_profile_values(request.get_json() or {})
+        if not values:
+            return jsonify({"error": "No patient fields to update"}), 400
+        updates = [f"{PATIENT_PROFILE_FIELDS[field]} = %s" for field in values]
+        params = [values[field] for field in values] + [patient_id]
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(f"""
+                    update patient_profiles
+                    set {', '.join(updates)}, updated_at = now()
+                    where id = %s and archived_at is null
+                    returning *
+                """, tuple(params))
+                patient = row_to_json(cursor.fetchone())
+                if not patient:
+                    return jsonify({"error": "Active patient record not found"}), 404
+                write_audit_log(cursor, "update", "patient", patient_id, {"fields": sorted(values)})
+        return jsonify({"patient": patient})
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception as exc:
+        logging.exception("Update patient failed: %s", exc)
+        return jsonify({"error": "Unable to update patient record"}), 500
+
+
+@app.route("/api/patients/<patient_id>/archive", methods=["POST"])
+@require_admin
+def archive_patient(patient_id):
+    data = request.get_json() or {}
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    select 1 from appointments
+                    where patient_id = %s and archived_at is null
+                      and status in ('pending', 'approved', 'confirmed') limit 1
+                """, (patient_id,))
+                if cursor.fetchone():
+                    return jsonify({
+                        "error": "Close this patient's active appointments before archiving the record",
+                        "code": "patient_has_active_appointments",
+                    }), 409
+                cursor.execute("""
+                    update patient_profiles
+                    set archived_at = now(), archived_by = %s, archive_reason = %s, updated_at = now()
+                    where id = %s and archived_at is null returning *
+                """, (g.admin_user.get("id"), requested_archive_reason(data), patient_id))
+                patient = row_to_json(cursor.fetchone())
+                if not patient:
+                    return jsonify({"error": "Active patient record not found"}), 404
+                write_audit_log(cursor, "archive", "patient", patient_id, {"reason": patient["archive_reason"]})
+        return jsonify({"patient": patient})
+    except Exception as exc:
+        logging.exception("Archive patient failed: %s", exc)
+        return jsonify({"error": "Unable to archive patient record"}), 500
+
+
+@app.route("/api/patients/<patient_id>/restore", methods=["POST"])
+@require_admin
+def restore_patient(patient_id):
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    update patient_profiles
+                    set archived_at = null, archived_by = null, archive_reason = null, updated_at = now()
+                    where id = %s and archived_at is not null returning *
+                """, (patient_id,))
+                patient = row_to_json(cursor.fetchone())
+                if not patient:
+                    return jsonify({"error": "Archived patient record not found"}), 404
+                write_audit_log(cursor, "restore", "patient", patient_id)
+        return jsonify({"patient": patient})
+    except Exception as exc:
+        if is_unique_violation(exc):
+            return jsonify({"error": "An active patient record with this identity already exists"}), 409
+        logging.exception("Restore patient failed: %s", exc)
+        return jsonify({"error": "Unable to restore patient record"}), 500
+
+
+@app.route("/api/patients/<patient_id>/encounters", methods=["POST"])
+@require_admin
+def create_patient_encounter(patient_id):
+    data = request.get_json() or {}
+    status = clean_field(data, "status") or "draft"
+    if status not in {"draft", "completed"}:
+        return jsonify({"error": "Invalid encounter status"}), 400
+    visit_date = clean_field(data, "visit_date") or date.today().isoformat()
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("select 1 from patient_profiles where id = %s and archived_at is null", (patient_id,))
+                if not cursor.fetchone():
+                    return jsonify({"error": "Active patient record not found"}), 404
+                cursor.execute("""
+                    insert into patient_encounters (
+                        patient_id, appointment_id, doctor_id, visit_date,
+                        chief_complaint, diagnosis, treatment_plan, clinical_notes, status
+                    ) values (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    returning *
+                """, (
+                    patient_id,
+                    clean_field(data, "appointment_id"),
+                    clean_field(data, "doctor_id"),
+                    visit_date,
+                    limited_field(data, "chief_complaint", 1000),
+                    limited_field(data, "diagnosis", 2000),
+                    limited_field(data, "treatment_plan", 3000),
+                    limited_field(data, "clinical_notes", 5000),
+                    status,
+                ))
+                encounter = row_to_json(cursor.fetchone())
+                write_audit_log(cursor, "create", "encounter", encounter["id"], {"patient_id": patient_id})
+        return jsonify({"encounter": encounter}), 201
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception as exc:
+        logging.exception("Create encounter failed: %s", exc)
+        return jsonify({"error": "Unable to create clinical encounter"}), 500
+
+
+@app.route("/api/encounters/<encounter_id>", methods=["PATCH"])
+@require_admin
+def update_patient_encounter(encounter_id):
+    data = request.get_json() or {}
+    allowed = {
+        "appointment_id", "doctor_id", "visit_date", "chief_complaint",
+        "diagnosis", "treatment_plan", "clinical_notes", "status",
+    }
+    if data.get("status") and data["status"] not in {"draft", "completed"}:
+        return jsonify({"error": "Invalid encounter status"}), 400
+    fields = [field for field in allowed if field in data]
+    if not fields:
+        return jsonify({"error": "No encounter fields to update"}), 400
+    params = [clean_field(data, field) for field in fields] + [encounter_id]
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(f"""
+                    update patient_encounters
+                    set {', '.join(f'{field} = %s' for field in fields)}, updated_at = now()
+                    where id = %s and archived_at is null returning *
+                """, tuple(params))
+                encounter = row_to_json(cursor.fetchone())
+                if not encounter:
+                    return jsonify({"error": "Active encounter not found"}), 404
+                write_audit_log(cursor, "update", "encounter", encounter_id, {"fields": sorted(fields)})
+        return jsonify({"encounter": encounter})
+    except Exception as exc:
+        logging.exception("Update encounter failed: %s", exc)
+        return jsonify({"error": "Unable to update clinical encounter"}), 500
+
+
+@app.route("/api/encounters/<encounter_id>/archive", methods=["POST"])
+@require_admin
+def archive_patient_encounter(encounter_id):
+    data = request.get_json() or {}
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    update patient_encounters
+                    set archived_at = now(), archived_by = %s, archive_reason = %s, updated_at = now()
+                    where id = %s and archived_at is null returning *
+                """, (g.admin_user.get("id"), requested_archive_reason(data), encounter_id))
+                encounter = row_to_json(cursor.fetchone())
+                if not encounter:
+                    return jsonify({"error": "Active encounter not found"}), 404
+                write_audit_log(cursor, "archive", "encounter", encounter_id)
+        return jsonify({"encounter": encounter})
+    except Exception as exc:
+        logging.exception("Archive encounter failed: %s", exc)
+        return jsonify({"error": "Unable to archive clinical encounter"}), 500
+
+
+@app.route("/api/encounters/<encounter_id>/restore", methods=["POST"])
+@require_admin
+def restore_patient_encounter(encounter_id):
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    update patient_encounters
+                    set archived_at = null, archived_by = null, archive_reason = null, updated_at = now()
+                    where id = %s and archived_at is not null returning *
+                """, (encounter_id,))
+                encounter = row_to_json(cursor.fetchone())
+                if not encounter:
+                    return jsonify({"error": "Archived encounter not found"}), 404
+                write_audit_log(cursor, "restore", "encounter", encounter_id)
+        return jsonify({"encounter": encounter})
+    except Exception as exc:
+        logging.exception("Restore encounter failed: %s", exc)
+        return jsonify({"error": "Unable to restore clinical encounter"}), 500
+
+
+@app.route("/api/patients/<patient_id>/documents", methods=["POST"])
+@require_admin
+def create_patient_document(patient_id):
+    data = request.get_json() or {}
+    try:
+        title = limited_field(data, "title", 200, required=True)
+        file_url = validate_optional_url(limited_field(data, "file_url", 1500, required=True))
+        document_type = limited_field(data, "document_type", 80) or "other"
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("select 1 from patient_profiles where id = %s and archived_at is null", (patient_id,))
+                if not cursor.fetchone():
+                    return jsonify({"error": "Active patient record not found"}), 404
+                cursor.execute("""
+                    insert into patient_documents (
+                        patient_id, encounter_id, title, document_type, file_url, notes
+                    ) values (%s, %s, %s, %s, %s, %s) returning *
+                """, (
+                    patient_id,
+                    clean_field(data, "encounter_id"),
+                    title,
+                    document_type,
+                    file_url,
+                    limited_field(data, "notes", 1000),
+                ))
+                document = row_to_json(cursor.fetchone())
+                write_audit_log(cursor, "create", "patient_document", document["id"], {"patient_id": patient_id})
+        return jsonify({"document": document}), 201
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception as exc:
+        logging.exception("Create patient document failed: %s", exc)
+        return jsonify({"error": "Unable to save patient document"}), 500
+
+
+@app.route("/api/documents/<document_id>", methods=["PATCH"])
+@require_admin
+def update_patient_document(document_id):
+    data = request.get_json() or {}
+    allowed = {"encounter_id", "title", "document_type", "file_url", "notes"}
+    fields = [field for field in allowed if field in data]
+    if not fields:
+        return jsonify({"error": "No document fields to update"}), 400
+    try:
+        values = []
+        for field in fields:
+            value = clean_field(data, field)
+            values.append(validate_optional_url(value) if field == "file_url" else value)
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(f"""
+                    update patient_documents
+                    set {', '.join(f'{field} = %s' for field in fields)}, updated_at = now()
+                    where id = %s and archived_at is null returning *
+                """, tuple(values + [document_id]))
+                document = row_to_json(cursor.fetchone())
+                if not document:
+                    return jsonify({"error": "Active document not found"}), 404
+                write_audit_log(cursor, "update", "patient_document", document_id, {"fields": sorted(fields)})
+        return jsonify({"document": document})
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception as exc:
+        logging.exception("Update patient document failed: %s", exc)
+        return jsonify({"error": "Unable to update patient document"}), 500
+
+
+@app.route("/api/documents/<document_id>/archive", methods=["POST"])
+@require_admin
+def archive_patient_document(document_id):
+    data = request.get_json() or {}
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    update patient_documents
+                    set archived_at = now(), archived_by = %s, archive_reason = %s, updated_at = now()
+                    where id = %s and archived_at is null returning *
+                """, (g.admin_user.get("id"), requested_archive_reason(data), document_id))
+                document = row_to_json(cursor.fetchone())
+                if not document:
+                    return jsonify({"error": "Active document not found"}), 404
+                write_audit_log(cursor, "archive", "patient_document", document_id)
+        return jsonify({"document": document})
+    except Exception as exc:
+        logging.exception("Archive patient document failed: %s", exc)
+        return jsonify({"error": "Unable to archive patient document"}), 500
+
+
+@app.route("/api/documents/<document_id>/restore", methods=["POST"])
+@require_admin
+def restore_patient_document(document_id):
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    update patient_documents
+                    set archived_at = null, archived_by = null, archive_reason = null, updated_at = now()
+                    where id = %s and archived_at is not null returning *
+                """, (document_id,))
+                document = row_to_json(cursor.fetchone())
+                if not document:
+                    return jsonify({"error": "Archived document not found"}), 404
+                write_audit_log(cursor, "restore", "patient_document", document_id)
+        return jsonify({"document": document})
+    except Exception as exc:
+        logging.exception("Restore patient document failed: %s", exc)
+        return jsonify({"error": "Unable to restore patient document"}), 500
+
+
+@app.route("/api/staff", methods=["GET"])
+@require_super_admin
+def list_clinic_staff():
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    select s.*, d.name as doctor_name
+                    from clinic_staff s
+                    left join doctors d on d.id = s.doctor_id
+                    where s.archived_at is null
+                    order by s.full_name nulls last, s.email
+                """)
+                staff = rows_to_json(cursor.fetchall())
+        return jsonify({"staff": staff})
+    except Exception as exc:
+        logging.exception("List clinic staff failed: %s", exc)
+        return jsonify({"error": "Unable to load clinic staff"}), 500
+
+
+@app.route("/api/staff", methods=["POST"])
+@require_super_admin
+def create_clinic_staff():
+    data = request.get_json() or {}
+    email = (clean_field(data, "email") or "").lower()
+    role = clean_field(data, "role") or "clinic_admin"
+    if not email:
+        return jsonify({"error": "Staff email is required"}), 400
+    if role not in {"super_admin", "clinic_admin", "doctor", "secretary"}:
+        return jsonify({"error": "Invalid clinic staff role"}), 400
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("select id, email from auth.users where lower(email) = %s", (email,))
+                auth_user = cursor.fetchone()
+                if not auth_user:
+                    return jsonify({
+                        "error": "Create this email in Supabase Authentication first, then add it here",
+                        "code": "auth_user_not_found",
+                    }), 404
+                cursor.execute("""
+                    insert into clinic_staff (user_id, email, full_name, doctor_id, role, is_active)
+                    values (%s, %s, %s, %s, %s, true)
+                    on conflict (user_id) do update set
+                      full_name = excluded.full_name,
+                      doctor_id = excluded.doctor_id,
+                      role = excluded.role,
+                      is_active = true,
+                      archived_at = null,
+                      updated_at = now()
+                    returning *
+                """, (
+                    auth_user["id"],
+                    auth_user["email"],
+                    limited_field(data, "full_name", 160),
+                    clean_field(data, "doctor_id"),
+                    role,
+                ))
+                staff = row_to_json(cursor.fetchone())
+                write_audit_log(cursor, "create", "clinic_staff", staff["user_id"], {"role": role})
+        return jsonify({"staff": staff}), 201
+    except Exception as exc:
+        logging.exception("Create clinic staff failed: %s", exc)
+        return jsonify({"error": "Unable to add clinic staff"}), 500
+
+
+@app.route("/api/staff/<user_id>", methods=["PATCH"])
+@require_super_admin
+def update_clinic_staff(user_id):
+    data = request.get_json() or {}
+    allowed = {"full_name", "doctor_id", "role", "is_active"}
+    fields = [field for field in allowed if field in data]
+    if not fields:
+        return jsonify({"error": "No staff fields to update"}), 400
+    if data.get("role") and data["role"] not in {"super_admin", "clinic_admin", "doctor", "secretary"}:
+        return jsonify({"error": "Invalid clinic staff role"}), 400
+    values = [bool(data[field]) if field == "is_active" else clean_field(data, field) for field in fields]
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(f"""
+                    update clinic_staff
+                    set {', '.join(f'{field} = %s' for field in fields)}, updated_at = now()
+                    where user_id = %s and archived_at is null returning *
+                """, tuple(values + [user_id]))
+                staff = row_to_json(cursor.fetchone())
+                if not staff:
+                    return jsonify({"error": "Clinic staff record not found"}), 404
+                write_audit_log(cursor, "update", "clinic_staff", user_id, {"fields": sorted(fields)})
+        return jsonify({"staff": staff})
+    except Exception as exc:
+        logging.exception("Update clinic staff failed: %s", exc)
+        return jsonify({"error": "Unable to update clinic staff"}), 500
 
 
 ALLOWED_APPOINTMENT_STATUSES = {
@@ -758,6 +1395,7 @@ def appointment_select_sql(where_clause=""):
     return f"""
         select
             a.id,
+            a.patient_id,
             a.schedule_id,
             a.doctor_id,
             d.name as doctor_name,
@@ -1339,15 +1977,39 @@ def create_appointment():
                     return jsonify({"error": "Appointment date cannot be in the past"}), 400
 
                 cursor.execute("""
+                    select id from patient_profiles
+                    where lower(full_name) = lower(%s)
+                      and contact_number = %s
+                      and archived_at is null
+                    limit 1
+                """, (patient_name, contact_number))
+                patient_row = cursor.fetchone()
+                if patient_row:
+                    patient_id = patient_row["id"]
+                    cursor.execute("""
+                        update patient_profiles
+                        set email = coalesce(%s, email), updated_at = now()
+                        where id = %s
+                    """, (email, patient_id))
+                else:
+                    cursor.execute("""
+                        insert into patient_profiles (full_name, contact_number, email)
+                        values (%s, %s, %s)
+                        returning id
+                    """, (patient_name, contact_number, email))
+                    patient_id = cursor.fetchone()["id"]
+
+                cursor.execute("""
                     insert into appointments (
-                        schedule_id, doctor_id, patient_name, contact_number, email,
+                        patient_id, schedule_id, doctor_id, patient_name, contact_number, email,
                         concern, symptom_description, attachment_url,
                         preferred_date, preferred_time, access_code_hash,
                         privacy_notice_version, privacy_consent_at
                     )
-                    values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now())
+                    values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now())
                     returning id
                 """, (
+                    patient_id,
                     schedule["id"],
                     schedule["doctor_id"],
                     patient_name,

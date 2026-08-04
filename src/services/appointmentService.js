@@ -229,3 +229,130 @@ export function cleanupExpiredAppointmentData() {
     body: JSON.stringify({}),
   })
 }
+
+export function listPatients({ search = '', page = 1, archived = false } = {}) {
+  const params = new URLSearchParams({ page: String(page), page_size: '20' })
+  if (search) params.set('search', search)
+  if (archived) params.set('archived', 'true')
+  return request(`/api/patients?${params.toString()}`, { admin: true })
+}
+
+export function getPatient(patientId) {
+  return request(`/api/patients/${patientId}`, { admin: true })
+}
+
+export function createPatient(payload) {
+  return request('/api/patients', {
+    admin: true,
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updatePatient(patientId, payload) {
+  return request(`/api/patients/${patientId}`, {
+    admin: true,
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function archivePatient(patientId, reason = '') {
+  return request(`/api/patients/${patientId}/archive`, {
+    admin: true,
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  })
+}
+
+export function restorePatient(patientId) {
+  return request(`/api/patients/${patientId}/restore`, {
+    admin: true,
+    method: 'POST',
+    body: JSON.stringify({}),
+  })
+}
+
+export function createPatientEncounter(patientId, payload) {
+  return request(`/api/patients/${patientId}/encounters`, {
+    admin: true,
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updatePatientEncounter(encounterId, payload) {
+  return request(`/api/encounters/${encounterId}`, {
+    admin: true,
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function archivePatientEncounter(encounterId, reason = '') {
+  return request(`/api/encounters/${encounterId}/archive`, {
+    admin: true,
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  })
+}
+
+export function restorePatientEncounter(encounterId) {
+  return request(`/api/encounters/${encounterId}/restore`, {
+    admin: true,
+    method: 'POST',
+    body: JSON.stringify({}),
+  })
+}
+
+export function createPatientDocument(patientId, payload) {
+  return request(`/api/patients/${patientId}/documents`, {
+    admin: true,
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updatePatientDocument(documentId, payload) {
+  return request(`/api/documents/${documentId}`, {
+    admin: true,
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function archivePatientDocument(documentId, reason = '') {
+  return request(`/api/documents/${documentId}/archive`, {
+    admin: true,
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  })
+}
+
+export function restorePatientDocument(documentId) {
+  return request(`/api/documents/${documentId}/restore`, {
+    admin: true,
+    method: 'POST',
+    body: JSON.stringify({}),
+  })
+}
+
+export function listClinicStaff() {
+  return request('/api/staff', { admin: true })
+}
+
+export function createClinicStaff(payload) {
+  return request('/api/staff', {
+    admin: true,
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateClinicStaff(userId, payload) {
+  return request(`/api/staff/${userId}`, {
+    admin: true,
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}

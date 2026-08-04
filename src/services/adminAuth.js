@@ -98,7 +98,8 @@ export async function signInClinicAdmin(email, password) {
   const session = normalizeSession(data)
 
   try {
-    await verifyClinicAdmin(session.access_token)
+    const verification = await verifyClinicAdmin(session.access_token)
+    session.admin = verification.user
   } catch (error) {
     await authRequest('/logout', null, session.access_token).catch(() => {})
     throw error
@@ -137,7 +138,10 @@ async function refreshAdminSession(session) {
   const data = await authRequest('/token?grant_type=refresh_token', {
     refresh_token: session.refresh_token,
   })
-  return saveAdminSession(normalizeSession(data))
+  const refreshed = normalizeSession(data)
+  const verification = await verifyClinicAdmin(refreshed.access_token)
+  refreshed.admin = verification.user
+  return saveAdminSession(refreshed)
 }
 
 export async function getAdminAccessToken() {

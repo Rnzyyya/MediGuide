@@ -35,9 +35,11 @@ import {
   listAppointments,
   listClinicMessages,
   listDoctors,
+  listPatients,
   listSchedules,
   restoreAppointment,
   restoreDoctor,
+  restorePatient,
   restoreSchedule,
   sendClinicMessage,
   updateAppointment,
@@ -54,6 +56,9 @@ import {
   signOutClinicAdmin,
   updateClinicAdminPassword,
 } from '../services/adminAuth'
+import ClinicCalendar from './ClinicCalendar'
+import ClinicPatients from './ClinicPatients'
+import ClinicStaff from './ClinicStaff'
 import './appointments.css'
 
 const STATUS_OPTIONS = [
@@ -130,6 +135,7 @@ function ClinicAdmin() {
   const [appointments, setAppointments] = useState([])
   const [schedules, setSchedules] = useState([])
   const [archivedAppointments, setArchivedAppointments] = useState([])
+  const [archivedPatients, setArchivedPatients] = useState([])
   const [archivedDoctors, setArchivedDoctors] = useState([])
   const [archivedSchedules, setArchivedSchedules] = useState([])
   const [messagesByAppointment, setMessagesByAppointment] = useState({})
@@ -268,20 +274,22 @@ function ClinicAdmin() {
     setError('')
     try {
       if (activeTab === 'archive') {
-        const [appointmentData, doctorData, scheduleData] = await Promise.all([
+        const [appointmentData, doctorData, scheduleData, patientData] = await Promise.all([
           listAppointments({ admin: true, archived: true }),
           listDoctors({ admin: true, archived: true }),
           listSchedules({ admin: true, archived: true }),
+          listPatients({ archived: true }),
         ])
         setArchivedAppointments(appointmentData.appointments || [])
         setArchivedDoctors(doctorData.doctors || [])
         setArchivedSchedules(scheduleData.schedules || [])
+        setArchivedPatients(patientData.patients || [])
         return
       }
 
       const [doctorData, appointmentData, scheduleData, messageData] = await Promise.all([
         listDoctors({ admin: true }),
-        listAppointments({ status: statusFilter, admin: true }),
+        listAppointments({ status: activeTab === 'appointments' ? statusFilter : '', admin: true }),
         listSchedules({ admin: true }),
         listClinicMessages('', { admin: true }),
       ])
@@ -540,6 +548,7 @@ function ClinicAdmin() {
       if (type === 'appointment') await restoreAppointment(id)
       if (type === 'doctor') await restoreDoctor(id)
       if (type === 'schedule') await restoreSchedule(id)
+      if (type === 'patient') await restorePatient(id)
       setStatusMessage('Record restored successfully.')
       await loadAdminData()
     } catch (err) {
@@ -564,6 +573,9 @@ function ClinicAdmin() {
     }
   }
 
+  const metadataRole = adminSession?.user?.app_metadata?.role || adminSession?.user?.app_metadata?.user_role
+  const adminRole = adminSession?.admin?.role || (metadataRole === 'admin' ? 'super_admin' : metadataRole) || 'clinic_admin'
+
   const adminHeader = (
     <header className="admin-header">
       <div className="appointment-header__icon">
@@ -571,7 +583,7 @@ function ClinicAdmin() {
       </div>
       <div>
         <h1>AIC Clinic Admin</h1>
-        <p>Manage San Pablo bookings, availability, and clinic replies.</p>
+        <p>Manage San Pablo appointments and patient records · {adminRole.replaceAll('_', ' ')}</p>
       </div>
       {adminSession && (
         <button
@@ -761,6 +773,20 @@ function ClinicAdmin() {
           </button>
           <button
             type="button"
+            className={activeTab === 'calendar' ? 'active' : ''}
+            onClick={() => setActiveTab('calendar')}
+          >
+            Calendar
+          </button>
+          <button
+            type="button"
+            className={activeTab === 'patients' ? 'active' : ''}
+            onClick={() => setActiveTab('patients')}
+          >
+            Patients
+          </button>
+          <button
+            type="button"
             className={activeTab === 'availability' ? 'active' : ''}
             onClick={() => setActiveTab('availability')}
           >
@@ -773,6 +799,15 @@ function ClinicAdmin() {
           >
             Doctors
           </button>
+          {adminRole === 'super_admin' && (
+            <button
+              type="button"
+              className={activeTab === 'staff' ? 'active' : ''}
+              onClick={() => setActiveTab('staff')}
+            >
+              Staff
+            </button>
+          )}
           <button
             type="button"
             className={activeTab === 'archive' ? 'active' : ''}
@@ -1016,6 +1051,24 @@ function ClinicAdmin() {
           </section>
         )}
 
+        {activeTab === 'calendar' && <ClinicCalendar appointments={appointments} />}
+
+        {activeTab === 'patients' && (
+          <ClinicPatients
+            doctors={doctors}
+            setError={setError}
+            setStatusMessage={setStatusMessage}
+          />
+        )}
+
+        {activeTab === 'staff' && adminRole === 'super_admin' && (
+          <ClinicStaff
+            doctors={doctors}
+            setError={setError}
+            setStatusMessage={setStatusMessage}
+          />
+        )}
+
         {activeTab === 'availability' && (
           <section className="appointment-section">
             <div className="appointment-section__title">
@@ -1240,6 +1293,24 @@ function ClinicAdmin() {
             <p className="archive-intro">
               Archived records are hidden from active clinic workflows. Restoring an appointment does not reopen it.
             </p>
+
+            <div className="archive-group">
+              <h3>Patients</h3>
+              {archivedPatients.length === 0 ? (
+                <p className="appointment-empty">No archived patient records.</p>
+              ) : archivedPatients.map((patient) => (
+                <article className="archive-row" key={patient.id}>
+                  <div>
+                    <strong>{patient.full_name}</strong>
+                    <span>{patient.contact_number}</span>
+                    {patient.archive_reason && <small>{patient.archive_reason}</small>}
+                  </div>
+                  <button className="admin-action-btn" type="button" onClick={() => handleRestore('patient', patient.id)}>
+                    <RotateCcw size={16} /> Restore
+                  </button>
+                </article>
+              ))}
+            </div>
 
             <div className="archive-group">
               <h3>Appointments</h3>

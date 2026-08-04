@@ -764,7 +764,7 @@
 
 .admin-tabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
   gap: var(--spacing-2);
 }
 
@@ -917,6 +917,462 @@
   min-width: 104px;
 }
 
+.clinic-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+}
+
+.patient-search {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--spacing-2);
+  padding: 0 var(--spacing-3);
+  border: 1px solid var(--color-neutral-300);
+  border-radius: var(--radius-md);
+  background: white;
+  color: var(--color-neutral-500);
+}
+
+.patient-search input {
+  min-width: 0;
+  min-height: 42px;
+  border: 0;
+  outline: 0;
+}
+
+.patient-records-layout {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.72fr) minmax(0, 2fr);
+  min-height: 560px;
+  overflow: hidden;
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-md);
+  background: white;
+}
+
+.patient-directory {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  border-right: 1px solid var(--color-neutral-200);
+  background: #f8fafc;
+}
+
+.patient-directory__summary {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3);
+  border-bottom: 1px solid var(--color-neutral-200);
+}
+
+.patient-directory__summary span,
+.patient-directory__list button span,
+.patient-directory__list button small,
+.patient-detail__header span,
+.patient-detail-empty span {
+  color: var(--color-neutral-600);
+  font-size: var(--font-size-xs);
+}
+
+.patient-directory__list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.patient-directory__list button {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  padding: var(--spacing-3);
+  border-bottom: 1px solid var(--color-neutral-200);
+  background: transparent;
+  flex-direction: column;
+  text-align: left;
+}
+
+.patient-directory__list button:hover,
+.patient-directory__list button.active {
+  background: #ecfdf5;
+}
+
+.patient-directory__list button.active {
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.patient-directory__list button strong {
+  overflow-wrap: anywhere;
+}
+
+.patient-directory__list button small {
+  margin-top: var(--spacing-1);
+}
+
+.patient-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-3);
+  min-height: 48px;
+  border-top: 1px solid var(--color-neutral-200);
+}
+
+.patient-pagination button,
+.calendar-navigation button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  background: var(--color-neutral-100);
+  color: var(--color-neutral-700);
+}
+
+.patient-detail {
+  min-width: 0;
+}
+
+.patient-detail__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  min-height: 64px;
+  padding: var(--spacing-3) var(--spacing-4);
+  border-bottom: 1px solid var(--color-neutral-200);
+}
+
+.patient-detail__header > div,
+.patient-detail__header span {
+  display: block;
+}
+
+.patient-detail-tabs {
+  display: flex;
+  gap: var(--spacing-1);
+  padding: var(--spacing-2) var(--spacing-4) 0;
+  border-bottom: 1px solid var(--color-neutral-200);
+}
+
+.patient-detail-tabs button {
+  min-height: 38px;
+  padding: 0 var(--spacing-3);
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-neutral-600);
+  font-weight: 700;
+}
+
+.patient-detail-tabs button.active {
+  border-color: var(--color-primary);
+  color: var(--color-primary-dark);
+}
+
+.patient-profile-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-3);
+  padding: var(--spacing-4);
+}
+
+.patient-profile-form label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+
+.patient-profile-form label > span {
+  color: var(--color-neutral-700);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+}
+
+.patient-profile-form input,
+.patient-profile-form select,
+.patient-profile-form textarea,
+.clinical-record-form input,
+.clinical-record-form select,
+.clinical-record-form textarea,
+.document-record-form input,
+.document-record-form select,
+.staff-create-form input,
+.staff-create-form select,
+.clinic-data-table select {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid var(--color-neutral-300);
+  border-radius: var(--radius-md);
+  background: white;
+}
+
+.patient-profile-form textarea {
+  min-height: 84px;
+}
+
+.patient-profile-form .span-2 {
+  grid-column: 1 / -1;
+}
+
+.patient-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-2);
+}
+
+.patient-detail-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 500px;
+  color: var(--color-neutral-500);
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.patient-record-tab {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.8fr) minmax(0, 1.2fr);
+  gap: var(--spacing-4);
+  padding: var(--spacing-4);
+}
+
+.clinical-record-form,
+.document-record-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.clinical-record-form textarea {
+  min-height: 76px;
+}
+
+.clinical-record-list,
+.document-record-list {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.clinical-record-row,
+.document-record-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3);
+  border-bottom: 1px solid var(--color-neutral-200);
+}
+
+.clinical-record-row > div:first-child {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.clinical-record-row span,
+.clinical-record-row small,
+.document-record-row span {
+  color: var(--color-neutral-600);
+  font-size: var(--font-size-xs);
+}
+
+.clinical-record-row > div:last-child,
+.staff-row-actions {
+  display: flex;
+  gap: var(--spacing-1);
+}
+
+.clinical-record-row button,
+.document-record-row button,
+.document-record-row a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 var(--spacing-2);
+  background: var(--color-neutral-100);
+  color: var(--color-neutral-700);
+  font-size: var(--font-size-xs);
+}
+
+.document-record-row > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.document-record-row strong,
+.document-record-row span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.archived-subheading {
+  margin-top: var(--spacing-3);
+  color: var(--color-neutral-600);
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+}
+
+.clinical-record-row--archived,
+.document-record-row--archived {
+  background: #f8fafc;
+  opacity: 0.78;
+}
+
+.calendar-navigation {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.calendar-navigation strong {
+  min-width: 150px;
+  text-align: center;
+}
+
+.calendar-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 0.7fr);
+  overflow: hidden;
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-md);
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-right: 1px solid var(--color-neutral-200);
+}
+
+.calendar-weekday {
+  padding: var(--spacing-2);
+  border-bottom: 1px solid var(--color-neutral-200);
+  background: #f8fafc;
+  color: var(--color-neutral-600);
+  font-size: var(--font-size-xs);
+  font-weight: 800;
+  text-align: center;
+}
+
+.calendar-day {
+  position: relative;
+  min-height: 82px;
+  padding: var(--spacing-2);
+  border-right: 1px solid var(--color-neutral-200);
+  border-bottom: 1px solid var(--color-neutral-200);
+  background: white;
+  color: var(--color-neutral-800);
+  text-align: left;
+}
+
+.calendar-day:nth-child(7n) {
+  border-right: 0;
+}
+
+.calendar-day:hover,
+.calendar-day--selected {
+  background: #ecfdf5;
+}
+
+.calendar-day--selected {
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+}
+
+.calendar-day--empty {
+  background: #f8fafc;
+}
+
+.calendar-day small {
+  position: absolute;
+  right: var(--spacing-2);
+  bottom: var(--spacing-2);
+  min-width: 22px;
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: white;
+  text-align: center;
+}
+
+.calendar-agenda {
+  padding: var(--spacing-4);
+  background: #f8fafc;
+}
+
+.calendar-agenda h3 {
+  margin: 0 0 var(--spacing-3);
+  font-size: var(--font-size-base);
+}
+
+.calendar-agenda-row {
+  display: flex;
+  padding: var(--spacing-3) 0;
+  border-bottom: 1px solid var(--color-neutral-200);
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+
+.calendar-agenda-row span {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  color: var(--color-neutral-600);
+  font-size: var(--font-size-xs);
+}
+
+.calendar-agenda-row small {
+  color: var(--color-neutral-700);
+}
+
+.staff-create-form {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  gap: var(--spacing-2);
+}
+
+.staff-table-wrap {
+  overflow-x: auto;
+}
+
+.clinic-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.clinic-data-table th,
+.clinic-data-table td {
+  padding: var(--spacing-3);
+  border-bottom: 1px solid var(--color-neutral-200);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.clinic-data-table th {
+  background: #f8fafc;
+  color: var(--color-neutral-600);
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+}
+
+.clinic-data-table td strong,
+.clinic-data-table td small {
+  display: block;
+}
+
+.clinic-data-table td small {
+  color: var(--color-neutral-500);
+}
+
 @media (max-width: 360px) {
   .retention-cleanup-panel {
     align-items: stretch;
@@ -969,6 +1425,55 @@
 
   .thread-message {
     max-width: 90%;
+  }
+
+  .clinic-section-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .patient-search {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .patient-search button {
+    grid-column: 1 / -1;
+  }
+
+  .patient-records-layout,
+  .patient-record-tab,
+  .calendar-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .patient-directory {
+    max-height: 330px;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-neutral-200);
+  }
+
+  .patient-profile-form {
+    grid-template-columns: 1fr;
+  }
+
+  .patient-profile-form .span-2 {
+    grid-column: auto;
+  }
+
+  .calendar-navigation {
+    justify-content: space-between;
+  }
+
+  .calendar-grid {
+    border-right: 0;
+  }
+
+  .calendar-day {
+    min-height: 52px;
+  }
+
+  .staff-create-form {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -1023,6 +1528,27 @@
 
   .admin-page .schedule-card {
     height: 100%;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 1050px) {
+  .patient-records-layout,
+  .calendar-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .patient-directory {
+    max-height: 350px;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-neutral-200);
+  }
+
+  .calendar-grid {
+    border-right: 0;
+  }
+
+  .staff-create-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

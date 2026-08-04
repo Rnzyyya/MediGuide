@@ -107,3 +107,6 @@ alter table clinic_schedules enable row level security;
 alter table appointments enable row level security;
 alter table clinic_messages enable row level security;
 alter table audit_logs enable row level security;
+
+-- Apply patient_records_migration.sql after this base schema to add longitudinal
+-- patient records, clinical documents, and staff role management.
