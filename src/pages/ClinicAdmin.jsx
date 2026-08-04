@@ -84,7 +84,11 @@ const STATUS_LABELS = {
 }
 
 function todayValue() {
-  return new Date().toISOString().slice(0, 10)
+  const today = new Date()
+  const year = today.getFullYear()
+  const month = String(today.getMonth() + 1).padStart(2, '0')
+  const day = String(today.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
 }
 
 function timeLabel(value) {
@@ -1101,7 +1105,7 @@ function ClinicAdmin() {
                   />
                 </label>
                 <label className="appointment-field">
-                  <span>Start</span>
+                  <span>Shift starts</span>
                   <input
                     type="time"
                     value={scheduleForm.start_time}
@@ -1113,7 +1117,7 @@ function ClinicAdmin() {
                   />
                 </label>
                 <label className="appointment-field">
-                  <span>End</span>
+                  <span>Shift ends</span>
                   <input
                     type="time"
                     value={scheduleForm.end_time}
@@ -1139,7 +1143,7 @@ function ClinicAdmin() {
 
               <button className="appointment-primary-btn" type="submit" disabled={isSaving}>
                 {isSaving ? <Loader2 size={18} className="spinning" /> : <CalendarPlus size={18} />}
-                Save Availability
+                Save Shift
               </button>
             </form>
 

@@ -6,7 +6,7 @@ import logging
 import os
 import re
 import secrets
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from functools import wraps
 from urllib.parse import urlparse
 
@@ -1249,6 +1249,8 @@ ALLOWED_APPOINTMENT_STATUSES = {
     "completed",
 }
 ACTIVE_APPOINTMENT_STATUSES = {"pending", "approved", "confirmed"}
+APPOINTMENT_INTERVAL_MINUTES = 30
+CLINIC_TIMEZONE = timezone(timedelta(hours=8))
 PATIENT_STATUS_TRANSITIONS = {
     "approved": {"confirmed", "cancelled"},
     "pending": {"cancelled"},
@@ -1288,15 +1290,62 @@ def normalize_contact_number(value):
     return compact
 
 
+def clinic_now():
+    return datetime.now(CLINIC_TIMEZONE)
+
+
+def clinic_today():
+    return clinic_now().date()
+
+
 def validate_date_and_time(date_value, time_value):
     try:
         parsed_date = datetime.strptime(date_value, "%Y-%m-%d").date()
         parsed_time = datetime.strptime(time_value[:8], "%H:%M:%S").time()
     except (TypeError, ValueError):
         raise ValueError("Select a valid appointment date and time") from None
-    if parsed_date < date.today():
+    if parsed_date < clinic_today():
         raise ValueError("Appointment date cannot be in the past")
     return parsed_date, parsed_time
+
+
+def validate_shift_preferred_time(schedule, preferred_time_value):
+    if not preferred_time_value:
+        raise ValueError("Choose a preferred appointment time")
+    try:
+        preferred_time = datetime.strptime(
+            str(preferred_time_value)[:5], "%H:%M"
+        ).time()
+    except (TypeError, ValueError):
+        raise ValueError("Choose a valid preferred appointment time") from None
+
+    start_time = schedule["start_time"]
+    end_time = schedule["end_time"]
+    shift_date = schedule["schedule_date"]
+    shift_start = datetime.combine(shift_date, start_time)
+    shift_end = datetime.combine(shift_date, end_time)
+    preferred_at = datetime.combine(shift_date, preferred_time)
+
+    if shift_end <= shift_start:
+        raise ValueError("The clinic shift has an invalid end time")
+    if preferred_at < shift_start or preferred_at + timedelta(minutes=APPOINTMENT_INTERVAL_MINUTES) > shift_end:
+        raise ValueError("Choose a preferred time within the doctor's shift")
+    offset_minutes = int((preferred_at - shift_start).total_seconds() // 60)
+    if offset_minutes % APPOINTMENT_INTERVAL_MINUTES != 0:
+        raise ValueError("Preferred times must use 30-minute intervals")
+    if preferred_at.replace(tzinfo=CLINIC_TIMEZONE) <= clinic_now():
+        raise ValueError("Preferred appointment time must be in the future")
+    return preferred_time
+
+
+def validate_shift_bounds(start_time_value, end_time_value):
+    try:
+        start_time = datetime.strptime(str(start_time_value)[:5], "%H:%M")
+        end_time = datetime.strptime(str(end_time_value)[:5], "%H:%M")
+    except (TypeError, ValueError):
+        raise ValueError("Enter valid shift start and end times") from None
+    if end_time - start_time < timedelta(minutes=APPOINTMENT_INTERVAL_MINUTES):
+        raise ValueError("Shift end time must be at least 30 minutes after its start time")
 
 
 def validate_optional_url(value):
@@ -1629,7 +1678,8 @@ def list_schedules():
         params.append(doctor_id)
     if only_available:
         filters.append("s.is_available = true")
-        filters.append("s.schedule_date >= current_date")
+        filters.append("s.schedule_date >= %s")
+        params.append(clinic_today())
 
     where_sql = f"where {' and '.join(filters)}" if filters else ""
 
@@ -1648,6 +1698,13 @@ def list_schedules():
                         s.slot_label,
                         s.is_available,
                         s.created_at,
+                        coalesce((
+                            select json_agg(to_char(a.preferred_time, 'HH24:MI') order by a.preferred_time)
+                            from appointments a
+                            where a.schedule_id = s.id
+                              and a.archived_at is null
+                              and a.status in ('pending', 'approved', 'confirmed')
+                        ), '[]'::json) as booked_times,
                         s.archived_at,
                         s.archived_by,
                         s.archive_reason
@@ -1672,6 +1729,10 @@ def create_schedule():
     missing = [field for field in required if not clean_field(data, field)]
     if missing:
         return jsonify({"error": f"Missing required fields: {', '.join(missing)}"}), 400
+    try:
+        validate_shift_bounds(data.get("start_time"), data.get("end_time"))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
 
     try:
         with get_connection() as connection:
@@ -1691,16 +1752,7 @@ def create_schedule():
                     do update set
                         end_time = excluded.end_time,
                         slot_label = excluded.slot_label,
-                        is_available = case
-                            when exists (
-                                select 1
-                                from appointments a
-                                where a.schedule_id = clinic_schedules.id
-                                  and a.archived_at is null
-                                  and a.status in ('pending', 'approved', 'confirmed')
-                            ) then false
-                            else excluded.is_available
-                        end,
+                        is_available = excluded.is_available,
                         archived_at = null,
                         archived_by = null,
                         archive_reason = null
@@ -1754,20 +1806,22 @@ def update_schedule(schedule_id):
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
-                if data.get("is_available") is True:
+                if "start_time" in data or "end_time" in data:
                     cursor.execute("""
-                        select 1
-                        from appointments
-                        where schedule_id = %s
-                          and archived_at is null
-                          and status in ('pending', 'approved', 'confirmed')
-                        limit 1
+                        select start_time, end_time
+                        from clinic_schedules
+                        where id = %s and archived_at is null
                     """, (schedule_id,))
-                    if cursor.fetchone():
-                        return jsonify({
-                            "error": "A booked slot cannot be reopened until the appointment is closed",
-                            "code": "slot_booked",
-                        }), 409
+                    current_schedule = cursor.fetchone()
+                    if not current_schedule:
+                        return jsonify({"error": "Schedule not found"}), 404
+                    try:
+                        validate_shift_bounds(
+                            data.get("start_time", current_schedule["start_time"]),
+                            data.get("end_time", current_schedule["end_time"]),
+                        )
+                    except ValueError as exc:
+                        return jsonify({"error": str(exc)}), 400
                 cursor.execute(f"""
                     update clinic_schedules
                     set {', '.join(updates)}
@@ -1942,6 +1996,7 @@ def create_appointment():
 
     try:
         schedule_id = limited_field(data, "schedule_id", 64, required=True)
+        preferred_time_value = limited_field(data, "preferred_time", 8, required=True)
         patient_name = limited_field(data, "patient_name", 120, required=True)
         contact_number = normalize_contact_number(data.get("contact_number"))
         email = limited_field(data, "email", 254)
@@ -1960,7 +2015,7 @@ def create_appointment():
         with get_connection() as connection:
             with connection.cursor() as cursor:
                 cursor.execute("""
-                    select id, doctor_id, schedule_date, start_time, is_available
+                    select id, doctor_id, schedule_date, start_time, end_time, is_available
                     from clinic_schedules
                     where id = %s and archived_at is null
                     for update
@@ -1973,8 +2028,9 @@ def create_appointment():
                         "error": "That appointment slot is no longer available",
                         "code": "slot_unavailable",
                     }), 409
-                if schedule["schedule_date"] < date.today():
+                if schedule["schedule_date"] < clinic_today():
                     return jsonify({"error": "Appointment date cannot be in the past"}), 400
+                preferred_time = validate_shift_preferred_time(schedule, preferred_time_value)
 
                 cursor.execute("""
                     select id from patient_profiles
@@ -2019,15 +2075,11 @@ def create_appointment():
                     symptom_description,
                     attachment_url,
                     schedule["schedule_date"],
-                    schedule["start_time"],
+                    preferred_time,
                     access_hash,
                     PRIVACY_NOTICE_VERSION,
                 ))
                 appointment_id = cursor.fetchone()["id"]
-                cursor.execute(
-                    "update clinic_schedules set is_available = false where id = %s",
-                    (schedule_id,),
-                )
                 cursor.execute(
                     appointment_select_sql("where a.id = %s"),
                     (appointment_id,),
@@ -2039,10 +2091,12 @@ def create_appointment():
             "access_code": access_code,
             "privacy_notice_version": PRIVACY_NOTICE_VERSION,
         }), 201
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
     except Exception as exc:
         if is_unique_violation(exc):
             return jsonify({
-                "error": "That appointment slot was just booked. Please choose another slot.",
+                "error": "That appointment time was just booked. Please choose another time.",
                 "code": "slot_unavailable",
             }), 409
         logging.exception("Create appointment failed: %s", exc)
@@ -2129,7 +2183,7 @@ def update_appointment(appointment_id):
                     schedule_id = clean_field(data, "schedule_id")
                     if schedule_id:
                         cursor.execute("""
-                            select id, doctor_id, schedule_date, start_time, is_available
+                            select id, doctor_id, schedule_date, start_time, end_time, is_available
                             from clinic_schedules
                             where id = %s and archived_at is null
                             for update
@@ -2144,14 +2198,15 @@ def update_appointment(appointment_id):
                             }), 400
                         validate_date_and_time(preferred_date, preferred_time)
                         cursor.execute("""
-                            select id, doctor_id, schedule_date, start_time, is_available
+                            select id, doctor_id, schedule_date, start_time, end_time, is_available
                             from clinic_schedules
                             where doctor_id = %s
                               and schedule_date = %s
-                              and start_time = %s
+                              and start_time <= %s
+                              and end_time > %s
                               and archived_at is null
                             for update
-                        """, (doctor_id, preferred_date, preferred_time))
+                        """, (doctor_id, preferred_date, preferred_time, preferred_time))
                     new_schedule = cursor.fetchone()
                     if not new_schedule:
                         return jsonify({"error": "Choose a valid clinic schedule"}), 400
@@ -2163,17 +2218,11 @@ def update_appointment(appointment_id):
                             "error": "That appointment slot is no longer available",
                             "code": "slot_unavailable",
                         }), 409
-                    if new_schedule["schedule_date"] < date.today():
+                    if new_schedule["schedule_date"] < clinic_today():
                         return jsonify({"error": "Appointment date cannot be in the past"}), 400
-
-                    if current["schedule_id"] and current["schedule_id"] != new_schedule["id"]:
-                        cursor.execute(
-                            "update clinic_schedules set is_available = true where id = %s",
-                            (current["schedule_id"],),
-                        )
-                    cursor.execute(
-                        "update clinic_schedules set is_available = false where id = %s",
-                        (new_schedule["id"],),
+                    preferred_time = validate_shift_preferred_time(
+                        new_schedule,
+                        clean_field(data, "preferred_time") or new_schedule["start_time"],
                     )
                     updates.extend([
                         "schedule_id = %s",
@@ -2185,7 +2234,7 @@ def update_appointment(appointment_id):
                         new_schedule["id"],
                         new_schedule["doctor_id"],
                         new_schedule["schedule_date"],
-                        new_schedule["start_time"],
+                        preferred_time,
                     ])
                     if not is_admin:
                         requested_status = "pending"
@@ -2201,14 +2250,6 @@ def update_appointment(appointment_id):
                     params.append(requested_status)
                     if requested_status in {"cancelled", "declined", "completed"}:
                         updates.append("retention_until = current_date + interval '12 months'")
-                        schedule_to_release = (
-                            new_schedule["id"] if new_schedule else current["schedule_id"]
-                        )
-                        if schedule_to_release:
-                            cursor.execute(
-                                "update clinic_schedules set is_available = true where id = %s",
-                                (schedule_to_release,),
-                            )
                     else:
                         updates.append("retention_until = null")
 
@@ -2242,7 +2283,7 @@ def update_appointment(appointment_id):
     except Exception as exc:
         if is_unique_violation(exc):
             return jsonify({
-                "error": "That appointment slot is no longer available",
+                "error": "That appointment time is no longer available",
                 "code": "slot_unavailable",
             }), 409
         logging.exception("Update appointment failed: %s", exc)
@@ -2273,12 +2314,6 @@ def cancel_appointment(appointment_id):
                 row = cursor.fetchone()
                 if not row:
                     return jsonify({"error": "Appointment not found"}), 404
-                if current["schedule_id"]:
-                    cursor.execute(
-                        "update clinic_schedules set is_available = true where id = %s",
-                        (current["schedule_id"],),
-                    )
-
                 cursor.execute(
                     appointment_select_sql("where a.id = %s"),
                     (appointment_id,),

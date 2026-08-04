@@ -1,6 +1,7 @@
 import os
 import unittest
 from contextlib import contextmanager
+from datetime import time, timedelta
 from unittest.mock import patch
 
 import app as app_module
@@ -45,6 +46,28 @@ class AppointmentSecurityTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "valid Philippine mobile number"):
             app_module.normalize_contact_number("12345")
 
+    def test_preferred_time_must_be_inside_shift(self):
+        schedule = {
+            "schedule_date": app_module.clinic_today() + timedelta(days=1),
+            "start_time": time(9, 0),
+            "end_time": time(12, 0),
+        }
+        self.assertEqual(
+            app_module.validate_shift_preferred_time(schedule, "10:30"),
+            time(10, 30),
+        )
+        with self.assertRaisesRegex(ValueError, "within the doctor's shift"):
+            app_module.validate_shift_preferred_time(schedule, "12:00")
+
+    def test_preferred_time_uses_thirty_minute_intervals(self):
+        schedule = {
+            "schedule_date": app_module.clinic_today() + timedelta(days=1),
+            "start_time": time(9, 0),
+            "end_time": time(12, 0),
+        }
+        with self.assertRaisesRegex(ValueError, "30-minute intervals"):
+            app_module.validate_shift_preferred_time(schedule, "09:15")
+
     def test_access_code_hash_is_case_insensitive_and_peppered(self):
         with patch.dict(os.environ, {"PATIENT_ACCESS_PEPPER": "test-only-pepper"}):
             first = app_module.hash_access_code("ABCD2345EFGH")
@@ -61,6 +84,7 @@ class AppointmentSecurityTests(unittest.TestCase):
         with patch.dict(os.environ, {"PATIENT_ACCESS_PEPPER": "test-only-pepper"}):
             response = self.client.post("/api/appointments", json={
                 "schedule_id": "schedule-id",
+                "preferred_time": "09:00:00",
                 "patient_name": "Test Patient",
                 "contact_number": "not-a-number",
                 "concern": "Knee pain",

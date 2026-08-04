@@ -47,7 +47,42 @@ const STATUS_LABELS = {
 }
 
 function todayValue() {
-  return new Date().toISOString().slice(0, 10)
+  const today = new Date()
+  const year = today.getFullYear()
+  const month = String(today.getMonth() + 1).padStart(2, '0')
+  const day = String(today.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function timeToMinutes(value) {
+  const [hours = '0', minutes = '0'] = String(value || '').split(':')
+  return Number(hours) * 60 + Number(minutes)
+}
+
+function minutesToTime(totalMinutes) {
+  const hours = String(Math.floor(totalMinutes / 60)).padStart(2, '0')
+  const minutes = String(totalMinutes % 60).padStart(2, '0')
+  return `${hours}:${minutes}`
+}
+
+function availableTimesForShift(shift, includeTime = '') {
+  if (!shift?.start_time || !shift?.end_time) return []
+  const start = timeToMinutes(shift.start_time)
+  const end = timeToMinutes(shift.end_time)
+  const booked = new Set((shift.booked_times || []).map((value) => String(value).slice(0, 5)))
+  const now = new Date()
+  const currentMinutes = now.getHours() * 60 + now.getMinutes()
+  const isToday = shift.schedule_date === todayValue()
+  const times = []
+
+  for (let minutes = start; minutes + 30 <= end; minutes += 30) {
+    const value = minutesToTime(minutes)
+    const isPast = isToday && minutes <= currentMinutes
+    if ((!booked.has(value) || value === includeTime) && !isPast) {
+      times.push(value)
+    }
+  }
+  return times
 }
 
 function timeLabel(value) {
@@ -171,6 +206,28 @@ function Appointments() {
       return true
     })
   }, [form.doctor_id, form.preferred_date, schedules])
+  const selectedShift = useMemo(
+    () => schedules.find((shift) => shift.id === form.schedule_id),
+    [form.schedule_id, schedules],
+  )
+  const availablePreferredTimes = useMemo(
+    () => availableTimesForShift(selectedShift),
+    [selectedShift],
+  )
+  const editingAppointment = useMemo(
+    () => appointments.find((appointment) => appointment.id === editingAppointmentId),
+    [appointments, editingAppointmentId],
+  )
+  const selectedRescheduleShift = useMemo(
+    () => schedules.find((shift) => shift.id === rescheduleForm.schedule_id),
+    [rescheduleForm.schedule_id, schedules],
+  )
+  const reschedulePreferredTimes = useMemo(() => availableTimesForShift(
+    selectedRescheduleShift,
+    selectedRescheduleShift?.id === editingAppointment?.schedule_id
+      ? editingAppointment?.preferred_time?.slice(0, 5)
+      : '',
+  ), [editingAppointment, selectedRescheduleShift])
 
   async function loadStartupData({ autoRetry = false } = {}) {
     window.clearTimeout(scheduleRetryTimerRef.current)
@@ -272,7 +329,7 @@ function Appointments() {
       doctor_id: slot.doctor_id || current.doctor_id,
       schedule_id: slot.id,
       preferred_date: slot.schedule_date,
-      preferred_time: slot.start_time.slice(0, 5),
+      preferred_time: '',
     }))
   }
 
@@ -284,7 +341,10 @@ function Appointments() {
 
     try {
       if (!form.schedule_id) {
-        throw new Error('Choose one of the clinic appointment slots.')
+        throw new Error("Choose one of the doctor's available shifts.")
+      }
+      if (!form.preferred_time) {
+        throw new Error('Choose your preferred appointment time.')
       }
       const payload = {
         ...form,
@@ -334,10 +394,16 @@ function Appointments() {
     setStatusMessage('')
     try {
       if (!rescheduleForm.schedule_id) {
-        throw new Error('Choose an available clinic slot.')
+        throw new Error("Choose one of the doctor's available shifts.")
+      }
+      if (!rescheduleForm.preferred_time) {
+        throw new Error('Choose your preferred appointment time.')
       }
       await updateAppointment(appointmentId, {
         schedule_id: rescheduleForm.schedule_id,
+        preferred_time: rescheduleForm.preferred_time.length === 5
+          ? `${rescheduleForm.preferred_time}:00`
+          : rescheduleForm.preferred_time,
       }, { accessCode: lookupAccessCode })
       setEditingAppointmentId('')
       setStatusMessage('Reschedule request sent.')
@@ -509,14 +575,19 @@ function Appointments() {
               </label>
 
               <label className="appointment-field">
-                <span>Time</span>
-                <input
-                  type="time"
+                <span>Preferred time</span>
+                <select
                   value={form.preferred_time}
-                  readOnly
-                  aria-label="Time selected from clinic availability"
+                  onChange={(event) => updateForm('preferred_time', event.target.value)}
+                  disabled={!selectedShift}
+                  aria-label="Preferred appointment time"
                   required
-                />
+                >
+                  <option value="">Select time</option>
+                  {availablePreferredTimes.map((time) => (
+                    <option key={time} value={time}>{timeLabel(time)}</option>
+                  ))}
+                </select>
               </label>
             </div>
 
@@ -530,13 +601,16 @@ function Appointments() {
                     onClick={() => chooseSlot(slot)}
                   >
                     <Clock3 size={16} />
-                    {dateLabel(slot.schedule_date)} {timeLabel(slot.start_time)}
+                    {dateLabel(slot.schedule_date)} | {timeLabel(slot.start_time)} - {timeLabel(slot.end_time)}
                   </button>
                 ))}
               </div>
             )}
+            {selectedShift && availablePreferredTimes.length === 0 && (
+              <p className="appointment-empty">All appointment times in this shift are already booked.</p>
+            )}
             {!isLoading && filteredSlots.length === 0 && (
-              <p className="appointment-empty">No available clinic slots match this date and doctor.</p>
+              <p className="appointment-empty">No available doctor shifts match this date.</p>
             )}
 
             <label className="appointment-field">
@@ -759,14 +833,30 @@ function Appointments() {
                                 schedule_id: slot.id,
                                 doctor_id: slot.doctor_id,
                                 preferred_date: slot.schedule_date,
-                                preferred_time: slot.start_time.slice(0, 5),
+                                preferred_time: '',
                               }))}
                             >
                               <Clock3 size={16} />
-                              {timeLabel(slot.start_time)}
+                              {timeLabel(slot.start_time)} - {timeLabel(slot.end_time)}
                             </button>
                           ))}
                       </div>
+                      <label className="appointment-field">
+                        <span>Preferred time</span>
+                        <select
+                          value={rescheduleForm.preferred_time}
+                          onChange={(event) => setRescheduleForm((current) => ({
+                            ...current,
+                            preferred_time: event.target.value,
+                          }))}
+                          disabled={!selectedRescheduleShift}
+                        >
+                          <option value="">Select time</option>
+                          {reschedulePreferredTimes.map((time) => (
+                            <option key={time} value={time}>{timeLabel(time)}</option>
+                          ))}
+                        </select>
+                      </label>
                       <div className="appointment-actions">
                         <button type="button" onClick={() => saveReschedule(appointment.id)}>
                           <CalendarCheck size={16} />
