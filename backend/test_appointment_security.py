@@ -140,6 +140,25 @@ class AppointmentSecurityTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 401)
                 self.assertEqual(response.get_json()["code"], "admin_auth_required")
 
+    def test_permanent_delete_requires_super_admin_authentication(self):
+        for path in [
+            "/api/patients/test-id",
+            "/api/appointments/test-id",
+            "/api/doctors/test-id",
+            "/api/schedules/test-id",
+        ]:
+            with self.subTest(path=path):
+                response = self.client.delete(path)
+                self.assertEqual(response.status_code, 401)
+                self.assertEqual(response.get_json()["code"], "admin_auth_required")
+
+    def test_clinic_admin_cannot_permanently_delete_archived_data(self):
+        clinic_admin = ({"clinic_role": "clinic_admin"}, None)
+        with patch.object(app_module, "authenticate_admin_request", return_value=clinic_admin):
+            response = self.client.delete("/api/appointments/test-id")
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.get_json()["code"], "super_admin_required")
+
     def test_audit_logs_require_admin_authentication(self):
         response = self.client.get("/api/audit-logs")
         self.assertEqual(response.status_code, 401)
@@ -166,7 +185,6 @@ class AppointmentSecurityTests(unittest.TestCase):
     def test_staff_management_requires_admin_authentication(self):
         for method, path in [
             ("get", "/api/staff"),
-            ("post", "/api/staff"),
             ("patch", "/api/staff/test-id"),
             ("get", "/api/staff/requests"),
             ("post", "/api/staff/requests/test-id/approve"),
@@ -176,6 +194,10 @@ class AppointmentSecurityTests(unittest.TestCase):
                 response = getattr(self.client, method)(path, json={})
                 self.assertEqual(response.status_code, 401)
                 self.assertEqual(response.get_json()["code"], "admin_auth_required")
+
+    def test_direct_staff_creation_is_disabled(self):
+        response = self.client.post("/api/staff", json={})
+        self.assertEqual(response.status_code, 405)
 
     def test_staff_onboarding_requires_invitation_authentication(self):
         response = self.client.post("/api/staff/onboarding", json={"full_name": "Test Staff"})

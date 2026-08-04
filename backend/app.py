@@ -996,6 +996,36 @@ def restore_patient(patient_id):
         return jsonify({"error": "Unable to restore patient record"}), 500
 
 
+@app.route("/api/patients/<patient_id>", methods=["DELETE"])
+@require_super_admin
+def delete_patient(patient_id):
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    select id from patient_profiles
+                    where id = %s and archived_at is not null
+                    for update
+                """, (patient_id,))
+                if not cursor.fetchone():
+                    return jsonify({"error": "Archived patient record not found"}), 404
+                cursor.execute("delete from patient_documents where patient_id = %s", (patient_id,))
+                deleted_documents = cursor.rowcount
+                cursor.execute("delete from patient_encounters where patient_id = %s", (patient_id,))
+                deleted_encounters = cursor.rowcount
+                cursor.execute("update appointments set patient_id = null where patient_id = %s", (patient_id,))
+                cursor.execute("delete from patient_profiles where id = %s", (patient_id,))
+                write_audit_log(cursor, "delete", "patient", patient_id, {
+                    "permanent": True,
+                    "deleted_documents": deleted_documents,
+                    "deleted_encounters": deleted_encounters,
+                })
+        return jsonify({"deleted": True, "id": patient_id})
+    except Exception as exc:
+        logging.exception("Delete patient failed: %s", exc)
+        return jsonify({"error": "Unable to permanently delete patient record"}), 500
+
+
 @app.route("/api/patients/<patient_id>/encounters", methods=["POST"])
 @require_admin
 def create_patient_encounter(patient_id):
@@ -1400,58 +1430,6 @@ def list_clinic_staff():
     except Exception as exc:
         logging.exception("List clinic staff failed: %s", exc)
         return jsonify({"error": "Unable to load clinic staff"}), 500
-
-
-@app.route("/api/staff", methods=["POST"])
-@require_super_admin
-def create_clinic_staff():
-    data = request.get_json() or {}
-    email = (clean_field(data, "email") or "").lower()
-    role = clean_field(data, "role") or "clinic_admin"
-    if not email:
-        return jsonify({"error": "Staff email is required"}), 400
-    if role not in {"super_admin", "clinic_admin", "doctor", "secretary"}:
-        return jsonify({"error": "Invalid clinic staff role"}), 400
-    try:
-        with get_connection() as connection:
-            with connection.cursor() as cursor:
-                cursor.execute("select id, email from auth.users where lower(email) = %s", (email,))
-                auth_user = cursor.fetchone()
-                if not auth_user:
-                    return jsonify({
-                        "error": "Create this email in Supabase Authentication first, then add it here",
-                        "code": "auth_user_not_found",
-                    }), 404
-                cursor.execute("""
-                    insert into clinic_staff (user_id, email, full_name, doctor_id, role, is_active)
-                    values (%s, %s, %s, %s, %s, true)
-                    on conflict (user_id) do update set
-                      full_name = excluded.full_name,
-                      doctor_id = excluded.doctor_id,
-                      role = excluded.role,
-                      is_active = true,
-                      archived_at = null,
-                      updated_at = now()
-                    returning *
-                """, (
-                    auth_user["id"],
-                    auth_user["email"],
-                    limited_field(data, "full_name", 160),
-                    clean_field(data, "doctor_id"),
-                    role,
-                ))
-                staff = row_to_json(cursor.fetchone())
-                cursor.execute("""
-                    update clinic_staff_requests
-                    set status = 'approved', reviewed_at = now(), reviewed_by = %s,
-                        updated_at = now()
-                    where user_id = %s
-                """, (g.admin_user.get("id"), staff["user_id"]))
-                write_audit_log(cursor, "create", "clinic_staff", staff["user_id"], {"role": role})
-        return jsonify({"staff": staff}), 201
-    except Exception as exc:
-        logging.exception("Create clinic staff failed: %s", exc)
-        return jsonify({"error": "Unable to add clinic staff"}), 500
 
 
 @app.route("/api/staff/<user_id>", methods=["PATCH"])
@@ -1901,6 +1879,35 @@ def restore_doctor(doctor_id):
         return jsonify({"error": "Unable to restore doctor"}), 500
 
 
+@app.route("/api/doctors/<doctor_id>", methods=["DELETE"])
+@require_super_admin
+def delete_doctor(doctor_id):
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    select id from doctors
+                    where id = %s and archived_at is not null
+                    for update
+                """, (doctor_id,))
+                if not cursor.fetchone():
+                    return jsonify({"error": "Archived doctor record not found"}), 404
+                cursor.execute("update clinic_staff set doctor_id = null, updated_at = now() where doctor_id = %s", (doctor_id,))
+                cursor.execute("update patient_encounters set doctor_id = null, updated_at = now() where doctor_id = %s", (doctor_id,))
+                cursor.execute("update appointments set doctor_id = null, updated_at = now() where doctor_id = %s", (doctor_id,))
+                cursor.execute("delete from clinic_schedules where doctor_id = %s", (doctor_id,))
+                deleted_schedules = cursor.rowcount
+                cursor.execute("delete from doctors where id = %s", (doctor_id,))
+                write_audit_log(cursor, "delete", "doctor", doctor_id, {
+                    "permanent": True,
+                    "deleted_schedules": deleted_schedules,
+                })
+        return jsonify({"deleted": True, "id": doctor_id})
+    except Exception as exc:
+        logging.exception("Delete doctor failed: %s", exc)
+        return jsonify({"error": "Unable to permanently delete doctor record"}), 500
+
+
 @app.route("/api/schedules", methods=["GET"])
 def list_schedules():
     doctor_id = request.args.get("doctor_id")
@@ -2174,6 +2181,26 @@ def restore_schedule(schedule_id):
     except Exception as exc:
         logging.exception("Restore schedule failed: %s", exc)
         return jsonify({"error": "Unable to restore schedule"}), 500
+
+
+@app.route("/api/schedules/<schedule_id>", methods=["DELETE"])
+@require_super_admin
+def delete_schedule(schedule_id):
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    delete from clinic_schedules
+                    where id = %s and archived_at is not null
+                    returning id
+                """, (schedule_id,))
+                if not cursor.fetchone():
+                    return jsonify({"error": "Archived availability record not found"}), 404
+                write_audit_log(cursor, "delete", "schedule", schedule_id, {"permanent": True})
+        return jsonify({"deleted": True, "id": schedule_id})
+    except Exception as exc:
+        logging.exception("Delete schedule failed: %s", exc)
+        return jsonify({"error": "Unable to permanently delete availability record"}), 500
 
 
 @app.route("/api/appointments", methods=["GET"])
@@ -2647,6 +2674,33 @@ def restore_appointment(appointment_id):
     except Exception as exc:
         logging.exception("Restore appointment failed: %s", exc)
         return jsonify({"error": "Unable to restore appointment"}), 500
+
+
+@app.route("/api/appointments/<appointment_id>", methods=["DELETE"])
+@require_super_admin
+def delete_appointment(appointment_id):
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    select id from appointments
+                    where id = %s and archived_at is not null
+                    for update
+                """, (appointment_id,))
+                if not cursor.fetchone():
+                    return jsonify({"error": "Archived appointment not found"}), 404
+                cursor.execute("delete from clinic_messages where appointment_id = %s", (appointment_id,))
+                deleted_messages = cursor.rowcount
+                cursor.execute("update patient_encounters set appointment_id = null, updated_at = now() where appointment_id = %s", (appointment_id,))
+                cursor.execute("delete from appointments where id = %s", (appointment_id,))
+                write_audit_log(cursor, "delete", "appointment", appointment_id, {
+                    "permanent": True,
+                    "deleted_messages": deleted_messages,
+                })
+        return jsonify({"deleted": True, "id": appointment_id})
+    except Exception as exc:
+        logging.exception("Delete appointment failed: %s", exc)
+        return jsonify({"error": "Unable to permanently delete appointment"}), 500
 
 
 @app.route("/api/privacy/retention-cleanup", methods=["POST"])

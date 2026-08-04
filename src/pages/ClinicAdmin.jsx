@@ -36,6 +36,10 @@ import {
   cleanupExpiredAppointmentData,
   createDoctor,
   createSchedule,
+  deleteAppointment,
+  deleteDoctor,
+  deletePatient,
+  deleteSchedule,
   listAppointments,
   listClinicMessages,
   listDoctors,
@@ -677,6 +681,33 @@ function ClinicAdmin() {
       if (type === 'schedule') await restoreSchedule(id)
       if (type === 'patient') await restorePatient(id)
       setStatusMessage('Record restored successfully.')
+      await loadAdminData()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function handlePermanentDelete(type, record) {
+    const label = type === 'patient'
+      ? record.full_name
+      : type === 'appointment'
+        ? record.patient_name
+        : type === 'doctor'
+          ? record.name
+          : `${record.doctor_name || 'Orthopedic specialist'} availability`
+    const confirmation = window.prompt(
+      `Permanently delete ${label}? This cannot be undone. Type DELETE to continue.`,
+    )
+    if (confirmation !== 'DELETE') return
+
+    setError('')
+    setStatusMessage('')
+    try {
+      if (type === 'patient') await deletePatient(record.id)
+      if (type === 'appointment') await deleteAppointment(record.id)
+      if (type === 'doctor') await deleteDoctor(record.id)
+      if (type === 'schedule') await deleteSchedule(record.id)
+      setStatusMessage('Archived record permanently deleted.')
       await loadAdminData()
     } catch (err) {
       setError(err.message)
@@ -1418,7 +1449,7 @@ function ClinicAdmin() {
               <h2>Archived Records</h2>
             </div>
             <p className="archive-intro">
-              Archived records are hidden from active clinic workflows. Restoring an appointment does not reopen it.
+              Archived records are hidden from active clinic workflows. Restoring an appointment does not reopen it. Only a super admin can permanently delete archived data.
             </p>
 
             <div className="archive-group">
@@ -1432,9 +1463,14 @@ function ClinicAdmin() {
                     <span>{patient.contact_number}</span>
                     {patient.archive_reason && <small>{patient.archive_reason}</small>}
                   </div>
-                  <button className="admin-action-btn" type="button" onClick={() => handleRestore('patient', patient.id)}>
-                    <RotateCcw size={16} /> Restore
-                  </button>
+                  <div className="archive-row__actions">
+                    <button className="admin-action-btn" type="button" onClick={() => handleRestore('patient', patient.id)}>
+                      <RotateCcw size={16} /> Restore
+                    </button>
+                    {adminRole === 'super_admin' && <button className="admin-action-btn admin-action-btn--danger" type="button" onClick={() => handlePermanentDelete('patient', patient)}>
+                      <Trash2 size={16} /> Delete
+                    </button>}
+                  </div>
                 </article>
               ))}
             </div>
@@ -1450,9 +1486,14 @@ function ClinicAdmin() {
                     <span>{dateLabel(appointment.preferred_date)} - {STATUS_LABELS[appointment.status] || appointment.status}</span>
                     {appointment.archive_reason && <small>{appointment.archive_reason}</small>}
                   </div>
-                  <button className="admin-action-btn" type="button" onClick={() => handleRestore('appointment', appointment.id)}>
-                    <RotateCcw size={16} /> Restore
-                  </button>
+                  <div className="archive-row__actions">
+                    <button className="admin-action-btn" type="button" onClick={() => handleRestore('appointment', appointment.id)}>
+                      <RotateCcw size={16} /> Restore
+                    </button>
+                    {adminRole === 'super_admin' && <button className="admin-action-btn admin-action-btn--danger" type="button" onClick={() => handlePermanentDelete('appointment', appointment)}>
+                      <Trash2 size={16} /> Delete
+                    </button>}
+                  </div>
                 </article>
               ))}
             </div>
@@ -1468,9 +1509,14 @@ function ClinicAdmin() {
                     <span>{doctor.specialty}</span>
                     {doctor.archive_reason && <small>{doctor.archive_reason}</small>}
                   </div>
-                  <button className="admin-action-btn" type="button" onClick={() => handleRestore('doctor', doctor.id)}>
-                    <RotateCcw size={16} /> Restore
-                  </button>
+                  <div className="archive-row__actions">
+                    <button className="admin-action-btn" type="button" onClick={() => handleRestore('doctor', doctor.id)}>
+                      <RotateCcw size={16} /> Restore
+                    </button>
+                    {adminRole === 'super_admin' && <button className="admin-action-btn admin-action-btn--danger" type="button" onClick={() => handlePermanentDelete('doctor', doctor)}>
+                      <Trash2 size={16} /> Delete
+                    </button>}
+                  </div>
                 </article>
               ))}
             </div>
@@ -1486,9 +1532,14 @@ function ClinicAdmin() {
                     <span>{dateLabel(schedule.schedule_date)} at {timeLabel(schedule.start_time)}</span>
                     {schedule.archive_reason && <small>{schedule.archive_reason}</small>}
                   </div>
-                  <button className="admin-action-btn" type="button" onClick={() => handleRestore('schedule', schedule.id)}>
-                    <RotateCcw size={16} /> Restore
-                  </button>
+                  <div className="archive-row__actions">
+                    <button className="admin-action-btn" type="button" onClick={() => handleRestore('schedule', schedule.id)}>
+                      <RotateCcw size={16} /> Restore
+                    </button>
+                    {adminRole === 'super_admin' && <button className="admin-action-btn admin-action-btn--danger" type="button" onClick={() => handlePermanentDelete('schedule', schedule)}>
+                      <Trash2 size={16} /> Delete
+                    </button>}
+                  </div>
                 </article>
               ))}
             </div>

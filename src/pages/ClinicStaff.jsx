@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, Loader2, Save, ShieldCheck, UserPlus, XCircle } from 'lucide-react'
+import { CheckCircle2, Loader2, Save, ShieldCheck, XCircle } from 'lucide-react'
 import {
   approveClinicStaffRequest,
-  createClinicStaff,
   declineClinicStaffRequest,
   listClinicStaff,
   listClinicStaffRequests,
@@ -22,7 +21,6 @@ export default function ClinicStaff({ doctors, setError, setStatusMessage }) {
   const [requestEdits, setRequestEdits] = useState({})
   const [loading, setLoading] = useState(true)
   const [savingId, setSavingId] = useState('')
-  const [form, setForm] = useState({ email: '', full_name: '', role: 'clinic_admin', doctor_id: '' })
 
   async function loadStaff() {
     setLoading(true)
@@ -41,22 +39,6 @@ export default function ClinicStaff({ doctors, setError, setStatusMessage }) {
   }
 
   useEffect(() => { loadStaff() }, [])
-
-  async function addStaff(event) {
-    event.preventDefault()
-    setSavingId('new')
-    setError('')
-    try {
-      await createClinicStaff(form)
-      setForm({ email: '', full_name: '', role: 'clinic_admin', doctor_id: '' })
-      setStatusMessage('Clinic staff access added.')
-      await loadStaff()
-    } catch (error) {
-      setError(error.message)
-    } finally {
-      setSavingId('')
-    }
-  }
 
   async function saveStaff(member, changes) {
     setSavingId(member.user_id)
@@ -109,7 +91,7 @@ export default function ClinicStaff({ doctors, setError, setStatusMessage }) {
       <div className="appointment-section__title"><ShieldCheck size={18} /><h2>Staff Access</h2></div>
       <div className="staff-request-list">
         <div className="clinic-section-heading">
-          <div><strong>Pending approval</strong><span>Assign a role before granting clinic access.</span></div>
+          <div className="staff-request-heading-copy"><strong>Pending approval</strong><span>Assign a role before granting clinic access.</span></div>
           <span className="status-pill status-pill--pending">{requests.filter((request) => request.status === 'pending').length} pending</span>
         </div>
         {requests.filter((request) => request.status === 'pending').map((request) => {
@@ -137,21 +119,7 @@ export default function ClinicStaff({ doctors, setError, setStatusMessage }) {
         })}
         {!loading && requests.every((request) => request.status !== 'pending') && <p className="appointment-empty">No pending staff requests.</p>}
       </div>
-      <form className="staff-create-form" onSubmit={addStaff}>
-        <input required type="email" placeholder="Staff email address" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
-        <input placeholder="Full name" value={form.full_name} onChange={(event) => setForm({ ...form, full_name: event.target.value })} />
-        <select value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value })}>
-          {ROLES.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
-        </select>
-        <select value={form.doctor_id} onChange={(event) => setForm({ ...form, doctor_id: event.target.value })} disabled={form.role !== 'doctor'}>
-          <option value="">Link doctor profile</option>
-          {doctors.map((doctor) => <option value={doctor.id} key={doctor.id}>{doctor.name}</option>)}
-        </select>
-        <button className="appointment-primary-btn" disabled={savingId === 'new'}>
-          {savingId === 'new' ? <Loader2 size={16} className="spinning" /> : <UserPlus size={16} />} Add staff
-        </button>
-      </form>
-      <p className="archive-intro">Invited staff appear above after completing account setup. Direct access can still be assigned to an existing authentication account. Deactivate access instead of deleting staff history.</p>
+      <p className="archive-intro">Invite staff through Supabase Authentication. After they create their account, approve the request above and assign the appropriate clinic role.</p>
       <div className="staff-table-wrap">
         <table className="clinic-data-table">
           <thead><tr><th>Staff</th><th>Role</th><th>Doctor profile</th><th>Status</th><th></th></tr></thead>

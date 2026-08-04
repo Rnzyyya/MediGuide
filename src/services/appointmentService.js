@@ -98,6 +98,13 @@ export function restoreDoctor(doctorId) {
   })
 }
 
+export function deleteDoctor(doctorId) {
+  return request(`/api/doctors/${doctorId}`, {
+    admin: true,
+    method: 'DELETE',
+  })
+}
+
 export function listSchedules({
   doctorId = '',
   availableOnly = false,
@@ -147,6 +154,13 @@ export function restoreSchedule(scheduleId) {
   })
 }
 
+export function deleteSchedule(scheduleId) {
+  return request(`/api/schedules/${scheduleId}`, {
+    admin: true,
+    method: 'DELETE',
+  })
+}
+
 export function listAppointments({
   status = '',
   contactNumber = '',
@@ -175,6 +189,13 @@ export function restoreAppointment(appointmentId) {
     admin: true,
     method: 'POST',
     body: JSON.stringify({}),
+  })
+}
+
+export function deleteAppointment(appointmentId) {
+  return request(`/api/appointments/${appointmentId}`, {
+    admin: true,
+    method: 'DELETE',
   })
 }
 
@@ -273,6 +294,13 @@ export function restorePatient(patientId) {
   })
 }
 
+export function deletePatient(patientId) {
+  return request(`/api/patients/${patientId}`, {
+    admin: true,
+    method: 'DELETE',
+  })
+}
+
 export function createPatientEncounter(patientId, payload) {
   return request(`/api/patients/${patientId}/encounters`, {
     admin: true,
@@ -355,14 +383,6 @@ export function approveClinicStaffRequest(userId, payload) {
 
 export function declineClinicStaffRequest(userId, payload = {}) {
   return request(`/api/staff/requests/${userId}/decline`, {
-    admin: true,
-    method: 'POST',
-    body: JSON.stringify(payload),
-  })
-}
-
-export function createClinicStaff(payload) {
-  return request('/api/staff', {
     admin: true,
     method: 'POST',
     body: JSON.stringify(payload),

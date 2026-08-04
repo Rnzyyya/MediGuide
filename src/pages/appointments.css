@@ -804,6 +804,18 @@
   border-bottom: 1px solid var(--color-neutral-200);
 }
 
+.staff-request-heading-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+
+.staff-request-heading-copy span {
+  color: var(--color-neutral-600);
+  font-size: var(--font-size-sm);
+}
+
 .staff-request-card {
   display: grid;
   grid-template-columns: minmax(180px, 1.2fr) minmax(140px, 0.8fr) minmax(170px, 1fr) auto;
@@ -924,6 +936,21 @@
 
 .archive-row > div {
   min-width: 0;
+}
+
+.archive-row__actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--spacing-2);
+}
+
+.admin-action-btn--danger {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.admin-action-btn--danger:hover:not(:disabled) {
+  background: #fecaca;
 }
 
 .archive-row strong,
@@ -1165,8 +1192,6 @@
 .clinical-record-form textarea,
 .document-record-form input,
 .document-record-form select,
-.staff-create-form input,
-.staff-create-form select,
 .clinic-data-table select {
   width: 100%;
   min-height: 40px;
@@ -1397,12 +1422,6 @@
   color: var(--color-neutral-700);
 }
 
-.staff-create-form {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
-  gap: var(--spacing-2);
-}
-
 .staff-table-wrap {
   overflow-x: auto;
 }
@@ -1463,6 +1482,14 @@
   .archive-row {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .archive-row__actions {
+    width: 100%;
+  }
+
+  .archive-row__actions button {
+    flex: 1;
   }
 }
 
@@ -1532,9 +1559,6 @@
     min-height: 52px;
   }
 
-  .staff-create-form {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (min-width: 700px) {
@@ -1605,10 +1629,6 @@
 
   .calendar-grid {
     border-right: 0;
-  }
-
-  .staff-create-form {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .staff-request-card {
