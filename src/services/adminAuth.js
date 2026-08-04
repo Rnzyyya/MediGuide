@@ -57,7 +57,11 @@ async function authRequest(path, body, accessToken = '', method = 'POST') {
 
   const data = await response.json().catch(() => ({}))
   if (!response.ok) {
-    throw new Error(data.msg || data.error_description || data.message || 'Authentication failed')
+    const error = new Error(data.msg || data.error_description || data.message || 'Authentication failed')
+    error.code = data.error_code || data.code
+    error.details = data
+    error.status = response.status
+    throw error
   }
 
   return data
@@ -83,6 +87,8 @@ async function verifyClinicAdmin(accessToken) {
   if (!response.ok) {
     const error = new Error(data.error || 'This account cannot access clinic administration')
     error.status = response.status
+    error.code = data.code
+    error.details = data
     throw error
   }
 
@@ -101,6 +107,13 @@ export async function signInClinicAdmin(email, password) {
     const verification = await verifyClinicAdmin(session.access_token)
     session.admin = verification.user
   } catch (error) {
+    if (error.code === 'staff_approval_pending') {
+      await authRequest('/logout', null, session.access_token).catch(() => {})
+      return {
+        pending: true,
+        user: error.details?.user || { email },
+      }
+    }
     await authRequest('/logout', null, session.access_token).catch(() => {})
     throw error
   }
@@ -123,6 +136,46 @@ export function getPasswordRecoveryToken() {
     return ''
   }
   return params.get('access_token') || ''
+}
+
+export function getClinicInviteSession() {
+  const params = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+  if (params.get('type') !== 'invite') return null
+  const accessToken = params.get('access_token') || ''
+  return accessToken ? { accessToken } : null
+}
+
+export async function completeClinicInvite(accessToken, { fullName, password }) {
+  if (!accessToken) {
+    throw new Error('The invitation link is invalid or has expired')
+  }
+  const userData = await authRequest('/user', {
+    password,
+    data: { full_name: fullName },
+  }, accessToken, 'PUT')
+
+  const response = await fetch(`${config.API_URL}/api/staff/onboarding`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ full_name: fullName }),
+  })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    const error = new Error(data.error || 'Unable to submit clinic access request')
+    error.code = data.code
+    error.status = response.status
+    throw error
+  }
+
+  await authRequest('/logout', null, accessToken).catch(() => {})
+  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
+  return {
+    request: data.request,
+    user: userData.user || userData,
+  }
 }
 
 export async function updateClinicAdminPassword(accessToken, password) {

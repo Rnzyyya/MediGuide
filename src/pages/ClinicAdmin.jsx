@@ -11,6 +11,9 @@ import {
   ChevronUp,
   ClipboardList,
   Clock3,
+  Eye,
+  EyeOff,
+  Hourglass,
   LockKeyhole,
   LogIn,
   LogOut,
@@ -49,7 +52,9 @@ import {
 } from '../services/appointmentService'
 import {
   clearAdminSession,
+  completeClinicInvite,
   getAdminSession,
+  getClinicInviteSession,
   getPasswordRecoveryToken,
   isAdminAuthConfigured,
   requestClinicAdminPasswordReset,
@@ -131,12 +136,39 @@ function sortMessages(messages) {
   })
 }
 
+function PasswordInput({ value, onChange, visible, onToggle, autoComplete }) {
+  return (
+    <div className="password-input">
+      <input
+        type={visible ? 'text' : 'password'}
+        value={value}
+        onChange={onChange}
+        autoComplete={autoComplete}
+        minLength={8}
+        required
+      />
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-label={visible ? 'Hide password' : 'Show password'}
+        title={visible ? 'Hide password' : 'Show password'}
+      >
+        {visible ? <EyeOff size={17} /> : <Eye size={17} />}
+      </button>
+    </div>
+  )
+}
+
 function ClinicAdmin() {
   const [adminSession, setAdminSession] = useState(getAdminSession)
   const [searchParams, setSearchParams] = useSearchParams()
   const [loginForm, setLoginForm] = useState({ email: '', password: '' })
   const [recoveryToken, setRecoveryToken] = useState(getPasswordRecoveryToken)
+  const [inviteSession, setInviteSession] = useState(getClinicInviteSession)
   const [resetForm, setResetForm] = useState({ password: '', confirmation: '' })
+  const [inviteForm, setInviteForm] = useState({ fullName: '', password: '', confirmation: '' })
+  const [visiblePasswords, setVisiblePasswords] = useState({})
+  const [pendingProfile, setPendingProfile] = useState(null)
   const [isAuthenticating, setIsAuthenticating] = useState(false)
   const [doctors, setDoctors] = useState([])
   const [appointments, setAppointments] = useState([])
@@ -233,6 +265,10 @@ function ClinicAdmin() {
         loginForm.password,
       )
       setLoginForm({ email: '', password: '' })
+      if (session.pending) {
+        setPendingProfile(session.user)
+        return
+      }
       setAdminSession(session)
     } catch (err) {
       setError(err.message)
@@ -286,6 +322,46 @@ function ClinicAdmin() {
     } finally {
       setIsAuthenticating(false)
     }
+  }
+
+  async function handleInviteCompletion(event) {
+    event.preventDefault()
+    setError('')
+    setStatusMessage('')
+    if (inviteForm.fullName.trim().length < 2) {
+      setError('Enter the staff member\'s full name.')
+      return
+    }
+    if (inviteForm.password.length < 8) {
+      setError('Use at least 8 characters for the password.')
+      return
+    }
+    if (inviteForm.password !== inviteForm.confirmation) {
+      setError('The passwords do not match.')
+      return
+    }
+
+    setIsAuthenticating(true)
+    try {
+      const result = await completeClinicInvite(inviteSession.accessToken, {
+        fullName: inviteForm.fullName.trim(),
+        password: inviteForm.password,
+      })
+      setPendingProfile({
+        full_name: result.request?.full_name || inviteForm.fullName.trim(),
+        email: result.request?.email || result.user?.email,
+      })
+      setInviteSession(null)
+      setInviteForm({ fullName: '', password: '', confirmation: '' })
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setIsAuthenticating(false)
+    }
+  }
+
+  function togglePassword(field) {
+    setVisiblePasswords((current) => ({ ...current, [field]: !current[field] }))
   }
 
   async function handleAdminLogout() {
@@ -631,7 +707,9 @@ function ClinicAdmin() {
       </div>
       <div>
         <h1>AIC Clinic Workspace</h1>
-        <p>Manage San Pablo appointments and patient records | {adminRole.replaceAll('_', ' ')}</p>
+        <p>{adminSession
+          ? `Manage San Pablo appointments and patient records | ${adminRole.replaceAll('_', ' ')}`
+          : 'Secure access for authorized AIC clinic staff'}</p>
       </div>
       {adminSession && (
         <button
@@ -657,14 +735,24 @@ function ClinicAdmin() {
           <section className="appointment-section admin-login-panel">
             <div className="admin-login-heading">
               <span className="admin-login-icon">
-                <LockKeyhole size={24} />
+                {pendingProfile ? <Hourglass size={24} /> : <LockKeyhole size={24} />}
               </span>
               <div>
-                <h2>{recoveryToken ? 'Reset clinic staff password' : 'Clinic staff sign in'}</h2>
+                <h2>{pendingProfile
+                  ? 'Approval pending'
+                  : inviteSession
+                    ? 'Complete your clinic account'
+                    : recoveryToken
+                      ? 'Reset clinic staff password'
+                      : 'Clinic staff sign in'}</h2>
                 <p>
-                  {recoveryToken
-                    ? 'Choose a new password for the authorized clinic account.'
-                    : 'Use an authorized clinic account to continue.'}
+                  {pendingProfile
+                    ? `Welcome${pendingProfile.full_name ? `, ${pendingProfile.full_name}` : ''}. Your account setup is complete.`
+                    : inviteSession
+                      ? 'Set your password and submit your details for approval.'
+                      : recoveryToken
+                        ? 'Choose a new password for the authorized clinic account.'
+                        : 'Use an authorized clinic account to continue.'}
                 </p>
               </div>
             </div>
@@ -690,34 +778,79 @@ function ClinicAdmin() {
               </div>
             )}
 
-            {recoveryToken ? (
+            {pendingProfile ? (
+              <div className="staff-pending-panel" role="status">
+                <Hourglass size={28} />
+                <strong>Wait for super-admin confirmation</strong>
+                <p>Your clinic access request is pending. You can sign in after a super admin assigns your role.</p>
+                {pendingProfile.email && <small>{pendingProfile.email}</small>}
+                <button type="button" className="admin-recovery-btn" onClick={() => setPendingProfile(null)}>
+                  Back to sign in
+                </button>
+              </div>
+            ) : inviteSession ? (
+              <form className="admin-login-form" onSubmit={handleInviteCompletion}>
+                <label className="appointment-field">
+                  <span>Full name</span>
+                  <input
+                    type="text"
+                    value={inviteForm.fullName}
+                    onChange={(event) => setInviteForm((current) => ({ ...current, fullName: event.target.value }))}
+                    autoComplete="name"
+                    required
+                  />
+                </label>
+                <label className="appointment-field">
+                  <span>Create password</span>
+                  <PasswordInput
+                    value={inviteForm.password}
+                    onChange={(event) => setInviteForm((current) => ({ ...current, password: event.target.value }))}
+                    visible={visiblePasswords.invitePassword}
+                    onToggle={() => togglePassword('invitePassword')}
+                    autoComplete="new-password"
+                  />
+                </label>
+                <label className="appointment-field">
+                  <span>Confirm password</span>
+                  <PasswordInput
+                    value={inviteForm.confirmation}
+                    onChange={(event) => setInviteForm((current) => ({ ...current, confirmation: event.target.value }))}
+                    visible={visiblePasswords.inviteConfirmation}
+                    onToggle={() => togglePassword('inviteConfirmation')}
+                    autoComplete="new-password"
+                  />
+                </label>
+                <button className="appointment-primary-btn" type="submit" disabled={isAuthenticating}>
+                  {isAuthenticating ? <Loader2 size={18} className="spinning" /> : <CheckCircle2 size={18} />}
+                  Complete account
+                </button>
+              </form>
+            ) : recoveryToken ? (
               <form className="admin-login-form" onSubmit={handlePasswordUpdate}>
                 <label className="appointment-field">
                   <span>New password</span>
-                  <input
-                    type="password"
+                  <PasswordInput
                     value={resetForm.password}
                     onChange={(event) => setResetForm((current) => ({
                       ...current,
                       password: event.target.value,
                     }))}
+                    visible={visiblePasswords.resetPassword}
+                    onToggle={() => togglePassword('resetPassword')}
                     autoComplete="new-password"
-                    minLength={8}
-                    required
                   />
                 </label>
                 <label className="appointment-field">
                   <span>Confirm new password</span>
-                  <input
-                    type="password"
+                  <PasswordInput
                     value={resetForm.confirmation}
                     onChange={(event) => setResetForm((current) => ({
                       ...current,
                       confirmation: event.target.value,
                     }))}
+                    visible={visiblePasswords.resetConfirmation}
+                    onToggle={() => togglePassword('resetConfirmation')}
                     autoComplete="new-password"
-                    minLength={8}
-                    required
                   />
                 </label>
                 <button
@@ -748,15 +881,15 @@ function ClinicAdmin() {
                 </label>
                 <label className="appointment-field">
                   <span>Password</span>
-                  <input
-                    type="password"
+                  <PasswordInput
                     value={loginForm.password}
                     onChange={(event) => setLoginForm((current) => ({
                       ...current,
                       password: event.target.value,
                     }))}
+                    visible={visiblePasswords.loginPassword}
+                    onToggle={() => togglePassword('loginPassword')}
                     autoComplete="current-password"
-                    required
                   />
                 </label>
                 <button

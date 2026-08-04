@@ -341,6 +341,26 @@ export function listClinicStaff() {
   return request('/api/staff', { admin: true })
 }
 
+export function listClinicStaffRequests() {
+  return request('/api/staff/requests', { admin: true })
+}
+
+export function approveClinicStaffRequest(userId, payload) {
+  return request(`/api/staff/requests/${userId}/approve`, {
+    admin: true,
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function declineClinicStaffRequest(userId, payload = {}) {
+  return request(`/api/staff/requests/${userId}/decline`, {
+    admin: true,
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
 export function createClinicStaff(payload) {
   return request('/api/staff', {
     admin: true,

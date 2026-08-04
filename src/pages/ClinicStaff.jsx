@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, Loader2, Save, ShieldCheck, UserPlus } from 'lucide-react'
-import { createClinicStaff, listClinicStaff, updateClinicStaff } from '../services/appointmentService'
+import { CheckCircle2, Loader2, Save, ShieldCheck, UserPlus, XCircle } from 'lucide-react'
+import {
+  approveClinicStaffRequest,
+  createClinicStaff,
+  declineClinicStaffRequest,
+  listClinicStaff,
+  listClinicStaffRequests,
+  updateClinicStaff,
+} from '../services/appointmentService'
 
 const ROLES = [
   ['super_admin', 'Super admin'],
@@ -11,6 +18,8 @@ const ROLES = [
 
 export default function ClinicStaff({ doctors, setError, setStatusMessage }) {
   const [staff, setStaff] = useState([])
+  const [requests, setRequests] = useState([])
+  const [requestEdits, setRequestEdits] = useState({})
   const [loading, setLoading] = useState(true)
   const [savingId, setSavingId] = useState('')
   const [form, setForm] = useState({ email: '', full_name: '', role: 'clinic_admin', doctor_id: '' })
@@ -18,8 +27,12 @@ export default function ClinicStaff({ doctors, setError, setStatusMessage }) {
   async function loadStaff() {
     setLoading(true)
     try {
-      const data = await listClinicStaff()
-      setStaff(data.staff || [])
+      const [staffData, requestData] = await Promise.all([
+        listClinicStaff(),
+        listClinicStaffRequests(),
+      ])
+      setStaff(staffData.staff || [])
+      setRequests(requestData.requests || [])
     } catch (error) {
       setError(error.message)
     } finally {
@@ -59,11 +72,73 @@ export default function ClinicStaff({ doctors, setError, setStatusMessage }) {
     }
   }
 
+  function requestEdit(request) {
+    return requestEdits[request.user_id] || { role: 'secretary', doctor_id: '' }
+  }
+
+  function updateRequestEdit(userId, field, value) {
+    setRequestEdits((current) => ({
+      ...current,
+      [userId]: { role: 'secretary', doctor_id: '', ...(current[userId] || {}), [field]: value },
+    }))
+  }
+
+  async function reviewRequest(request, decision) {
+    const edit = requestEdit(request)
+    if (decision === 'decline' && !window.confirm(`Decline access for ${request.full_name}?`)) return
+    setSavingId(request.user_id)
+    setError('')
+    try {
+      if (decision === 'approve') {
+        await approveClinicStaffRequest(request.user_id, edit)
+        setStatusMessage(`${request.full_name} was approved as ${edit.role.replaceAll('_', ' ')}.`)
+      } else {
+        await declineClinicStaffRequest(request.user_id)
+        setStatusMessage(`${request.full_name}'s access request was declined.`)
+      }
+      await loadStaff()
+    } catch (error) {
+      setError(error.message)
+    } finally {
+      setSavingId('')
+    }
+  }
+
   return (
     <section className="appointment-section">
       <div className="appointment-section__title"><ShieldCheck size={18} /><h2>Staff Access</h2></div>
+      <div className="staff-request-list">
+        <div className="clinic-section-heading">
+          <div><strong>Pending approval</strong><span>Assign a role before granting clinic access.</span></div>
+          <span className="status-pill status-pill--pending">{requests.filter((request) => request.status === 'pending').length} pending</span>
+        </div>
+        {requests.filter((request) => request.status === 'pending').map((request) => {
+          const edit = requestEdit(request)
+          return (
+            <article className="staff-request-card" key={request.user_id}>
+              <div><strong>{request.full_name}</strong><span>{request.email}</span></div>
+              <select value={edit.role} onChange={(event) => updateRequestEdit(request.user_id, 'role', event.target.value)}>
+                {ROLES.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+              </select>
+              <select value={edit.doctor_id} disabled={edit.role !== 'doctor'} onChange={(event) => updateRequestEdit(request.user_id, 'doctor_id', event.target.value)}>
+                <option value="">Link doctor profile</option>
+                {doctors.map((doctor) => <option value={doctor.id} key={doctor.id}>{doctor.name}</option>)}
+              </select>
+              <div className="staff-request-actions">
+                <button type="button" className="admin-action-btn admin-action-btn--primary" onClick={() => reviewRequest(request, 'approve')} disabled={savingId === request.user_id}>
+                  {savingId === request.user_id ? <Loader2 size={15} className="spinning" /> : <CheckCircle2 size={15} />} Approve
+                </button>
+                <button type="button" className="admin-action-btn" onClick={() => reviewRequest(request, 'decline')} disabled={savingId === request.user_id}>
+                  <XCircle size={15} /> Decline
+                </button>
+              </div>
+            </article>
+          )
+        })}
+        {!loading && requests.every((request) => request.status !== 'pending') && <p className="appointment-empty">No pending staff requests.</p>}
+      </div>
       <form className="staff-create-form" onSubmit={addStaff}>
-        <input required type="email" placeholder="Supabase user email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
+        <input required type="email" placeholder="Staff email address" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
         <input placeholder="Full name" value={form.full_name} onChange={(event) => setForm({ ...form, full_name: event.target.value })} />
         <select value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value })}>
           {ROLES.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
@@ -76,7 +151,7 @@ export default function ClinicStaff({ doctors, setError, setStatusMessage }) {
           {savingId === 'new' ? <Loader2 size={16} className="spinning" /> : <UserPlus size={16} />} Add staff
         </button>
       </form>
-      <p className="archive-intro">The email must already exist under Supabase Authentication. Deactivate access instead of deleting staff history.</p>
+      <p className="archive-intro">Invited staff appear above after completing account setup. Direct access can still be assigned to an existing authentication account. Deactivate access instead of deleting staff history.</p>
       <div className="staff-table-wrap">
         <table className="clinic-data-table">
           <thead><tr><th>Staff</th><th>Role</th><th>Doctor profile</th><th>Status</th><th></th></tr></thead>

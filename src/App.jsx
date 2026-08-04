@@ -59,7 +59,7 @@ function RecoveryRedirect() {
 
   useEffect(() => {
     const params = new URLSearchParams(location.hash.replace(/^#/, ''))
-    if (params.get('type') === 'recovery' && location.pathname !== '/clinic-admin') {
+    if (['recovery', 'invite'].includes(params.get('type')) && location.pathname !== '/clinic-admin') {
       navigate({
         pathname: '/clinic-admin',
         hash: location.hash,

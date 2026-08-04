@@ -168,11 +168,19 @@ class AppointmentSecurityTests(unittest.TestCase):
             ("get", "/api/staff"),
             ("post", "/api/staff"),
             ("patch", "/api/staff/test-id"),
+            ("get", "/api/staff/requests"),
+            ("post", "/api/staff/requests/test-id/approve"),
+            ("post", "/api/staff/requests/test-id/decline"),
         ]:
             with self.subTest(method=method, path=path):
                 response = getattr(self.client, method)(path, json={})
                 self.assertEqual(response.status_code, 401)
                 self.assertEqual(response.get_json()["code"], "admin_auth_required")
+
+    def test_staff_onboarding_requires_invitation_authentication(self):
+        response = self.client.post("/api/staff/onboarding", json={"full_name": "Test Staff"})
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.get_json()["code"], "auth_required")
 
     def test_cors_allows_patient_access_code_header(self):
         response = self.client.options(

@@ -60,6 +60,52 @@ def admin_email_allowlist():
     }
 
 
+def authenticate_supabase_user_request():
+    authorization = request.headers.get("Authorization", "")
+    if not authorization.startswith("Bearer "):
+        return None, (
+            jsonify({"error": "Authentication required", "code": "auth_required"}),
+            401,
+        )
+
+    supabase_url, publishable_key = supabase_auth_config()
+    if not supabase_url or not publishable_key:
+        return None, (
+            jsonify({"error": "Authentication is not configured", "code": "auth_unavailable"}),
+            503,
+        )
+
+    access_token = authorization.removeprefix("Bearer ").strip()
+    try:
+        response = requests.get(
+            f"{supabase_url}/auth/v1/user",
+            headers={
+                "apikey": publishable_key,
+                "Authorization": f"Bearer {access_token}",
+            },
+            timeout=8,
+        )
+    except requests.RequestException as exc:
+        logging.warning("Supabase user verification failed: %s", exc)
+        return None, (
+            jsonify({"error": "Unable to verify account", "code": "auth_unavailable"}),
+            503,
+        )
+    if response.status_code != 200:
+        return None, (
+            jsonify({"error": "Invitation session is invalid or expired", "code": "auth_invalid"}),
+            401,
+        )
+    try:
+        payload = response.json()
+    except ValueError:
+        return None, (
+            jsonify({"error": "Unable to read the invited account", "code": "auth_invalid"}),
+            401,
+        )
+    return payload.get("user", payload), None
+
+
 def authenticate_admin_request():
     authorization = request.headers.get("Authorization", "")
     if not authorization.startswith("Bearer "):
@@ -135,6 +181,7 @@ def authenticate_admin_request():
     metadata_role = app_metadata.get("role") or app_metadata.get("user_role")
     role = "super_admin" if metadata_role == "admin" else metadata_role
     staff_record = None
+    staff_request = None
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
@@ -144,6 +191,13 @@ def authenticate_admin_request():
                     where user_id = %s
                 """, (user.get("id"),))
                 staff_record = cursor.fetchone()
+                if not staff_record:
+                    cursor.execute("""
+                        select full_name, status
+                        from clinic_staff_requests
+                        where user_id = %s
+                    """, (user.get("id"),))
+                    staff_request = cursor.fetchone()
     except Exception as exc:
         # The role table is additive; metadata remains a safe fallback while a
         # deployment is waiting for its database migration.
@@ -164,6 +218,29 @@ def authenticate_admin_request():
             "clinic_role": role,
             "clinic_staff_name": staff_record.get("full_name"),
         }
+
+    if not staff_record and staff_request:
+        request_status = staff_request["status"]
+        if request_status == "pending":
+            return None, (
+                jsonify({
+                    "error": "Your clinic access request is awaiting super-admin approval",
+                    "code": "staff_approval_pending",
+                    "user": {
+                        "email": email,
+                        "full_name": staff_request.get("full_name"),
+                    },
+                }),
+                403,
+            )
+        if request_status == "declined":
+            return None, (
+                jsonify({
+                    "error": "Your clinic access request was not approved",
+                    "code": "staff_approval_declined",
+                }),
+                403,
+            )
 
     allowed_roles = {"super_admin", "clinic_admin", "doctor", "secretary"}
     is_allowed = role in allowed_roles or email in admin_email_allowlist()
@@ -1145,6 +1222,166 @@ def restore_patient_document(document_id):
         return jsonify({"error": "Unable to restore patient document"}), 500
 
 
+@app.route("/api/staff/onboarding", methods=["POST"])
+def submit_staff_onboarding():
+    user, error_response = authenticate_supabase_user_request()
+    if error_response:
+        return error_response
+    data = request.get_json() or {}
+    try:
+        full_name = limited_field(data, "full_name", 160, required=True)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    email = str(user.get("email") or "").strip().lower()
+    if not email:
+        return jsonify({"error": "The invited account has no email address"}), 400
+
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    select is_active from clinic_staff where user_id = %s
+                """, (user.get("id"),))
+                existing_staff = cursor.fetchone()
+                if existing_staff:
+                    message = (
+                        "This account already has clinic access"
+                        if existing_staff["is_active"]
+                        else "This clinic account has been deactivated"
+                    )
+                    return jsonify({"error": message, "code": "staff_account_exists"}), 409
+                cursor.execute("""
+                    insert into clinic_staff_requests (user_id, email, full_name, status)
+                    values (%s, %s, %s, 'pending')
+                    on conflict (user_id) do update set
+                      email = excluded.email,
+                      full_name = excluded.full_name,
+                      status = 'pending',
+                      requested_at = now(),
+                      reviewed_at = null,
+                      reviewed_by = null,
+                      review_notes = null,
+                      updated_at = now()
+                    returning user_id, email, full_name, status, requested_at
+                """, (user.get("id"), email, full_name))
+                staff_request = row_to_json(cursor.fetchone())
+        return jsonify({"request": staff_request}), 201
+    except Exception as exc:
+        logging.exception("Submit staff onboarding failed: %s", exc)
+        return jsonify({"error": "Unable to submit the clinic access request"}), 500
+
+
+@app.route("/api/staff/requests", methods=["GET"])
+@require_super_admin
+def list_staff_requests():
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    select user_id, email, full_name, status, requested_at,
+                           reviewed_at, review_notes
+                    from clinic_staff_requests
+                    order by
+                      case status when 'pending' then 0 else 1 end,
+                      requested_at desc
+                    limit 200
+                """)
+                staff_requests = rows_to_json(cursor.fetchall())
+        return jsonify({"requests": staff_requests})
+    except Exception as exc:
+        logging.exception("List staff requests failed: %s", exc)
+        return jsonify({"error": "Unable to load staff access requests"}), 500
+
+
+@app.route("/api/staff/requests/<user_id>/approve", methods=["POST"])
+@require_super_admin
+def approve_staff_request(user_id):
+    data = request.get_json() or {}
+    role = clean_field(data, "role") or "secretary"
+    doctor_id = clean_field(data, "doctor_id")
+    if role not in {"super_admin", "clinic_admin", "doctor", "secretary"}:
+        return jsonify({"error": "Invalid clinic staff role"}), 400
+    if role == "doctor" and not doctor_id:
+        return jsonify({"error": "Link a doctor profile before approving doctor access"}), 400
+    if role != "doctor":
+        doctor_id = None
+
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    select user_id, email, full_name
+                    from clinic_staff_requests
+                    where user_id = %s and status = 'pending'
+                    for update
+                """, (user_id,))
+                staff_request = cursor.fetchone()
+                if not staff_request:
+                    return jsonify({"error": "Pending staff request not found"}), 404
+                cursor.execute("""
+                    insert into clinic_staff (user_id, email, full_name, doctor_id, role, is_active)
+                    values (%s, %s, %s, %s, %s, true)
+                    on conflict (user_id) do update set
+                      email = excluded.email,
+                      full_name = excluded.full_name,
+                      doctor_id = excluded.doctor_id,
+                      role = excluded.role,
+                      is_active = true,
+                      archived_at = null,
+                      updated_at = now()
+                    returning *
+                """, (
+                    staff_request["user_id"],
+                    staff_request["email"],
+                    staff_request["full_name"],
+                    doctor_id,
+                    role,
+                ))
+                staff = row_to_json(cursor.fetchone())
+                cursor.execute("""
+                    update clinic_staff_requests
+                    set status = 'approved', reviewed_at = now(), reviewed_by = %s,
+                        review_notes = %s, updated_at = now()
+                    where user_id = %s
+                """, (
+                    g.admin_user.get("id"),
+                    limited_field(data, "review_notes", 500),
+                    user_id,
+                ))
+                write_audit_log(cursor, "approve", "clinic_staff_request", user_id, {"role": role})
+        return jsonify({"staff": staff})
+    except Exception as exc:
+        logging.exception("Approve staff request failed: %s", exc)
+        return jsonify({"error": "Unable to approve staff access"}), 500
+
+
+@app.route("/api/staff/requests/<user_id>/decline", methods=["POST"])
+@require_super_admin
+def decline_staff_request(user_id):
+    data = request.get_json() or {}
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    update clinic_staff_requests
+                    set status = 'declined', reviewed_at = now(), reviewed_by = %s,
+                        review_notes = %s, updated_at = now()
+                    where user_id = %s and status = 'pending'
+                    returning user_id
+                """, (
+                    g.admin_user.get("id"),
+                    limited_field(data, "review_notes", 500),
+                    user_id,
+                ))
+                if not cursor.fetchone():
+                    return jsonify({"error": "Pending staff request not found"}), 404
+                write_audit_log(cursor, "decline", "clinic_staff_request", user_id)
+        return jsonify({"status": "declined"})
+    except Exception as exc:
+        logging.exception("Decline staff request failed: %s", exc)
+        return jsonify({"error": "Unable to decline staff access"}), 500
+
+
 @app.route("/api/staff", methods=["GET"])
 @require_super_admin
 def list_clinic_staff():
@@ -1204,6 +1441,12 @@ def create_clinic_staff():
                     role,
                 ))
                 staff = row_to_json(cursor.fetchone())
+                cursor.execute("""
+                    update clinic_staff_requests
+                    set status = 'approved', reviewed_at = now(), reviewed_by = %s,
+                        updated_at = now()
+                    where user_id = %s
+                """, (g.admin_user.get("id"), staff["user_id"]))
                 write_audit_log(cursor, "create", "clinic_staff", staff["user_id"], {"role": role})
         return jsonify({"staff": staff}), 201
     except Exception as exc:

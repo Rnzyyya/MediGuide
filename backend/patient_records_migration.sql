@@ -12,6 +12,19 @@ create table if not exists clinic_staff (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists clinic_staff_requests (
+  user_id uuid primary key,
+  email text not null unique,
+  full_name text not null,
+  status text not null default 'pending'
+    check (status in ('pending', 'approved', 'declined')),
+  requested_at timestamptz not null default now(),
+  reviewed_at timestamptz,
+  reviewed_by uuid,
+  review_notes text,
+  updated_at timestamptz not null default now()
+);
+
 create table if not exists patient_profiles (
   id uuid primary key default gen_random_uuid(),
   full_name text not null,
@@ -121,8 +134,11 @@ create index if not exists idx_patient_profiles_archived on patient_profiles(arc
 create index if not exists idx_patient_encounters_patient on patient_encounters(patient_id, visit_date desc);
 create index if not exists idx_patient_documents_patient on patient_documents(patient_id, created_at desc);
 create index if not exists idx_clinic_staff_role on clinic_staff(role, is_active);
+create index if not exists idx_clinic_staff_requests_status
+  on clinic_staff_requests(status, requested_at desc);
 
 alter table clinic_staff enable row level security;
+alter table clinic_staff_requests enable row level security;
 alter table patient_profiles enable row level security;
 alter table patient_encounters enable row level security;
 alter table patient_documents enable row level security;
