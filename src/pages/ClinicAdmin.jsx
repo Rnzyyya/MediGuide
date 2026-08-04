@@ -116,6 +116,7 @@ function ClinicAdmin() {
   const [statusFilter, setStatusFilter] = useState('')
   const [replyDrafts, setReplyDrafts] = useState({})
   const [appointmentEdits, setAppointmentEdits] = useState({})
+  const [appointmentAction, setAppointmentAction] = useState(null)
   const [doctorForm, setDoctorForm] = useState({
     name: '',
     specialty: 'Orthopedic Specialist',
@@ -303,14 +304,32 @@ function ClinicAdmin() {
   }
 
   async function setAppointmentStatus(appointmentId, status) {
+    if (appointmentAction?.appointmentId) return
+
+    const previousStatus = appointments.find((appointment) => appointment.id === appointmentId)?.status
     setError('')
     setStatusMessage('')
+    setAppointmentAction({ appointmentId, status })
+    setAppointments((current) => current.map((appointment) => (
+      appointment.id === appointmentId ? { ...appointment, status } : appointment
+    )))
+
     try {
       await updateAppointment(appointmentId, { status }, { admin: true })
-      setStatusMessage('Appointment status updated.')
-      await loadAdminData()
+      setStatusMessage(`Appointment marked as ${STATUS_LABELS[status].toLowerCase()}.`)
+
+      if (statusFilter && statusFilter !== status) {
+        setAppointments((current) => current.filter((appointment) => appointment.id !== appointmentId))
+      }
     } catch (err) {
+      setAppointments((current) => current.map((appointment) => (
+        appointment.id === appointmentId
+          ? { ...appointment, status: previousStatus }
+          : appointment
+      )))
       setError(err.message)
+    } finally {
+      setAppointmentAction(null)
     }
   }
 
@@ -776,9 +795,17 @@ function ClinicAdmin() {
                   const edit = editFor(appointment)
                   const threadMessages = messagesByAppointment[appointment.id] || []
                   const isThreadExpanded = Boolean(expandedThreads[appointment.id])
+                  const activeAppointmentAction = appointmentAction?.appointmentId === appointment.id
                   const visibleMessages = isThreadExpanded
                     ? threadMessages
                     : threadMessages.slice(-4)
+
+                  const statusActionContent = (status, icon, label) => (
+                    appointmentAction?.appointmentId === appointment.id
+                      && appointmentAction.status === status
+                      ? <><Loader2 size={16} className="spinning" /> Updating</>
+                      : <>{icon}{label}</>
+                  )
 
                   return (
                     <article className="admin-appointment-card" key={appointment.id}>
@@ -837,36 +864,40 @@ function ClinicAdmin() {
 
                       <div className="admin-card-actions">
                         <button
-                          className="admin-action-btn admin-action-btn--primary"
+                          className={`admin-action-btn${['approved', 'confirmed'].includes(appointment.status) ? ' admin-action-btn--selected-success' : ''}`}
                           type="button"
                           onClick={() => setAppointmentStatus(appointment.id, 'approved')}
+                          disabled={activeAppointmentAction || ['approved', 'confirmed'].includes(appointment.status)}
+                          aria-pressed={['approved', 'confirmed'].includes(appointment.status)}
                         >
-                          <CheckCircle2 size={16} />
-                          Approve
+                          {statusActionContent('approved', <CheckCircle2 size={16} />, 'Approve')}
                         </button>
                         <button
-                          className="admin-action-btn admin-action-btn--danger"
+                          className={`admin-action-btn${appointment.status === 'declined' ? ' admin-action-btn--selected-danger' : ''}`}
                           type="button"
                           onClick={() => setAppointmentStatus(appointment.id, 'declined')}
+                          disabled={activeAppointmentAction || appointment.status === 'declined'}
+                          aria-pressed={appointment.status === 'declined'}
                         >
-                          <XCircle size={16} />
-                          Decline
+                          {statusActionContent('declined', <XCircle size={16} />, 'Decline')}
                         </button>
                         <button
-                          className="admin-action-btn"
+                          className={`admin-action-btn${appointment.status === 'completed' ? ' admin-action-btn--selected-success' : ''}`}
                           type="button"
                           onClick={() => setAppointmentStatus(appointment.id, 'completed')}
+                          disabled={activeAppointmentAction || appointment.status === 'completed'}
+                          aria-pressed={appointment.status === 'completed'}
                         >
-                          <CheckCircle2 size={16} />
-                          Complete
+                          {statusActionContent('completed', <CheckCircle2 size={16} />, 'Complete')}
                         </button>
                         <button
-                          className="admin-action-btn"
+                          className={`admin-action-btn${appointment.status === 'cancelled' ? ' admin-action-btn--selected-danger' : ''}`}
                           type="button"
                           onClick={() => setAppointmentStatus(appointment.id, 'cancelled')}
+                          disabled={activeAppointmentAction || appointment.status === 'cancelled'}
+                          aria-pressed={appointment.status === 'cancelled'}
                         >
-                          <XCircle size={16} />
-                          Cancel
+                          {statusActionContent('cancelled', <XCircle size={16} />, 'Cancel')}
                         </button>
                         {['completed', 'declined', 'cancelled'].includes(appointment.status) && (
                           <button

@@ -867,9 +867,23 @@
   color: var(--color-neutral-800);
 }
 
-.admin-action-btn--danger {
+.admin-action-btn--selected-success,
+.admin-action-btn--selected-success:disabled {
+  background: #dcfce7;
+  color: #166534;
+  opacity: 1;
+}
+
+.admin-action-btn--selected-danger,
+.admin-action-btn--selected-danger:disabled {
   background: #fee2e2;
   color: #991b1b;
+  opacity: 1;
+}
+
+.admin-card-actions .admin-action-btn:disabled:not([aria-pressed="true"]) {
+  opacity: 0.58;
+  cursor: wait;
 }
 
 .admin-reply {
