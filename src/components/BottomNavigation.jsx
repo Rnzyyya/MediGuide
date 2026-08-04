@@ -1,18 +1,41 @@
 import { useLocation, Link } from 'react-router-dom'
-import { Bone, CalendarCheck, ClipboardList, Home, MessageCircle, MapPin } from 'lucide-react'
-import { useAdminSessionStatus } from '../hooks/useCustomHooks'
+import {
+  Archive,
+  Bone,
+  CalendarCheck,
+  CalendarClock,
+  CalendarDays,
+  Home,
+  MessageCircle,
+  MapPin,
+  ShieldCheck,
+  Stethoscope,
+  Users,
+} from 'lucide-react'
+import { useAdminSession } from '../hooks/useCustomHooks'
+import { getAllowedAdminSections } from '../services/adminAccess'
 import './BottomNavigation.css'
 
+const ADMIN_SECTION_ICONS = {
+  appointments: Stethoscope,
+  calendar: CalendarDays,
+  patients: Users,
+  availability: CalendarClock,
+  doctors: Stethoscope,
+  staff: ShieldCheck,
+  archive: Archive,
+}
+
 /**
- * Mobile-first bottom navigation component
- * Displays three navigation buttons: Home, Chat, and Map
- * Uses lucide-react icons for consistent, lightweight icons
+ * Mobile-first navigation that becomes a role-aware clinic sidebar on desktop.
  */
 function BottomNavigation() {
   const location = useLocation()
-  const isAdmin = useAdminSessionStatus()
+  const adminSession = useAdminSession()
+  const isAdmin = Boolean(adminSession)
+  const activeAdminSection = new URLSearchParams(location.search).get('section') || 'appointments'
 
-  const navItems = [
+  const patientNavItems = [
     {
       id: 'home',
       label: 'Home',
@@ -27,21 +50,13 @@ function BottomNavigation() {
       icon: MessageCircle,
       ariaLabel: 'Open chatbot'
     },
-    isAdmin
-      ? {
-          id: 'admin',
-          label: 'Admin',
-          path: '/clinic-admin',
-          icon: ClipboardList,
-          ariaLabel: 'Open clinic administration',
-        }
-      : {
-          id: 'appointments',
-          label: 'Book',
-          path: '/appointments',
-          icon: CalendarCheck,
-          ariaLabel: 'Open appointment booking',
-        },
+    {
+      id: 'appointments',
+      label: 'Book',
+      path: '/appointments',
+      icon: CalendarCheck,
+      ariaLabel: 'Open appointment booking',
+    },
     {
       id: 'map',
       label: 'Clinic',
@@ -51,18 +66,29 @@ function BottomNavigation() {
     }
   ]
 
+  const adminNavItems = getAllowedAdminSections(adminSession).map((section) => ({
+    ...section,
+    path: `/clinic-admin?section=${section.id}`,
+    icon: ADMIN_SECTION_ICONS[section.id],
+    ariaLabel: `Open clinic ${section.label.toLowerCase()}`,
+  }))
+  const navItems = isAdmin ? adminNavItems : patientNavItems
+  const brandPath = isAdmin ? adminNavItems[0]?.path || '/clinic-admin' : '/'
+
   return (
-    <nav className="bottom-nav" role="navigation" aria-label="Main navigation">
-      <Link className="bottom-nav__brand" to="/" aria-label="Open OrthoGuide home">
+    <nav className={`bottom-nav${isAdmin ? ' bottom-nav--admin' : ''}`} role="navigation" aria-label={isAdmin ? 'Clinic workspace navigation' : 'Main navigation'}>
+      <Link className="bottom-nav__brand" to={brandPath} aria-label={isAdmin ? 'Open clinic workspace' : 'Open OrthoGuide home'}>
         <span className="bottom-nav__brand-icon"><Bone size={24} /></span>
         <span>
           <strong>OrthoGuide</strong>
           <small>AIC San Pablo partner</small>
         </span>
       </Link>
-      <div className="bottom-nav__container">
+      <div className={`bottom-nav__container${isAdmin ? ' bottom-nav__container--admin' : ''}`}>
         {navItems.map(({ id, label, path, icon: Icon, ariaLabel }) => {
-          const isActive = location.pathname === path
+          const isActive = isAdmin
+            ? location.pathname === '/clinic-admin' && activeAdminSection === id
+            : location.pathname === path
           return (
             <Link
               key={id}

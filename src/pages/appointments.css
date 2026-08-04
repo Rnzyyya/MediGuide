@@ -762,24 +762,6 @@
   text-decoration: underline;
 }
 
-.admin-tabs {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
-  gap: var(--spacing-2);
-}
-
-.admin-tabs button {
-  min-height: 40px;
-  background: var(--color-neutral-100);
-  color: var(--color-neutral-700);
-  font-weight: 800;
-}
-
-.admin-tabs button.active {
-  background: var(--color-primary);
-  color: white;
-}
-
 .admin-toolbar {
   display: grid;
   grid-template-columns: 1fr 44px;
@@ -1409,10 +1391,6 @@
 
   .lookup-fields button {
     width: 100%;
-  }
-
-  .admin-tabs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .admin-reply {

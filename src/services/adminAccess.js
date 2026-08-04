@@ -1,0 +1,22 @@
+export const ADMIN_SECTIONS = [
+  { id: 'appointments', label: 'Requests', roles: ['super_admin', 'clinic_admin', 'doctor', 'secretary'] },
+  { id: 'calendar', label: 'Calendar', roles: ['super_admin', 'clinic_admin', 'doctor', 'secretary'] },
+  { id: 'patients', label: 'Patients', roles: ['super_admin', 'clinic_admin', 'doctor', 'secretary'] },
+  { id: 'availability', label: 'Availability', roles: ['super_admin', 'clinic_admin', 'secretary'] },
+  { id: 'doctors', label: 'Doctors', roles: ['super_admin', 'clinic_admin'] },
+  { id: 'staff', label: 'Staff', roles: ['super_admin'] },
+  { id: 'archive', label: 'Archive', roles: ['super_admin', 'clinic_admin'] },
+]
+
+export function normalizeAdminRole(session) {
+  const metadataRole = session?.user?.app_metadata?.role
+    || session?.user?.app_metadata?.user_role
+  const role = session?.admin?.role || metadataRole || 'clinic_admin'
+  return role === 'admin' ? 'super_admin' : role
+}
+
+export function getAllowedAdminSections(session) {
+  const role = normalizeAdminRole(session)
+  return ADMIN_SECTIONS.filter((section) => section.roles.includes(role))
+}
+

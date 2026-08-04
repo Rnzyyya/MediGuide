@@ -119,6 +119,25 @@
   }
 }
 
+.bottom-nav__container--admin {
+  justify-content: flex-start;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.bottom-nav__container--admin::-webkit-scrollbar {
+  display: none;
+}
+
+.bottom-nav__container--admin .bottom-nav__item {
+  flex: 0 0 88px;
+}
+
+.bottom-nav__container--admin .bottom-nav__label {
+  line-height: 1.05;
+  white-space: normal;
+}
+
 @media (min-width: 900px) {
   .bottom-nav {
     position: static;
@@ -186,6 +205,14 @@
     gap: var(--spacing-2);
     height: auto;
     padding: 0;
+  }
+
+  .bottom-nav__container--admin {
+    overflow: visible;
+  }
+
+  .bottom-nav__container--admin .bottom-nav__item {
+    flex: 0 0 auto;
   }
 
   .bottom-nav__item {

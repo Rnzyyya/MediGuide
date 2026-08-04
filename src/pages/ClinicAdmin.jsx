@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   AlertCircle,
   Archive,
@@ -60,6 +61,7 @@ import {
 import ClinicCalendar from './ClinicCalendar'
 import ClinicPatients from './ClinicPatients'
 import ClinicStaff from './ClinicStaff'
+import { getAllowedAdminSections, normalizeAdminRole } from '../services/adminAccess'
 import './appointments.css'
 
 const STATUS_OPTIONS = [
@@ -127,11 +129,11 @@ function sortMessages(messages) {
 
 function ClinicAdmin() {
   const [adminSession, setAdminSession] = useState(getAdminSession)
+  const [searchParams, setSearchParams] = useSearchParams()
   const [loginForm, setLoginForm] = useState({ email: '', password: '' })
   const [recoveryToken, setRecoveryToken] = useState(getPasswordRecoveryToken)
   const [resetForm, setResetForm] = useState({ password: '', confirmation: '' })
   const [isAuthenticating, setIsAuthenticating] = useState(false)
-  const [activeTab, setActiveTab] = useState('appointments')
   const [doctors, setDoctors] = useState([])
   const [appointments, setAppointments] = useState([])
   const [schedules, setSchedules] = useState([])
@@ -165,6 +167,18 @@ function ClinicAdmin() {
   const [isCleaningRetention, setIsCleaningRetention] = useState(false)
   const [statusMessage, setStatusMessage] = useState('')
   const [error, setError] = useState('')
+  const adminRole = normalizeAdminRole(adminSession)
+  const allowedSections = useMemo(() => getAllowedAdminSections(adminSession), [adminSession])
+  const requestedSection = searchParams.get('section') || 'appointments'
+  const activeTab = allowedSections.some((section) => section.id === requestedSection)
+    ? requestedSection
+    : allowedSections[0]?.id || 'appointments'
+
+  useEffect(() => {
+    if (adminSession && requestedSection !== activeTab) {
+      setSearchParams({ section: activeTab }, { replace: true })
+    }
+  }, [activeTab, adminSession, requestedSection, setSearchParams])
 
   useEffect(() => {
     if (adminSession) {
@@ -298,31 +312,53 @@ function ClinicAdmin() {
         return
       }
 
-      const [doctorData, appointmentData, scheduleData, messageData] = await Promise.all([
-        listDoctors({ admin: true }),
-        listAppointments({ status: activeTab === 'appointments' ? statusFilter : '', admin: true }),
-        listSchedules({ admin: true }),
-        listClinicMessages('', { admin: true }),
-      ])
-      const nextAppointments = appointmentData.appointments || []
-      setDoctors(doctorData.doctors || [])
-      setAppointments(nextAppointments)
-      setSchedules(scheduleData.schedules || [])
+      if (activeTab === 'appointments') {
+        const [doctorData, appointmentData, messageData] = await Promise.all([
+          listDoctors({ admin: true }),
+          listAppointments({ status: statusFilter, admin: true }),
+          listClinicMessages('', { admin: true }),
+        ])
+        const nextAppointments = appointmentData.appointments || []
+        setDoctors(doctorData.doctors || [])
+        setAppointments(nextAppointments)
 
-      const nextMessages = {}
-      nextAppointments.forEach((appointment) => {
-        nextMessages[appointment.id] = []
-      })
-      const clinicMessages = messageData.messages || []
-      clinicMessages.forEach((message) => {
-        if (message.appointment_id && nextMessages[message.appointment_id]) {
-          nextMessages[message.appointment_id].push(message)
-        }
-      })
-      Object.keys(nextMessages).forEach((appointmentId) => {
-        nextMessages[appointmentId] = sortMessages(nextMessages[appointmentId])
-      })
-      setMessagesByAppointment(nextMessages)
+        const nextMessages = {}
+        nextAppointments.forEach((appointment) => {
+          nextMessages[appointment.id] = []
+        })
+        const clinicMessages = messageData.messages || []
+        clinicMessages.forEach((message) => {
+          if (message.appointment_id && nextMessages[message.appointment_id]) {
+            nextMessages[message.appointment_id].push(message)
+          }
+        })
+        Object.keys(nextMessages).forEach((appointmentId) => {
+          nextMessages[appointmentId] = sortMessages(nextMessages[appointmentId])
+        })
+        setMessagesByAppointment(nextMessages)
+        return
+      }
+
+      if (activeTab === 'calendar') {
+        const appointmentData = await listAppointments({ admin: true })
+        setAppointments(appointmentData.appointments || [])
+        return
+      }
+
+      if (['patients', 'doctors', 'staff'].includes(activeTab)) {
+        const doctorData = await listDoctors({ admin: true })
+        setDoctors(doctorData.doctors || [])
+        return
+      }
+
+      if (activeTab === 'availability') {
+        const [doctorData, scheduleData] = await Promise.all([
+          listDoctors({ admin: true }),
+          listSchedules({ admin: true }),
+        ])
+        setDoctors(doctorData.doctors || [])
+        setSchedules(scheduleData.schedules || [])
+      }
     } catch (err) {
       if (err.status === 401) {
         clearAdminSession()
@@ -584,17 +620,14 @@ function ClinicAdmin() {
     }
   }
 
-  const metadataRole = adminSession?.user?.app_metadata?.role || adminSession?.user?.app_metadata?.user_role
-  const adminRole = adminSession?.admin?.role || (metadataRole === 'admin' ? 'super_admin' : metadataRole) || 'clinic_admin'
-
   const adminHeader = (
     <header className="admin-header">
       <div className="appointment-header__icon">
         <ClipboardList size={24} />
       </div>
       <div>
-        <h1>AIC Clinic Admin</h1>
-        <p>Manage San Pablo appointments and patient records · {adminRole.replaceAll('_', ' ')}</p>
+        <h1>AIC Clinic Workspace</h1>
+        <p>Manage San Pablo appointments and patient records | {adminRole.replaceAll('_', ' ')}</p>
       </div>
       {adminSession && (
         <button
@@ -773,60 +806,6 @@ function ClinicAdmin() {
             {statusMessage}
           </div>
         )}
-
-        <div className="admin-tabs">
-          <button
-            type="button"
-            className={activeTab === 'appointments' ? 'active' : ''}
-            onClick={() => setActiveTab('appointments')}
-          >
-            Requests
-          </button>
-          <button
-            type="button"
-            className={activeTab === 'calendar' ? 'active' : ''}
-            onClick={() => setActiveTab('calendar')}
-          >
-            Calendar
-          </button>
-          <button
-            type="button"
-            className={activeTab === 'patients' ? 'active' : ''}
-            onClick={() => setActiveTab('patients')}
-          >
-            Patients
-          </button>
-          <button
-            type="button"
-            className={activeTab === 'availability' ? 'active' : ''}
-            onClick={() => setActiveTab('availability')}
-          >
-            Availability
-          </button>
-          <button
-            type="button"
-            className={activeTab === 'doctors' ? 'active' : ''}
-            onClick={() => setActiveTab('doctors')}
-          >
-            Doctors
-          </button>
-          {adminRole === 'super_admin' && (
-            <button
-              type="button"
-              className={activeTab === 'staff' ? 'active' : ''}
-              onClick={() => setActiveTab('staff')}
-            >
-              Staff
-            </button>
-          )}
-          <button
-            type="button"
-            className={activeTab === 'archive' ? 'active' : ''}
-            onClick={() => setActiveTab('archive')}
-          >
-            Archive
-          </button>
-        </div>
 
         {activeTab === 'appointments' && (
           <section className="appointment-section">

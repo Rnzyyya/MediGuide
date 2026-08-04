@@ -18,6 +18,18 @@ export function useAdminSessionStatus() {
   return isAdmin
 }
 
+export function useAdminSession() {
+  const [session, setSession] = useState(getAdminSession)
+
+  useEffect(() => {
+    return subscribeToAdminSession(() => {
+      setSession(getAdminSession())
+    })
+  }, [])
+
+  return session
+}
+
 export function useOnlineStatus() {
   const [isOnline, setIsOnline] = useState(() => navigator.onLine)
 
