@@ -69,6 +69,27 @@ function dateLabel(value) {
   }).format(new Date(`${value}T00:00:00`))
 }
 
+function messageTimeLabel(value) {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+
+  return new Intl.DateTimeFormat('en-PH', {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(date)
+}
+
+function sortMessages(messages) {
+  return [...messages].sort((first, second) => {
+    const firstTime = new Date(first.created_at || 0).getTime()
+    const secondTime = new Date(second.created_at || 0).getTime()
+    return firstTime - secondTime || String(first.id).localeCompare(String(second.id))
+  })
+}
+
 function initialForm() {
   const storedContact = window.localStorage.getItem(CONTACT_STORAGE_KEY) || ''
   return {
@@ -116,6 +137,7 @@ function Appointments() {
   const [lookupAccessCode, setLookupAccessCode] = useState(storedAccess.accessCode || '')
   const [newAccessCode, setNewAccessCode] = useState('')
   const [messageDrafts, setMessageDrafts] = useState({})
+  const messageThreadRefs = useRef({})
   const [editingAppointmentId, setEditingAppointmentId] = useState('')
   const [rescheduleForm, setRescheduleForm] = useState({
     schedule_id: '',
@@ -229,10 +251,16 @@ function Appointments() {
     )
     const nextMessages = {}
     nextAppointments.forEach((appointment, index) => {
-      nextMessages[appointment.id] = messageResults[index].messages || []
+      nextMessages[appointment.id] = sortMessages(messageResults[index].messages || [])
     })
     setMessagesByAppointment(nextMessages)
   }
+
+  useEffect(() => {
+    Object.values(messageThreadRefs.current).forEach((thread) => {
+      if (thread) thread.scrollTop = thread.scrollHeight
+    })
+  }, [messagesByAppointment])
 
   function updateForm(field, value) {
     setForm((current) => ({ ...current, [field]: value }))
@@ -773,13 +801,21 @@ function Appointments() {
                     </div>
                   )}
 
-                  <div className="message-thread">
+                  <div
+                    className="message-thread"
+                    ref={(element) => {
+                      messageThreadRefs.current[appointment.id] = element
+                    }}
+                  >
                     {(messagesByAppointment[appointment.id] || []).map((message) => (
                       <div
                         className={`thread-message thread-message--${message.sender}`}
                         key={message.id}
                       >
-                        <span>{message.sender === 'clinic' ? 'Clinic' : 'You'}</span>
+                        <div className="thread-message__meta">
+                          <span>{message.sender === 'clinic' ? 'Clinic' : 'You'}</span>
+                          <time dateTime={message.created_at}>{messageTimeLabel(message.created_at)}</time>
+                        </div>
                         <p>{message.message}</p>
                       </div>
                     ))}

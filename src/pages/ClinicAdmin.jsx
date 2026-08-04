@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
   Archive,
@@ -98,6 +98,27 @@ function dateLabel(value) {
   }).format(new Date(`${value}T00:00:00`))
 }
 
+function messageTimeLabel(value) {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+
+  return new Intl.DateTimeFormat('en-PH', {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(date)
+}
+
+function sortMessages(messages) {
+  return [...messages].sort((first, second) => {
+    const firstTime = new Date(first.created_at || 0).getTime()
+    const secondTime = new Date(second.created_at || 0).getTime()
+    return firstTime - secondTime || String(first.id).localeCompare(String(second.id))
+  })
+}
+
 function ClinicAdmin() {
   const [adminSession, setAdminSession] = useState(getAdminSession)
   const [loginForm, setLoginForm] = useState({ email: '', password: '' })
@@ -117,6 +138,7 @@ function ClinicAdmin() {
   const [replyDrafts, setReplyDrafts] = useState({})
   const [appointmentEdits, setAppointmentEdits] = useState({})
   const [appointmentAction, setAppointmentAction] = useState(null)
+  const messageThreadRefs = useRef({})
   const [doctorForm, setDoctorForm] = useState({
     name: '',
     specialty: 'Orthopedic Specialist',
@@ -150,6 +172,12 @@ function ClinicAdmin() {
       setScheduleForm((current) => ({ ...current, doctor_id: doctors[0].id }))
     }
   }, [doctors, scheduleForm.doctor_id])
+
+  useEffect(() => {
+    Object.values(messageThreadRefs.current).forEach((thread) => {
+      if (thread) thread.scrollTop = thread.scrollHeight
+    })
+  }, [messagesByAppointment, expandedThreads])
 
   const sortedSchedules = useMemo(() => {
     return [...schedules].sort((a, b) => {
@@ -271,6 +299,9 @@ function ClinicAdmin() {
         if (message.appointment_id && nextMessages[message.appointment_id]) {
           nextMessages[message.appointment_id].push(message)
         }
+      })
+      Object.keys(nextMessages).forEach((appointmentId) => {
+        nextMessages[appointmentId] = sortMessages(nextMessages[appointmentId])
       })
       setMessagesByAppointment(nextMessages)
     } catch (err) {
@@ -934,13 +965,21 @@ function ClinicAdmin() {
                         </div>
 
                         {visibleMessages.length > 0 ? (
-                          <div className={`message-thread${isThreadExpanded ? ' message-thread--expanded' : ''}`}>
+                          <div
+                            className={`message-thread${isThreadExpanded ? ' message-thread--expanded' : ''}`}
+                            ref={(element) => {
+                              messageThreadRefs.current[appointment.id] = element
+                            }}
+                          >
                             {visibleMessages.map((message) => (
                               <div
                                 className={`thread-message thread-message--${message.sender}`}
                                 key={message.id}
                               >
-                                <span>{message.sender === 'clinic' ? 'Clinic' : appointment.patient_name}</span>
+                                <div className="thread-message__meta">
+                                  <span>{message.sender === 'clinic' ? 'Clinic' : appointment.patient_name}</span>
+                                  <time dateTime={message.created_at}>{messageTimeLabel(message.created_at)}</time>
+                                </div>
                                 <p>{message.message}</p>
                               </div>
                             ))}
