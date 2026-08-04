@@ -168,6 +168,18 @@ export async function getAdminAccessToken() {
   }
 }
 
+export async function refreshAdminIdentity() {
+  const session = getAdminSession()
+  const accessToken = await getAdminAccessToken()
+  if (!session || !accessToken) return null
+
+  const verification = await verifyClinicAdmin(accessToken)
+  return saveAdminSession({
+    ...getAdminSession(),
+    admin: verification.user,
+  })
+}
+
 export async function signOutClinicAdmin() {
   const session = getAdminSession()
   try {

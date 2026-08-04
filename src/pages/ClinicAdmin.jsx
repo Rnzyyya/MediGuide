@@ -52,6 +52,7 @@ import {
   getPasswordRecoveryToken,
   isAdminAuthConfigured,
   requestClinicAdminPasswordReset,
+  refreshAdminIdentity,
   signInClinicAdmin,
   signOutClinicAdmin,
   updateClinicAdminPassword,
@@ -172,6 +173,16 @@ function ClinicAdmin() {
       setIsLoading(false)
     }
   }, [statusFilter, activeTab, adminSession])
+
+  useEffect(() => {
+    if (adminSession && !adminSession.admin) {
+      refreshAdminIdentity()
+        .then((session) => {
+          if (session) setAdminSession(session)
+        })
+        .catch(() => {})
+    }
+  }, [adminSession])
 
   useEffect(() => {
     if (!scheduleForm.doctor_id && doctors.length > 0) {
