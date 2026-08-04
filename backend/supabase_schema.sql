@@ -54,6 +54,17 @@ create table if not exists clinic_messages (
   created_at timestamptz not null default now()
 );
 
+create table if not exists audit_logs (
+  id uuid primary key default gen_random_uuid(),
+  actor_id uuid,
+  actor_email text,
+  action text not null,
+  entity_type text not null,
+  entity_id uuid,
+  details jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
 alter table appointments add column if not exists doctor_id uuid references doctors(id) on delete set null;
 alter table appointments add column if not exists schedule_id uuid references clinic_schedules(id) on delete set null;
 alter table appointments add column if not exists symptom_description text;
@@ -62,6 +73,15 @@ alter table appointments add column if not exists access_code_hash text;
 alter table appointments add column if not exists privacy_notice_version text;
 alter table appointments add column if not exists privacy_consent_at timestamptz;
 alter table appointments add column if not exists retention_until date;
+alter table appointments add column if not exists archived_at timestamptz;
+alter table appointments add column if not exists archived_by uuid;
+alter table appointments add column if not exists archive_reason text;
+alter table doctors add column if not exists archived_at timestamptz;
+alter table doctors add column if not exists archived_by uuid;
+alter table doctors add column if not exists archive_reason text;
+alter table clinic_schedules add column if not exists archived_at timestamptz;
+alter table clinic_schedules add column if not exists archived_by uuid;
+alter table clinic_schedules add column if not exists archive_reason text;
 alter table appointments drop constraint if exists appointments_status_check;
 alter table appointments add constraint appointments_status_check
   check (status in ('pending', 'approved', 'confirmed', 'declined', 'cancelled', 'completed'));
@@ -77,8 +97,13 @@ create unique index if not exists uq_active_appointment_slot
   where status in ('pending', 'approved', 'confirmed');
 create index if not exists idx_clinic_messages_appointment_id on clinic_messages(appointment_id);
 create index if not exists idx_clinic_schedules_date on clinic_schedules(schedule_date, start_time);
+create index if not exists idx_appointments_archived_at on appointments(archived_at);
+create index if not exists idx_doctors_archived_at on doctors(archived_at);
+create index if not exists idx_clinic_schedules_archived_at on clinic_schedules(archived_at);
+create index if not exists idx_audit_logs_entity on audit_logs(entity_type, entity_id, created_at desc);
 
 alter table doctors enable row level security;
 alter table clinic_schedules enable row level security;
 alter table appointments enable row level security;
 alter table clinic_messages enable row level security;
+alter table audit_logs enable row level security;

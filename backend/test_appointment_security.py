@@ -90,6 +90,37 @@ class AppointmentSecurityTests(unittest.TestCase):
         self.assertEqual(response.status_code, 401)
         self.assertEqual(response.get_json()["code"], "admin_auth_required")
 
+    def test_archive_operations_require_admin_authentication(self):
+        protected_paths = [
+            "/api/appointments/test-id/archive",
+            "/api/appointments/test-id/restore",
+            "/api/doctors/test-id/archive",
+            "/api/doctors/test-id/restore",
+            "/api/schedules/test-id/archive",
+            "/api/schedules/test-id/restore",
+        ]
+        for path in protected_paths:
+            with self.subTest(path=path):
+                response = self.client.post(path, json={})
+                self.assertEqual(response.status_code, 401)
+                self.assertEqual(response.get_json()["code"], "admin_auth_required")
+
+    def test_archived_collections_require_admin_authentication(self):
+        for path in [
+            "/api/appointments?archived=true",
+            "/api/doctors?archived=true",
+            "/api/schedules?archived=true",
+        ]:
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 401)
+                self.assertEqual(response.get_json()["code"], "admin_auth_required")
+
+    def test_audit_logs_require_admin_authentication(self):
+        response = self.client.get("/api/audit-logs")
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.get_json()["code"], "admin_auth_required")
+
     def test_cors_allows_patient_access_code_header(self):
         response = self.client.options(
             "/api/appointments",

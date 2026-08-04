@@ -58,17 +58,60 @@ async function request(endpoint, options = {}) {
   }
 }
 
-export function listDoctors() {
-  return request('/api/doctors', { timeoutMs: PUBLIC_SCHEDULE_TIMEOUT })
+export function listDoctors({ archived = false, admin = false } = {}) {
+  const query = archived ? '?archived=true' : ''
+  return request(`/api/doctors${query}`, {
+    admin,
+    timeoutMs: admin ? API_TIMEOUT : PUBLIC_SCHEDULE_TIMEOUT,
+  })
 }
 
-export function listSchedules({ doctorId = '', availableOnly = false } = {}) {
+export function createDoctor(payload) {
+  return request('/api/doctors', {
+    admin: true,
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateDoctor(doctorId, payload) {
+  return request(`/api/doctors/${doctorId}`, {
+    admin: true,
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function archiveDoctor(doctorId, reason = '') {
+  return request(`/api/doctors/${doctorId}/archive`, {
+    admin: true,
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  })
+}
+
+export function restoreDoctor(doctorId) {
+  return request(`/api/doctors/${doctorId}/restore`, {
+    admin: true,
+    method: 'POST',
+    body: JSON.stringify({}),
+  })
+}
+
+export function listSchedules({
+  doctorId = '',
+  availableOnly = false,
+  archived = false,
+  admin = false,
+} = {}) {
   const params = new URLSearchParams()
   if (doctorId) params.set('doctor_id', doctorId)
   if (availableOnly) params.set('available', 'true')
+  if (archived) params.set('archived', 'true')
   const query = params.toString()
   return request(`/api/schedules${query ? `?${query}` : ''}`, {
-    timeoutMs: PUBLIC_SCHEDULE_TIMEOUT,
+    admin,
+    timeoutMs: admin ? API_TIMEOUT : PUBLIC_SCHEDULE_TIMEOUT,
   })
 }
 
@@ -88,17 +131,51 @@ export function updateSchedule(scheduleId, payload) {
   })
 }
 
+export function archiveSchedule(scheduleId, reason = '') {
+  return request(`/api/schedules/${scheduleId}/archive`, {
+    admin: true,
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  })
+}
+
+export function restoreSchedule(scheduleId) {
+  return request(`/api/schedules/${scheduleId}/restore`, {
+    admin: true,
+    method: 'POST',
+    body: JSON.stringify({}),
+  })
+}
+
 export function listAppointments({
   status = '',
   contactNumber = '',
   accessCode = '',
   admin = false,
+  archived = false,
 } = {}) {
   const params = new URLSearchParams()
   if (status) params.set('status', status)
   if (contactNumber) params.set('contact_number', contactNumber)
+  if (archived) params.set('archived', 'true')
   const query = params.toString()
   return request(`/api/appointments${query ? `?${query}` : ''}`, { admin, accessCode })
+}
+
+export function archiveAppointment(appointmentId, reason = '') {
+  return request(`/api/appointments/${appointmentId}/archive`, {
+    admin: true,
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  })
+}
+
+export function restoreAppointment(appointmentId) {
+  return request(`/api/appointments/${appointmentId}/restore`, {
+    admin: true,
+    method: 'POST',
+    body: JSON.stringify({}),
+  })
 }
 
 export function createAppointment(payload) {

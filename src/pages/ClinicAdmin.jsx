@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   AlertCircle,
+  Archive,
   CalendarCheck,
   CalendarDays,
   CalendarPlus,
@@ -13,20 +14,32 @@ import {
   Loader2,
   MessageSquare,
   RefreshCw,
+  RotateCcw,
+  Save,
   Send,
   Stethoscope,
   Trash2,
+  UserPlus,
+  Users,
   XCircle,
 } from 'lucide-react'
 import {
+  archiveAppointment,
+  archiveDoctor,
+  archiveSchedule,
   cleanupExpiredAppointmentData,
+  createDoctor,
   createSchedule,
   listAppointments,
   listClinicMessages,
   listDoctors,
   listSchedules,
+  restoreAppointment,
+  restoreDoctor,
+  restoreSchedule,
   sendClinicMessage,
   updateAppointment,
+  updateDoctor,
   updateSchedule,
 } from '../services/appointmentService'
 import {
@@ -93,10 +106,19 @@ function ClinicAdmin() {
   const [doctors, setDoctors] = useState([])
   const [appointments, setAppointments] = useState([])
   const [schedules, setSchedules] = useState([])
+  const [archivedAppointments, setArchivedAppointments] = useState([])
+  const [archivedDoctors, setArchivedDoctors] = useState([])
+  const [archivedSchedules, setArchivedSchedules] = useState([])
   const [messagesByAppointment, setMessagesByAppointment] = useState({})
   const [statusFilter, setStatusFilter] = useState('')
   const [replyDrafts, setReplyDrafts] = useState({})
   const [appointmentEdits, setAppointmentEdits] = useState({})
+  const [doctorForm, setDoctorForm] = useState({
+    name: '',
+    specialty: 'Orthopedic Specialist',
+    phone: '',
+  })
+  const [doctorEdits, setDoctorEdits] = useState({})
   const [scheduleForm, setScheduleForm] = useState({
     doctor_id: '',
     schedule_date: todayValue(),
@@ -117,7 +139,7 @@ function ClinicAdmin() {
     } else {
       setIsLoading(false)
     }
-  }, [statusFilter, adminSession])
+  }, [statusFilter, activeTab, adminSession])
 
   useEffect(() => {
     if (!scheduleForm.doctor_id && doctors.length > 0) {
@@ -213,10 +235,22 @@ function ClinicAdmin() {
     setIsLoading(true)
     setError('')
     try {
+      if (activeTab === 'archive') {
+        const [appointmentData, doctorData, scheduleData] = await Promise.all([
+          listAppointments({ admin: true, archived: true }),
+          listDoctors({ admin: true, archived: true }),
+          listSchedules({ admin: true, archived: true }),
+        ])
+        setArchivedAppointments(appointmentData.appointments || [])
+        setArchivedDoctors(doctorData.doctors || [])
+        setArchivedSchedules(scheduleData.schedules || [])
+        return
+      }
+
       const [doctorData, appointmentData, scheduleData, messageData] = await Promise.all([
-        listDoctors(),
+        listDoctors({ admin: true }),
         listAppointments({ status: statusFilter, admin: true }),
-        listSchedules(),
+        listSchedules({ admin: true }),
         listClinicMessages('', { admin: true }),
       ])
       const nextAppointments = appointmentData.appointments || []
@@ -335,7 +369,7 @@ function ClinicAdmin() {
           : scheduleForm.end_time,
       })
       setStatusMessage('Availability saved.')
-      const scheduleData = await listSchedules()
+      const scheduleData = await listSchedules({ admin: true })
       setSchedules(scheduleData.schedules || [])
     } catch (err) {
       setError(err.message)
@@ -350,8 +384,111 @@ function ClinicAdmin() {
     try {
       await updateSchedule(schedule.id, { is_available: !schedule.is_available })
       setStatusMessage('Availability updated.')
-      const scheduleData = await listSchedules()
+      const scheduleData = await listSchedules({ admin: true })
       setSchedules(scheduleData.schedules || [])
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function handleAppointmentArchive(appointment) {
+    if (!window.confirm(`Archive the closed appointment for ${appointment.patient_name}?`)) return
+    setError('')
+    setStatusMessage('')
+    try {
+      await archiveAppointment(appointment.id, 'Closed appointment archived by clinic staff')
+      setStatusMessage('Appointment moved to the archive.')
+      await loadAdminData()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function handleScheduleArchive(schedule) {
+    if (!window.confirm('Archive this availability record?')) return
+    setError('')
+    setStatusMessage('')
+    try {
+      await archiveSchedule(schedule.id, 'Availability archived by clinic staff')
+      setStatusMessage('Availability moved to the archive.')
+      await loadAdminData()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function handleDoctorSubmit(event) {
+    event.preventDefault()
+    setIsSaving(true)
+    setError('')
+    setStatusMessage('')
+    try {
+      await createDoctor(doctorForm)
+      setDoctorForm({ name: '', specialty: 'Orthopedic Specialist', phone: '' })
+      setStatusMessage('Doctor record created.')
+      await loadAdminData()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  function doctorEditFor(doctor) {
+    return {
+      name: doctor.name,
+      specialty: doctor.specialty || 'Orthopedic Specialist',
+      phone: doctor.phone || '',
+      ...(doctorEdits[doctor.id] || {}),
+    }
+  }
+
+  function updateDoctorEdit(doctorId, field, value) {
+    setDoctorEdits((current) => ({
+      ...current,
+      [doctorId]: { ...(current[doctorId] || {}), [field]: value },
+    }))
+  }
+
+  async function saveDoctor(doctor) {
+    setError('')
+    setStatusMessage('')
+    try {
+      await updateDoctor(doctor.id, doctorEditFor(doctor))
+      setDoctorEdits((current) => {
+        const next = { ...current }
+        delete next[doctor.id]
+        return next
+      })
+      setStatusMessage('Doctor record updated.')
+      await loadAdminData()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function handleDoctorArchive(doctor) {
+    if (!window.confirm(`Archive ${doctor.name}? Their availability will also be archived.`)) return
+    setError('')
+    setStatusMessage('')
+    try {
+      await archiveDoctor(doctor.id, 'Doctor archived by clinic staff')
+      setStatusMessage('Doctor moved to the archive.')
+      await loadAdminData()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function handleRestore(type, id) {
+    setError('')
+    setStatusMessage('')
+    try {
+      if (type === 'appointment') await restoreAppointment(id)
+      if (type === 'doctor') await restoreDoctor(id)
+      if (type === 'schedule') await restoreSchedule(id)
+      setStatusMessage('Record restored successfully.')
+      await loadAdminData()
     } catch (err) {
       setError(err.message)
     }
@@ -576,6 +713,20 @@ function ClinicAdmin() {
           >
             Availability
           </button>
+          <button
+            type="button"
+            className={activeTab === 'doctors' ? 'active' : ''}
+            onClick={() => setActiveTab('doctors')}
+          >
+            Doctors
+          </button>
+          <button
+            type="button"
+            className={activeTab === 'archive' ? 'active' : ''}
+            onClick={() => setActiveTab('archive')}
+          >
+            Archive
+          </button>
         </div>
 
         {activeTab === 'appointments' && (
@@ -709,6 +860,16 @@ function ClinicAdmin() {
                           <XCircle size={16} />
                           Cancel
                         </button>
+                        {['completed', 'declined', 'cancelled'].includes(appointment.status) && (
+                          <button
+                            className="admin-action-btn"
+                            type="button"
+                            onClick={() => handleAppointmentArchive(appointment)}
+                          >
+                            <Archive size={16} />
+                            Archive
+                          </button>
+                        )}
                       </div>
 
                       <div className="message-thread">
@@ -860,9 +1021,173 @@ function ClinicAdmin() {
                       <RefreshCw size={16} />
                       Toggle
                     </button>
+                    <button
+                      className="admin-action-btn"
+                      type="button"
+                      onClick={() => handleScheduleArchive(schedule)}
+                    >
+                      <Archive size={16} />
+                      Archive
+                    </button>
                   </article>
                 ))
               )}
+            </div>
+          </section>
+        )}
+
+        {activeTab === 'doctors' && (
+          <section className="appointment-section">
+            <div className="appointment-section__title">
+              <Users size={18} />
+              <h2>Doctors</h2>
+            </div>
+
+            <form className="admin-form" onSubmit={handleDoctorSubmit}>
+              <div className="admin-grid admin-grid--doctor">
+                <label className="appointment-field">
+                  <span>Name</span>
+                  <input
+                    type="text"
+                    value={doctorForm.name}
+                    onChange={(event) => setDoctorForm((current) => ({
+                      ...current,
+                      name: event.target.value,
+                    }))}
+                    required
+                  />
+                </label>
+                <label className="appointment-field">
+                  <span>Specialty</span>
+                  <input
+                    type="text"
+                    value={doctorForm.specialty}
+                    onChange={(event) => setDoctorForm((current) => ({
+                      ...current,
+                      specialty: event.target.value,
+                    }))}
+                    required
+                  />
+                </label>
+                <label className="appointment-field">
+                  <span>Contact number</span>
+                  <input
+                    type="tel"
+                    value={doctorForm.phone}
+                    onChange={(event) => setDoctorForm((current) => ({
+                      ...current,
+                      phone: event.target.value,
+                    }))}
+                  />
+                </label>
+              </div>
+              <button className="appointment-primary-btn" type="submit" disabled={isSaving}>
+                {isSaving ? <Loader2 size={18} className="spinning" /> : <UserPlus size={18} />}
+                Add Doctor
+              </button>
+            </form>
+
+            <div className="schedule-list-panel">
+              {doctors.length === 0 ? (
+                <p className="appointment-empty">No active doctor records loaded.</p>
+              ) : doctors.map((doctor) => {
+                const edit = doctorEditFor(doctor)
+                return (
+                  <article className="schedule-card" key={doctor.id}>
+                    <div className="admin-grid admin-grid--doctor-edit">
+                      <input
+                        aria-label={`Name for ${doctor.name}`}
+                        value={edit.name}
+                        onChange={(event) => updateDoctorEdit(doctor.id, 'name', event.target.value)}
+                      />
+                      <input
+                        aria-label={`Specialty for ${doctor.name}`}
+                        value={edit.specialty}
+                        onChange={(event) => updateDoctorEdit(doctor.id, 'specialty', event.target.value)}
+                      />
+                      <input
+                        aria-label={`Contact number for ${doctor.name}`}
+                        value={edit.phone}
+                        onChange={(event) => updateDoctorEdit(doctor.id, 'phone', event.target.value)}
+                      />
+                    </div>
+                    <div className="admin-card-actions admin-card-actions--compact">
+                      <button className="admin-action-btn admin-action-btn--primary" type="button" onClick={() => saveDoctor(doctor)}>
+                        <Save size={16} /> Save
+                      </button>
+                      <button className="admin-action-btn" type="button" onClick={() => handleDoctorArchive(doctor)}>
+                        <Archive size={16} /> Archive
+                      </button>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          </section>
+        )}
+
+        {activeTab === 'archive' && (
+          <section className="appointment-section">
+            <div className="appointment-section__title">
+              <Archive size={18} />
+              <h2>Archived Records</h2>
+            </div>
+            <p className="archive-intro">
+              Archived records are hidden from active clinic workflows. Restoring an appointment does not reopen it.
+            </p>
+
+            <div className="archive-group">
+              <h3>Appointments</h3>
+              {archivedAppointments.length === 0 ? (
+                <p className="appointment-empty">No archived appointments.</p>
+              ) : archivedAppointments.map((appointment) => (
+                <article className="archive-row" key={appointment.id}>
+                  <div>
+                    <strong>{appointment.patient_name}</strong>
+                    <span>{dateLabel(appointment.preferred_date)} - {STATUS_LABELS[appointment.status] || appointment.status}</span>
+                    {appointment.archive_reason && <small>{appointment.archive_reason}</small>}
+                  </div>
+                  <button className="admin-action-btn" type="button" onClick={() => handleRestore('appointment', appointment.id)}>
+                    <RotateCcw size={16} /> Restore
+                  </button>
+                </article>
+              ))}
+            </div>
+
+            <div className="archive-group">
+              <h3>Doctors</h3>
+              {archivedDoctors.length === 0 ? (
+                <p className="appointment-empty">No archived doctors.</p>
+              ) : archivedDoctors.map((doctor) => (
+                <article className="archive-row" key={doctor.id}>
+                  <div>
+                    <strong>{doctor.name}</strong>
+                    <span>{doctor.specialty}</span>
+                    {doctor.archive_reason && <small>{doctor.archive_reason}</small>}
+                  </div>
+                  <button className="admin-action-btn" type="button" onClick={() => handleRestore('doctor', doctor.id)}>
+                    <RotateCcw size={16} /> Restore
+                  </button>
+                </article>
+              ))}
+            </div>
+
+            <div className="archive-group">
+              <h3>Availability</h3>
+              {archivedSchedules.length === 0 ? (
+                <p className="appointment-empty">No archived availability records.</p>
+              ) : archivedSchedules.map((schedule) => (
+                <article className="archive-row" key={schedule.id}>
+                  <div>
+                    <strong>{schedule.doctor_name || 'Orthopedic specialist'}</strong>
+                    <span>{dateLabel(schedule.schedule_date)} at {timeLabel(schedule.start_time)}</span>
+                    {schedule.archive_reason && <small>{schedule.archive_reason}</small>}
+                  </div>
+                  <button className="admin-action-btn" type="button" onClick={() => handleRestore('schedule', schedule.id)}>
+                    <RotateCcw size={16} /> Restore
+                  </button>
+                </article>
+              ))}
             </div>
           </section>
         )}

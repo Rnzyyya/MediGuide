@@ -1,6 +1,7 @@
 import html
 import hashlib
 import hmac
+import json
 import logging
 import os
 import re
@@ -156,6 +157,27 @@ def require_admin(handler):
         return handler(*args, **kwargs)
 
     return protected_handler
+
+
+def write_audit_log(cursor, action, entity_type, entity_id, details=None):
+    actor = getattr(g, "admin_user", None) or {}
+    cursor.execute("""
+        insert into audit_logs (
+            actor_id, actor_email, action, entity_type, entity_id, details
+        )
+        values (%s, %s, %s, %s, %s, %s::jsonb)
+    """, (
+        actor.get("id"),
+        actor.get("email"),
+        action,
+        entity_type,
+        entity_id,
+        json.dumps(details or {}),
+    ))
+
+
+def requested_archive_reason(data):
+    return limited_field(data, "reason", 500) or "Archived by clinic staff"
 
 GREETING_WORDS = [
     "hello",
@@ -552,6 +574,35 @@ def admin_session():
     })
 
 
+@app.route("/api/audit-logs", methods=["GET"])
+@require_admin
+def list_audit_logs():
+    entity_type = clean_field(request.args, "entity_type")
+    filters = []
+    params = []
+    if entity_type:
+        filters.append("entity_type = %s")
+        params.append(entity_type)
+    where_sql = f"where {' and '.join(filters)}" if filters else ""
+
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(f"""
+                    select id, actor_id, actor_email, action, entity_type,
+                           entity_id, details, created_at
+                    from audit_logs
+                    {where_sql}
+                    order by created_at desc
+                    limit 200
+                """, tuple(params))
+                logs = rows_to_json(cursor.fetchall())
+        return jsonify({"audit_logs": logs})
+    except Exception as exc:
+        logging.exception("List audit logs failed: %s", exc)
+        return jsonify({"error": "Unable to load audit logs"}), 500
+
+
 ALLOWED_APPOINTMENT_STATUSES = {
     "pending",
     "approved",
@@ -681,6 +732,7 @@ def verify_patient_access(cursor, appointment_id=None, contact_number=None):
             return None, (jsonify({"error": str(exc)}), 400)
         filters.append("contact_number = %s")
         params.append(normalized_contact)
+    filters.append("archived_at is null")
 
     cursor.execute(
         f"""
@@ -723,6 +775,9 @@ def appointment_select_sql(where_clause=""):
             a.privacy_notice_version,
             a.privacy_consent_at,
             a.retention_until,
+            a.archived_at,
+            a.archived_by,
+            a.archive_reason,
             a.created_at,
             a.updated_at
         from appointments a
@@ -733,14 +788,24 @@ def appointment_select_sql(where_clause=""):
 
 @app.route("/api/doctors", methods=["GET"])
 def list_doctors():
+    archived = request.args.get("archived", "false").lower() == "true"
+    if archived:
+        _, error_response = authenticate_admin_request()
+        if error_response:
+            return error_response
+
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
-                cursor.execute("""
-                    select id, name, specialty, phone, is_active, created_at
+                archive_filter = "archived_at is not null" if archived else "archived_at is null"
+                active_filter = "" if archived else "and is_active = true"
+                cursor.execute(f"""
+                    select id, name, specialty, phone, is_active, created_at,
+                           archived_at, archived_by, archive_reason
                     from doctors
-                    where is_active = true
+                    where {archive_filter} {active_filter}
                     order by name asc
+                    limit 200
                 """)
                 doctors = rows_to_json(cursor.fetchall())
         return jsonify({"doctors": doctors})
@@ -766,21 +831,160 @@ def create_doctor():
                 cursor.execute("""
                     insert into doctors (name, specialty, phone)
                     values (%s, %s, %s)
-                    returning id, name, specialty, phone, is_active, created_at
+                    returning id, name, specialty, phone, is_active, created_at,
+                              archived_at, archived_by, archive_reason
                 """, (name, specialty, phone))
                 doctor = row_to_json(cursor.fetchone())
+                write_audit_log(cursor, "create", "doctor", doctor["id"], {
+                    "name": doctor["name"],
+                })
         return jsonify({"doctor": doctor}), 201
     except Exception as exc:
         logging.exception("Create doctor failed: %s", exc)
         return jsonify({"error": "Unable to create doctor"}), 500
 
 
+@app.route("/api/doctors/<doctor_id>", methods=["PATCH"])
+@require_admin
+def update_doctor(doctor_id):
+    data = request.get_json() or {}
+    allowed_fields = {"name", "specialty", "phone", "is_active"}
+    updates = []
+    params = []
+
+    for field in allowed_fields:
+        if field not in data:
+            continue
+        value = bool(data[field]) if field == "is_active" else clean_field(data, field)
+        if field == "name" and not value:
+            return jsonify({"error": "Doctor name is required"}), 400
+        updates.append(f"{field} = %s")
+        params.append(value)
+
+    if not updates:
+        return jsonify({"error": "No doctor fields to update"}), 400
+
+    params.append(doctor_id)
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(f"""
+                    update doctors
+                    set {', '.join(updates)}
+                    where id = %s and archived_at is null
+                    returning id, name, specialty, phone, is_active, created_at,
+                              archived_at, archived_by, archive_reason
+                """, tuple(params))
+                row = cursor.fetchone()
+                if not row:
+                    return jsonify({"error": "Active doctor record not found"}), 404
+                doctor = row_to_json(row)
+                write_audit_log(cursor, "update", "doctor", doctor_id, {
+                    "fields": sorted(set(data).intersection(allowed_fields)),
+                })
+        return jsonify({"doctor": doctor})
+    except Exception as exc:
+        logging.exception("Update doctor failed: %s", exc)
+        return jsonify({"error": "Unable to update doctor"}), 500
+
+
+@app.route("/api/doctors/<doctor_id>/archive", methods=["POST"])
+@require_admin
+def archive_doctor(doctor_id):
+    data = request.get_json() or {}
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    select 1 from appointments
+                    where doctor_id = %s
+                      and archived_at is null
+                      and status in ('pending', 'approved', 'confirmed')
+                    limit 1
+                """, (doctor_id,))
+                if cursor.fetchone():
+                    return jsonify({
+                        "error": "Reassign or close this doctor's active appointments before archiving",
+                        "code": "doctor_has_active_appointments",
+                    }), 409
+
+                cursor.execute("""
+                    update doctors
+                    set is_active = false,
+                        archived_at = now(),
+                        archived_by = %s,
+                        archive_reason = %s
+                    where id = %s and archived_at is null
+                    returning id, name, specialty, phone, is_active, created_at,
+                              archived_at, archived_by, archive_reason
+                """, (
+                    g.admin_user.get("id"),
+                    requested_archive_reason(data),
+                    doctor_id,
+                ))
+                row = cursor.fetchone()
+                if not row:
+                    return jsonify({"error": "Active doctor record not found"}), 404
+                doctor = row_to_json(row)
+                cursor.execute("""
+                    update clinic_schedules
+                    set is_available = false,
+                        archived_at = now(),
+                        archived_by = %s,
+                        archive_reason = 'Doctor record archived'
+                    where doctor_id = %s
+                      and archived_at is null
+                """, (g.admin_user.get("id"), doctor_id))
+                write_audit_log(cursor, "archive", "doctor", doctor_id, {
+                    "reason": doctor["archive_reason"],
+                })
+        return jsonify({"doctor": doctor})
+    except Exception as exc:
+        logging.exception("Archive doctor failed: %s", exc)
+        return jsonify({"error": "Unable to archive doctor"}), 500
+
+
+@app.route("/api/doctors/<doctor_id>/restore", methods=["POST"])
+@require_admin
+def restore_doctor(doctor_id):
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    update doctors
+                    set is_active = true,
+                        archived_at = null,
+                        archived_by = null,
+                        archive_reason = null
+                    where id = %s and archived_at is not null
+                    returning id, name, specialty, phone, is_active, created_at,
+                              archived_at, archived_by, archive_reason
+                """, (doctor_id,))
+                row = cursor.fetchone()
+                if not row:
+                    return jsonify({"error": "Archived doctor record not found"}), 404
+                doctor = row_to_json(row)
+                write_audit_log(cursor, "restore", "doctor", doctor_id)
+        return jsonify({"doctor": doctor})
+    except Exception as exc:
+        logging.exception("Restore doctor failed: %s", exc)
+        return jsonify({"error": "Unable to restore doctor"}), 500
+
+
 @app.route("/api/schedules", methods=["GET"])
 def list_schedules():
     doctor_id = request.args.get("doctor_id")
     only_available = request.args.get("available", "false").lower() == "true"
+    archived = request.args.get("archived", "false").lower() == "true"
 
-    filters = []
+    if archived:
+        _, error_response = authenticate_admin_request()
+        if error_response:
+            return error_response
+
+    filters = ["s.archived_at is not null" if archived else "s.archived_at is null"]
+    if not archived:
+        filters.extend(["d.archived_at is null", "d.is_active = true"])
     params = []
     if doctor_id:
         filters.append("s.doctor_id = %s")
@@ -805,7 +1009,10 @@ def list_schedules():
                         s.end_time,
                         s.slot_label,
                         s.is_available,
-                        s.created_at
+                        s.created_at,
+                        s.archived_at,
+                        s.archived_by,
+                        s.archive_reason
                     from clinic_schedules s
                     left join doctors d on d.id = s.doctor_id
                     {where_sql}
@@ -832,6 +1039,12 @@ def create_schedule():
         with get_connection() as connection:
             with connection.cursor() as cursor:
                 cursor.execute("""
+                    select 1 from doctors
+                    where id = %s and is_active = true and archived_at is null
+                """, (clean_field(data, "doctor_id"),))
+                if not cursor.fetchone():
+                    return jsonify({"error": "Choose an active doctor"}), 400
+                cursor.execute("""
                     insert into clinic_schedules (
                         doctor_id, schedule_date, start_time, end_time, slot_label, is_available
                     )
@@ -845,12 +1058,17 @@ def create_schedule():
                                 select 1
                                 from appointments a
                                 where a.schedule_id = clinic_schedules.id
+                                  and a.archived_at is null
                                   and a.status in ('pending', 'approved', 'confirmed')
                             ) then false
                             else excluded.is_available
-                        end
+                        end,
+                        archived_at = null,
+                        archived_by = null,
+                        archive_reason = null
                     returning id, doctor_id, schedule_date, start_time, end_time,
-                              slot_label, is_available, created_at
+                              slot_label, is_available, created_at,
+                              archived_at, archived_by, archive_reason
                 """, (
                     clean_field(data, "doctor_id"),
                     clean_field(data, "schedule_date"),
@@ -860,6 +1078,10 @@ def create_schedule():
                     bool(data.get("is_available", True)),
                 ))
                 schedule = row_to_json(cursor.fetchone())
+                write_audit_log(cursor, "create", "schedule", schedule["id"], {
+                    "doctor_id": schedule["doctor_id"],
+                    "schedule_date": schedule["schedule_date"],
+                })
         return jsonify({"schedule": schedule}), 201
     except Exception as exc:
         logging.exception("Create schedule failed: %s", exc)
@@ -899,6 +1121,7 @@ def update_schedule(schedule_id):
                         select 1
                         from appointments
                         where schedule_id = %s
+                          and archived_at is null
                           and status in ('pending', 'approved', 'confirmed')
                         limit 1
                     """, (schedule_id,))
@@ -910,39 +1133,140 @@ def update_schedule(schedule_id):
                 cursor.execute(f"""
                     update clinic_schedules
                     set {', '.join(updates)}
-                    where id = %s
+                    where id = %s and archived_at is null
                     returning id, doctor_id, schedule_date, start_time, end_time,
-                              slot_label, is_available, created_at
+                              slot_label, is_available, created_at,
+                              archived_at, archived_by, archive_reason
                 """, tuple(params))
                 row = cursor.fetchone()
                 if not row:
                     return jsonify({"error": "Schedule not found"}), 404
                 schedule = row_to_json(row)
+                write_audit_log(cursor, "update", "schedule", schedule_id, {
+                    "fields": sorted(set(data).intersection(allowed_fields)),
+                })
         return jsonify({"schedule": schedule})
     except Exception as exc:
         logging.exception("Update schedule failed: %s", exc)
         return jsonify({"error": "Unable to update schedule"}), 500
 
 
+@app.route("/api/schedules/<schedule_id>/archive", methods=["POST"])
+@require_admin
+def archive_schedule(schedule_id):
+    data = request.get_json() or {}
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    select 1 from appointments
+                    where schedule_id = %s
+                      and archived_at is null
+                      and status in ('pending', 'approved', 'confirmed')
+                    limit 1
+                """, (schedule_id,))
+                if cursor.fetchone():
+                    return jsonify({
+                        "error": "A booked schedule cannot be archived until its appointment is closed",
+                        "code": "schedule_has_active_appointment",
+                    }), 409
+
+                cursor.execute("""
+                    update clinic_schedules
+                    set is_available = false,
+                        archived_at = now(),
+                        archived_by = %s,
+                        archive_reason = %s
+                    where id = %s and archived_at is null
+                    returning id, doctor_id, schedule_date, start_time, end_time,
+                              slot_label, is_available, created_at,
+                              archived_at, archived_by, archive_reason
+                """, (
+                    g.admin_user.get("id"),
+                    requested_archive_reason(data),
+                    schedule_id,
+                ))
+                row = cursor.fetchone()
+                if not row:
+                    return jsonify({"error": "Active schedule not found"}), 404
+                schedule = row_to_json(row)
+                write_audit_log(cursor, "archive", "schedule", schedule_id, {
+                    "reason": schedule["archive_reason"],
+                })
+        return jsonify({"schedule": schedule})
+    except Exception as exc:
+        logging.exception("Archive schedule failed: %s", exc)
+        return jsonify({"error": "Unable to archive schedule"}), 500
+
+
+@app.route("/api/schedules/<schedule_id>/restore", methods=["POST"])
+@require_admin
+def restore_schedule(schedule_id):
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    select 1
+                    from clinic_schedules s
+                    join doctors d on d.id = s.doctor_id
+                    where s.id = %s
+                      and s.archived_at is not null
+                      and d.archived_at is null
+                      and d.is_active = true
+                """, (schedule_id,))
+                if not cursor.fetchone():
+                    return jsonify({
+                        "error": "Restore the active doctor before restoring this schedule",
+                        "code": "schedule_doctor_archived",
+                    }), 409
+                cursor.execute("""
+                    update clinic_schedules
+                    set is_available = schedule_date >= current_date,
+                        archived_at = null,
+                        archived_by = null,
+                        archive_reason = null
+                    where id = %s and archived_at is not null
+                    returning id, doctor_id, schedule_date, start_time, end_time,
+                              slot_label, is_available, created_at,
+                              archived_at, archived_by, archive_reason
+                """, (schedule_id,))
+                row = cursor.fetchone()
+                if not row:
+                    return jsonify({"error": "Archived schedule not found"}), 404
+                schedule = row_to_json(row)
+                write_audit_log(cursor, "restore", "schedule", schedule_id)
+        return jsonify({"schedule": schedule})
+    except Exception as exc:
+        logging.exception("Restore schedule failed: %s", exc)
+        return jsonify({"error": "Unable to restore schedule"}), 500
+
+
 @app.route("/api/appointments", methods=["GET"])
 def list_appointments():
     status = request.args.get("status")
     contact_number = request.args.get("contact_number")
+    archived = request.args.get("archived", "false").lower() == "true"
     if status and status not in ALLOWED_APPOINTMENT_STATUSES:
         return jsonify({"error": "Invalid appointment status"}), 400
 
     is_admin = request.headers.get("Authorization", "").startswith("Bearer ")
+    if archived and not is_admin:
+        return jsonify({
+            "error": "Clinic admin authentication required",
+            "code": "admin_auth_required",
+        }), 401
     if is_admin:
-        _, error_response = authenticate_admin_request()
+        admin_user, error_response = authenticate_admin_request()
         if error_response:
             return error_response
+        g.admin_user = admin_user
     elif not contact_number:
         return jsonify({"error": "Contact number and access code are required"}), 400
 
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
-                filters = []
+                filters = ["a.archived_at is not null" if archived else "a.archived_at is null"]
                 params = []
                 if status:
                     filters.append("a.status = %s")
@@ -1000,7 +1324,7 @@ def create_appointment():
                 cursor.execute("""
                     select id, doctor_id, schedule_date, start_time, is_available
                     from clinic_schedules
-                    where id = %s
+                    where id = %s and archived_at is null
                     for update
                 """, (schedule_id,))
                 schedule = cursor.fetchone()
@@ -1071,9 +1395,10 @@ def update_appointment(appointment_id):
 
     is_admin = request.headers.get("Authorization", "").startswith("Bearer ")
     if is_admin:
-        _, error_response = authenticate_admin_request()
+        admin_user, error_response = authenticate_admin_request()
         if error_response:
             return error_response
+        g.admin_user = admin_user
 
     try:
         with get_connection() as connection:
@@ -1082,7 +1407,7 @@ def update_appointment(appointment_id):
                     cursor.execute("""
                         select id, status, schedule_id
                         from appointments
-                        where id = %s
+                        where id = %s and archived_at is null
                         for update
                     """, (appointment_id,))
                     current = cursor.fetchone()
@@ -1096,7 +1421,7 @@ def update_appointment(appointment_id):
                     if error_response:
                         return error_response
                     cursor.execute(
-                        "select id, status, schedule_id from appointments where id = %s for update",
+                        "select id, status, schedule_id from appointments where id = %s and archived_at is null for update",
                         (appointment_id,),
                     )
                     current = cursor.fetchone()
@@ -1144,7 +1469,7 @@ def update_appointment(appointment_id):
                         cursor.execute("""
                             select id, doctor_id, schedule_date, start_time, is_available
                             from clinic_schedules
-                            where id = %s
+                            where id = %s and archived_at is null
                             for update
                         """, (schedule_id,))
                     else:
@@ -1162,6 +1487,7 @@ def update_appointment(appointment_id):
                             where doctor_id = %s
                               and schedule_date = %s
                               and start_time = %s
+                              and archived_at is null
                             for update
                         """, (doctor_id, preferred_date, preferred_time))
                     new_schedule = cursor.fetchone()
@@ -1244,6 +1570,10 @@ def update_appointment(appointment_id):
                     (appointment_id,),
                 )
                 appointment = row_to_json(cursor.fetchone())
+                if is_admin:
+                    write_audit_log(cursor, "update", "appointment", appointment_id, {
+                        "fields": sorted(data.keys()),
+                    })
         return jsonify({"appointment": appointment})
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
@@ -1296,6 +1626,87 @@ def cancel_appointment(appointment_id):
     except Exception as exc:
         logging.exception("Cancel appointment failed: %s", exc)
         return jsonify({"error": "Unable to cancel appointment"}), 500
+
+
+@app.route("/api/appointments/<appointment_id>/archive", methods=["POST"])
+@require_admin
+def archive_appointment(appointment_id):
+    data = request.get_json() or {}
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    select id, status
+                    from appointments
+                    where id = %s and archived_at is null
+                    for update
+                """, (appointment_id,))
+                current = cursor.fetchone()
+                if not current:
+                    return jsonify({"error": "Active appointment not found"}), 404
+                if current["status"] not in {"cancelled", "declined", "completed"}:
+                    return jsonify({
+                        "error": "Only cancelled, declined, or completed appointments can be archived",
+                        "code": "appointment_not_closed",
+                    }), 409
+
+                cursor.execute("""
+                    update appointments
+                    set archived_at = now(),
+                        archived_by = %s,
+                        archive_reason = %s,
+                        updated_at = now()
+                    where id = %s
+                    returning id
+                """, (
+                    g.admin_user.get("id"),
+                    requested_archive_reason(data),
+                    appointment_id,
+                ))
+                cursor.execute(
+                    appointment_select_sql("where a.id = %s"),
+                    (appointment_id,),
+                )
+                appointment = row_to_json(cursor.fetchone())
+                write_audit_log(cursor, "archive", "appointment", appointment_id, {
+                    "reason": appointment["archive_reason"],
+                    "status": appointment["status"],
+                })
+        return jsonify({"appointment": appointment})
+    except Exception as exc:
+        logging.exception("Archive appointment failed: %s", exc)
+        return jsonify({"error": "Unable to archive appointment"}), 500
+
+
+@app.route("/api/appointments/<appointment_id>/restore", methods=["POST"])
+@require_admin
+def restore_appointment(appointment_id):
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    update appointments
+                    set archived_at = null,
+                        archived_by = null,
+                        archive_reason = null,
+                        updated_at = now()
+                    where id = %s and archived_at is not null
+                    returning id
+                """, (appointment_id,))
+                if not cursor.fetchone():
+                    return jsonify({"error": "Archived appointment not found"}), 404
+                cursor.execute(
+                    appointment_select_sql("where a.id = %s"),
+                    (appointment_id,),
+                )
+                appointment = row_to_json(cursor.fetchone())
+                write_audit_log(cursor, "restore", "appointment", appointment_id, {
+                    "status": appointment["status"],
+                })
+        return jsonify({"appointment": appointment})
+    except Exception as exc:
+        logging.exception("Restore appointment failed: %s", exc)
+        return jsonify({"error": "Unable to restore appointment"}), 500
 
 
 @app.route("/api/privacy/retention-cleanup", methods=["POST"])
@@ -1376,16 +1787,20 @@ def list_clinic_messages():
                         return error_response
                 if appointment_id:
                     cursor.execute("""
-                        select id, appointment_id, sender, message, created_at
-                        from clinic_messages
-                        where appointment_id = %s
-                        order by created_at asc
+                        select m.id, m.appointment_id, m.sender, m.message, m.created_at
+                        from clinic_messages m
+                        join appointments a on a.id = m.appointment_id
+                        where m.appointment_id = %s
+                          and a.archived_at is null
+                        order by m.created_at asc
                     """, (appointment_id,))
                 else:
                     cursor.execute("""
-                        select id, appointment_id, sender, message, created_at
-                        from clinic_messages
-                        order by created_at desc
+                        select m.id, m.appointment_id, m.sender, m.message, m.created_at
+                        from clinic_messages m
+                        join appointments a on a.id = m.appointment_id
+                        where a.archived_at is null
+                        order by m.created_at desc
                         limit 100
                     """)
                 messages = rows_to_json(cursor.fetchall())
@@ -1424,6 +1839,13 @@ def create_clinic_message():
                     )
                     if error_response:
                         return error_response
+                else:
+                    cursor.execute("""
+                        select 1 from appointments
+                        where id = %s and archived_at is null
+                    """, (data.get("appointment_id"),))
+                    if not cursor.fetchone():
+                        return jsonify({"error": "Active appointment not found"}), 404
                 cursor.execute("""
                     insert into clinic_messages (
                         appointment_id, sender, message

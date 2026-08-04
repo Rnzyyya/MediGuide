@@ -678,7 +678,7 @@
 
 .admin-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--spacing-2);
 }
 
@@ -739,6 +739,56 @@
   gap: var(--spacing-2);
 }
 
+.admin-card-actions--compact {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.archive-intro {
+  margin: 0;
+  color: var(--color-neutral-600);
+  font-size: var(--font-size-sm);
+}
+
+.archive-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.archive-group h3 {
+  margin: var(--spacing-2) 0 0;
+  color: var(--color-neutral-900);
+  font-size: var(--font-size-base);
+}
+
+.archive-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3);
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-md);
+  background: white;
+}
+
+.archive-row > div {
+  min-width: 0;
+}
+
+.archive-row strong,
+.archive-row span,
+.archive-row small {
+  display: block;
+}
+
+.archive-row span,
+.archive-row small {
+  margin-top: var(--spacing-1);
+  color: var(--color-neutral-600);
+  font-size: var(--font-size-xs);
+}
+
 .admin-action-btn {
   padding: 0 var(--spacing-2);
   background: var(--color-neutral-100);
@@ -778,6 +828,11 @@
   .admin-signout-btn span {
     display: none;
   }
+
+  .archive-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
 }
 
 @media (max-width: 640px) {
@@ -787,6 +842,10 @@
 
   .lookup-fields button {
     width: 100%;
+  }
+
+  .admin-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -827,7 +886,7 @@
   }
 
   .admin-page .admin-card-actions {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   }
 
   .admin-page .admin-toolbar {
@@ -864,6 +923,11 @@
 
   .admin-page .admin-grid {
     grid-template-columns: 1.35fr repeat(2, minmax(130px, 0.75fr)) minmax(120px, 0.6fr);
+  }
+
+  .admin-page .admin-grid--doctor,
+  .admin-page .admin-grid--doctor-edit {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
