@@ -61,16 +61,18 @@ function Home() {
               </a>
             )}
 
-            <a href="/clinic-admin" className="feature-card">
-              <div className="feature-card__icon">
-                <ClipboardList size={40} />
-              </div>
-              <h3 className="feature-card__title">AIC Clinic Admin</h3>
-              <p className="feature-card__description">
-                Review appointment requests, manage availability, and reply to patient messages.
-              </p>
-              <span className="feature-card__cta">Open admin</span>
-            </a>
+            {isAdmin && (
+              <a href="/clinic-admin" className="feature-card">
+                <div className="feature-card__icon">
+                  <ClipboardList size={40} />
+                </div>
+                <h3 className="feature-card__title">AIC Clinic Admin</h3>
+                <p className="feature-card__description">
+                  Review appointment requests, manage availability, and reply to patient messages.
+                </p>
+                <span className="feature-card__cta">Open admin</span>
+              </a>
+            )}
           </div>
         </section>
 

@@ -1,8 +1,8 @@
 import config from '../config'
 import { clearAdminSession, getAdminAccessToken } from './adminAuth'
 
-const API_TIMEOUT = 15000
-const PUBLIC_SCHEDULE_TIMEOUT = 2000
+const API_TIMEOUT = 30000
+const PUBLIC_SCHEDULE_TIMEOUT = 10000
 
 async function request(endpoint, options = {}) {
   const {
