@@ -1504,6 +1504,63 @@ def archive_clinic_staff(user_id):
         with get_connection() as connection:
             with connection.cursor() as cursor:
                 cursor.execute("""
+                    select user_id, role, doctor_id
+                    from clinic_staff
+                    where user_id = %s and archived_at is null
+                    for update
+                """, (user_id,))
+                staff_row = cursor.fetchone()
+                if not staff_row:
+                    return jsonify({"error": "Clinic staff record not found"}), 404
+
+                doctor = None
+                if staff_row["role"] == "doctor" and staff_row.get("doctor_id"):
+                    doctor_id = staff_row["doctor_id"]
+                    cursor.execute("""
+                        select 1 from appointments
+                        where doctor_id = %s
+                          and archived_at is null
+                          and status in ('pending', 'approved', 'confirmed')
+                        limit 1
+                    """, (doctor_id,))
+                    if cursor.fetchone():
+                        return jsonify({
+                            "error": "Reassign or close this doctor's active appointments before archiving",
+                            "code": "doctor_has_active_appointments",
+                        }), 409
+
+                    cursor.execute("""
+                        update doctors
+                        set is_active = false,
+                            archived_at = now(),
+                            archived_by = %s,
+                            archive_reason = %s
+                        where id = %s and archived_at is null
+                        returning id, name, specialty, phone, is_active, created_at,
+                                  archived_at, archived_by, archive_reason
+                    """, (
+                        g.admin_user.get("id"),
+                        requested_archive_reason(data),
+                        doctor_id,
+                    ))
+                    doctor_row = cursor.fetchone()
+                    if doctor_row:
+                        doctor = row_to_json(doctor_row)
+                        cursor.execute("""
+                            update clinic_schedules
+                            set is_available = false,
+                                archived_at = now(),
+                                archived_by = %s,
+                                archive_reason = 'Doctor record archived'
+                            where doctor_id = %s
+                              and archived_at is null
+                        """, (g.admin_user.get("id"), doctor_id))
+                        write_audit_log(cursor, "archive", "doctor", doctor_id, {
+                            "reason": doctor["archive_reason"],
+                            "source": "staff_access",
+                        })
+
+                cursor.execute("""
                     update clinic_staff
                     set archived_at = now(),
                         archived_by = %s,
@@ -1512,15 +1569,13 @@ def archive_clinic_staff(user_id):
                     where user_id = %s and archived_at is null
                     returning *
                 """, (g.admin_user.get("id"), user_id))
-                row = cursor.fetchone()
-                if not row:
-                    return jsonify({"error": "Clinic staff record not found"}), 404
-                staff = row_to_json(row)
+                staff = row_to_json(cursor.fetchone())
                 write_audit_log(cursor, "archive", "clinic_staff", user_id, {
                     "reason": limited_field(data, "reason", 500) or "Staff access archived",
                     "role": staff.get("role"),
+                    "doctor_id": staff.get("doctor_id"),
                 })
-        return jsonify({"staff": staff})
+        return jsonify({"staff": staff, "doctor": doctor})
     except Exception as exc:
         logging.exception("Archive clinic staff failed: %s", exc)
         return jsonify({"error": "Unable to archive clinic staff"}), 500
@@ -1782,16 +1837,34 @@ def list_doctors():
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
-                archive_filter = "archived_at is not null" if archived else "archived_at is null"
-                active_filter = "" if archived else "and is_active = true"
-                cursor.execute(f"""
-                    select id, name, specialty, phone, is_active, created_at,
-                           archived_at, archived_by, archive_reason
-                    from doctors
-                    where {archive_filter} {active_filter}
-                    order by name asc
-                    limit 200
-                """)
+                if archived:
+                    cursor.execute("""
+                        select distinct on (d.id)
+                               d.id,
+                               d.name,
+                               d.specialty,
+                               d.phone,
+                               d.is_active,
+                               d.created_at,
+                               coalesce(d.archived_at, s.archived_at) as archived_at,
+                               coalesce(d.archived_by, s.archived_by) as archived_by,
+                               coalesce(d.archive_reason, 'Doctor staff access archived') as archive_reason
+                        from doctors d
+                        left join clinic_staff s on s.doctor_id = d.id
+                        where d.archived_at is not null
+                           or s.archived_at is not null
+                        order by d.id, d.name asc
+                        limit 200
+                    """)
+                else:
+                    cursor.execute("""
+                        select id, name, specialty, phone, is_active, created_at,
+                               archived_at, archived_by, archive_reason
+                        from doctors
+                        where archived_at is null and is_active = true
+                        order by name asc
+                        limit 200
+                    """)
                 doctors = rows_to_json(cursor.fetchall())
         return jsonify({"doctors": doctors})
     except Exception as exc:
@@ -2012,8 +2085,33 @@ def restore_doctor(doctor_id):
                 """, (doctor_id,))
                 row = cursor.fetchone()
                 if not row:
-                    return jsonify({"error": "Archived doctor record not found"}), 404
+                    cursor.execute("""
+                        update clinic_staff
+                        set archived_at = null,
+                            archived_by = null,
+                            is_active = true,
+                            updated_at = now()
+                        where doctor_id = %s and archived_at is not null
+                        returning doctor_id
+                    """, (doctor_id,))
+                    if not cursor.fetchone():
+                        return jsonify({"error": "Archived doctor record not found"}), 404
+                    cursor.execute("""
+                        select id, name, specialty, phone, is_active, created_at,
+                               archived_at, archived_by, archive_reason
+                        from doctors
+                        where id = %s
+                    """, (doctor_id,))
+                    row = cursor.fetchone()
                 doctor = row_to_json(row)
+                cursor.execute("""
+                    update clinic_staff
+                    set archived_at = null,
+                        archived_by = null,
+                        is_active = true,
+                        updated_at = now()
+                    where doctor_id = %s and archived_at is not null
+                """, (doctor_id,))
                 write_audit_log(cursor, "restore", "doctor", doctor_id)
         return jsonify({"doctor": doctor})
     except Exception as exc:
@@ -2028,8 +2126,17 @@ def delete_doctor(doctor_id):
         with get_connection() as connection:
             with connection.cursor() as cursor:
                 cursor.execute("""
-                    select id from doctors
-                    where id = %s and archived_at is not null
+                    select d.id
+                    from doctors d
+                    where d.id = %s
+                      and (
+                        d.archived_at is not null
+                        or exists (
+                          select 1 from clinic_staff s
+                          where s.doctor_id = d.id
+                            and s.archived_at is not null
+                        )
+                      )
                     for update
                 """, (doctor_id,))
                 if not cursor.fetchone():
