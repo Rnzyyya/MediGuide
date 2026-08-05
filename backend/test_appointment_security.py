@@ -1,4 +1,5 @@
 import os
+from io import BytesIO
 import unittest
 from contextlib import contextmanager
 from datetime import time, timedelta
@@ -177,6 +178,42 @@ class AppointmentSecurityTests(unittest.TestCase):
             )
         self.assertEqual(response.status_code, 401)
         self.assertEqual(response.get_json()["code"], "patient_access_required")
+
+    def test_patient_documents_require_access_code(self):
+        with patch.object(app_module, "get_connection", empty_connection):
+            response = self.client.get(
+                "/api/appointment-documents?appointment_id=appointment-id"
+            )
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.get_json()["code"], "patient_access_required")
+
+    def test_document_upload_rejects_unsupported_file_type(self):
+        response = self.client.post(
+            "/api/appointments/appointment-id/documents",
+            data={
+                "document_type": "company_id",
+                "file": (BytesIO(b"plain text"), "company.txt", "text/plain"),
+            },
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("JPG", response.get_json()["error"])
+
+    def test_document_upload_requires_private_storage_configuration(self):
+        with patch.dict(os.environ, {
+            "SUPABASE_URL": "https://example.supabase.co",
+            "SUPABASE_SERVICE_ROLE_KEY": "",
+        }, clear=False):
+            response = self.client.post(
+                "/api/appointments/appointment-id/documents",
+                data={
+                    "document_type": "company_id",
+                    "file": (BytesIO(b"not-a-real-image"), "company.jpg", "image/jpeg"),
+                },
+                content_type="multipart/form-data",
+            )
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.get_json()["code"], "document_storage_unavailable")
 
     def test_retention_cleanup_requires_admin_authentication(self):
         response = self.client.post("/api/privacy/retention-cleanup", json={})

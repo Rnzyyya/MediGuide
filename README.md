@@ -231,6 +231,14 @@ npm run build
 3. Set publish directory: `dist`
 4. Enable redirects for SPA routing
 
+### Private Appointment Documents
+
+Run `backend/appointment_documents_migration.sql` in Supabase, then add
+`SUPABASE_SERVICE_ROLE_KEY` to the backend host only. Never expose this key as
+a `VITE_*` variable or place it in the frontend deployment. Appointment files
+are stored in the private `appointment-documents` bucket and are accessed only
+through authorized API requests.
+
 ### Deploy to Static Hosting
 1. Build the project: `npm run build`
 2. Upload `dist/` folder to your hosting provider

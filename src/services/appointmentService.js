@@ -23,10 +23,11 @@ async function request(endpoint, options = {}) {
       throw error
     }
 
+    const isFormData = fetchOptions.body instanceof FormData
     const response = await fetch(`${config.API_URL}${endpoint}`, {
       ...fetchOptions,
       headers: {
-        'Content-Type': 'application/json',
+        ...(!isFormData ? { 'Content-Type': 'application/json' } : {}),
         ...(adminAccessToken ? { Authorization: `Bearer ${adminAccessToken}` } : {}),
         ...(accessCode ? { 'X-Appointment-Access-Code': accessCode } : {}),
         ...optionHeaders,
@@ -207,6 +208,26 @@ export function createAppointment(payload) {
   return request('/api/appointments', {
     method: 'POST',
     body: JSON.stringify(payload),
+  })
+}
+
+export function listAppointmentDocuments(
+  appointmentId = '',
+  { admin = false, accessCode = '' } = {},
+) {
+  const query = appointmentId ? `?appointment_id=${encodeURIComponent(appointmentId)}` : ''
+  return request(`/api/appointment-documents${query}`, { admin, accessCode })
+}
+
+export function uploadAppointmentDocument(appointmentId, documentType, file, accessCode) {
+  const body = new FormData()
+  body.append('document_type', documentType)
+  body.append('file', file)
+  return request(`/api/appointments/${appointmentId}/documents`, {
+    accessCode,
+    method: 'POST',
+    body,
+    timeoutMs: 60000,
   })
 }
 

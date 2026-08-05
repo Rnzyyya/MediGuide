@@ -109,6 +109,47 @@
   content: "|";
 }
 
+.document-upload-control {
+  position: relative;
+}
+
+.document-upload-control svg {
+  position: absolute;
+  top: 50%;
+  left: var(--spacing-3);
+  z-index: 1;
+  color: var(--color-primary);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.document-upload-control input[type="file"] {
+  min-width: 0;
+  padding: 9px 10px 9px 38px;
+  cursor: pointer;
+}
+
+.document-upload-field small {
+  overflow-wrap: anywhere;
+  color: var(--color-neutral-500);
+  font-size: var(--font-size-xs);
+}
+
+.appointment-documents {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3);
+  border: 1px solid var(--color-neutral-200);
+  background: var(--color-neutral-50);
+}
+
+.appointment-documents strong {
+  color: var(--color-neutral-800);
+  font-size: var(--font-size-xs);
+}
+
 .appointment-grid,
 .admin-grid {
   display: grid;
@@ -1580,6 +1621,9 @@
   .booking-scope {
     align-items: flex-start;
     flex-direction: column;
+  }
+  .document-upload-grid {
+    grid-template-columns: 1fr;
   }
   .lookup-fields {
     grid-template-columns: 1fr;

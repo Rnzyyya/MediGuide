@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Clock3,
   Copy,
+  FileText,
   KeyRound,
   Link as LinkIcon,
   Loader2,
@@ -15,6 +16,7 @@ import {
   RefreshCw,
   Send,
   Stethoscope,
+  Upload,
   User,
   XCircle,
 } from 'lucide-react'
@@ -22,11 +24,13 @@ import {
   cancelAppointment,
   createAppointment,
   listAppointments,
+  listAppointmentDocuments,
   listClinicMessages,
   listDoctors,
   listSchedules,
   sendClinicMessage,
   updateAppointment,
+  uploadAppointmentDocument,
 } from '../services/appointmentService'
 import './appointments.css'
 
@@ -36,6 +40,13 @@ const SCHEDULE_CACHE_KEY = 'orthoguide_public_schedule_cache_v1'
 const SCHEDULE_CACHE_MAX_AGE = 5 * 60 * 1000
 const SCHEDULE_RETRY_DELAY = 4000
 const SCHEDULE_RETRY_LIMIT = 12
+const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024
+const ACCEPTED_DOCUMENT_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+])
 
 const STATUS_LABELS = {
   pending: 'Pending review',
@@ -125,6 +136,24 @@ function sortMessages(messages) {
   })
 }
 
+function DocumentUploadField({ inputKey, label, file, onChange }) {
+  return (
+    <label className="appointment-field document-upload-field">
+      <span>{label}</span>
+      <div className="document-upload-control">
+        <Upload size={17} />
+        <input
+          key={inputKey}
+          type="file"
+          accept="image/jpeg,image/png,image/webp,application/pdf"
+          onChange={(event) => onChange(event.target.files?.[0] || null)}
+        />
+      </div>
+      <small>{file ? file.name : 'JPG, PNG, WebP, or PDF. Maximum 10 MB.'}</small>
+    </label>
+  )
+}
+
 function initialForm() {
   const storedContact = window.localStorage.getItem(CONTACT_STORAGE_KEY) || ''
   return {
@@ -176,6 +205,9 @@ function Appointments() {
   const [schedules, setSchedules] = useState(startupCache?.schedules || [])
   const [appointments, setAppointments] = useState([])
   const [messagesByAppointment, setMessagesByAppointment] = useState({})
+  const [documentsByAppointment, setDocumentsByAppointment] = useState({})
+  const [documentFiles, setDocumentFiles] = useState({})
+  const [fileInputVersion, setFileInputVersion] = useState(0)
   const [form, setForm] = useState(initialForm)
   const storedAccess = storedPatientAccess()
   const [lookupContact, setLookupContact] = useState(storedAccess.contactNumber || form.contact_number)
@@ -310,17 +342,24 @@ function Appointments() {
       accessCode: trimmedAccessCode,
     }))
 
-    const messageResults = await Promise.all(
+    const appointmentDetails = await Promise.all(
       nextAppointments.map((appointment) => (
-        listClinicMessages(appointment.id, { accessCode: trimmedAccessCode })
-          .catch(() => ({ messages: [] }))
+        Promise.all([
+          listClinicMessages(appointment.id, { accessCode: trimmedAccessCode })
+            .catch(() => ({ messages: [] })),
+          listAppointmentDocuments(appointment.id, { accessCode: trimmedAccessCode })
+            .catch(() => ({ documents: [] })),
+        ])
       )),
     )
     const nextMessages = {}
+    const nextDocuments = {}
     nextAppointments.forEach((appointment, index) => {
-      nextMessages[appointment.id] = sortMessages(messageResults[index].messages || [])
+      nextMessages[appointment.id] = sortMessages(appointmentDetails[index][0].messages || [])
+      nextDocuments[appointment.id] = appointmentDetails[index][1].documents || []
     })
     setMessagesByAppointment(nextMessages)
+    setDocumentsByAppointment(nextDocuments)
   }
 
   useEffect(() => {
@@ -331,6 +370,27 @@ function Appointments() {
 
   function updateForm(field, value) {
     setForm((current) => ({ ...current, [field]: value }))
+  }
+
+  function selectDocument(documentType, file) {
+    setError('')
+    if (!file) {
+      setDocumentFiles((current) => {
+        const next = { ...current }
+        delete next[documentType]
+        return next
+      })
+      return
+    }
+    if (!ACCEPTED_DOCUMENT_TYPES.has(file.type)) {
+      setError('Upload only JPG, PNG, WebP, or PDF documents.')
+      return
+    }
+    if (file.size > MAX_DOCUMENT_SIZE) {
+      setError('Each document must be 10 MB or smaller.')
+      return
+    }
+    setDocumentFiles((current) => ({ ...current, [documentType]: file }))
   }
 
   function chooseSlot(slot) {
@@ -375,6 +435,26 @@ function Appointments() {
         accessCode,
       }))
       setAppointments((current) => [data.appointment, ...current])
+      const failedDocuments = []
+      for (const [documentType, file] of Object.entries(documentFiles)) {
+        try {
+          await uploadAppointmentDocument(
+            data.appointment.id,
+            documentType,
+            file,
+            accessCode,
+          )
+        } catch (uploadError) {
+          failedDocuments.push(file.name)
+        }
+      }
+      if (failedDocuments.length > 0) {
+        setStatusMessage(
+          `Appointment request sent, but ${failedDocuments.length} document${failedDocuments.length === 1 ? '' : 's'} could not be uploaded. Keep your access code and contact the clinic.`,
+        )
+      }
+      setDocumentFiles({})
+      setFileInputVersion((current) => current + 1)
       setForm({
         ...initialForm(),
         contact_number: payload.contact_number,
@@ -744,15 +824,46 @@ function Appointments() {
             </div>
 
             {form.payment_type === 'hmo' && (
-              <label className="appointment-field">
-                <span>HMO card number</span>
-                <input
-                  type="text"
-                  value={form.hmo_card_number}
-                  onChange={(event) => updateForm('hmo_card_number', event.target.value)}
-                />
-              </label>
+              <>
+                <label className="appointment-field">
+                  <span>HMO card number</span>
+                  <input
+                    type="text"
+                    value={form.hmo_card_number}
+                    onChange={(event) => updateForm('hmo_card_number', event.target.value)}
+                  />
+                </label>
+                <div className="appointment-grid document-upload-grid">
+                  <DocumentUploadField
+                    inputKey={`${fileInputVersion}-hmo-front`}
+                    label="HMO card front"
+                    file={documentFiles.hmo_card_front}
+                    onChange={(file) => selectDocument('hmo_card_front', file)}
+                  />
+                  <DocumentUploadField
+                    inputKey={`${fileInputVersion}-hmo-back`}
+                    label="HMO card back"
+                    file={documentFiles.hmo_card_back}
+                    onChange={(file) => selectDocument('hmo_card_back', file)}
+                  />
+                </div>
+              </>
             )}
+
+            <div className="appointment-grid document-upload-grid">
+              <DocumentUploadField
+                inputKey={`${fileInputVersion}-company-id`}
+                label="Company ID (optional)"
+                file={documentFiles.company_id}
+                onChange={(file) => selectDocument('company_id', file)}
+              />
+              <DocumentUploadField
+                inputKey={`${fileInputVersion}-doctor-referral`}
+                label="Doctor referral/request (optional)"
+                file={documentFiles.doctor_referral}
+                onChange={(file) => selectDocument('doctor_referral', file)}
+              />
+            </div>
 
             <div className="appointment-grid">
               <label className="appointment-field">
@@ -924,6 +1035,24 @@ function Appointments() {
                       <LinkIcon size={15} />
                       Attached reference
                     </a>
+                  )}
+
+                  {(documentsByAppointment[appointment.id] || []).length > 0 && (
+                    <div className="appointment-documents">
+                      <strong>Uploaded documents</strong>
+                      {(documentsByAppointment[appointment.id] || []).map((document) => (
+                        <a
+                          className="appointment-link"
+                          href={document.signed_url}
+                          key={document.id}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          <FileText size={15} />
+                          {document.label}
+                        </a>
+                      ))}
+                    </div>
                   )}
 
                   {appointment.clinic_reply && (

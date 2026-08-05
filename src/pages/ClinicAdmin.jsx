@@ -13,6 +13,7 @@ import {
   Clock3,
   Eye,
   EyeOff,
+  FileText,
   Hourglass,
   LockKeyhole,
   LogIn,
@@ -41,6 +42,7 @@ import {
   deletePatient,
   deleteSchedule,
   listAppointments,
+  listAppointmentDocuments,
   listClinicMessages,
   listDoctorCandidates,
   listDoctors,
@@ -184,6 +186,7 @@ function ClinicAdmin() {
   const [archivedDoctors, setArchivedDoctors] = useState([])
   const [archivedSchedules, setArchivedSchedules] = useState([])
   const [messagesByAppointment, setMessagesByAppointment] = useState({})
+  const [documentsByAppointment, setDocumentsByAppointment] = useState({})
   const [expandedThreads, setExpandedThreads] = useState({})
   const [statusFilter, setStatusFilter] = useState('')
   const [replyDrafts, setReplyDrafts] = useState({})
@@ -399,10 +402,11 @@ function ClinicAdmin() {
       }
 
       if (['requests', 'appointments'].includes(activeTab)) {
-        const [doctorData, appointmentData, messageData] = await Promise.all([
+        const [doctorData, appointmentData, messageData, documentData] = await Promise.all([
           listDoctors({ admin: true }),
           listAppointments({ admin: true }),
           listClinicMessages('', { admin: true }),
+          listAppointmentDocuments('', { admin: true }),
         ])
         const allAppointments = appointmentData.appointments || []
         const nextAppointments = allAppointments.filter((appointment) => (
@@ -428,6 +432,16 @@ function ClinicAdmin() {
           nextMessages[appointmentId] = sortMessages(nextMessages[appointmentId])
         })
         setMessagesByAppointment(nextMessages)
+        const nextDocuments = {}
+        nextAppointments.forEach((appointment) => {
+          nextDocuments[appointment.id] = []
+        })
+        ;(documentData.documents || []).forEach((document) => {
+          if (nextDocuments[document.appointment_id]) {
+            nextDocuments[document.appointment_id].push(document)
+          }
+        })
+        setDocumentsByAppointment(nextDocuments)
         return
       }
 
@@ -1074,6 +1088,24 @@ function ClinicAdmin() {
 
                       {appointment.symptom_description && (
                         <p className="appointment-note">{appointment.symptom_description}</p>
+                      )}
+
+                      {(documentsByAppointment[appointment.id] || []).length > 0 && (
+                        <div className="appointment-documents">
+                          <strong>Patient documents</strong>
+                          {(documentsByAppointment[appointment.id] || []).map((document) => (
+                            <a
+                              className="appointment-link"
+                              href={document.signed_url}
+                              key={document.id}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              <FileText size={15} />
+                              {document.label}
+                            </a>
+                          ))}
+                        </div>
                       )}
 
                       {adminRole !== 'doctor' && <div className="admin-grid">

@@ -8,7 +8,7 @@ import re
 import secrets
 from datetime import date, datetime, timedelta, timezone
 from functools import wraps
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 import requests
 from dotenv import load_dotenv
@@ -22,6 +22,7 @@ from nlp_engine import mediguide_nlp
 load_dotenv()
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 11 * 1024 * 1024
 
 allowed_frontend_origins = [
     "http://localhost:5173",
@@ -49,6 +50,13 @@ def supabase_auth_config():
     return (
         os.getenv("SUPABASE_URL", "").rstrip("/"),
         os.getenv("SUPABASE_PUBLISHABLE_KEY") or os.getenv("SUPABASE_ANON_KEY", ""),
+    )
+
+
+def supabase_storage_config():
+    return (
+        os.getenv("SUPABASE_URL", "").rstrip("/"),
+        os.getenv("SUPABASE_SERVICE_ROLE_KEY", ""),
     )
 
 
@@ -699,6 +707,7 @@ def health():
         "status": "ok",
         "message": "OrthoGuide API running",
         "nlp_trained": mediguide_nlp.is_trained,
+        "document_storage_configured": all(supabase_storage_config()),
         "training": mediguide_nlp.training_summary(),
     })
 
@@ -2862,6 +2871,17 @@ def delete_appointment(appointment_id):
                 """, (appointment_id,))
                 if not cursor.fetchone():
                     return jsonify({"error": "Archived appointment not found"}), 404
+                cursor.execute(
+                    "select storage_path from appointment_documents where appointment_id = %s",
+                    (appointment_id,),
+                )
+                storage_paths = [row["storage_path"] for row in cursor.fetchall()]
+                if storage_paths:
+                    delete_stored_appointment_documents(storage_paths)
+                cursor.execute(
+                    "delete from appointment_documents where appointment_id = %s",
+                    (appointment_id,),
+                )
                 cursor.execute("delete from clinic_messages where appointment_id = %s", (appointment_id,))
                 deleted_messages = cursor.rowcount
                 cursor.execute("update patient_encounters set appointment_id = null, updated_at = now() where appointment_id = %s", (appointment_id,))
@@ -2869,6 +2889,7 @@ def delete_appointment(appointment_id):
                 write_audit_log(cursor, "delete", "appointment", appointment_id, {
                     "permanent": True,
                     "deleted_messages": deleted_messages,
+                    "deleted_documents": len(storage_paths),
                 })
         return jsonify({"deleted": True, "id": appointment_id})
     except Exception as exc:
@@ -2896,7 +2917,21 @@ def cleanup_expired_retention_records():
                     return jsonify({
                         "anonymized_appointments": 0,
                         "deleted_messages": 0,
+                        "deleted_documents": 0,
                     })
+
+                cursor.execute("""
+                    select storage_path from appointment_documents
+                    where appointment_id = any(%s::uuid[])
+                """, (appointment_ids,))
+                storage_paths = [row["storage_path"] for row in cursor.fetchall()]
+                if storage_paths:
+                    delete_stored_appointment_documents(storage_paths)
+                cursor.execute("""
+                    delete from appointment_documents
+                    where appointment_id = any(%s::uuid[])
+                """, (appointment_ids,))
+                deleted_documents = cursor.rowcount
 
                 cursor.execute("""
                     delete from clinic_messages
@@ -2925,6 +2960,7 @@ def cleanup_expired_retention_records():
         return jsonify({
             "anonymized_appointments": anonymized_appointments,
             "deleted_messages": deleted_messages,
+            "deleted_documents": deleted_documents,
         })
     except Exception as exc:
         logging.exception("Retention cleanup failed: %s", exc)
@@ -3048,6 +3084,243 @@ def create_clinic_message():
     except Exception as exc:
         logging.exception("Create clinic message failed: %s", exc)
         return jsonify({"error": "Unable to send clinic message"}), 500
+
+
+APPOINTMENT_DOCUMENT_BUCKET = "appointment-documents"
+APPOINTMENT_DOCUMENT_TYPES = {
+    "hmo_card_front": "HMO card front",
+    "hmo_card_back": "HMO card back",
+    "company_id": "Company ID",
+    "doctor_referral": "Doctor referral/request",
+}
+APPOINTMENT_DOCUMENT_MIME_TYPES = {
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+    "application/pdf": ".pdf",
+}
+MAX_APPOINTMENT_DOCUMENT_SIZE = 10 * 1024 * 1024
+
+
+def storage_headers(service_key, content_type="application/json"):
+    return {
+        "apikey": service_key,
+        "Authorization": f"Bearer {service_key}",
+        "Content-Type": content_type,
+    }
+
+
+def delete_stored_appointment_documents(storage_paths):
+    if not storage_paths:
+        return
+    supabase_url, service_key = supabase_storage_config()
+    if not supabase_url or not service_key:
+        raise RuntimeError("Private appointment document storage is not configured")
+    response = requests.delete(
+        f"{supabase_url}/storage/v1/object/{APPOINTMENT_DOCUMENT_BUCKET}",
+        headers=storage_headers(service_key),
+        json={"prefixes": storage_paths},
+        timeout=20,
+    )
+    if response.status_code not in {200, 204}:
+        raise RuntimeError("Unable to remove expired appointment documents")
+
+
+def signed_document_url(storage_path):
+    supabase_url, service_key = supabase_storage_config()
+    if not supabase_url or not service_key:
+        raise RuntimeError("Private appointment document storage is not configured")
+    encoded_path = quote(storage_path, safe="/")
+    response = requests.post(
+        f"{supabase_url}/storage/v1/object/sign/{APPOINTMENT_DOCUMENT_BUCKET}/{encoded_path}",
+        headers=storage_headers(service_key),
+        json={"expiresIn": 600},
+        timeout=12,
+    )
+    if response.status_code not in {200, 201}:
+        raise RuntimeError("Unable to authorize appointment document access")
+    signed_path = response.json().get("signedURL") or response.json().get("signedUrl")
+    if not signed_path:
+        raise RuntimeError("Unable to authorize appointment document access")
+    if signed_path.startswith("http"):
+        return signed_path
+    return f"{supabase_url}/storage/v1{signed_path}"
+
+
+def authorize_appointment_document_access(cursor, appointment_id):
+    is_admin = request.headers.get("Authorization", "").startswith("Bearer ")
+    if is_admin:
+        admin_user, error_response = authenticate_admin_request()
+        if error_response:
+            return None, error_response
+        doctor_error = require_assigned_doctor_appointment(
+            cursor, admin_user, appointment_id
+        )
+        if doctor_error:
+            return None, doctor_error
+        return admin_user, None
+
+    _, error_response = verify_patient_access(cursor, appointment_id=appointment_id)
+    if error_response:
+        return None, error_response
+    return None, None
+
+
+@app.route("/api/appointment-documents", methods=["GET"])
+def list_appointment_documents():
+    appointment_id = request.args.get("appointment_id")
+    is_admin = request.headers.get("Authorization", "").startswith("Bearer ")
+    if not is_admin and not appointment_id:
+        return jsonify({"error": "Appointment ID is required"}), 400
+
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                admin_user = None
+                if appointment_id:
+                    admin_user, error_response = authorize_appointment_document_access(
+                        cursor, appointment_id
+                    )
+                    if error_response:
+                        return error_response
+                    filters = ["ad.appointment_id = %s", "a.archived_at is null"]
+                    params = [appointment_id]
+                else:
+                    admin_user, error_response = authenticate_admin_request()
+                    if error_response:
+                        return error_response
+                    filters = ["a.archived_at is null"]
+                    params = []
+                    if admin_user.get("clinic_role") == "doctor":
+                        doctor_id = assigned_doctor_id(admin_user)
+                        if not doctor_id:
+                            return jsonify({
+                                "error": "Your staff account is not linked to a doctor profile",
+                                "code": "doctor_profile_required",
+                            }), 403
+                        filters.append("a.doctor_id = %s")
+                        params.append(doctor_id)
+
+                cursor.execute(f"""
+                    select ad.id, ad.appointment_id, ad.document_type,
+                           ad.original_name, ad.mime_type, ad.file_size,
+                           ad.storage_path, ad.created_at
+                    from appointment_documents ad
+                    join appointments a on a.id = ad.appointment_id
+                    where {' and '.join(filters)}
+                    order by ad.created_at asc
+                    limit 200
+                """, tuple(params))
+                documents = rows_to_json(cursor.fetchall())
+
+        for document in documents:
+            document["label"] = APPOINTMENT_DOCUMENT_TYPES.get(
+                document["document_type"], "Supporting document"
+            )
+            document["signed_url"] = signed_document_url(document.pop("storage_path"))
+        return jsonify({"documents": documents})
+    except RuntimeError as exc:
+        return jsonify({"error": str(exc), "code": "document_storage_unavailable"}), 503
+    except Exception as exc:
+        logging.exception("List appointment documents failed: %s", exc)
+        return jsonify({"error": "Unable to load appointment documents"}), 500
+
+
+@app.route("/api/appointments/<appointment_id>/documents", methods=["POST"])
+def upload_appointment_document(appointment_id):
+    document_type = str(request.form.get("document_type", "")).strip()
+    uploaded_file = request.files.get("file")
+    if document_type not in APPOINTMENT_DOCUMENT_TYPES:
+        return jsonify({"error": "Choose a valid appointment document type"}), 400
+    if not uploaded_file or not uploaded_file.filename:
+        return jsonify({"error": "Choose a file to upload"}), 400
+    mime_type = (uploaded_file.mimetype or "").lower()
+    extension = APPOINTMENT_DOCUMENT_MIME_TYPES.get(mime_type)
+    if not extension:
+        return jsonify({
+            "error": "Upload a JPG, PNG, WebP, or PDF file"
+        }), 400
+    file_bytes = uploaded_file.stream.read(MAX_APPOINTMENT_DOCUMENT_SIZE + 1)
+    if len(file_bytes) > MAX_APPOINTMENT_DOCUMENT_SIZE:
+        return jsonify({"error": "Each document must be 10 MB or smaller"}), 413
+    if not file_bytes:
+        return jsonify({"error": "The selected file is empty"}), 400
+
+    supabase_url, service_key = supabase_storage_config()
+    if not supabase_url or not service_key:
+        return jsonify({
+            "error": "Private appointment document storage is not configured",
+            "code": "document_storage_unavailable",
+        }), 503
+
+    storage_path = f"{appointment_id}/{secrets.token_hex(20)}{extension}"
+    encoded_path = quote(storage_path, safe="/")
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                _, error_response = authorize_appointment_document_access(
+                    cursor, appointment_id
+                )
+                if error_response:
+                    return error_response
+                cursor.execute("""
+                    select 1 from appointment_documents
+                    where appointment_id = %s and document_type = %s
+                """, (appointment_id, document_type))
+                if cursor.fetchone():
+                    return jsonify({
+                        "error": "This document has already been uploaded"
+                    }), 409
+
+                storage_response = requests.post(
+                    f"{supabase_url}/storage/v1/object/{APPOINTMENT_DOCUMENT_BUCKET}/{encoded_path}",
+                    headers={
+                        **storage_headers(service_key, mime_type),
+                        "x-upsert": "false",
+                    },
+                    data=file_bytes,
+                    timeout=30,
+                )
+                if storage_response.status_code not in {200, 201}:
+                    logging.error("Supabase document upload failed: %s", storage_response.text)
+                    return jsonify({"error": "Unable to store the appointment document"}), 502
+
+                try:
+                    cursor.execute("""
+                        insert into appointment_documents (
+                            appointment_id, document_type, storage_path,
+                            original_name, mime_type, file_size
+                        ) values (%s, %s, %s, %s, %s, %s)
+                        returning id, appointment_id, document_type,
+                                  original_name, mime_type, file_size, created_at
+                    """, (
+                        appointment_id,
+                        document_type,
+                        storage_path,
+                        uploaded_file.filename[:255],
+                        mime_type,
+                        len(file_bytes),
+                    ))
+                    document = row_to_json(cursor.fetchone())
+                except Exception:
+                    requests.delete(
+                        f"{supabase_url}/storage/v1/object/{APPOINTMENT_DOCUMENT_BUCKET}/{encoded_path}",
+                        headers=storage_headers(service_key),
+                        timeout=12,
+                    )
+                    raise
+
+        document["label"] = APPOINTMENT_DOCUMENT_TYPES[document_type]
+        document["signed_url"] = signed_document_url(storage_path)
+        return jsonify({"document": document}), 201
+    except Exception as exc:
+        logging.exception("Upload appointment document failed: %s", exc)
+        return jsonify({"error": "Unable to upload the appointment document"}), 500
+
+
+@app.errorhandler(413)
+def request_too_large(_error):
+    return jsonify({"error": "Each document must be 10 MB or smaller"}), 413
 
 
 def process_message(message, state):
