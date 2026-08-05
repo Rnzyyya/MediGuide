@@ -93,6 +93,19 @@ class AppointmentSecurityTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("Philippine mobile number", response.get_json()["error"])
 
+    def test_booking_requires_first_and_last_name(self):
+        with patch.dict(os.environ, {"PATIENT_ACCESS_PEPPER": "test-only-pepper"}):
+            response = self.client.post("/api/appointments", json={
+                "schedule_id": "schedule-id",
+                "preferred_time": "09:00:00",
+                "patient_name": "Renz",
+                "contact_number": "09171234567",
+                "concern": "Elbow pain",
+                "consent_to_data_processing": True,
+            })
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("full name", response.get_json()["error"])
+
     def test_patient_lookup_requires_access_code(self):
         with patch.object(app_module, "get_connection", empty_connection):
             response = self.client.get(
@@ -194,6 +207,11 @@ class AppointmentSecurityTests(unittest.TestCase):
                 response = getattr(self.client, method)(path, json={})
                 self.assertEqual(response.status_code, 401)
                 self.assertEqual(response.get_json()["code"], "admin_auth_required")
+
+    def test_doctor_candidates_require_admin_authentication(self):
+        response = self.client.get("/api/doctors/candidates")
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.get_json()["code"], "admin_auth_required")
 
     def test_direct_staff_creation_is_disabled(self):
         response = self.client.post("/api/staff", json={})

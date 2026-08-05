@@ -42,6 +42,7 @@ import {
   deleteSchedule,
   listAppointments,
   listClinicMessages,
+  listDoctorCandidates,
   listDoctors,
   listPatients,
   listSchedules,
@@ -73,15 +74,15 @@ import ClinicStaff from './ClinicStaff'
 import { getAllowedAdminSections, normalizeAdminRole } from '../services/adminAccess'
 import './appointments.css'
 
-const STATUS_OPTIONS = [
-  { value: '', label: 'All appointments' },
-  { value: 'pending', label: 'Pending' },
+const APPOINTMENT_STATUS_OPTIONS = [
+  { value: '', label: 'All active appointments' },
   { value: 'approved', label: 'Approved' },
   { value: 'confirmed', label: 'Confirmed' },
   { value: 'completed', label: 'Completed' },
-  { value: 'declined', label: 'Declined' },
-  { value: 'cancelled', label: 'Cancelled' },
 ]
+
+const APPOINTMENT_RECORD_STATUSES = new Set(['approved', 'confirmed', 'completed'])
+const DOCTOR_SPECIALTIES = ['Physician', 'Orthopedic Specialist']
 
 const STATUS_LABELS = {
   pending: 'Pending',
@@ -175,6 +176,7 @@ function ClinicAdmin() {
   const [pendingProfile, setPendingProfile] = useState(null)
   const [isAuthenticating, setIsAuthenticating] = useState(false)
   const [doctors, setDoctors] = useState([])
+  const [doctorCandidates, setDoctorCandidates] = useState([])
   const [appointments, setAppointments] = useState([])
   const [schedules, setSchedules] = useState([])
   const [archivedAppointments, setArchivedAppointments] = useState([])
@@ -189,7 +191,7 @@ function ClinicAdmin() {
   const [appointmentAction, setAppointmentAction] = useState(null)
   const messageThreadRefs = useRef({})
   const [doctorForm, setDoctorForm] = useState({
-    name: '',
+    staff_user_id: '',
     specialty: 'Orthopedic Specialist',
     phone: '',
   })
@@ -396,13 +398,19 @@ function ClinicAdmin() {
         return
       }
 
-      if (activeTab === 'appointments') {
+      if (['requests', 'appointments'].includes(activeTab)) {
         const [doctorData, appointmentData, messageData] = await Promise.all([
           listDoctors({ admin: true }),
-          listAppointments({ status: statusFilter, admin: true }),
+          listAppointments({ admin: true }),
           listClinicMessages('', { admin: true }),
         ])
-        const nextAppointments = appointmentData.appointments || []
+        const allAppointments = appointmentData.appointments || []
+        const nextAppointments = allAppointments.filter((appointment) => (
+          activeTab === 'requests'
+            ? !APPOINTMENT_RECORD_STATUSES.has(appointment.status)
+            : APPOINTMENT_RECORD_STATUSES.has(appointment.status)
+              && (!statusFilter || appointment.status === statusFilter)
+        ))
         setDoctors(doctorData.doctors || [])
         setAppointments(nextAppointments)
 
@@ -429,19 +437,22 @@ function ClinicAdmin() {
         return
       }
 
-      if (['patients', 'doctors', 'staff'].includes(activeTab)) {
-        const doctorData = await listDoctors({ admin: true })
-        setDoctors(doctorData.doctors || [])
-        return
-      }
-
-      if (activeTab === 'availability') {
-        const [doctorData, scheduleData] = await Promise.all([
+      if (activeTab === 'doctors') {
+        const [doctorData, scheduleData, candidateData] = await Promise.all([
           listDoctors({ admin: true }),
           listSchedules({ admin: true }),
+          listDoctorCandidates(),
         ])
         setDoctors(doctorData.doctors || [])
         setSchedules(scheduleData.schedules || [])
+        setDoctorCandidates(candidateData.candidates || [])
+        return
+      }
+
+      if (['patients', 'staff'].includes(activeTab)) {
+        const doctorData = await listDoctors({ admin: true })
+        setDoctors(doctorData.doctors || [])
+        return
       }
     } catch (err) {
       if (err.status === 401) {
@@ -488,7 +499,11 @@ function ClinicAdmin() {
       await updateAppointment(appointmentId, { status }, { admin: true })
       setStatusMessage(`Appointment marked as ${STATUS_LABELS[status].toLowerCase()}.`)
 
-      if (statusFilter && statusFilter !== status) {
+      if (
+        (activeTab === 'requests' && APPOINTMENT_RECORD_STATUSES.has(status))
+        || (activeTab === 'appointments' && !APPOINTMENT_RECORD_STATUSES.has(status))
+        || (statusFilter && statusFilter !== status)
+      ) {
         setAppointments((current) => current.filter((appointment) => appointment.id !== appointmentId))
       }
     } catch (err) {
@@ -616,7 +631,7 @@ function ClinicAdmin() {
     setStatusMessage('')
     try {
       await createDoctor(doctorForm)
-      setDoctorForm({ name: '', specialty: 'Orthopedic Specialist', phone: '' })
+      setDoctorForm({ staff_user_id: '', specialty: 'Orthopedic Specialist', phone: '' })
       setStatusMessage('Doctor record created.')
       await loadAdminData()
     } catch (err) {
@@ -975,27 +990,29 @@ function ClinicAdmin() {
           </div>
         )}
 
-        {activeTab === 'appointments' && (
+        {['requests', 'appointments'].includes(activeTab) && (
           <section className="appointment-section">
             <div className="appointment-section__title">
               <Stethoscope size={18} />
-              <h2>Appointment Requests</h2>
+              <h2>{activeTab === 'requests' ? 'Pending Requests' : 'Appointments'}</h2>
             </div>
 
             <div className="admin-toolbar">
-              <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-                {STATUS_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+              {activeTab === 'appointments' ? (
+                <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+                  {APPOINTMENT_STATUS_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              ) : <p className="archive-intro">Pending, declined, and cancelled appointment submissions.</p>}
               <button className="admin-action-btn" type="button" onClick={loadAdminData}>
                 <RefreshCw size={17} />
               </button>
             </div>
 
-            <div className="retention-cleanup-panel">
+            {activeTab === 'appointments' && <div className="retention-cleanup-panel">
               <div>
                 <strong>Data retention cleanup</strong>
                 <p>Anonymize expired closed appointments and delete related message threads.</p>
@@ -1009,11 +1026,11 @@ function ClinicAdmin() {
                 {isCleaningRetention ? <Loader2 size={16} className="spinning" /> : <Trash2 size={16} />}
                 Run cleanup
               </button>
-            </div>
+            </div>}
 
             <div className="admin-list">
               {appointments.length === 0 ? (
-                <p className="appointment-empty">No appointment requests loaded.</p>
+                <p className="appointment-empty">{activeTab === 'requests' ? 'No appointment requests loaded.' : 'No active appointments loaded.'}</p>
               ) : (
                 appointments.map((appointment) => {
                   const edit = editFor(appointment)
@@ -1227,8 +1244,8 @@ function ClinicAdmin() {
           />
         )}
 
-        {activeTab === 'availability' && (
-          <section className="appointment-section">
+        {activeTab === 'doctors' && (
+          <section className="appointment-section doctor-availability-section">
             <div className="appointment-section__title">
               <CalendarPlus size={18} />
               <h2>Doctor Availability</h2>
@@ -1353,7 +1370,7 @@ function ClinicAdmin() {
         )}
 
         {activeTab === 'doctors' && (
-          <section className="appointment-section">
+          <section className="appointment-section doctor-directory-section">
             <div className="appointment-section__title">
               <Users size={18} />
               <h2>Doctors</h2>
@@ -1363,27 +1380,34 @@ function ClinicAdmin() {
               <div className="admin-grid admin-grid--doctor">
                 <label className="appointment-field">
                   <span>Name</span>
-                  <input
-                    type="text"
-                    value={doctorForm.name}
+                  <select
+                    value={doctorForm.staff_user_id}
                     onChange={(event) => setDoctorForm((current) => ({
                       ...current,
-                      name: event.target.value,
+                      staff_user_id: event.target.value,
                     }))}
                     required
-                  />
+                  >
+                    <option value="">Select approved doctor account</option>
+                    {doctorCandidates.map((candidate) => (
+                      <option key={candidate.user_id} value={candidate.user_id}>
+                        {candidate.full_name || candidate.email}
+                      </option>
+                    ))}
+                  </select>
                 </label>
                 <label className="appointment-field">
                   <span>Specialty</span>
-                  <input
-                    type="text"
+                  <select
                     value={doctorForm.specialty}
                     onChange={(event) => setDoctorForm((current) => ({
                       ...current,
                       specialty: event.target.value,
                     }))}
                     required
-                  />
+                  >
+                    {DOCTOR_SPECIALTIES.map((specialty) => <option key={specialty} value={specialty}>{specialty}</option>)}
+                  </select>
                 </label>
                 <label className="appointment-field">
                   <span>Contact number</span>
@@ -1416,11 +1440,13 @@ function ClinicAdmin() {
                         value={edit.name}
                         onChange={(event) => updateDoctorEdit(doctor.id, 'name', event.target.value)}
                       />
-                      <input
+                      <select
                         aria-label={`Specialty for ${doctor.name}`}
                         value={edit.specialty}
                         onChange={(event) => updateDoctorEdit(doctor.id, 'specialty', event.target.value)}
-                      />
+                      >
+                        {DOCTOR_SPECIALTIES.map((specialty) => <option key={specialty} value={specialty}>{specialty}</option>)}
+                      </select>
                       <input
                         aria-label={`Contact number for ${doctor.name}`}
                         value={edit.phone}

@@ -340,6 +340,9 @@ function Appointments() {
     setStatusMessage('')
 
     try {
+      if (form.patient_name.trim().split(/\s+/).length < 2) {
+        throw new Error('Enter your full name, including at least a first and last name.')
+      }
       if (!form.schedule_id) {
         throw new Error("Choose one of the doctor's available shifts.")
       }
@@ -614,13 +617,16 @@ function Appointments() {
             )}
 
             <label className="appointment-field">
-              <span>Name</span>
+              <span>Full name *</span>
               <div className="appointment-input-icon">
                 <User size={16} />
                 <input
                   type="text"
                   value={form.patient_name}
                   onChange={(event) => updateForm('patient_name', event.target.value)}
+                  autoComplete="name"
+                  pattern=".*\S\s+\S.*"
+                  title="Enter at least a first and last name"
                   required
                 />
               </div>

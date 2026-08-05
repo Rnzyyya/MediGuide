@@ -1331,8 +1331,6 @@ def approve_staff_request(user_id):
     doctor_id = clean_field(data, "doctor_id")
     if role not in {"super_admin", "clinic_admin", "doctor", "secretary"}:
         return jsonify({"error": "Invalid clinic staff role"}), 400
-    if role == "doctor" and not doctor_id:
-        return jsonify({"error": "Link a doctor profile before approving doctor access"}), 400
     if role != "doctor":
         doctor_id = None
 
@@ -1479,6 +1477,7 @@ PATIENT_STATUS_TRANSITIONS = {
 }
 PRIVACY_NOTICE_VERSION = "2026-07-26"
 ACCESS_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+DOCTOR_SPECIALTIES = {"Physician", "Orthopedic Specialist"}
 
 
 def clean_field(data, field):
@@ -1509,6 +1508,13 @@ def normalize_contact_number(value):
     if not re.fullmatch(r"09\d{9}", compact):
         raise ValueError("Enter a valid Philippine mobile number, such as 09171234567")
     return compact
+
+
+def validate_full_name(value):
+    name = " ".join(str(value or "").split())
+    if len(name.split(" ")) < 2:
+        raise ValueError("Enter the patient's full name, including at least a first and last name")
+    return name
 
 
 def clinic_now():
@@ -1722,20 +1728,77 @@ def list_doctors():
         return jsonify({"error": "Unable to load doctors"}), 500
 
 
+@app.route("/api/doctors/candidates", methods=["GET"])
+@require_admin
+def list_doctor_candidates():
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    select s.user_id, s.full_name, s.email
+                    from clinic_staff s
+                    where s.role = 'doctor'
+                      and s.is_active = true
+                      and s.archived_at is null
+                      and s.doctor_id is null
+                      and not exists (
+                        select 1 from doctors d
+                        where d.archived_at is null
+                          and lower(d.name) = lower(coalesce(s.full_name, ''))
+                      )
+                    order by s.full_name nulls last, s.email
+                    limit 200
+                """)
+                candidates = rows_to_json(cursor.fetchall())
+        return jsonify({"candidates": candidates})
+    except Exception as exc:
+        logging.exception("List doctor candidates failed: %s", exc)
+        return jsonify({"error": "Unable to load approved doctor accounts"}), 500
+
+
 @app.route("/api/doctors", methods=["POST"])
 @require_admin
 def create_doctor():
     data = request.get_json() or {}
-    name = clean_field(data, "name")
+    staff_user_id = clean_field(data, "staff_user_id")
     specialty = clean_field(data, "specialty") or "Orthopedic Specialist"
     phone = clean_field(data, "phone")
 
-    if not name:
-        return jsonify({"error": "Doctor name is required"}), 400
+    if not staff_user_id:
+        return jsonify({"error": "Choose an approved doctor account"}), 400
+    if specialty not in DOCTOR_SPECIALTIES:
+        return jsonify({"error": "Choose Physician or Orthopedic Specialist"}), 400
 
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
+                cursor.execute("""
+                    select user_id, full_name, email
+                    from clinic_staff
+                    where user_id = %s
+                      and role = 'doctor'
+                      and is_active = true
+                      and archived_at is null
+                      and doctor_id is null
+                    for update
+                """, (staff_user_id,))
+                staff = cursor.fetchone()
+                if not staff:
+                    return jsonify({
+                        "error": "That doctor account is already linked or is not available",
+                        "code": "doctor_candidate_unavailable",
+                    }), 409
+                name = staff["full_name"] or staff["email"].split("@", 1)[0]
+                cursor.execute("""
+                    select 1 from doctors
+                    where lower(name) = lower(%s) and archived_at is null
+                    limit 1
+                """, (name,))
+                if cursor.fetchone():
+                    return jsonify({
+                        "error": "An active doctor record already uses this name",
+                        "code": "doctor_name_exists",
+                    }), 409
                 cursor.execute("""
                     insert into doctors (name, specialty, phone)
                     values (%s, %s, %s)
@@ -1743,8 +1806,14 @@ def create_doctor():
                               archived_at, archived_by, archive_reason
                 """, (name, specialty, phone))
                 doctor = row_to_json(cursor.fetchone())
+                cursor.execute("""
+                    update clinic_staff
+                    set doctor_id = %s, updated_at = now()
+                    where user_id = %s
+                """, (doctor["id"], staff_user_id))
                 write_audit_log(cursor, "create", "doctor", doctor["id"], {
                     "name": doctor["name"],
+                    "staff_user_id": staff_user_id,
                 })
         return jsonify({"doctor": doctor}), 201
     except Exception as exc:
@@ -1766,6 +1835,8 @@ def update_doctor(doctor_id):
         value = bool(data[field]) if field == "is_active" else clean_field(data, field)
         if field == "name" and not value:
             return jsonify({"error": "Doctor name is required"}), 400
+        if field == "specialty" and value not in DOCTOR_SPECIALTIES:
+            return jsonify({"error": "Choose Physician or Orthopedic Specialist"}), 400
         updates.append(f"{field} = %s")
         params.append(value)
 
@@ -2267,7 +2338,9 @@ def create_appointment():
     try:
         schedule_id = limited_field(data, "schedule_id", 64, required=True)
         preferred_time_value = limited_field(data, "preferred_time", 8, required=True)
-        patient_name = limited_field(data, "patient_name", 120, required=True)
+        patient_name = validate_full_name(
+            limited_field(data, "patient_name", 120, required=True)
+        )
         contact_number = normalize_contact_number(data.get("contact_number"))
         email = limited_field(data, "email", 254)
         if email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):

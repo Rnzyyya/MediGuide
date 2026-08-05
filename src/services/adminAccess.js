@@ -1,8 +1,8 @@
 export const ADMIN_SECTIONS = [
-  { id: 'appointments', label: 'Requests', roles: ['super_admin', 'clinic_admin', 'doctor', 'secretary'] },
   { id: 'calendar', label: 'Calendar', roles: ['super_admin', 'clinic_admin', 'doctor', 'secretary'] },
-  { id: 'patients', label: 'Patients', roles: ['super_admin', 'clinic_admin', 'doctor', 'secretary'] },
-  { id: 'availability', label: 'Availability', roles: ['super_admin', 'clinic_admin', 'secretary'] },
+  { id: 'requests', label: 'Requests', roles: ['super_admin', 'clinic_admin', 'doctor', 'secretary'] },
+  { id: 'appointments', label: 'Appointments', roles: ['super_admin', 'clinic_admin', 'doctor', 'secretary'] },
+  { id: 'patients', label: 'Patient Records', roles: ['super_admin', 'clinic_admin', 'doctor', 'secretary'] },
   { id: 'doctors', label: 'Doctors', roles: ['super_admin', 'clinic_admin'] },
   { id: 'staff', label: 'Staff', roles: ['super_admin'] },
   { id: 'archive', label: 'Archive', roles: ['super_admin', 'clinic_admin'] },
@@ -19,4 +19,3 @@ export function getAllowedAdminSections(session) {
   const role = normalizeAdminRole(session)
   return ADMIN_SECTIONS.filter((section) => section.roles.includes(role))
 }
-

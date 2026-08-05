@@ -1329,8 +1329,8 @@
 }
 
 .calendar-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 0.7fr);
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--color-neutral-200);
   border-radius: var(--radius-md);
@@ -1339,7 +1339,6 @@
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  border-right: 1px solid var(--color-neutral-200);
 }
 
 .calendar-weekday {
@@ -1394,6 +1393,7 @@
 
 .calendar-agenda {
   padding: var(--spacing-4);
+  border-top: 1px solid var(--color-neutral-200);
   background: #f8fafc;
 }
 
@@ -1402,15 +1402,28 @@
   font-size: var(--font-size-base);
 }
 
-.calendar-agenda-row {
-  display: flex;
-  padding: var(--spacing-3) 0;
-  border-bottom: 1px solid var(--color-neutral-200);
-  flex-direction: column;
-  gap: var(--spacing-1);
+.calendar-timeline {
+  max-height: 520px;
+  overflow-y: auto;
+  border: 1px solid var(--color-neutral-200);
 }
 
-.calendar-agenda-row span {
+.calendar-agenda-row {
+  display: grid;
+  grid-template-columns: minmax(92px, 0.25fr) minmax(0, 1fr);
+  padding: var(--spacing-3);
+  border-bottom: 1px solid var(--color-neutral-200);
+  background: white;
+  gap: var(--spacing-3);
+}
+
+.calendar-agenda-row--booked {
+  background: #ecfdf5;
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.calendar-agenda-time,
+.calendar-agenda-details span {
   display: flex;
   align-items: center;
   gap: var(--spacing-1);
@@ -1418,8 +1431,48 @@
   font-size: var(--font-size-xs);
 }
 
+.calendar-agenda-time {
+  color: var(--color-primary-dark);
+  font-weight: 800;
+}
+
+.calendar-agenda-details {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+
+.calendar-agenda-details strong {
+  color: var(--color-neutral-900);
+}
+
+.calendar-patient-slot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+
+.calendar-patient-slot + .calendar-patient-slot {
+  margin-top: var(--spacing-2);
+  padding-top: var(--spacing-2);
+  border-top: 1px solid var(--color-neutral-200);
+}
+
+.calendar-agenda-empty {
+  color: var(--color-neutral-400);
+}
+
 .calendar-agenda-row small {
   color: var(--color-neutral-700);
+}
+
+.doctor-directory-section {
+  order: 1;
+}
+
+.doctor-availability-section {
+  order: 2;
 }
 
 .staff-table-wrap {

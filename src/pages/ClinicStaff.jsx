@@ -103,7 +103,7 @@ export default function ClinicStaff({ doctors, setError, setStatusMessage }) {
                 {ROLES.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
               </select>
               <select value={edit.doctor_id} disabled={edit.role !== 'doctor'} onChange={(event) => updateRequestEdit(request.user_id, 'doctor_id', event.target.value)}>
-                <option value="">Link doctor profile</option>
+                <option value="">Create doctor profile later</option>
                 {doctors.map((doctor) => <option value={doctor.id} key={doctor.id}>{doctor.name}</option>)}
               </select>
               <div className="staff-request-actions">

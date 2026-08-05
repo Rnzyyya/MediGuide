@@ -74,6 +74,10 @@ export function createDoctor(payload) {
   })
 }
 
+export function listDoctorCandidates() {
+  return request('/api/doctors/candidates', { admin: true })
+}
+
 export function updateDoctor(doctorId, payload) {
   return request(`/api/doctors/${doctorId}`, {
     admin: true,

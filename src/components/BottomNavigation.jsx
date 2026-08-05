@@ -3,7 +3,6 @@ import {
   Archive,
   Bone,
   CalendarCheck,
-  CalendarClock,
   CalendarDays,
   Home,
   MessageCircle,
@@ -17,10 +16,10 @@ import { getAllowedAdminSections } from '../services/adminAccess'
 import './BottomNavigation.css'
 
 const ADMIN_SECTION_ICONS = {
-  appointments: Stethoscope,
   calendar: CalendarDays,
+  requests: Stethoscope,
+  appointments: CalendarCheck,
   patients: Users,
-  availability: CalendarClock,
   doctors: Stethoscope,
   staff: ShieldCheck,
   archive: Archive,
@@ -33,7 +32,7 @@ function BottomNavigation() {
   const location = useLocation()
   const adminSession = useAdminSession()
   const isAdmin = Boolean(adminSession)
-  const activeAdminSection = new URLSearchParams(location.search).get('section') || 'appointments'
+  const activeAdminSection = new URLSearchParams(location.search).get('section') || 'calendar'
 
   const patientNavItems = [
     {
