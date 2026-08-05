@@ -1307,30 +1307,48 @@ def submit_staff_onboarding():
         with get_connection() as connection:
             with connection.cursor() as cursor:
                 cursor.execute("""
-                    select is_active from clinic_staff where user_id = %s
-                """, (user.get("id"),))
+                    select is_active, archived_at
+                    from clinic_staff
+                    where user_id = %s or lower(email) = lower(%s)
+                    limit 1
+                """, (user.get("id"), email))
                 existing_staff = cursor.fetchone()
                 if existing_staff:
                     message = (
                         "This account already has clinic access"
-                        if existing_staff["is_active"]
+                        if existing_staff["is_active"] and not existing_staff.get("archived_at")
                         else "This clinic account has been deactivated"
                     )
                     return jsonify({"error": message, "code": "staff_account_exists"}), 409
+
                 cursor.execute("""
-                    insert into clinic_staff_requests (user_id, email, full_name, status)
-                    values (%s, %s, %s, 'pending')
-                    on conflict (user_id) do update set
-                      email = excluded.email,
-                      full_name = excluded.full_name,
-                      status = 'pending',
-                      requested_at = now(),
-                      reviewed_at = null,
-                      reviewed_by = null,
-                      review_notes = null,
-                      updated_at = now()
-                    returning user_id, email, full_name, status, requested_at
-                """, (user.get("id"), email, full_name))
+                    select user_id
+                    from clinic_staff_requests
+                    where user_id = %s or lower(email) = lower(%s)
+                    for update
+                """, (user.get("id"), email))
+                existing_request = cursor.fetchone()
+                if existing_request:
+                    cursor.execute("""
+                        update clinic_staff_requests
+                        set user_id = %s,
+                            email = %s,
+                            full_name = %s,
+                            status = 'pending',
+                            requested_at = now(),
+                            reviewed_at = null,
+                            reviewed_by = null,
+                            review_notes = null,
+                            updated_at = now()
+                        where user_id = %s
+                        returning user_id, email, full_name, status, requested_at
+                    """, (user.get("id"), email, full_name, existing_request["user_id"]))
+                else:
+                    cursor.execute("""
+                        insert into clinic_staff_requests (user_id, email, full_name, status)
+                        values (%s, %s, %s, 'pending')
+                        returning user_id, email, full_name, status, requested_at
+                    """, (user.get("id"), email, full_name))
                 staff_request = row_to_json(cursor.fetchone())
         return jsonify({"request": staff_request}), 201
     except Exception as exc:

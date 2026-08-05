@@ -316,6 +316,58 @@ class AppointmentSecurityTests(unittest.TestCase):
         self.assertEqual(response.status_code, 401)
         self.assertEqual(response.get_json()["code"], "auth_required")
 
+    def test_staff_onboarding_reuses_existing_email_request(self):
+        class StaffRequestCursor:
+            def __init__(self):
+                self.calls = []
+                self.results = [
+                    None,
+                    {"user_id": "old-user-id"},
+                    {
+                        "user_id": "new-user-id",
+                        "email": "doctor@example.com",
+                        "full_name": "Test Doctor",
+                        "status": "pending",
+                        "requested_at": None,
+                    },
+                ]
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def execute(self, query, params=()):
+                self.calls.append((query, params))
+
+            def fetchone(self):
+                return self.results.pop(0)
+
+        class StaffRequestConnection:
+            def __init__(self):
+                self.cursor_instance = StaffRequestCursor()
+
+            def cursor(self):
+                return self.cursor_instance
+
+        connection = StaffRequestConnection()
+
+        @contextmanager
+        def staff_request_connection():
+            yield connection
+
+        user = {"id": "new-user-id", "email": "doctor@example.com"}
+        with patch.object(app_module, "authenticate_supabase_user_request", return_value=(user, None)):
+            with patch.object(app_module, "get_connection", staff_request_connection):
+                response = self.client.post("/api/staff/onboarding", json={"full_name": "Test Doctor"})
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.get_json()["request"]["user_id"], "new-user-id")
+        update_call = connection.cursor_instance.calls[2]
+        self.assertIn("update clinic_staff_requests", update_call[0])
+        self.assertEqual(update_call[1][3], "old-user-id")
+
     def test_cors_allows_patient_access_code_header(self):
         response = self.client.options(
             "/api/appointments",
