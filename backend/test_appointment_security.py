@@ -292,6 +292,7 @@ class AppointmentSecurityTests(unittest.TestCase):
         for method, path in [
             ("get", "/api/staff"),
             ("patch", "/api/staff/test-id"),
+            ("post", "/api/staff/test-id/archive"),
             ("get", "/api/staff/requests"),
             ("post", "/api/staff/requests/test-id/approve"),
             ("post", "/api/staff/requests/test-id/decline"),

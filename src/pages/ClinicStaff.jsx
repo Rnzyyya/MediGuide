@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, Loader2, Save, ShieldCheck, XCircle } from 'lucide-react'
+import { Archive, CheckCircle2, Loader2, Save, ShieldCheck, XCircle } from 'lucide-react'
 import {
+  archiveClinicStaff,
   approveClinicStaffRequest,
   declineClinicStaffRequest,
   listClinicStaff,
@@ -46,6 +47,22 @@ export default function ClinicStaff({ doctors, setError, setStatusMessage }) {
     try {
       await updateClinicStaff(member.user_id, changes)
       setStatusMessage('Clinic staff access updated.')
+      await loadStaff()
+    } catch (error) {
+      setError(error.message)
+    } finally {
+      setSavingId('')
+    }
+  }
+
+  async function archiveDoctorStaff(member) {
+    const label = member.full_name || member.email
+    if (!window.confirm(`Archive doctor staff access for ${label}?`)) return
+    setSavingId(member.user_id)
+    setError('')
+    try {
+      await archiveClinicStaff(member.user_id, 'Doctor staff access archived')
+      setStatusMessage('Doctor staff access archived.')
       await loadStaff()
     } catch (error) {
       setError(error.message)
@@ -142,6 +159,11 @@ export default function ClinicStaff({ doctors, setError, setStatusMessage }) {
                 <td className="staff-row-actions">
                   <button type="button" className="admin-action-btn" onClick={() => saveStaff(member, { role: member.role, doctor_id: member.doctor_id || null })} disabled={savingId === member.user_id}>{savingId === member.user_id ? <Loader2 size={15} className="spinning" /> : <Save size={15} />}</button>
                   <button type="button" className="admin-action-btn" onClick={() => saveStaff(member, { is_active: !member.is_active })}><CheckCircle2 size={15} /> {member.is_active ? 'Deactivate' : 'Activate'}</button>
+                  {member.role === 'doctor' && (
+                    <button type="button" className="admin-action-btn admin-action-btn--danger" onClick={() => archiveDoctorStaff(member)} disabled={savingId === member.user_id}>
+                      <Archive size={15} /> Archive
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}

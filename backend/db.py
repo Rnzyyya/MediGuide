@@ -50,6 +50,17 @@ def row_to_json(row):
     for key, value in dict(row).items():
         if value is None or isinstance(value, (str, int, float, bool)):
             output[key] = value
+        elif isinstance(value, dict):
+            output[key] = row_to_json(value)
+        elif isinstance(value, (list, tuple)):
+            output[key] = [
+                item
+                if item is None or isinstance(item, (str, int, float, bool))
+                else row_to_json(item) if isinstance(item, dict)
+                else item.isoformat() if hasattr(item, "isoformat")
+                else str(item)
+                for item in value
+            ]
         elif hasattr(value, "isoformat"):
             output[key] = value.isoformat()
         else:

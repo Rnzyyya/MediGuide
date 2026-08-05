@@ -1496,6 +1496,36 @@ def update_clinic_staff(user_id):
         return jsonify({"error": "Unable to update clinic staff"}), 500
 
 
+@app.route("/api/staff/<user_id>/archive", methods=["POST"])
+@require_super_admin
+def archive_clinic_staff(user_id):
+    data = request.get_json() or {}
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    update clinic_staff
+                    set archived_at = now(),
+                        archived_by = %s,
+                        is_active = false,
+                        updated_at = now()
+                    where user_id = %s and archived_at is null
+                    returning *
+                """, (g.admin_user.get("id"), user_id))
+                row = cursor.fetchone()
+                if not row:
+                    return jsonify({"error": "Clinic staff record not found"}), 404
+                staff = row_to_json(row)
+                write_audit_log(cursor, "archive", "clinic_staff", user_id, {
+                    "reason": limited_field(data, "reason", 500) or "Staff access archived",
+                    "role": staff.get("role"),
+                })
+        return jsonify({"staff": staff})
+    except Exception as exc:
+        logging.exception("Archive clinic staff failed: %s", exc)
+        return jsonify({"error": "Unable to archive clinic staff"}), 500
+
+
 ALLOWED_APPOINTMENT_STATUSES = {
     "pending",
     "approved",

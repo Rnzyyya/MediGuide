@@ -76,11 +76,29 @@ function minutesToTime(totalMinutes) {
   return `${hours}:${minutes}`
 }
 
+function bookedTimesForShift(shift) {
+  if (Array.isArray(shift?.booked_times)) return shift.booked_times
+  if (!shift?.booked_times) return []
+  if (typeof shift.booked_times === 'string') {
+    try {
+      const parsed = JSON.parse(shift.booked_times.replaceAll("'", '"'))
+      return Array.isArray(parsed) ? parsed : []
+    } catch {
+      return shift.booked_times
+        .replace(/^\[|\]$/g, '')
+        .split(',')
+        .map((value) => value.trim().replace(/^"|"$/g, ''))
+        .filter(Boolean)
+    }
+  }
+  return typeof shift.booked_times === 'object' ? Object.values(shift.booked_times) : []
+}
+
 function availableTimesForShift(shift, includeTime = '') {
   if (!shift?.start_time || !shift?.end_time) return []
   const start = timeToMinutes(shift.start_time)
   const end = timeToMinutes(shift.end_time)
-  const booked = new Set((shift.booked_times || []).map((value) => String(value).slice(0, 5)))
+  const booked = new Set(bookedTimesForShift(shift).map((value) => String(value).slice(0, 5)))
   const now = new Date()
   const currentMinutes = now.getHours() * 60 + now.getMinutes()
   const isToday = shift.schedule_date === todayValue()

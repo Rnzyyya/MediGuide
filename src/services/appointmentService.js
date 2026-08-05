@@ -4,6 +4,32 @@ import { clearAdminSession, getAdminAccessToken } from './adminAuth'
 const API_TIMEOUT = 30000
 const PUBLIC_SCHEDULE_TIMEOUT = 10000
 
+function normalizeBookedTimes(value) {
+  if (Array.isArray(value)) return value
+  if (!value) return []
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value.replaceAll("'", '"'))
+      return Array.isArray(parsed) ? parsed : []
+    } catch {
+      return value
+        .replace(/^\[|\]$/g, '')
+        .split(',')
+        .map((time) => time.trim().replace(/^"|"$/g, ''))
+        .filter(Boolean)
+    }
+  }
+  if (typeof value === 'object') return Object.values(value)
+  return []
+}
+
+function normalizeSchedule(schedule) {
+  return {
+    ...schedule,
+    booked_times: normalizeBookedTimes(schedule?.booked_times),
+  }
+}
+
 async function request(endpoint, options = {}) {
   const {
     admin = false,
@@ -124,7 +150,10 @@ export function listSchedules({
   return request(`/api/schedules${query ? `?${query}` : ''}`, {
     admin,
     timeoutMs: admin ? API_TIMEOUT : PUBLIC_SCHEDULE_TIMEOUT,
-  })
+  }).then((data) => ({
+    ...data,
+    schedules: (data.schedules || []).map(normalizeSchedule),
+  }))
 }
 
 export function createSchedule(payload) {
@@ -419,5 +448,13 @@ export function updateClinicStaff(userId, payload) {
     admin: true,
     method: 'PATCH',
     body: JSON.stringify(payload),
+  })
+}
+
+export function archiveClinicStaff(userId, reason = '') {
+  return request(`/api/staff/${userId}/archive`, {
+    admin: true,
+    method: 'POST',
+    body: JSON.stringify({ reason }),
   })
 }
