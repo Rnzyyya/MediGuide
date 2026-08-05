@@ -186,7 +186,7 @@ def authenticate_admin_request():
         with get_connection() as connection:
             with connection.cursor() as cursor:
                 cursor.execute("""
-                    select user_id, email, full_name, role, is_active
+                    select user_id, email, full_name, doctor_id, role, is_active
                     from clinic_staff
                     where user_id = %s
                 """, (user.get("id"),))
@@ -217,6 +217,7 @@ def authenticate_admin_request():
             **user,
             "clinic_role": role,
             "clinic_staff_name": staff_record.get("full_name"),
+            "clinic_staff_doctor_id": staff_record.get("doctor_id"),
         }
 
     if not staff_record and staff_request:
@@ -290,6 +291,33 @@ def require_super_admin(handler):
         return handler(*args, **kwargs)
 
     return protected_handler
+
+
+def assigned_doctor_id(user):
+    if (user or {}).get("clinic_role") != "doctor":
+        return None
+    return (user or {}).get("clinic_staff_doctor_id")
+
+
+def require_assigned_doctor_appointment(cursor, user, appointment_id, archived=False):
+    """Limit doctor accounts to appointments assigned to their linked profile."""
+    doctor_id = assigned_doctor_id(user)
+    if (user or {}).get("clinic_role") != "doctor":
+        return None
+    if not doctor_id:
+        return jsonify({
+            "error": "Your staff account is not linked to a doctor profile",
+            "code": "doctor_profile_required",
+        }), 403
+
+    archive_filter = "is not null" if archived else "is null"
+    cursor.execute(f"""
+        select 1 from appointments
+        where id = %s and doctor_id = %s and archived_at {archive_filter}
+    """, (appointment_id, doctor_id))
+    if not cursor.fetchone():
+        return jsonify({"error": "Appointment not found"}), 404
+    return None
 
 
 def write_audit_log(cursor, action, entity_type, entity_id, details=None):
@@ -1679,6 +1707,10 @@ def appointment_select_sql(where_clause=""):
             a.patient_name,
             a.contact_number,
             a.email,
+            a.consultation_mode,
+            a.appointment_type,
+            a.previous_doctor_name,
+            a.payment_type,
             a.concern,
             a.symptom_description,
             a.attachment_url,
@@ -2304,6 +2336,15 @@ def list_appointments():
                 if status:
                     filters.append("a.status = %s")
                     params.append(status)
+                if is_admin and g.admin_user.get("clinic_role") == "doctor":
+                    doctor_id = assigned_doctor_id(g.admin_user)
+                    if not doctor_id:
+                        return jsonify({
+                            "error": "Your staff account is not linked to a doctor profile",
+                            "code": "doctor_profile_required",
+                        }), 403
+                    filters.append("a.doctor_id = %s")
+                    params.append(doctor_id)
                 if not is_admin:
                     appointment, error_response = verify_patient_access(
                         cursor,
@@ -2346,6 +2387,33 @@ def create_appointment():
         if email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
             raise ValueError("Enter a valid email address")
         concern = limited_field(data, "concern", 200, required=True)
+        date_of_birth = limited_field(data, "date_of_birth", 10, required=True)
+        try:
+            parsed_birth_date = date.fromisoformat(date_of_birth)
+        except ValueError as exc:
+            raise ValueError("Enter a valid date of birth") from exc
+        if parsed_birth_date > clinic_today():
+            raise ValueError("Date of birth cannot be in the future")
+        gender = limited_field(data, "gender", 40)
+        if gender and gender not in {"Male", "Female", "Prefer not to say", "Other"}:
+            raise ValueError("Choose a valid gender option")
+        complete_address = limited_field(data, "complete_address", 500)
+        company_name = limited_field(data, "company_name", 200)
+        payment_type = limited_field(data, "payment_type", 20) or "self_pay"
+        if payment_type not in {"self_pay", "hmo"}:
+            raise ValueError("Choose a valid payment option")
+        hmo_provider = limited_field(data, "hmo_provider", 120) if payment_type == "hmo" else None
+        hmo_card_number = limited_field(data, "hmo_card_number", 120) if payment_type == "hmo" else None
+        consultation_mode = limited_field(data, "consultation_mode", 20, required=True)
+        if consultation_mode not in {"face_to_face", "online"}:
+            raise ValueError("Choose a valid consultation type")
+        appointment_type = limited_field(data, "appointment_type", 20, required=True)
+        if appointment_type not in {"new", "follow_up"}:
+            raise ValueError("Choose a valid appointment type")
+        previous_doctor_name = (
+            limited_field(data, "previous_doctor_name", 120)
+            if appointment_type == "follow_up" else None
+        )
         symptom_description = limited_field(data, "symptom_description", 2000)
         attachment_url = validate_optional_url(limited_field(data, "attachment_url", 1000))
         access_code = generate_access_code()
@@ -2387,25 +2455,43 @@ def create_appointment():
                     patient_id = patient_row["id"]
                     cursor.execute("""
                         update patient_profiles
-                        set email = coalesce(%s, email), updated_at = now()
+                        set email = coalesce(%s, email),
+                            date_of_birth = %s,
+                            gender = coalesce(%s, gender),
+                            complete_address = coalesce(%s, complete_address),
+                            company_name = coalesce(%s, company_name),
+                            hmo_provider = %s,
+                            hmo_card_number = %s,
+                            updated_at = now()
                         where id = %s
-                    """, (email, patient_id))
+                    """, (
+                        email, parsed_birth_date, gender, complete_address,
+                        company_name, hmo_provider, hmo_card_number, patient_id,
+                    ))
                 else:
                     cursor.execute("""
-                        insert into patient_profiles (full_name, contact_number, email)
-                        values (%s, %s, %s)
+                        insert into patient_profiles (
+                            full_name, date_of_birth, gender, complete_address,
+                            contact_number, email, company_name, hmo_provider, hmo_card_number
+                        )
+                        values (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                         returning id
-                    """, (patient_name, contact_number, email))
+                    """, (
+                        patient_name, parsed_birth_date, gender, complete_address,
+                        contact_number, email, company_name, hmo_provider, hmo_card_number,
+                    ))
                     patient_id = cursor.fetchone()["id"]
 
                 cursor.execute("""
                     insert into appointments (
                         patient_id, schedule_id, doctor_id, patient_name, contact_number, email,
+                        consultation_mode, appointment_type, previous_doctor_name, payment_type,
                         concern, symptom_description, attachment_url,
                         preferred_date, preferred_time, access_code_hash,
                         privacy_notice_version, privacy_consent_at
                     )
-                    values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now())
+                    values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                            %s, %s, %s, %s, %s, %s, %s, now())
                     returning id
                 """, (
                     patient_id,
@@ -2414,6 +2500,10 @@ def create_appointment():
                     patient_name,
                     contact_number,
                     email,
+                    consultation_mode,
+                    appointment_type,
+                    previous_doctor_name,
+                    payment_type,
                     concern,
                     symptom_description,
                     attachment_url,
@@ -2463,8 +2553,13 @@ def update_appointment(appointment_id):
         with get_connection() as connection:
             with connection.cursor() as cursor:
                 if is_admin:
+                    doctor_error = require_assigned_doctor_appointment(
+                        cursor, admin_user, appointment_id
+                    )
+                    if doctor_error:
+                        return doctor_error
                     cursor.execute("""
-                        select id, status, schedule_id
+                        select id, status, schedule_id, doctor_id
                         from appointments
                         where id = %s and archived_at is null
                         for update
@@ -2497,6 +2592,11 @@ def update_appointment(appointment_id):
                     "schedule_id", "doctor_id", "preferred_date", "preferred_time"
                 }
                 wants_reschedule = bool(schedule_fields.intersection(data))
+                if assigned_doctor_id(admin_user if is_admin else None) and wants_reschedule:
+                    return jsonify({
+                        "error": "A doctor cannot reassign or reschedule an appointment",
+                        "code": "doctor_assignment_locked",
+                    }), 403
                 if not is_admin and wants_reschedule and not data.get("schedule_id"):
                     return jsonify({
                         "error": "Choose an available clinic schedule to reschedule"
@@ -2836,7 +2936,7 @@ def list_clinic_messages():
     appointment_id = request.args.get("appointment_id")
     is_admin = request.headers.get("Authorization", "").startswith("Bearer ")
     if is_admin:
-        _, error_response = authenticate_admin_request()
+        admin_user, error_response = authenticate_admin_request()
         if error_response:
             return error_response
     elif not appointment_id:
@@ -2845,6 +2945,12 @@ def list_clinic_messages():
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
+                if is_admin and appointment_id:
+                    doctor_error = require_assigned_doctor_appointment(
+                        cursor, admin_user, appointment_id
+                    )
+                    if doctor_error:
+                        return doctor_error
                 if not is_admin:
                     _, error_response = verify_patient_access(
                         cursor,
@@ -2862,14 +2968,21 @@ def list_clinic_messages():
                         order by m.created_at asc
                     """, (appointment_id,))
                 else:
+                    doctor_id = assigned_doctor_id(admin_user)
+                    if admin_user.get("clinic_role") == "doctor" and not doctor_id:
+                        return jsonify({
+                            "error": "Your staff account is not linked to a doctor profile",
+                            "code": "doctor_profile_required",
+                        }), 403
                     cursor.execute("""
                         select m.id, m.appointment_id, m.sender, m.message, m.created_at
                         from clinic_messages m
                         join appointments a on a.id = m.appointment_id
                         where a.archived_at is null
+                          and (%s is null or a.doctor_id = %s)
                         order by m.created_at desc
                         limit 100
-                    """)
+                    """, (doctor_id, doctor_id))
                 messages = rows_to_json(cursor.fetchall())
         return jsonify({"messages": messages})
     except Exception as exc:
@@ -2888,7 +3001,7 @@ def create_clinic_message():
     if sender not in {"user", "clinic"}:
         return jsonify({"error": "Sender must be either user or clinic"}), 400
     if sender == "clinic":
-        _, error_response = authenticate_admin_request()
+        admin_user, error_response = authenticate_admin_request()
         if error_response:
             return error_response
     elif not data.get("appointment_id"):
@@ -2907,6 +3020,11 @@ def create_clinic_message():
                     if error_response:
                         return error_response
                 else:
+                    doctor_error = require_assigned_doctor_appointment(
+                        cursor, admin_user, data.get("appointment_id")
+                    )
+                    if doctor_error:
+                        return doctor_error
                     cursor.execute("""
                         select 1 from appointments
                         where id = %s and archived_at is null

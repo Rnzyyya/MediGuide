@@ -28,6 +28,13 @@ create table if not exists appointments (
   patient_name text not null,
   contact_number text not null,
   email text,
+  consultation_mode text not null default 'face_to_face'
+    check (consultation_mode in ('face_to_face', 'online')),
+  appointment_type text not null default 'new'
+    check (appointment_type in ('new', 'follow_up')),
+  previous_doctor_name text,
+  payment_type text not null default 'self_pay'
+    check (payment_type in ('self_pay', 'hmo')),
   concern text not null,
   symptom_description text,
   attachment_url text,
@@ -73,6 +80,10 @@ alter table appointments add column if not exists access_code_hash text;
 alter table appointments add column if not exists privacy_notice_version text;
 alter table appointments add column if not exists privacy_consent_at timestamptz;
 alter table appointments add column if not exists retention_until date;
+alter table appointments add column if not exists consultation_mode text not null default 'face_to_face';
+alter table appointments add column if not exists appointment_type text not null default 'new';
+alter table appointments add column if not exists previous_doctor_name text;
+alter table appointments add column if not exists payment_type text not null default 'self_pay';
 alter table appointments add column if not exists archived_at timestamptz;
 alter table appointments add column if not exists archived_by uuid;
 alter table appointments add column if not exists archive_reason text;

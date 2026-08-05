@@ -79,6 +79,36 @@
   gap: var(--spacing-3);
 }
 
+.booking-scope {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3);
+  border-left: 3px solid var(--color-primary);
+  background: var(--color-primary-50, #ecfdf9);
+  color: var(--color-neutral-700);
+  font-size: var(--font-size-sm);
+}
+
+.booking-scope strong {
+  color: var(--color-neutral-900);
+}
+
+.appointment-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  color: var(--color-neutral-600);
+  font-size: var(--font-size-xs);
+}
+
+.appointment-facts span + span::before {
+  margin-right: var(--spacing-2);
+  color: var(--color-neutral-300);
+  content: "|";
+}
+
 .appointment-grid,
 .admin-grid {
   display: grid;
@@ -1547,6 +1577,10 @@
 }
 
 @media (max-width: 640px) {
+  .booking-scope {
+    align-items: flex-start;
+    flex-direction: column;
+  }
   .lookup-fields {
     grid-template-columns: 1fr;
   }

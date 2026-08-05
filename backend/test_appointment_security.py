@@ -106,6 +106,62 @@ class AppointmentSecurityTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("full name", response.get_json()["error"])
 
+    def test_booking_requires_date_of_birth(self):
+        with patch.dict(os.environ, {"PATIENT_ACCESS_PEPPER": "test-only-pepper"}):
+            response = self.client.post("/api/appointments", json={
+                "schedule_id": "schedule-id",
+                "preferred_time": "09:00:00",
+                "patient_name": "Test Patient",
+                "contact_number": "09171234567",
+                "concern": "Knee pain",
+                "consultation_mode": "face_to_face",
+                "appointment_type": "new",
+                "consent_to_data_processing": True,
+            })
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("date of birth", response.get_json()["error"].lower())
+
+    def test_doctor_appointment_access_requires_matching_assignment(self):
+        class AssignmentCursor:
+            def __init__(self, match):
+                self.match = match
+                self.params = None
+
+            def execute(self, _query, params):
+                self.params = params
+
+            def fetchone(self):
+                return {"exists": 1} if self.match else None
+
+        doctor = {
+            "clinic_role": "doctor",
+            "clinic_staff_doctor_id": "doctor-123",
+        }
+        with app_module.app.app_context():
+            matching_cursor = AssignmentCursor(True)
+            self.assertIsNone(app_module.require_assigned_doctor_appointment(
+                matching_cursor, doctor, "appointment-456"
+            ))
+            self.assertEqual(
+                matching_cursor.params,
+                ("appointment-456", "doctor-123"),
+            )
+
+            denied = app_module.require_assigned_doctor_appointment(
+                AssignmentCursor(False), doctor, "appointment-789"
+            )
+            self.assertEqual(denied[1], 404)
+
+    def test_doctor_appointment_access_requires_linked_profile(self):
+        with app_module.app.app_context():
+            denied = app_module.require_assigned_doctor_appointment(
+                None,
+                {"clinic_role": "doctor"},
+                "appointment-789",
+            )
+        self.assertEqual(denied[1], 403)
+        self.assertEqual(denied[0].get_json()["code"], "doctor_profile_required")
+
     def test_patient_lookup_requires_access_code(self):
         with patch.object(app_module, "get_connection", empty_connection):
             response = self.client.get(

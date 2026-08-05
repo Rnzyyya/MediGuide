@@ -131,8 +131,18 @@ function initialForm() {
     schedule_id: '',
     doctor_id: '',
     patient_name: '',
+    date_of_birth: '',
+    gender: '',
+    complete_address: '',
     contact_number: storedContact,
     email: '',
+    company_name: '',
+    payment_type: 'self_pay',
+    hmo_provider: '',
+    hmo_card_number: '',
+    consultation_mode: 'face_to_face',
+    appointment_type: 'new',
+    previous_doctor_name: '',
     concern: '',
     symptom_description: '',
     attachment_url: '',
@@ -369,7 +379,14 @@ function Appointments() {
         ...initialForm(),
         contact_number: payload.contact_number,
         patient_name: payload.patient_name,
+        date_of_birth: payload.date_of_birth,
+        gender: payload.gender,
+        complete_address: payload.complete_address,
         email: payload.email,
+        company_name: payload.company_name,
+        payment_type: payload.payment_type,
+        hmo_provider: payload.hmo_provider,
+        hmo_card_number: payload.hmo_card_number,
         doctor_id: payload.doctor_id,
       })
       const scheduleData = await listSchedules({ availableOnly: true })
@@ -539,8 +556,13 @@ function Appointments() {
           </div>
 
           <form className="appointment-form" onSubmit={handleSubmit}>
+            <div className="booking-scope" aria-label="Booking scope">
+              <strong>Orthopedic physician consultation</strong>
+              <span>AIC Health Hub San Pablo City</span>
+            </div>
+
             <label className="appointment-field">
-              <span>Doctor</span>
+              <span>Doctor *</span>
               <select
                 value={form.doctor_id}
                 onChange={(event) => setForm((current) => ({
@@ -562,7 +584,7 @@ function Appointments() {
 
             <div className="appointment-grid">
               <label className="appointment-field">
-                <span>Date</span>
+                <span>Date *</span>
                 <input
                   type="date"
                   min={todayValue()}
@@ -578,7 +600,7 @@ function Appointments() {
               </label>
 
               <label className="appointment-field">
-                <span>Preferred time</span>
+                <span>Preferred time *</span>
                 <select
                   value={form.preferred_time}
                   onChange={(event) => updateForm('preferred_time', event.target.value)}
@@ -632,8 +654,45 @@ function Appointments() {
               </div>
             </label>
 
+            <div className="appointment-grid">
+              <label className="appointment-field">
+                <span>Date of birth *</span>
+                <input
+                  type="date"
+                  max={todayValue()}
+                  value={form.date_of_birth}
+                  onChange={(event) => updateForm('date_of_birth', event.target.value)}
+                  required
+                />
+              </label>
+
+              <label className="appointment-field">
+                <span>Gender</span>
+                <select
+                  value={form.gender}
+                  onChange={(event) => updateForm('gender', event.target.value)}
+                >
+                  <option value="">Select gender</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Prefer not to say">Prefer not to say</option>
+                  <option value="Other">Other</option>
+                </select>
+              </label>
+            </div>
+
             <label className="appointment-field">
-              <span>Contact number</span>
+              <span>Complete address</span>
+              <textarea
+                value={form.complete_address}
+                onChange={(event) => updateForm('complete_address', event.target.value)}
+                rows={2}
+                autoComplete="street-address"
+              />
+            </label>
+
+            <label className="appointment-field">
+              <span>Mobile phone number *</span>
               <div className="appointment-input-icon">
                 <Phone size={16} />
                 <input
@@ -644,6 +703,99 @@ function Appointments() {
                 />
               </div>
             </label>
+
+            <label className="appointment-field">
+              <span>Company or workplace (optional)</span>
+              <input
+                type="text"
+                value={form.company_name}
+                onChange={(event) => updateForm('company_name', event.target.value)}
+                autoComplete="organization"
+              />
+            </label>
+
+            <div className="appointment-grid">
+              <label className="appointment-field">
+                <span>Payment or HMO</span>
+                <select
+                  value={form.payment_type}
+                  onChange={(event) => setForm((current) => ({
+                    ...current,
+                    payment_type: event.target.value,
+                    hmo_provider: event.target.value === 'hmo' ? current.hmo_provider : '',
+                    hmo_card_number: event.target.value === 'hmo' ? current.hmo_card_number : '',
+                  }))}
+                >
+                  <option value="self_pay">I will pay personally</option>
+                  <option value="hmo">I have an HMO</option>
+                </select>
+              </label>
+
+              {form.payment_type === 'hmo' && (
+                <label className="appointment-field">
+                  <span>HMO provider</span>
+                  <input
+                    type="text"
+                    value={form.hmo_provider}
+                    onChange={(event) => updateForm('hmo_provider', event.target.value)}
+                  />
+                </label>
+              )}
+            </div>
+
+            {form.payment_type === 'hmo' && (
+              <label className="appointment-field">
+                <span>HMO card number</span>
+                <input
+                  type="text"
+                  value={form.hmo_card_number}
+                  onChange={(event) => updateForm('hmo_card_number', event.target.value)}
+                />
+              </label>
+            )}
+
+            <div className="appointment-grid">
+              <label className="appointment-field">
+                <span>Consultation type *</span>
+                <select
+                  value={form.consultation_mode}
+                  onChange={(event) => updateForm('consultation_mode', event.target.value)}
+                  required
+                >
+                  <option value="face_to_face">Face-to-face</option>
+                  <option value="online">Online consultation</option>
+                </select>
+              </label>
+
+              <label className="appointment-field">
+                <span>Appointment type *</span>
+                <select
+                  value={form.appointment_type}
+                  onChange={(event) => setForm((current) => ({
+                    ...current,
+                    appointment_type: event.target.value,
+                    previous_doctor_name: event.target.value === 'follow_up'
+                      ? current.previous_doctor_name
+                      : '',
+                  }))}
+                  required
+                >
+                  <option value="new">New patient consultation</option>
+                  <option value="follow_up">Follow-up appointment</option>
+                </select>
+              </label>
+            </div>
+
+            {form.appointment_type === 'follow_up' && (
+              <label className="appointment-field">
+                <span>Previous attending doctor</span>
+                <input
+                  type="text"
+                  value={form.previous_doctor_name}
+                  onChange={(event) => updateForm('previous_doctor_name', event.target.value)}
+                />
+              </label>
+            )}
 
             <label className="appointment-field">
               <span>Email</span>
@@ -658,7 +810,7 @@ function Appointments() {
             </label>
 
             <label className="appointment-field">
-              <span>Main concern</span>
+              <span>Chief complaint or reason for visit *</span>
               <input
                 type="text"
                 value={form.concern}
@@ -674,18 +826,6 @@ function Appointments() {
                 onChange={(event) => updateForm('symptom_description', event.target.value)}
                 rows={4}
               />
-            </label>
-
-            <label className="appointment-field">
-              <span>File or image link</span>
-              <div className="appointment-input-icon">
-                <LinkIcon size={16} />
-                <input
-                  type="url"
-                  value={form.attachment_url}
-                  onChange={(event) => updateForm('attachment_url', event.target.value)}
-                />
-              </div>
             </label>
 
             <div className="privacy-notice">

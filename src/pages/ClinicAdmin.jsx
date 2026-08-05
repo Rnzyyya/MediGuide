@@ -1066,11 +1066,17 @@ function ClinicAdmin() {
                         <span><MessageSquare size={15} /> {appointment.contact_number}</span>
                       </div>
 
+                      <div className="appointment-facts">
+                        <span>{appointment.consultation_mode === 'online' ? 'Online consultation' : 'Face-to-face'}</span>
+                        <span>{appointment.appointment_type === 'follow_up' ? 'Follow-up' : 'New patient'}</span>
+                        <span>{appointment.payment_type === 'hmo' ? 'HMO' : 'Self-pay'}</span>
+                      </div>
+
                       {appointment.symptom_description && (
                         <p className="appointment-note">{appointment.symptom_description}</p>
                       )}
 
-                      <div className="admin-grid">
+                      {adminRole !== 'doctor' && <div className="admin-grid">
                         <select
                           value={edit.doctor_id}
                           onChange={(event) => updateEdit(appointment.id, 'doctor_id', event.target.value)}
@@ -1101,7 +1107,7 @@ function ClinicAdmin() {
                           <CalendarCheck size={16} />
                           Save
                         </button>
-                      </div>
+                      </div>}
 
                       <div className="admin-card-actions">
                         <button
