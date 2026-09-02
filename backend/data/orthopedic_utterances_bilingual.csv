@@ -1,0 +1,81 @@
+utterance,training_label,language,source,review_status
+My knee aches whenever I climb stairs,chronic knee pain,en,researcher-authored,pending-specialist-review
+My knee feels stiff after sitting for a long time,osteoarthritis,en,researcher-authored,pending-specialist-review
+There is swelling around my kneecap,joint effusion,en,researcher-authored,pending-specialist-review
+My knee hurts after jogging,sprain or strain,en,researcher-authored,pending-specialist-review
+Masakit ang tuhod ko kapag umaakyat ng hagdan,chronic knee pain,fil,researcher-authored,pending-specialist-review
+Naninigas ang tuhod ko pagkatapos umupo nang matagal,osteoarthritis,fil,researcher-authored,pending-specialist-review
+Namamaga ang paligid ng tuhod ko,joint effusion,fil,researcher-authored,pending-specialist-review
+Sumakit ang tuhod ko matapos tumakbo,sprain or strain,fil,researcher-authored,pending-specialist-review
+My ankle rolled while playing basketball,injury of the ankle,en,researcher-authored,pending-specialist-review
+I twisted my ankle and now it is swollen,sprain or strain,en,researcher-authored,pending-specialist-review
+The bottom of my heel hurts with my first steps,plantar fasciitis,en,researcher-authored,pending-specialist-review
+My ankle is painful after I missed a step,injury of the ankle,en,researcher-authored,pending-specialist-review
+Napilipit ang bukong-bukong ko habang naglalaro,injury of the ankle,fil,researcher-authored,pending-specialist-review
+Napilay ako at namamaga ang paa ko,sprain or strain,fil,researcher-authored,pending-specialist-review
+Masakit ang ilalim ng sakong ko kapag unang tumatapak,plantar fasciitis,fil,researcher-authored,pending-specialist-review
+Sumakit ang bukong-bukong ko matapos madulas,injury of the ankle,fil,researcher-authored,pending-specialist-review
+My lower back hurts after lifting a heavy box,lumbago,en,researcher-authored,pending-specialist-review
+Pain travels from my lower back down my leg,sciatica,en,researcher-authored,pending-specialist-review
+My back is stiff and painful after sitting all day,chronic back pain,en,researcher-authored,pending-specialist-review
+My neck aches after working at a computer,pain disorder affecting the neck,en,researcher-authored,pending-specialist-review
+Masakit ang ibabang likod ko matapos magbuhat,lumbago,fil,researcher-authored,pending-specialist-review
+Kumakalat ang sakit mula likod hanggang binti,sciatica,fil,researcher-authored,pending-specialist-review
+Masakit at naninigas ang likod ko sa matagal na pag-upo,chronic back pain,fil,researcher-authored,pending-specialist-review
+Masakit ang leeg ko pagkatapos mag-computer,pain disorder affecting the neck,fil,researcher-authored,pending-specialist-review
+My shoulder hurts when I lift my arm,tendinitis,en,researcher-authored,pending-specialist-review
+My shoulder feels swollen after carrying bags,bursitis,en,researcher-authored,pending-specialist-review
+I landed on my shoulder and now movement hurts,injury to the shoulder,en,researcher-authored,pending-specialist-review
+My arm became painful after throwing a ball,injury to the arm,en,researcher-authored,pending-specialist-review
+Masakit ang balikat ko kapag itinataas ang braso,tendinitis,fil,researcher-authored,pending-specialist-review
+Namamaga ang balikat ko pagkatapos magbuhat ng bag,bursitis,fil,researcher-authored,pending-specialist-review
+Bumagsak ako sa balikat at masakit itong igalaw,injury to the shoulder,fil,researcher-authored,pending-specialist-review
+Sumakit ang braso ko matapos maghagis ng bola,injury to the arm,fil,researcher-authored,pending-specialist-review
+My elbow hurts after repeated racket swings,lateral epicondylitis (tennis elbow),en,researcher-authored,pending-specialist-review
+The outside of my elbow is sore when I grip things,lateral epicondylitis (tennis elbow),en,researcher-authored,pending-specialist-review
+My wrist and fingers go numb at night,carpal tunnel syndrome,en,researcher-authored,pending-specialist-review
+My hand tingles and my grip feels weak,carpal tunnel syndrome,en,researcher-authored,pending-specialist-review
+Masakit ang siko ko pagkatapos paulit-ulit na paghampas,lateral epicondylitis (tennis elbow),fil,researcher-authored,pending-specialist-review
+Masakit ang labas ng siko ko kapag humahawak,lateral epicondylitis (tennis elbow),fil,researcher-authored,pending-specialist-review
+Namamanhid ang pulso at mga daliri ko sa gabi,carpal tunnel syndrome,fil,researcher-authored,pending-specialist-review
+Parang kinukuryente ang kamay ko at mahina ang hawak,carpal tunnel syndrome,fil,researcher-authored,pending-specialist-review
+My hip hurts when I walk or stand,arthritis of the hip,en,researcher-authored,pending-specialist-review
+My groin and hip feel stiff in the morning,arthritis of the hip,en,researcher-authored,pending-specialist-review
+My leg hurts after I was hit during a game,injury to the leg,en,researcher-authored,pending-specialist-review
+I have muscle cramps in my calf after exercise,muscle spasm,en,researcher-authored,pending-specialist-review
+Masakit ang balakang ko kapag naglalakad,arthritis of the hip,fil,researcher-authored,pending-specialist-review
+Naninigas ang balakang ko tuwing umaga,arthritis of the hip,fil,researcher-authored,pending-specialist-review
+Masakit ang binti ko matapos matamaan sa laro,injury to the leg,fil,researcher-authored,pending-specialist-review
+Pinupulikat ang binti ko pagkatapos mag-ehersisyo,muscle spasm,fil,researcher-authored,pending-specialist-review
+My joints are swollen and stiff in the morning,rheumatoid arthritis,en,researcher-authored,pending-specialist-review
+My big toe suddenly became red swollen and painful,gout,en,researcher-authored,pending-specialist-review
+Several joints ache after I rest,osteoarthritis,en,researcher-authored,pending-specialist-review
+My muscles feel sore and stiff all over,fibromyalgia,en,researcher-authored,pending-specialist-review
+Namamaga at naninigas ang mga kasukasuan ko sa umaga,rheumatoid arthritis,fil,researcher-authored,pending-specialist-review
+Biglang namula namaga at sumakit ang hinlalaki ng paa ko,gout,fil,researcher-authored,pending-specialist-review
+Masakit ang ilang kasukasuan ko pagkatapos magpahinga,osteoarthritis,fil,researcher-authored,pending-specialist-review
+Masakit at naninigas ang mga kalamnan ko,fibromyalgia,fil,researcher-authored,pending-specialist-review
+My rib hurts after I was struck in the side,fracture of the rib,en,researcher-authored,pending-specialist-review
+I fell on my hand and my finger is painful,injury to the hand,en,researcher-authored,pending-specialist-review
+My foot hurts after a heavy object landed on it,fracture of the foot,en,researcher-authored,pending-specialist-review
+My kneecap is very painful after falling,fracture of the patella,en,researcher-authored,pending-specialist-review
+Masakit ang tadyang ko matapos matamaan,fracture of the rib,fil,researcher-authored,pending-specialist-review
+Nadapa ako sa kamay at masakit ang daliri ko,injury to the hand,fil,researcher-authored,pending-specialist-review
+Masakit ang paa ko matapos mabagsakan ng mabigat,fracture of the foot,fil,researcher-authored,pending-specialist-review
+Masakit ang tuhod ko matapos bumagsak,fracture of the patella,fil,researcher-authored,pending-specialist-review
+My back looks uneven and one shoulder is higher,scoliosis,en,researcher-authored,pending-specialist-review
+My posture is curved and my back gets tired,scoliosis,en,researcher-authored,pending-specialist-review
+My jaw joint clicks and hurts when chewing,temporomandibular joint disorder,en,researcher-authored,pending-specialist-review
+My neck pain spreads toward my shoulder and arm,brachial neuritis,en,researcher-authored,pending-specialist-review
+Hindi pantay ang balikat ko at parang kurbado ang likod,scoliosis,fil,researcher-authored,pending-specialist-review
+Mabilis mapagod ang likod ko dahil sa postura,scoliosis,fil,researcher-authored,pending-specialist-review
+Tumutunog at masakit ang panga ko kapag ngumunguya,temporomandibular joint disorder,fil,researcher-authored,pending-specialist-review
+Kumakalat ang sakit ng leeg papunta sa balikat at braso,brachial neuritis,fil,researcher-authored,pending-specialist-review
+My knee is masakit after volleyball,sprain or strain,taglish,researcher-authored,pending-specialist-review
+Namamaga yung ankle ko after running,injury of the ankle,taglish,researcher-authored,pending-specialist-review
+My lower back is masakit after lifting,lumbago,taglish,researcher-authored,pending-specialist-review
+Parang numb ang fingers ko at weak ang grip,carpal tunnel syndrome,taglish,researcher-authored,pending-specialist-review
+Masakit shoulder ko pag inaangat ko,tendinitis,taglish,researcher-authored,pending-specialist-review
+Stiff yung tuhod ko every morning,osteoarthritis,taglish,researcher-authored,pending-specialist-review
+My bukong bukong got twisted sa basketball,injury of the ankle,taglish,researcher-authored,pending-specialist-review
+Sumasakit yung heel ko sa first steps,plantar fasciitis,taglish,researcher-authored,pending-specialist-review

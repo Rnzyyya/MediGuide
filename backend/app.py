@@ -46,6 +46,24 @@ CORS(app, resources={
 logging.basicConfig(level=logging.INFO)
 
 
+@app.after_request
+def add_security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault(
+        "Permissions-Policy",
+        "camera=(), microphone=(), geolocation=()",
+    )
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+    )
+    if request.path.startswith(("/api/admin", "/api/staff", "/api/audit-logs")):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 def supabase_auth_config():
     return (
         os.getenv("SUPABASE_URL", "").rstrip("/"),
@@ -101,14 +119,14 @@ def authenticate_supabase_user_request():
         )
     if response.status_code != 200:
         return None, (
-            jsonify({"error": "Invitation session is invalid or expired", "code": "auth_invalid"}),
+            jsonify({"error": "Account session is invalid or expired", "code": "auth_invalid"}),
             401,
         )
     try:
         payload = response.json()
     except ValueError:
         return None, (
-            jsonify({"error": "Unable to read the invited account", "code": "auth_invalid"}),
+            jsonify({"error": "Unable to read the account", "code": "auth_invalid"}),
             401,
         )
     return payload.get("user", payload), None
@@ -460,8 +478,30 @@ def is_appointment_request(text):
 def detect_severity(text):
     lower = text.lower()
     score_match = re.search(r"\b(10|[0-9])\s*(?:/|out of)\s*10\b", lower)
+    score = None
     if score_match:
         score = int(score_match.group(1))
+    if not score_match:
+        number_words = {
+            "zero": 0,
+            "one": 1,
+            "two": 2,
+            "three": 3,
+            "four": 4,
+            "five": 5,
+            "six": 6,
+            "seven": 7,
+            "eight": 8,
+            "nine": 9,
+            "ten": 10,
+        }
+        word_match = re.search(
+            r"\b(zero|one|two|three|four|five|six|seven|eight|nine|ten)\s+out of\s+(?:ten|10)\b",
+            lower,
+        )
+        if word_match:
+            score = number_words[word_match.group(1)]
+    if score is not None:
         if score >= 7:
             return "severe"
         if score >= 4:
@@ -508,6 +548,7 @@ def detect_severity(text):
         "getting worse",
         "worsening",
         "limits my activity",
+        "limits my daily activity",
         "hirap kumilos",
         "lumalala",
         "palala nang palala",
@@ -541,7 +582,7 @@ def detect_duration(text):
         return "chronic"
     if re.search(r"(\d+\s*days?|few days|couple days|ilang araw|mga araw|araw)", lower):
         return "days"
-    if re.search(r"(today|just now|hours?|kanina|ngayon|kahapon|oras)", lower):
+    if re.search(r"(today|yesterday|just now|hours?|kanina|ngayon|kahapon|oras)", lower):
         return "acute"
     return "unknown"
 
@@ -660,7 +701,7 @@ def build_guidance_response(state):
 <p>{urgency_text}</p>
 <p><strong>Orthopedic concern:</strong> {html.escape(label)}</p>
 <p><strong>Mga sintomas:</strong> {html.escape(symptoms_text)}</p>
-<p><strong>Antas:</strong> {severity_label(severity, language)} | <strong>Tagal:</strong> {duration_label(duration, language)}</p>
+<p><strong>Preliminary urgency level:</strong> {severity_label(severity, language)} | <strong>Tagal:</strong> {duration_label(duration, language)}</p>
 <p><strong>Inirerekomendang doktor:</strong> {html.escape(doctor)}</p>
 <p><strong>Pangkalahatang payo:</strong></p>
 <ul>{list_items(self_care[:4])}</ul>
@@ -692,7 +733,7 @@ def build_guidance_response(state):
 <p>{urgency_text}</p>
 <p><strong>Orthopedic concern:</strong> {html.escape(label)}</p>
 <p><strong>Your symptoms:</strong> {html.escape(symptoms_text)}</p>
-<p><strong>Severity:</strong> {severity_label(severity, language)} | <strong>Duration:</strong> {duration_label(duration, language)}</p>
+<p><strong>Preliminary urgency level:</strong> {severity_label(severity, language)} | <strong>Duration:</strong> {duration_label(duration, language)}</p>
 <p><strong>Recommended doctor:</strong> {html.escape(doctor)}</p>
 <p><strong>General self-care guidance:</strong></p>
 <ul>{list_items(self_care[:4])}</ul>
@@ -728,7 +769,7 @@ def db_health():
         logging.exception("Database health check failed: %s", exc)
         return jsonify({
             "status": "error",
-            "message": str(exc),
+            "message": "Database connection unavailable",
         }), 500
 
 
@@ -751,7 +792,7 @@ def admin_session():
 
 
 @app.route("/api/audit-logs", methods=["GET"])
-@require_admin
+@require_super_admin
 def list_audit_logs():
     entity_type = clean_field(request.args, "entity_type")
     filters = []
@@ -1301,7 +1342,7 @@ def submit_staff_onboarding():
         return jsonify({"error": str(exc)}), 400
     email = str(user.get("email") or "").strip().lower()
     if not email:
-        return jsonify({"error": "The invited account has no email address"}), 400
+        return jsonify({"error": "The account has no email address"}), 400
 
     try:
         with get_connection() as connection:
@@ -3551,6 +3592,25 @@ def process_message(message, state):
             "chips": pick(language, ["Clinic info"], ["Impormasyon ng klinika"]),
         }
 
+    if emergency == "URGENT":
+        return {
+            "reply": pick(
+                language,
+                (
+                    "Your symptoms include warning signs that need prompt in-person assessment today. "
+                    "Please contact the clinic or go to an urgent-care or emergency facility, especially "
+                    "if fever, swelling, weakness, or numbness is worsening. This is not a diagnosis."
+                ),
+                (
+                    "May warning signs ang sintomas mo na kailangang masuri nang personal ngayong araw. "
+                    "Makipag-ugnayan sa clinic o pumunta sa urgent-care o emergency facility, lalo na kung "
+                    "lumalala ang lagnat, pamamaga, panghihina, o pamamanhid. Hindi ito diagnosis."
+                ),
+            ),
+            "state": {"stage": "ASK_SYMPTOMS", "language": language},
+            "chips": pick(language, ["Clinic info", "Book a visit"], ["Impormasyon ng klinika", "Mag-book"]),
+        }
+
     if is_goodbye(message):
         return {
             "reply": pick(
@@ -3609,12 +3669,12 @@ def process_message(message, state):
                     (
                         f"Your symptoms match orthopedic patterns related to <strong>{html.escape(label)}</strong> "
                         f"({html.escape(symptom_text)}). This is not a diagnosis.\n\n"
-                        "How severe are your symptoms right now?"
+                        "How much are the symptoms affecting movement or daily activities? You may also give a 0-10 pain score."
                     ),
                     (
                         f"Ang sintomas mo ay tumutugma sa orthopedic patterns na may kaugnayan sa "
                         f"<strong>{html.escape(label)}</strong> ({html.escape(symptom_text)}). Hindi ito diagnosis.\n\n"
-                        "Gaano kalala ang sintomas mo ngayon?"
+                        "Gaano naaapektuhan ang paggalaw o pang-araw-araw na gawain mo? Maaari ka ring magbigay ng 0-10 pain score."
                     ),
                 ),
                 "state": new_state,
@@ -3643,8 +3703,8 @@ def process_message(message, state):
             return {
                 "reply": pick(
                     language,
-                    "Please choose mild, moderate, or severe, or enter a pain score such as 6/10.",
-                    "Piliin ang banayad, katamtaman, o malubha, o magbigay ng pain score gaya ng 6/10.",
+                    "Choose mild, moderate, or severe based on how it affects movement and daily activities, or enter a pain score such as 6/10.",
+                    "Piliin ang banayad, katamtaman, o malubha batay sa epekto sa paggalaw at araw-araw na gawain, o magbigay ng pain score gaya ng 6/10.",
                 ),
                 "state": {**state, "language": language},
                 "chips": severity_chips(language),
@@ -3658,8 +3718,8 @@ def process_message(message, state):
         return {
             "reply": pick(
                 language,
-                f"Got it: {severity_label(severity, language)} severity. How long has this been happening?",
-                f"Naitala ko: {severity_label(severity, language)} ang antas. Gaano na ito katagal?",
+                f"Recorded as a {severity_label(severity, language)} preliminary urgency level. How long has this been happening?",
+                f"Naitala bilang {severity_label(severity, language)} na preliminary urgency level. Gaano na ito katagal?",
             ),
             "state": new_state,
             "chips": duration_chips(language),
@@ -3703,17 +3763,27 @@ def process_message(message, state):
 @app.route("/api/chat", methods=["POST"])
 def chat():
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True)
         if not data or "message" not in data:
             return jsonify({"error": "Invalid request. 'message' is required"}), 400
 
+        if not isinstance(data.get("message"), str):
+            return jsonify({"error": "'message' must be text"}), 400
         message = data["message"].strip()
+        if len(message) > 1000:
+            return jsonify({"error": "'message' must be 1000 characters or fewer"}), 400
         conversation_state = data.get("state", None)
+        if conversation_state is not None and not isinstance(conversation_state, dict):
+            return jsonify({"error": "'state' must be an object"}), 400
 
         if not message:
             return jsonify({"error": "'message' cannot be empty"}), 400
 
-        logging.info("Chat: %r | State: %s", message, conversation_state)
+        logging.info(
+            "Chat request accepted | characters=%d | stage=%s",
+            len(message),
+            conversation_state.get("stage") if conversation_state else "new",
+        )
         result = process_message(message, conversation_state)
 
         return jsonify({

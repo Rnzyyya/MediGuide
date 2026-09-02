@@ -1,0 +1,30 @@
+# Orthopedic NLP data
+
+## `orthopedic_dataset_curated.csv`
+
+This is the orthopedic-only subset of the project's original disease and symptom
+dataset. It supplies symptom associations for model training. It must not be
+treated as a clinical guideline or evidence that a predicted disease is correct.
+
+## `orthopedic_utterances_bilingual.csv`
+
+This supplemental corpus contains researcher-authored English, Filipino, and
+Taglish ways that users may describe orthopedic concerns. The `training_label`
+column is used only to organize model training; disease labels are never shown as
+diagnoses to users. Every row is marked `pending-specialist-review` until the
+research team's orthopedic reviewers approve or correct it.
+
+Do not place evaluation cases in this training file. The benchmark in
+`backend/nlp_evaluation.py` must remain held out so its results are meaningful.
+
+## External dataset decision
+
+MIMIC-IV-ED was considered because it contains deidentified emergency-department
+triage data, but it requires credentialed access, is English-only, and represents
+a different clinical setting. Public symptom-to-diagnosis datasets were not
+merged automatically because their provenance and clinical validation are often
+unclear and their diagnosis objective does not match this non-diagnostic system.
+
+Before reporting clinical accuracy in the study, have at least two qualified
+reviewers approve the training supplement and independently label a larger test
+set that was never used for model development.

@@ -2,7 +2,7 @@ export const ORTHOPEDIC_CATEGORIES = {
   joint_pain: {
     label: 'Joint pain',
     labelFil: 'Concern sa kasukasuan',
-    symptoms: ['joint pain', 'knee pain', 'hip pain', 'shoulder pain', 'elbow pain', 'wrist pain', 'ankle pain', 'arthritis'],
+    symptoms: ['joint pain', 'knee pain', 'hip pain', 'shoulder pain', 'elbow pain', 'wrist pain', 'ankle pain', 'heel pain', 'jaw joint', 'jaw click', 'arthritis'],
     selfCare: [
       'Rest the affected joint and avoid activities that increase pain.',
       'Use a cold compress for swelling or recent injury, 15 to 20 minutes at a time.',
@@ -98,6 +98,14 @@ export const ORTHOPEDIC_RED_FLAGS = [
   'tabingi',
 ]
 
+const ORTHOPEDIC_URGENT_PATTERNS = [
+  /\b(?:fever|chills)\b.{0,40}\b(?:hot|red|swollen|swelling)\b/,
+  /\b(?:hot|red|swollen|swelling)\b.{0,40}\b(?:fever|chills)\b/,
+  /\b(?:lagnat|giniginaw)\b.{0,40}\b(?:mainit|mapula|swelling)\b/,
+  /\b(?:mainit|mapula|swelling)\b.{0,40}\b(?:lagnat|giniginaw)\b/,
+  /\b(?:sudden|biglang)\b.{0,30}\b(?:weakness|nanghina|panghihina|numbness)\b/,
+]
+
 export const TAGALOG_ORTHOPEDIC_MAP = {
   'masakit ang tuhod': 'knee pain',
   'masakit ang balikat': 'shoulder pain',
@@ -105,6 +113,8 @@ export const TAGALOG_ORTHOPEDIC_MAP = {
   'masakit ang leeg': 'neck pain',
   'masakit ang buto': 'bone pain',
   'masakit ang kasukasuan': 'joint pain',
+  'masakit ang sakong': 'heel pain',
+  'masakit ang panga': 'jaw joint pain',
   'pananakit ng kasukasuan': 'joint pain',
   'pananakit ng kalamnan': 'muscle pain',
   'namamaga': 'swelling',
@@ -117,6 +127,7 @@ export const TAGALOG_ORTHOPEDIC_MAP = {
   'naninigas': 'stiffness',
   'mahina': 'weakness',
   'lumalala': 'getting worse',
+  'masakit': 'pain',
   'hindi makatapak': 'cannot bear weight',
   'di makatapak': 'cannot bear weight',
   'hindi makatulog': 'cannot sleep',
@@ -129,6 +140,8 @@ export const TAGALOG_ORTHOPEDIC_MAP = {
   'balikat': 'shoulder',
   'tuhod': 'knee',
   'paa': 'foot',
+  'sakong': 'heel',
+  'panga': 'jaw joint',
 }
 
 export function normalizeOrthopedicText(text) {
@@ -138,11 +151,11 @@ export function normalizeOrthopedicText(text) {
   })
   normalized = normalized
     .replace(
-      /\b(?:my\s+)?(knee|hip|shoulder|elbow|wrist|ankle|back|neck|arm|hand|finger|leg|foot|toe)s?\s+(?:hurts?|aches?|is\s+sore)\b/g,
+      /\b(?:my\s+)?(knee|hip|shoulder|elbow|wrist|ankle|back|neck|arm|hand|finger|leg|foot|toe|heel|jaw(?:\s+joint)?)s?\s+(?:hurts?|aches?|is\s+sore)\b/g,
       '$1 pain',
     )
     .replace(
-      /\b(?:painful|sore)\s+(knee|hip|shoulder|elbow|wrist|ankle|back|neck|arm|hand|finger|leg|foot|toe)s?\b/g,
+      /\b(?:painful|sore)\s+(knee|hip|shoulder|elbow|wrist|ankle|back|neck|arm|hand|finger|leg|foot|toe|heel|jaw(?:\s+joint)?)s?\b/g,
       '$1 pain',
     )
     .replace(/\b(?:hindi|di) (?:ako )?makalakad\b/g, 'cannot walk')
@@ -166,6 +179,9 @@ export function analyzeOrthopedicSymptoms(text) {
     primary: matches[0] || null,
     matches,
     redFlags: ORTHOPEDIC_RED_FLAGS.filter((term) => normalized.includes(term)),
+    urgentFlags: ORTHOPEDIC_URGENT_PATTERNS
+      .filter((pattern) => pattern.test(normalized))
+      .map(() => 'same-day warning sign'),
   }
 }
 
@@ -234,7 +250,7 @@ export function getSeverityGuidance(severity, hasRedFlags = false) {
     return {
       label: 'Severe',
       priority: 'Urgent',
-      message: 'Your description includes warning signs that need urgent in-person medical evaluation.',
+      message: 'Your description includes warning signs that need immediate in-person medical evaluation.',
     }
   }
 

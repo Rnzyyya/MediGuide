@@ -236,8 +236,8 @@
 
 .slot-picker button {
   padding: var(--spacing-2);
-  border: 1px solid rgba(15, 118, 110, 0.24);
-  background: #ecfdf5;
+  border: 1px solid rgba(23, 105, 170, 0.24);
+  background: #eff6ff;
   color: var(--color-primary-dark);
 }
 
@@ -284,7 +284,7 @@
 }
 
 .appointment-alert--success {
-  background: #ecfdf5;
+  background: #eff6ff;
   color: #065f46;
 }
 
@@ -588,7 +588,7 @@
   padding: var(--spacing-3);
   border-left: 4px solid var(--color-primary);
   border-radius: var(--radius-md);
-  background: #ecfdf5;
+  background: #eff6ff;
 }
 
 .clinic-reply strong {
@@ -647,7 +647,7 @@
 
 .thread-message--clinic {
   align-self: flex-start;
-  background: #ecfdf5;
+  background: #eff6ff;
 }
 
 .thread-message__meta {
@@ -742,7 +742,7 @@
   align-items: center;
   gap: var(--spacing-3);
   padding: var(--spacing-4);
-  background: linear-gradient(135deg, #0f766e, #2563eb);
+  background: linear-gradient(135deg, var(--color-primary-dark), var(--color-primary-light));
   color: white;
   flex-shrink: 0;
 }
@@ -809,7 +809,7 @@
   width: 44px;
   height: 44px;
   border-radius: var(--radius-md);
-  background: #ecfdf5;
+  background: #eff6ff;
   color: var(--color-primary);
   flex: 0 0 auto;
 }
@@ -1160,7 +1160,7 @@
 
 .patient-directory__list button:hover,
 .patient-directory__list button.active {
-  background: #ecfdf5;
+  background: #eff6ff;
 }
 
 .patient-directory__list button.active {
@@ -1440,7 +1440,7 @@
 
 .calendar-day:hover,
 .calendar-day--selected {
-  background: #ecfdf5;
+  background: #eff6ff;
 }
 
 .calendar-day--selected {
@@ -1490,7 +1490,7 @@
 }
 
 .calendar-agenda-row--booked {
-  background: #ecfdf5;
+  background: #eff6ff;
   box-shadow: inset 3px 0 0 var(--color-primary);
 }
 

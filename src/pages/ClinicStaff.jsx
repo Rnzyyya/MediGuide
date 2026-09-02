@@ -136,7 +136,7 @@ export default function ClinicStaff({ doctors, setError, setStatusMessage }) {
         })}
         {!loading && requests.every((request) => request.status !== 'pending') && <p className="appointment-empty">No pending staff requests.</p>}
       </div>
-      <p className="archive-intro">Invite staff through Supabase Authentication. After they create their account, approve the request above and assign the appropriate clinic role.</p>
+      <p className="archive-intro">Staff create an account from the Staff Access page. Approve each verified request here and assign only the role needed for their work.</p>
       <div className="staff-table-wrap">
         <table className="clinic-data-table">
           <thead><tr><th>Staff</th><th>Role</th><th>Doctor profile</th><th>Status</th><th></th></tr></thead>

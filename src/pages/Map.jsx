@@ -25,7 +25,7 @@ const clinicIcon = new L.Icon({
     'data:image/svg+xml;base64,' +
     btoa(`
       <svg width="40" height="40" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="20" cy="20" r="18" fill="#0f766e" stroke="white" stroke-width="3"/>
+        <circle cx="20" cy="20" r="18" fill="#1769aa" stroke="white" stroke-width="3"/>
         <path d="M20 10v20M10 20h20" stroke="white" stroke-width="5" stroke-linecap="round"/>
       </svg>
     `),

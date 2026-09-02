@@ -10,13 +10,14 @@ import {
 } from 'react-router-dom'
 import { WifiOff } from 'lucide-react'
 import BottomNavigation from './components/BottomNavigation'
-import { useAdminSessionStatus, useOnlineStatus } from './hooks/useCustomHooks'
+import { useAdminSession, useOnlineStatus } from './hooks/useCustomHooks'
 import Home from './pages/Home'
 import Chat from './pages/Chat'
 import Map from './pages/Map'
 import Appointments from './pages/Appointments'
 import ClinicAdmin from './pages/ClinicAdmin'
 import config from './config'
+import { getAdminWorkspacePath } from './services/adminAccess'
 import './App.css'
 
 /**
@@ -59,9 +60,9 @@ function RecoveryRedirect() {
 
   useEffect(() => {
     const params = new URLSearchParams(location.hash.replace(/^#/, ''))
-    if (['recovery', 'invite'].includes(params.get('type')) && location.pathname !== '/clinic-admin') {
+    if (['recovery', 'invite', 'signup'].includes(params.get('type')) && location.pathname !== '/staff-access') {
       navigate({
-        pathname: '/clinic-admin',
+        pathname: '/staff-access',
         hash: location.hash,
       }, { replace: true })
     }
@@ -71,9 +72,9 @@ function RecoveryRedirect() {
 }
 
 function PatientOnlyRoute() {
-  const isAdmin = useAdminSessionStatus()
+  const adminSession = useAdminSession()
 
-  return isAdmin ? <Navigate to="/clinic-admin" replace /> : <Outlet />
+  return adminSession ? <Navigate to={getAdminWorkspacePath(adminSession)} replace /> : <Outlet />
 }
 
 /**
@@ -97,7 +98,9 @@ function App() {
             <Route path="/appointments" element={<Appointments />} />
           </Route>
           <Route path="/map" element={<Map />} />
-          <Route path="/clinic-admin" element={<ClinicAdmin />} />
+          <Route path="/clinic-admin" element={<Navigate to="/staff-access" replace />} />
+          <Route path="/staff-access" element={<ClinicAdmin portalMode="staff" />} />
+          <Route path="/super-admin" element={<ClinicAdmin portalMode="super_admin" />} />
         </Route>
       </Routes>
     </Router>

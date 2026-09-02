@@ -239,6 +239,19 @@ a `VITE_*` variable or place it in the frontend deployment. Appointment files
 are stored in the private `appointment-documents` bucket and are accessed only
 through authorized API requests.
 
+### Clinic Staff Registration
+
+Clinic staff create their own account at `/staff-access`; manual Supabase
+invitations are no longer required. Keep email confirmation enabled, add
+`https://<your-domain>/staff-access` to the Supabase Auth redirect allow list,
+and configure custom SMTP before production to avoid the hosted email quota.
+New accounts have no clinic permissions until a super admin approves the
+request and assigns a role. Super admins sign in at `/super-admin`.
+
+The separate super-admin URL is an organizational boundary, not a security
+control. The backend validates the Supabase access token and required role for
+every protected request.
+
 ### Deploy to Static Hosting
 1. Build the project: `npm run build`
 2. Upload `dist/` folder to your hosting provider

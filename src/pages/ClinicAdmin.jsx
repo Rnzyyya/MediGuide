@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   AlertCircle,
   Archive,
@@ -59,13 +59,16 @@ import {
 } from '../services/appointmentService'
 import {
   clearAdminSession,
+  completeConfirmedStaffSignup,
   completeClinicInvite,
   getAdminSession,
   getClinicInviteSession,
+  getClinicSignupSession,
   getPasswordRecoveryToken,
   isAdminAuthConfigured,
   requestClinicAdminPasswordReset,
   refreshAdminIdentity,
+  registerClinicStaff,
   signInClinicAdmin,
   signOutClinicAdmin,
   updateClinicAdminPassword,
@@ -73,7 +76,7 @@ import {
 import ClinicCalendar from './ClinicCalendar'
 import ClinicPatients from './ClinicPatients'
 import ClinicStaff from './ClinicStaff'
-import { getAllowedAdminSections, normalizeAdminRole } from '../services/adminAccess'
+import { getAdminWorkspacePath, getAllowedAdminSections, normalizeAdminRole } from '../services/adminAccess'
 import './appointments.css'
 
 const APPOINTMENT_STATUS_OPTIONS = [
@@ -166,12 +169,16 @@ function PasswordInput({ value, onChange, visible, onToggle, autoComplete }) {
   )
 }
 
-function ClinicAdmin() {
+function ClinicAdmin({ portalMode = 'staff' }) {
   const [adminSession, setAdminSession] = useState(getAdminSession)
   const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
   const [loginForm, setLoginForm] = useState({ email: '', password: '' })
+  const [registrationForm, setRegistrationForm] = useState({ fullName: '', email: '', password: '', confirmation: '' })
+  const [authMode, setAuthMode] = useState('signin')
   const [recoveryToken, setRecoveryToken] = useState(getPasswordRecoveryToken)
   const [inviteSession, setInviteSession] = useState(getClinicInviteSession)
+  const [signupSession, setSignupSession] = useState(getClinicSignupSession)
   const [resetForm, setResetForm] = useState({ password: '', confirmation: '' })
   const [inviteForm, setInviteForm] = useState({ fullName: '', password: '', confirmation: '' })
   const [visiblePasswords, setVisiblePasswords] = useState({})
@@ -218,6 +225,40 @@ function ClinicAdmin() {
   const activeTab = allowedSections.some((section) => section.id === requestedSection)
     ? requestedSection
     : allowedSections[0]?.id || 'appointments'
+
+  useEffect(() => {
+    if (!adminSession) return
+    const workspacePath = getAdminWorkspacePath(adminSession)
+    if (
+      (portalMode === 'super_admin' && adminRole !== 'super_admin')
+      || (portalMode !== 'super_admin' && adminRole === 'super_admin')
+    ) {
+      navigate(`${workspacePath}?section=${activeTab}`, { replace: true })
+    }
+  }, [activeTab, adminRole, adminSession, navigate, portalMode])
+
+  useEffect(() => {
+    if (!signupSession?.accessToken) return
+    let cancelled = false
+    setIsAuthenticating(true)
+    setError('')
+    completeConfirmedStaffSignup(signupSession.accessToken)
+      .then((result) => {
+        if (cancelled) return
+        setPendingProfile({
+          full_name: result.request?.full_name || result.user?.user_metadata?.full_name,
+          email: result.request?.email || result.user?.email,
+        })
+        setSignupSession(null)
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message)
+      })
+      .finally(() => {
+        if (!cancelled) setIsAuthenticating(false)
+      })
+    return () => { cancelled = true }
+  }, [signupSession])
 
   useEffect(() => {
     if (adminSession && requestedSection !== activeTab) {
@@ -281,6 +322,47 @@ function ClinicAdmin() {
       setAdminSession(session)
     } catch (err) {
       setError(err.message)
+    } finally {
+      setIsAuthenticating(false)
+    }
+  }
+
+  async function handleStaffRegistration(event) {
+    event.preventDefault()
+    setError('')
+    setStatusMessage('')
+    const fullName = registrationForm.fullName.trim()
+    if (fullName.split(/\s+/).length < 2) {
+      setError('Enter your complete name, including at least first and last name.')
+      return
+    }
+    if (registrationForm.password.length < 8) {
+      setError('Use at least 8 characters for the password.')
+      return
+    }
+    if (registrationForm.password !== registrationForm.confirmation) {
+      setError('The passwords do not match.')
+      return
+    }
+
+    setIsAuthenticating(true)
+    try {
+      const result = await registerClinicStaff({
+        email: registrationForm.email.trim(),
+        fullName,
+        password: registrationForm.password,
+      })
+      setRegistrationForm({ fullName: '', email: '', password: '', confirmation: '' })
+      if (result.confirmationRequired) {
+        setAuthMode('signin')
+        setStatusMessage('Check your email to verify the account. After verification, your access request will be sent for super-admin approval.')
+      } else {
+        setPendingProfile({ full_name: result.request?.full_name || fullName, email: result.request?.email })
+      }
+    } catch (err) {
+      setError(err.status === 429
+        ? 'Too many registration emails were requested. Please wait before trying again or ask the system administrator to configure custom SMTP.'
+        : err.message)
     } finally {
       setIsAuthenticating(false)
     }
@@ -804,7 +886,11 @@ function ClinicAdmin() {
                     ? 'Complete your clinic account'
                     : recoveryToken
                       ? 'Reset clinic staff password'
-                      : 'Clinic staff sign in'}</h2>
+                      : authMode === 'register'
+                        ? 'Request clinic staff access'
+                        : portalMode === 'super_admin'
+                          ? 'Super-admin sign in'
+                          : 'Clinic staff sign in'}</h2>
                 <p>
                   {pendingProfile
                     ? `Welcome${pendingProfile.full_name ? `, ${pendingProfile.full_name}` : ''}. Your account setup is complete.`
@@ -812,7 +898,9 @@ function ClinicAdmin() {
                       ? 'Set your password and submit your details for approval.'
                       : recoveryToken
                         ? 'Choose a new password for the authorized clinic account.'
-                        : 'Use an authorized clinic account to continue.'}
+                        : authMode === 'register'
+                          ? 'Create a verified account. A super admin must approve and assign your role before access is granted.'
+                          : 'Use an authorized clinic account to continue.'}
                 </p>
               </div>
             </div>
@@ -924,6 +1012,58 @@ function ClinicAdmin() {
                   Update password
                 </button>
               </form>
+            ) : authMode === 'register' && portalMode !== 'super_admin' ? (
+              <form className="admin-login-form" onSubmit={handleStaffRegistration}>
+                <label className="appointment-field">
+                  <span>Full name</span>
+                  <input
+                    type="text"
+                    value={registrationForm.fullName}
+                    onChange={(event) => setRegistrationForm((current) => ({ ...current, fullName: event.target.value }))}
+                    autoComplete="name"
+                    maxLength={160}
+                    required
+                  />
+                </label>
+                <label className="appointment-field">
+                  <span>Email address</span>
+                  <input
+                    type="email"
+                    value={registrationForm.email}
+                    onChange={(event) => setRegistrationForm((current) => ({ ...current, email: event.target.value }))}
+                    autoComplete="email"
+                    maxLength={254}
+                    required
+                  />
+                </label>
+                <label className="appointment-field">
+                  <span>Create password</span>
+                  <PasswordInput
+                    value={registrationForm.password}
+                    onChange={(event) => setRegistrationForm((current) => ({ ...current, password: event.target.value }))}
+                    visible={visiblePasswords.registrationPassword}
+                    onToggle={() => togglePassword('registrationPassword')}
+                    autoComplete="new-password"
+                  />
+                </label>
+                <label className="appointment-field">
+                  <span>Confirm password</span>
+                  <PasswordInput
+                    value={registrationForm.confirmation}
+                    onChange={(event) => setRegistrationForm((current) => ({ ...current, confirmation: event.target.value }))}
+                    visible={visiblePasswords.registrationConfirmation}
+                    onToggle={() => togglePassword('registrationConfirmation')}
+                    autoComplete="new-password"
+                  />
+                </label>
+                <button className="appointment-primary-btn" type="submit" disabled={!authConfigured || isAuthenticating}>
+                  {isAuthenticating ? <Loader2 size={18} className="spinning" /> : <UserPlus size={18} />}
+                  Create account
+                </button>
+                <button className="admin-recovery-btn" type="button" onClick={() => setAuthMode('signin')}>
+                  Back to sign in
+                </button>
+              </form>
             ) : (
               <form className="admin-login-form" onSubmit={handleAdminLogin}>
                 <label className="appointment-field">
@@ -970,6 +1110,20 @@ function ClinicAdmin() {
                 >
                   Forgot password?
                 </button>
+                {portalMode !== 'super_admin' && (
+                  <button
+                    className="admin-recovery-btn"
+                    type="button"
+                    onClick={() => {
+                      setAuthMode('register')
+                      setError('')
+                      setStatusMessage('')
+                    }}
+                    disabled={!authConfigured || isAuthenticating}
+                  >
+                    Request staff access
+                  </button>
+                )}
               </form>
             )}
           </section>

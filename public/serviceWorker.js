@@ -4,7 +4,7 @@
  * Handles offline functionality and PWA features
  */
 
-const CACHE_NAME = 'orthoguide-v2'
+const CACHE_NAME = 'orthoguide-v3'
 const NETWORK_TIMEOUT = 10000 // 10 seconds
 
 // Assets to cache on install
@@ -12,6 +12,7 @@ const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
+  '/icons/favicon-32.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/apple-touch-icon.png'
@@ -206,7 +207,7 @@ function createOfflineResponse() {
         <title>OrthoGuide - Offline</title>
         <style>
           body { font-family: sans-serif; padding: 2rem; text-align: center; color: #333; }
-          h1 { color: #0f766e; }
+          h1 { color: #1769aa; }
           p { color: #666; line-height: 1.6; }
         </style>
       </head>

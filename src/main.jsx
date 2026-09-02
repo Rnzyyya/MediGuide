@@ -47,7 +47,7 @@ class ErrorBoundary extends React.Component {
             style={{
               marginTop: '16px',
               padding: '8px 16px',
-              background: '#0f766e',
+              background: '#1769aa',
               color: 'white',
               border: 'none',
               borderRadius: '8px',

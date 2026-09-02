@@ -11,8 +11,12 @@ export const ADMIN_SECTIONS = [
 export function normalizeAdminRole(session) {
   const metadataRole = session?.user?.app_metadata?.role
     || session?.user?.app_metadata?.user_role
-  const role = session?.admin?.role || metadataRole || 'clinic_admin'
+  const role = session?.admin?.role || metadataRole || ''
   return role === 'admin' ? 'super_admin' : role
+}
+
+export function getAdminWorkspacePath(session) {
+  return normalizeAdminRole(session) === 'super_admin' ? '/super-admin' : '/staff-access'
 }
 
 export function getAllowedAdminSections(session) {

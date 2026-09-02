@@ -270,6 +270,32 @@ class AppointmentSecurityTests(unittest.TestCase):
         self.assertEqual(response.status_code, 401)
         self.assertEqual(response.get_json()["code"], "admin_auth_required")
 
+    def test_audit_logs_require_super_admin_role(self):
+        clinic_admin = ({"clinic_role": "clinic_admin"}, None)
+        with patch.object(app_module, "authenticate_admin_request", return_value=clinic_admin):
+            response = self.client.get("/api/audit-logs")
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.get_json()["code"], "super_admin_required")
+
+    def test_sensitive_api_responses_include_security_headers(self):
+        response = self.client.get("/api/admin/session")
+        self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(response.headers["X-Frame-Options"], "DENY")
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+        self.assertIn("frame-ancestors 'none'", response.headers["Content-Security-Policy"])
+
+    def test_chat_rejects_malformed_or_oversized_input(self):
+        cases = [
+            ({"message": ["knee pain"]}, "'message' must be text"),
+            ({"message": "knee pain", "state": []}, "'state' must be an object"),
+            ({"message": "x" * 1001}, "1000 characters or fewer"),
+        ]
+        for payload, expected_error in cases:
+            with self.subTest(payload_type=type(payload["message"]).__name__):
+                response = self.client.post("/api/chat", json=payload)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(expected_error, response.get_json()["error"])
+
     def test_patient_records_require_admin_authentication(self):
         protected_requests = [
             ("get", "/api/patients"),

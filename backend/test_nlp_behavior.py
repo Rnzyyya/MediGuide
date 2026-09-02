@@ -7,11 +7,24 @@ from nlp_evaluation import (
     OUT_OF_SCOPE_CASES,
     ROUTING_CASES,
     SEVERITY_CASES,
+    URGENT_CASES,
 )
 from nlp_engine import mediguide_nlp
 
 
 class NlpBehaviorTests(unittest.TestCase):
+    def test_benchmark_has_130_unique_cases(self):
+        texts = (
+            [text for text, _ in ROUTING_CASES]
+            + OUT_OF_SCOPE_CASES
+            + EMERGENCY_CASES
+            + URGENT_CASES
+            + [text for text, _ in SEVERITY_CASES]
+            + [text for text, _ in DURATION_CASES]
+        )
+        self.assertEqual(len(texts), 130)
+        self.assertEqual(len({text.casefold().strip() for text in texts}), 130)
+
     def test_routes_bilingual_orthopedic_concerns(self):
         for text, expected in ROUTING_CASES:
             with self.subTest(text=text):
@@ -40,6 +53,14 @@ class NlpBehaviorTests(unittest.TestCase):
         for text, expected in SEVERITY_CASES:
             with self.subTest(text=text):
                 self.assertEqual(detect_severity(text), expected)
+
+    def test_detects_same_day_urgent_warning_phrases(self):
+        for text in URGENT_CASES:
+            with self.subTest(text=text):
+                self.assertEqual(
+                    mediguide_nlp.check_emergency(text),
+                    "URGENT",
+                )
 
     def test_duration_benchmark(self):
         for text, expected in DURATION_CASES:

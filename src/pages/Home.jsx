@@ -62,7 +62,7 @@ function Home() {
             )}
 
             {isAdmin && (
-              <a href="/clinic-admin" className="feature-card">
+              <a href="/staff-access" className="feature-card">
                 <div className="feature-card__icon">
                   <ClipboardList size={40} />
                 </div>

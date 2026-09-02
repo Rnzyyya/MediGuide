@@ -12,7 +12,7 @@ import {
   Users,
 } from 'lucide-react'
 import { useAdminSession } from '../hooks/useCustomHooks'
-import { getAllowedAdminSections } from '../services/adminAccess'
+import { getAdminWorkspacePath, getAllowedAdminSections } from '../services/adminAccess'
 import './BottomNavigation.css'
 
 const ADMIN_SECTION_ICONS = {
@@ -67,12 +67,12 @@ function BottomNavigation() {
 
   const adminNavItems = getAllowedAdminSections(adminSession).map((section) => ({
     ...section,
-    path: `/clinic-admin?section=${section.id}`,
+    path: `${getAdminWorkspacePath(adminSession)}?section=${section.id}`,
     icon: ADMIN_SECTION_ICONS[section.id],
     ariaLabel: `Open clinic ${section.label.toLowerCase()}`,
   }))
   const navItems = isAdmin ? adminNavItems : patientNavItems
-  const brandPath = isAdmin ? adminNavItems[0]?.path || '/clinic-admin' : '/'
+  const brandPath = isAdmin ? adminNavItems[0]?.path || getAdminWorkspacePath(adminSession) : '/'
 
   return (
     <nav className={`bottom-nav${isAdmin ? ' bottom-nav--admin' : ''}`} role="navigation" aria-label={isAdmin ? 'Clinic workspace navigation' : 'Main navigation'}>
@@ -86,7 +86,7 @@ function BottomNavigation() {
       <div className={`bottom-nav__container${isAdmin ? ' bottom-nav__container--admin' : ''}`}>
         {navItems.map(({ id, label, path, icon: Icon, ariaLabel }) => {
           const isActive = isAdmin
-            ? location.pathname === '/clinic-admin' && activeAdminSection === id
+            ? location.pathname === getAdminWorkspacePath(adminSession) && activeAdminSection === id
             : location.pathname === path
           return (
             <Link

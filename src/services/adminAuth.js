@@ -95,6 +95,53 @@ async function verifyClinicAdmin(accessToken) {
   return data
 }
 
+async function submitStaffOnboarding(accessToken, fullName) {
+  const response = await fetch(`${config.API_URL}/api/staff/onboarding`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ full_name: fullName }),
+  })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    const error = new Error(data.error || 'Unable to submit clinic access request')
+    error.code = data.code
+    error.status = response.status
+    throw error
+  }
+  return data
+}
+
+export async function registerClinicStaff({ email, fullName, password }) {
+  if (!isAdminAuthConfigured()) {
+    throw new Error('Clinic staff registration is not configured')
+  }
+
+  const redirectTo = encodeURIComponent(`${window.location.origin}/staff-access`)
+  const data = await authRequest(`/signup?redirect_to=${redirectTo}`, {
+    email,
+    password,
+    data: {
+      full_name: fullName,
+      requested_access: 'clinic_staff',
+    },
+  })
+
+  if (!data.access_token) {
+    return { confirmationRequired: true, user: data.user || { email } }
+  }
+
+  let onboarding
+  try {
+    onboarding = await submitStaffOnboarding(data.access_token, fullName)
+  } finally {
+    await authRequest('/logout', null, data.access_token).catch(() => {})
+  }
+  return { request: onboarding.request, user: data.user || { email } }
+}
+
 export async function signInClinicAdmin(email, password) {
   if (!isAdminAuthConfigured()) {
     throw new Error('Clinic admin authentication is not configured')
@@ -114,6 +161,21 @@ export async function signInClinicAdmin(email, password) {
         user: error.details?.user || { email },
       }
     }
+    if (
+      error.code === 'admin_forbidden'
+      && session.user?.user_metadata?.requested_access === 'clinic_staff'
+    ) {
+      const fullName = String(session.user.user_metadata.full_name || '').trim()
+      if (fullName) {
+        let onboarding
+        try {
+          onboarding = await submitStaffOnboarding(session.access_token, fullName)
+        } finally {
+          await authRequest('/logout', null, session.access_token).catch(() => {})
+        }
+        return { pending: true, user: onboarding.request || { email, full_name: fullName } }
+      }
+    }
     await authRequest('/logout', null, session.access_token).catch(() => {})
     throw error
   }
@@ -126,7 +188,7 @@ export async function requestClinicAdminPasswordReset(email) {
     throw new Error('Clinic admin authentication is not configured')
   }
 
-  const redirectTo = encodeURIComponent(`${window.location.origin}/clinic-admin`)
+  const redirectTo = encodeURIComponent(`${window.location.origin}/staff-access`)
   return authRequest(`/recover?redirect_to=${redirectTo}`, { email })
 }
 
@@ -145,6 +207,29 @@ export function getClinicInviteSession() {
   return accessToken ? { accessToken } : null
 }
 
+export function getClinicSignupSession() {
+  const params = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+  if (params.get('type') !== 'signup') return null
+  const accessToken = params.get('access_token') || ''
+  return accessToken ? { accessToken } : null
+}
+
+export async function completeConfirmedStaffSignup(accessToken) {
+  if (!accessToken) throw new Error('The confirmation link is invalid or has expired')
+  const userData = await authRequest('/user', null, accessToken, 'GET')
+  const user = userData.user || userData
+  const fullName = String(user.user_metadata?.full_name || '').trim()
+  if (!fullName) throw new Error('Your staff account is missing a full name')
+  let onboarding
+  try {
+    onboarding = await submitStaffOnboarding(accessToken, fullName)
+  } finally {
+    await authRequest('/logout', null, accessToken).catch(() => {})
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
+  }
+  return { request: onboarding.request, user }
+}
+
 export async function completeClinicInvite(accessToken, { fullName, password }) {
   if (!accessToken) {
     throw new Error('The invitation link is invalid or has expired')
@@ -154,24 +239,13 @@ export async function completeClinicInvite(accessToken, { fullName, password }) 
     data: { full_name: fullName },
   }, accessToken, 'PUT')
 
-  const response = await fetch(`${config.API_URL}/api/staff/onboarding`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ full_name: fullName }),
-  })
-  const data = await response.json().catch(() => ({}))
-  if (!response.ok) {
-    const error = new Error(data.error || 'Unable to submit clinic access request')
-    error.code = data.code
-    error.status = response.status
-    throw error
+  let data
+  try {
+    data = await submitStaffOnboarding(accessToken, fullName)
+  } finally {
+    await authRequest('/logout', null, accessToken).catch(() => {})
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
   }
-
-  await authRequest('/logout', null, accessToken).catch(() => {})
-  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
   return {
     request: data.request,
     user: userData.user || userData,

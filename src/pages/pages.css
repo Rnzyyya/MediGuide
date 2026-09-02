@@ -65,16 +65,16 @@
   justify-content: center;
   gap: var(--spacing-2);
   padding: var(--spacing-2) var(--spacing-3);
-  border: 1px solid rgba(15, 118, 110, 0.24);
+  border: 1px solid rgba(23, 105, 170, 0.24);
   border-radius: var(--radius-md);
-  background: #ecfdf5;
+  background: #eff6ff;
   color: var(--color-primary-dark);
   font-size: var(--font-size-sm);
   font-weight: 700;
 }
 
 .hero__partner:hover {
-  background: #d1fae5;
+  background: #dbeafe;
   color: var(--color-primary-dark);
   text-decoration: none;
 }
@@ -468,7 +468,7 @@
 .chat-input:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1);
+  box-shadow: 0 0 0 3px rgba(23, 105, 170, 0.14);
 }
 
 .chat-input:disabled {
@@ -646,7 +646,7 @@
 }
 
 .clinic-card--primary {
-  border-color: rgba(15, 118, 110, 0.24);
+  border-color: rgba(23, 105, 170, 0.24);
 }
 
 .clinic-card__eyebrow {
@@ -898,7 +898,7 @@
 }
 
 .directions-btn {
-  background: linear-gradient(135deg, #ec4899, #d946ef);
+  background: var(--color-primary);
   color: white;
   border: none;
   padding: var(--spacing-2) var(--spacing-3);
@@ -1013,12 +1013,12 @@
 }
 
 .radius-selector__btn--active {
-  background: linear-gradient(135deg, #ec4899, #d946ef);
+  background: var(--color-primary);
   color: white;
 }
 
 .radius-selector__btn--active:hover:not(:disabled) {
-  background: linear-gradient(135deg, #ec4899, #d946ef);
+  background: var(--color-primary-dark);
 }
 
 .radius-selector__btn:disabled {
@@ -1034,7 +1034,7 @@
   align-items: center;
   gap: var(--spacing-2);
   padding: var(--spacing-3) var(--spacing-4);
-  background: linear-gradient(135deg, #ec4899, #d946ef);
+  background: var(--color-primary);
   color: white;
   border: none;
   border-radius: var(--radius-lg);
@@ -1102,7 +1102,7 @@
 }
 
 .retry-btn {
-  background: linear-gradient(135deg, #ec4899, #d946ef);
+  background: var(--color-primary);
   color: white;
   border: none;
   padding: var(--spacing-2) var(--spacing-4);

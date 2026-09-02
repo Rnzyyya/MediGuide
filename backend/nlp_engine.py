@@ -7,7 +7,7 @@ from pathlib import Path
 import joblib
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.pipeline import Pipeline
+from sklearn.pipeline import FeatureUnion, Pipeline
 
 
 DATASET_PATH = Path(
@@ -22,6 +22,13 @@ MODEL_PATH = Path(
         Path(__file__).resolve().parent / "data" / "orthopedic_nlp.joblib",
     )
 )
+SUPPLEMENTAL_DATASET_PATH = Path(
+    os.getenv(
+        "ORTHO_UTTERANCE_DATASET_PATH",
+        Path(__file__).resolve().parent / "data" / "orthopedic_utterances_bilingual.csv",
+    )
+)
+MODEL_VERSION = 2
 
 RED_FLAGS = [
     "bone sticking out",
@@ -62,6 +69,23 @@ RED_FLAG_PATTERNS = [
     r"\b(?:tabingi|baluktot).{0,30}\b(?:aksidente|nahulog|nadulas|injury)\b",
     r"\b(?:nakalabas|lumalabas) ang buto\b",
     r"\bmalakas ang pagdurugo\b",
+    r"\b(?:hindi|di) (?:ko )?(?:maramdaman|makapa)\b.{0,30}\b(?:kamay|braso|binti|paa|daliri)\b",
+    r"\b(?:kamay|braso|binti|paa|daliri)\b.{0,30}\b(?:namumutla|nangingitim|nanlalamig)\b",
+    r"\b(?:walang|nawalan ng|hindi makontrol ang)\b.{0,20}\b(?:ihi|pag-ihi|dumi|pagdumi)\b",
+    r"\b(?:manhid|pamamanhid|namamanhid)\b.{0,20}\b(?:singit|hita|puwitan)\b",
+    r"\b(?:lost|loss of|cannot|can't) (?:all )?(?:feeling|sensation)\b.{0,30}\b(?:arm|hand|leg|foot|finger|toe)\b",
+    r"\b(?:maputla|malamig|nanlalamig|nangingitim)\b.{0,25}\b(?:kamay|braso|binti|paa|daliri)\b",
+]
+
+URGENT_PATTERNS = [
+    r"\b(?:fever|chills)\b.{0,40}\b(?:hot|red|swollen|swelling)\b.{0,20}\b(?:joint|knee|ankle|elbow|wrist|shoulder|hip)\b",
+    r"\b(?:hot|red|swollen|swelling)\b.{0,25}\b(?:joint|knee|ankle|elbow|wrist|shoulder|hip)\b.{0,40}\b(?:fever|chills)\b",
+    r"\b(?:lagnat|giniginaw)\b.{0,40}\b(?:mainit|mapula|namamaga)\b.{0,25}\b(?:kasukasuan|tuhod|bukong|siko|pulso|balikat|balakang)\b",
+    r"\b(?:mainit|mapula|namamaga)\b.{0,25}\b(?:kasukasuan|tuhod|bukong|siko|pulso|balikat|balakang)\b.{0,40}\b(?:lagnat|giniginaw)\b",
+    r"\b(?:new|sudden)\b.{0,25}\b(?:weakness|numbness)\b.{0,25}\b(?:arm|leg|hand|foot)\b",
+    r"\b(?:biglang|bagong)\b.{0,25}\b(?:nanghina|panghihina|pamamanhid|namamanhid)\b.{0,25}\b(?:braso|binti|kamay|paa)\b",
+    r"\b(?:nilalagnat|may lagnat)\b.{0,45}\b(?:mainit|mapula|namamaga|namamagang)\b.{0,25}\b(?:kasukasuan|tuhod|bukong|siko|pulso|balikat|balakang)\b",
+    r"\b(?:suddenly)\b.{0,25}\b(?:weak|weakness|numb|numbness)\b.{0,25}\b(?:arm|leg|hand|foot)\b",
 ]
 
 MENTAL_HEALTH_CRISIS_PHRASES = [
@@ -121,6 +145,8 @@ BODY_PARTS_TL = {
     "kalamnan": "muscle",
     "buto": "bone",
     "tadyang": "rib",
+    "sakong": "heel",
+    "panga": "jaw joint",
 }
 
 TAGALOG_PHRASES = {
@@ -208,7 +234,9 @@ TAGALOG_PHRASES = {
     "matapos maaksidente": "after accident",
     "pagkatapos madulas": "after fall",
     "matapos madulas": "after fall",
+    "nadulas": "fall injury",
     "bukol": "lump or mass",
+    "masakit": "pain",
 }
 
 BODY_TERMS = [
@@ -232,6 +260,9 @@ BODY_TERMS = [
     "joint",
     "muscle",
     "bone",
+    "heel",
+    "jaw",
+    "jaw joint",
 ]
 
 SYMPTOM_TERMS = [
@@ -254,6 +285,8 @@ SYMPTOM_TERMS = [
     "mass",
     "deformed",
     "movement",
+    "click",
+    "clicking",
 ]
 
 INJURY_TERMS = [
@@ -296,6 +329,7 @@ class OrthoGuideNLP:
         self.categories = {}
         self.symptom_vocabulary = []
         self.training_examples = 0
+        self.supplemental_examples = 0
         self.dataset_rows = 0
         self.is_trained = False
         if self.model_path.exists():
@@ -308,10 +342,13 @@ class OrthoGuideNLP:
 
     def _load_model(self):
         artifact = joblib.load(self.model_path)
+        if artifact.get("model_version") != MODEL_VERSION:
+            raise ValueError("The saved orthopedic NLP model is outdated.")
         self.classifier = artifact["classifier"]
         self.categories = artifact["categories"]
         self.symptom_vocabulary = artifact["symptom_vocabulary"]
         self.training_examples = artifact["training_examples"]
+        self.supplemental_examples = artifact.get("supplemental_examples", 0)
         self.dataset_rows = artifact["dataset_rows"]
         self.is_trained = True
 
@@ -322,10 +359,12 @@ class OrthoGuideNLP:
         self.model_path.parent.mkdir(parents=True, exist_ok=True)
         joblib.dump(
             {
+                "model_version": MODEL_VERSION,
                 "classifier": self.classifier,
                 "categories": self.categories,
                 "symptom_vocabulary": self.symptom_vocabulary,
                 "training_examples": self.training_examples,
+                "supplemental_examples": self.supplemental_examples,
                 "dataset_rows": self.dataset_rows,
             },
             self.model_path,
@@ -362,6 +401,20 @@ class OrthoGuideNLP:
                 if normalized:
                     examples[(normalized, disease)] = None
 
+        supplemental_examples = 0
+        if SUPPLEMENTAL_DATASET_PATH.exists():
+            with SUPPLEMENTAL_DATASET_PATH.open(newline="", encoding="utf-8-sig") as handle:
+                reader = csv.DictReader(handle)
+                for row in reader:
+                    utterance = row.get("utterance", "").strip()
+                    disease = row.get("training_label", "").strip().lower()
+                    if not utterance or disease not in disease_symptoms:
+                        continue
+                    normalized = self._normalize_for_model(utterance)
+                    if normalized and (normalized, disease) not in examples:
+                        examples[(normalized, disease)] = None
+                        supplemental_examples += 1
+
         if not examples:
             raise RuntimeError("No orthopedic training examples were generated.")
 
@@ -369,12 +422,21 @@ class OrthoGuideNLP:
         labels = [item[1] for item in examples.keys()]
 
         self.classifier = Pipeline([
-            ("tfidf", TfidfVectorizer(
-                ngram_range=(1, 3),
-                min_df=1,
-                max_features=8000,
-                sublinear_tf=True,
-            )),
+            ("features", FeatureUnion([
+                ("words", TfidfVectorizer(
+                    ngram_range=(1, 3),
+                    min_df=1,
+                    max_features=10000,
+                    sublinear_tf=True,
+                )),
+                ("characters", TfidfVectorizer(
+                    analyzer="char_wb",
+                    ngram_range=(3, 5),
+                    min_df=1,
+                    max_features=12000,
+                    sublinear_tf=True,
+                )),
+            ])),
             ("clf", LogisticRegression(
                 max_iter=1000,
                 class_weight="balanced",
@@ -393,6 +455,7 @@ class OrthoGuideNLP:
             for disease, counter in disease_symptoms.items()
         }
         self.training_examples = len(texts)
+        self.supplemental_examples = supplemental_examples
         self.dataset_rows = dataset_rows
         self.is_trained = True
 
@@ -658,7 +721,8 @@ class OrthoGuideNLP:
             (r"\b(?:numb|pins and needles)\b", "numbness"),
             (r"\b(?:shooting|radiates|radiating)\b", "radiating"),
             (r"\b(?:twist|twisted)\b", "sprain injury"),
-            (r"\bcramps\b", "cramp"),
+            (r"\b(?:clicks|clicking|pops|popping)\b", "click"),
+            (r"\b(?:cramps|cramping)\b", "cramp"),
             (r"\bspasms\b", "spasm"),
         ]
         for pattern, replacement in replacements:
@@ -666,7 +730,7 @@ class OrthoGuideNLP:
 
         body_pattern = (
             "knee|back|low back|neck|shoulder|arm|elbow|wrist|hand|finger|"
-            "hip|leg|ankle|foot|toe|joint|muscle|bone|rib"
+            "hip|leg|ankle|foot|toe|heel|jaw joint|jaw|joint|muscle|bone|rib"
         )
         normalized = re.sub(rf"\bmy ({body_pattern}) hurts\b", r"\1 pain", normalized)
         normalized = re.sub(rf"\b({body_pattern}) hurts\b", r"\1 pain", normalized)
@@ -693,6 +757,10 @@ class OrthoGuideNLP:
         for phrase in RED_FLAGS:
             if phrase in combined:
                 return "EMERGENCY"
+
+        for pattern in URGENT_PATTERNS:
+            if re.search(pattern, combined):
+                return "URGENT"
 
         return None
 
@@ -885,6 +953,8 @@ class OrthoGuideNLP:
             "dataset_path": str(self.dataset_path),
             "dataset_rows": self.dataset_rows,
             "training_examples": self.training_examples,
+            "supplemental_examples": self.supplemental_examples,
+            "model_version": MODEL_VERSION,
             "disease_count": len(self.categories),
             "symptom_count": len(self.symptom_vocabulary),
         }

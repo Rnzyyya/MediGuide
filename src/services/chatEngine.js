@@ -87,7 +87,7 @@ function buildFallbackGuidance(state, durationText) {
   const englishReply = `
       <p><strong>${severityGuidance.priority}:</strong> ${severityGuidance.message}</p>
       <p><strong>Orthopedic concern:</strong> ${category.label}</p>
-      <p><strong>Severity level:</strong> ${severityGuidance.label}</p>
+      <p><strong>Preliminary urgency level:</strong> ${severityGuidance.label}</p>
       ${redFlags}
       <p><strong>General self-care guidance:</strong></p>
       <ul>${selfCare}</ul>
@@ -97,7 +97,7 @@ function buildFallbackGuidance(state, durationText) {
   const filipinoReply = `
       <p><strong>Payo sa prayoridad:</strong> Magpatingin agad kung lumalala o nalilimitahan ang galaw.</p>
       <p><strong>Orthopedic concern:</strong> ${category.labelFil || category.label}</p>
-      <p><strong>Antas:</strong> ${severityGuidance.label}</p>
+      <p><strong>Preliminary urgency level:</strong> ${severityGuidance.label}</p>
       ${redFlags}
       <p><strong>Pangkalahatang payo:</strong></p>
       <ul>${selfCare}</ul>
@@ -128,6 +128,23 @@ function fallbackOrthopedicReply(message, conversationState = null) {
       ),
       newState: { stage: 'ASK_SYMPTOMS', language },
       showChips: language === 'filipino' ? ['Impormasyon ng klinika'] : ['Clinic info'],
+      navigateTo: null,
+      error: false,
+      source: 'fallback',
+    }
+  }
+
+  if (currentAnalysis.urgentFlags.length > 0) {
+    return {
+      botReply: pickFallback(
+        language,
+        'Your symptoms include warning signs that need prompt in-person assessment today. Please contact the clinic or go to an urgent-care or emergency facility if they worsen. This is not a diagnosis.',
+        'May warning signs ang sintomas mo na kailangang masuri nang personal ngayong araw. Makipag-ugnayan sa clinic o pumunta sa urgent-care o emergency facility kung lumalala. Hindi ito diagnosis.',
+      ),
+      newState: { stage: 'ASK_SYMPTOMS', language },
+      showChips: language === 'filipino'
+        ? ['Impormasyon ng klinika', 'Mag-book']
+        : ['Clinic info', 'Book a visit'],
       navigateTo: null,
       error: false,
       source: 'fallback',
@@ -196,8 +213,8 @@ function fallbackOrthopedicReply(message, conversationState = null) {
     return {
       botReply: pickFallback(
         language,
-        `This matches a broad <strong>${analysis.primary.label}</strong> pattern. This is not a diagnosis. How severe is it right now?`,
-        `Tumutugma ito sa broad pattern na <strong>${analysis.primary.labelFil || analysis.primary.label}</strong>. Hindi ito diagnosis. Gaano ito kalala ngayon?`,
+        `This matches a broad <strong>${analysis.primary.label}</strong> pattern. This is not a diagnosis. How much does it affect movement or daily activities? You may also give a 0-10 pain score.`,
+        `Tumutugma ito sa broad pattern na <strong>${analysis.primary.labelFil || analysis.primary.label}</strong>. Hindi ito diagnosis. Gaano naaapektuhan ang paggalaw o pang-araw-araw na gawain mo? Maaari ka ring magbigay ng 0-10 pain score.`,
       ),
       newState: {
         stage: 'ASK_SEVERITY',
@@ -220,8 +237,8 @@ function fallbackOrthopedicReply(message, conversationState = null) {
       return {
         botReply: pickFallback(
           language,
-          'Please choose mild, moderate, or severe, or enter a pain score such as 6/10.',
-          'Piliin ang banayad, katamtaman, o malubha, o magbigay ng pain score gaya ng 6/10.',
+          'Choose mild, moderate, or severe based on its effect on movement and daily activities, or enter a pain score such as 6/10.',
+          'Piliin ang banayad, katamtaman, o malubha batay sa epekto sa paggalaw at araw-araw na gawain, o magbigay ng pain score gaya ng 6/10.',
         ),
         newState: conversationState,
         showChips: ['Mild', 'Moderate', 'Severe'],
@@ -233,8 +250,8 @@ function fallbackOrthopedicReply(message, conversationState = null) {
     return {
       botReply: pickFallback(
         language,
-        'How long has this been happening?',
-        'Gaano na ito katagal?',
+        `Recorded as a ${severity} preliminary urgency level. How long has this been happening?`,
+        `Naitala bilang ${severity} na preliminary urgency level. Gaano na ito katagal?`,
       ),
       newState: {
         ...conversationState,
