@@ -6,8 +6,8 @@ import {
   getSeverityGuidance,
 } from './orthopedicKnowledge'
 
-const CHAT_API_TIMEOUT_MS = 1200
-const BACKEND_RETRY_DELAY_MS = 60000
+const CHAT_API_TIMEOUT_MS = 6000
+const BACKEND_RETRY_DELAY_MS = 5000
 let backendUnavailableUntil = 0
 
 const NAVIGATION_PHRASES = [
@@ -48,6 +48,13 @@ function pickFallback(language, english, filipino) {
   return language === 'filipino' ? filipino : english
 }
 
+function affectedPartText(analysis, language) {
+  if (!analysis?.affectedParts?.length) return ''
+  return analysis.affectedParts
+    .map((part) => (language === 'filipino' ? part.labelFil : part.label))
+    .join(', ')
+}
+
 function buildFallbackGuidance(state, durationText) {
   const analysis = state.analysis || analyzeOrthopedicSymptoms(state.originalMessage || '')
   const severity = state.severity
@@ -56,6 +63,7 @@ function buildFallbackGuidance(state, durationText) {
   const severityGuidance = getSeverityGuidance(severity, analysis.redFlags.length > 0)
   const category = analysis.primary
   const language = state.language || 'english'
+  const affectedPart = affectedPartText(analysis, language)
 
   if (!category) {
     return {
@@ -87,6 +95,7 @@ function buildFallbackGuidance(state, durationText) {
   const englishReply = `
       <p><strong>${severityGuidance.priority}:</strong> ${severityGuidance.message}</p>
       <p><strong>Orthopedic concern:</strong> ${category.label}</p>
+      ${affectedPart ? `<p><strong>Affected body part:</strong> ${affectedPart}</p>` : ''}
       <p><strong>Preliminary urgency level:</strong> ${severityGuidance.label}</p>
       ${redFlags}
       <p><strong>General self-care guidance:</strong></p>
@@ -97,6 +106,7 @@ function buildFallbackGuidance(state, durationText) {
   const filipinoReply = `
       <p><strong>Payo sa prayoridad:</strong> Magpatingin agad kung lumalala o nalilimitahan ang galaw.</p>
       <p><strong>Orthopedic concern:</strong> ${category.labelFil || category.label}</p>
+      ${affectedPart ? `<p><strong>Apektadong bahagi:</strong> ${affectedPart}</p>` : ''}
       <p><strong>Preliminary urgency level:</strong> ${severityGuidance.label}</p>
       ${redFlags}
       <p><strong>Pangkalahatang payo:</strong></p>
@@ -213,8 +223,8 @@ function fallbackOrthopedicReply(message, conversationState = null) {
     return {
       botReply: pickFallback(
         language,
-        `This matches a broad <strong>${analysis.primary.label}</strong> pattern. This is not a diagnosis. How much does it affect movement or daily activities? You may also give a 0-10 pain score.`,
-        `Tumutugma ito sa broad pattern na <strong>${analysis.primary.labelFil || analysis.primary.label}</strong>. Hindi ito diagnosis. Gaano naaapektuhan ang paggalaw o pang-araw-araw na gawain mo? Maaari ka ring magbigay ng 0-10 pain score.`,
+        `This matches a broad <strong>${analysis.primary.label}</strong> pattern.${affectedPartText(analysis, language) ? ` <strong>Affected body part:</strong> ${affectedPartText(analysis, language)}.` : ''} This is not a diagnosis. How much does it affect movement or daily activities? You may also give a 0-10 pain score.`,
+        `Tumutugma ito sa broad pattern na <strong>${analysis.primary.labelFil || analysis.primary.label}</strong>.${affectedPartText(analysis, language) ? ` <strong>Apektadong bahagi:</strong> ${affectedPartText(analysis, language)}.` : ''} Hindi ito diagnosis. Gaano naaapektuhan ang paggalaw o pang-araw-araw na gawain mo? Maaari ka ring magbigay ng 0-10 pain score.`,
       ),
       newState: {
         stage: 'ASK_SEVERITY',

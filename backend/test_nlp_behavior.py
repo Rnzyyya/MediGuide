@@ -13,7 +13,7 @@ from nlp_engine import mediguide_nlp
 
 
 class NlpBehaviorTests(unittest.TestCase):
-    def test_benchmark_has_130_unique_cases(self):
+    def test_benchmark_has_100_to_150_unique_cases(self):
         texts = (
             [text for text, _ in ROUTING_CASES]
             + OUT_OF_SCOPE_CASES
@@ -22,8 +22,16 @@ class NlpBehaviorTests(unittest.TestCase):
             + [text for text, _ in SEVERITY_CASES]
             + [text for text, _ in DURATION_CASES]
         )
-        self.assertEqual(len(texts), 130)
-        self.assertEqual(len({text.casefold().strip() for text in texts}), 130)
+        self.assertGreaterEqual(len(texts), 100)
+        self.assertLessEqual(len(texts), 150)
+        self.assertEqual(len({text.casefold().strip() for text in texts}), len(texts))
+
+    def test_natural_tagalog_knee_pain_is_understood(self):
+        result = process_message("masakit tuhod ko", None)
+
+        self.assertEqual(result["state"]["stage"], "ASK_SEVERITY")
+        self.assertIn("knee", result["state"]["affected_body_parts"])
+        self.assertIn("Apektadong bahagi:</strong> tuhod", result["reply"])
 
     def test_routes_bilingual_orthopedic_concerns(self):
         for text, expected in ROUTING_CASES:

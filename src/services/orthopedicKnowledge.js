@@ -106,6 +106,46 @@ const ORTHOPEDIC_URGENT_PATTERNS = [
   /\b(?:sudden|biglang)\b.{0,30}\b(?:weakness|nanghina|panghihina|numbness)\b/,
 ]
 
+const TAGALOG_BODY_PARTS = {
+  'ibabang likod': { english: 'low back', label: 'Lower back', labelFil: 'Ibabang likod' },
+  'daliri ng paa': { english: 'toe', label: 'Toe', labelFil: 'Daliri ng paa' },
+  'bukong-bukong': { english: 'ankle', label: 'Ankle', labelFil: 'Bukong-bukong' },
+  'bukong bukong': { english: 'ankle', label: 'Ankle', labelFil: 'Bukong-bukong' },
+  'kasukasuan': { english: 'joint', label: 'Joint', labelFil: 'Kasukasuan' },
+  'kasu-kasuan': { english: 'joint', label: 'Joint', labelFil: 'Kasukasuan' },
+  'kalamnan': { english: 'muscle', label: 'Muscle', labelFil: 'Kalamnan' },
+  'balikat': { english: 'shoulder', label: 'Shoulder', labelFil: 'Balikat' },
+  'balakang': { english: 'hip', label: 'Hip', labelFil: 'Balakang' },
+  'tuhod': { english: 'knee', label: 'Knee', labelFil: 'Tuhod' },
+  'likod': { english: 'back', label: 'Back', labelFil: 'Likod' },
+  'leeg': { english: 'neck', label: 'Neck', labelFil: 'Leeg' },
+  'braso': { english: 'arm', label: 'Arm', labelFil: 'Braso' },
+  'siko': { english: 'elbow', label: 'Elbow', labelFil: 'Siko' },
+  'pulso': { english: 'wrist', label: 'Wrist', labelFil: 'Pulso' },
+  'kamay': { english: 'hand', label: 'Hand', labelFil: 'Kamay' },
+  'daliri': { english: 'finger', label: 'Finger', labelFil: 'Daliri' },
+  'hita': { english: 'leg', label: 'Thigh', labelFil: 'Hita' },
+  'binti': { english: 'leg', label: 'Leg', labelFil: 'Binti' },
+  'paa': { english: 'foot', label: 'Foot', labelFil: 'Paa' },
+  'sakong': { english: 'heel', label: 'Heel', labelFil: 'Sakong' },
+  'panga': { english: 'jaw joint', label: 'Jaw joint', labelFil: 'Panga' },
+  'tadyang': { english: 'rib', label: 'Rib', labelFil: 'Tadyang' },
+  'buto': { english: 'bone', label: 'Bone', labelFil: 'Buto' },
+}
+
+const ENGLISH_BODY_LABELS = [
+  ['low back', 'Lower back'], ['jaw joint', 'Jaw joint'], ['shoulder', 'Shoulder'],
+  ['finger', 'Finger'], ['elbow', 'Elbow'], ['wrist', 'Wrist'], ['ankle', 'Ankle'],
+  ['knee', 'Knee'], ['back', 'Back'], ['neck', 'Neck'], ['hand', 'Hand'],
+  ['hip', 'Hip'], ['leg', 'Leg'], ['foot', 'Foot'], ['toe', 'Toe'],
+  ['heel', 'Heel'], ['arm', 'Arm'], ['joint', 'Joint'], ['muscle', 'Muscle'],
+  ['rib', 'Rib'], ['bone', 'Bone'],
+]
+
+function escapePattern(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
 export const TAGALOG_ORTHOPEDIC_MAP = {
   'masakit ang tuhod': 'knee pain',
   'masakit ang balikat': 'shoulder pain',
@@ -146,6 +186,22 @@ export const TAGALOG_ORTHOPEDIC_MAP = {
 
 export function normalizeOrthopedicText(text) {
   let normalized = text.toLowerCase().trim()
+
+  Object.entries(TAGALOG_BODY_PARTS)
+    .sort(([left], [right]) => right.length - left.length)
+    .forEach(([tagalog, body]) => {
+      const part = escapePattern(tagalog)
+      normalized = normalized
+        .replace(
+          new RegExp(`\\b(?:masakit|sumasakit)\\s+(?:(?:ang|yung|aking|ang aking|yung aking)\\s+)?${part}(?:\\s+ko)?\\b`, 'g'),
+          `${body.english} pain`,
+        )
+        .replace(
+          new RegExp(`\\b${part}(?:\\s+ko)?\\s+(?:ay\\s+)?(?:masakit|sumasakit)\\b`, 'g'),
+          `${body.english} pain`,
+        )
+    })
+
   Object.entries(TAGALOG_ORTHOPEDIC_MAP).forEach(([phrase, replacement]) => {
     normalized = normalized.replaceAll(phrase, replacement)
   })
@@ -166,6 +222,17 @@ export function normalizeOrthopedicText(text) {
 
 export function analyzeOrthopedicSymptoms(text) {
   const normalized = normalizeOrthopedicText(text)
+  const affectedParts = ENGLISH_BODY_LABELS
+    .slice()
+    .sort(([left], [right]) => right.length - left.length)
+    .filter(([term]) => new RegExp(`\\b${escapePattern(term)}\\b`).test(normalized))
+    .reduce((parts, [term, label]) => {
+      if (parts.some((part) => part.key.includes(term))) return parts
+      const tagalog = Object.values(TAGALOG_BODY_PARTS)
+        .find((part) => part.english === term)
+      parts.push({ key: term, label, labelFil: tagalog?.labelFil || label })
+      return parts
+    }, [])
   const matches = Object.entries(ORTHOPEDIC_CATEGORIES)
     .map(([key, category]) => {
       const matchedTerms = category.symptoms.filter((term) => normalized.includes(term))
@@ -176,6 +243,7 @@ export function analyzeOrthopedicSymptoms(text) {
 
   return {
     normalized,
+    affectedParts,
     primary: matches[0] || null,
     matches,
     redFlags: ORTHOPEDIC_RED_FLAGS.filter((term) => normalized.includes(term)),

@@ -831,6 +831,16 @@ class OrthoGuideNLP:
                 return label
         return labels[care_category]
 
+    def extract_body_parts(self, normalized_text):
+        matches = []
+        for body in sorted(BODY_TERMS, key=len, reverse=True):
+            if not re.search(rf"\b{re.escape(body)}\b", normalized_text):
+                continue
+            if any(body in existing for existing in matches):
+                continue
+            matches.append(body)
+        return matches[:5]
+
     def guidance_for(self, care_category, language):
         pseudo_conditions = {
             "injury": "sprain injury",
@@ -873,6 +883,7 @@ class OrthoGuideNLP:
             "intent": intent,
             "confidence": confidence,
             "extracted_symptoms": symptoms or [normalized[:80]],
+            "affected_body_parts": self.extract_body_parts(normalized),
             "was_tagalog": was_tagalog or language == "filipino",
             "language": language,
             "top_categories": [

@@ -28,9 +28,37 @@ allowed_frontend_origins = [
     "http://localhost:5173",
     "http://localhost:3000",
     "http://127.0.0.1:5173",
+    "http://localhost:4173",
+    "http://127.0.0.1:4173",
 ]
 if os.getenv("FRONTEND_URL"):
     allowed_frontend_origins.append(os.getenv("FRONTEND_URL"))
+
+FILIPINO_BODY_PART_LABELS = {
+    "low back": "ibabang likod",
+    "lower back": "ibabang likod",
+    "hand": "kamay",
+    "finger": "daliri",
+    "wrist": "pulso",
+    "elbow": "siko",
+    "shoulder": "balikat",
+    "neck": "leeg",
+    "back": "likod",
+    "rib": "tadyang",
+    "hip": "balakang",
+    "knee": "tuhod",
+    "ankle": "bukong-bukong",
+    "foot": "paa",
+    "toe": "daliri ng paa",
+    "leg": "binti",
+    "arm": "braso",
+    "joint": "kasukasuan",
+    "muscle": "kalamnan",
+    "bone": "buto",
+    "heel": "sakong",
+    "jaw": "panga",
+    "jaw joint": "panga",
+}
 
 CORS(app, resources={
     r"/api/*": {
@@ -3653,6 +3681,19 @@ def process_message(message, state):
             label = result["display_label"]
             symptoms = result["extracted_symptoms"]
             symptom_text = ", ".join(symptoms)
+            affected_parts = result.get("affected_body_parts", [])
+            affected_text = ", ".join(affected_parts)
+            affected_text_fil = ", ".join(
+                FILIPINO_BODY_PART_LABELS.get(part, part) for part in affected_parts
+            )
+            affected_line_en = (
+                f"<strong>Affected body part:</strong> {html.escape(affected_text)}.<br>"
+                if affected_text else ""
+            )
+            affected_line_fil = (
+                f"<strong>Apektadong bahagi:</strong> {html.escape(affected_text_fil)}.<br>"
+                if affected_text_fil else ""
+            )
 
             new_state = {
                 "stage": "ASK_SEVERITY",
@@ -3661,6 +3702,7 @@ def process_message(message, state):
                 "original_message": message,
                 "care_category": result["care_category"],
                 "display_label": result["display_label"],
+                "affected_body_parts": affected_parts,
             }
 
             return {
@@ -3669,11 +3711,13 @@ def process_message(message, state):
                     (
                         f"Your symptoms match orthopedic patterns related to <strong>{html.escape(label)}</strong> "
                         f"({html.escape(symptom_text)}). This is not a diagnosis.\n\n"
+                        f"{affected_line_en}"
                         "How much are the symptoms affecting movement or daily activities? You may also give a 0-10 pain score."
                     ),
                     (
                         f"Ang sintomas mo ay tumutugma sa orthopedic patterns na may kaugnayan sa "
                         f"<strong>{html.escape(label)}</strong> ({html.escape(symptom_text)}). Hindi ito diagnosis.\n\n"
+                        f"{affected_line_fil}"
                         "Gaano naaapektuhan ang paggalaw o pang-araw-araw na gawain mo? Maaari ka ring magbigay ng 0-10 pain score."
                     ),
                 ),

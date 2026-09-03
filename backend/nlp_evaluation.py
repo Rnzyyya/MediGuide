@@ -6,6 +6,8 @@ from nlp_engine import mediguide_nlp
 
 ROUTING_CASES = [
     ("My knee hurts after running", "joint"),
+    ("Masakit tuhod ko", "joint"),
+    ("Tuhod ko masakit", "joint"),
     ("Masakit ang tuhod ko pagkatapos tumakbo", "joint"),
     ("I twisted my ankle and it is swollen", "injury"),
     ("Napilay ang bukong-bukong ko at namamaga", "injury"),
@@ -14,6 +16,7 @@ ROUTING_CASES = [
     ("Lower back pain shooting down my leg", "nerve"),
     ("Masakit ang ibabang likod at kumakalat ang sakit sa binti", "nerve"),
     ("My shoulder is stiff and weak", "joint"),
+    ("Masakit balikat ko", "joint"),
     ("Naninigas at mahina ang balikat ko", "joint"),
     ("My muscles cramp after exercise", "muscle"),
     ("Pinupulikat ang kalamnan ko pagkatapos mag-ehersisyo", "muscle"),
@@ -27,6 +30,7 @@ ROUTING_CASES = [
     ("Namamaga yung ankle ko after running", "joint"),
     ("Stiff yung tuhod ko every morning", "joint"),
     ("My lower back is masakit after lifting", "spine"),
+    ("Masakit likod ko", "spine"),
     ("My jaw joint clicks and hurts when chewing", "joint"),
     ("Tumutunog at masakit ang panga ko kapag ngumunguya", "joint"),
     ("My elbow aches when I bend it", "joint"),
@@ -34,6 +38,7 @@ ROUTING_CASES = [
     ("My calf muscle keeps cramping", "muscle"),
     ("Pinupulikat ang muscle sa hita ko", "muscle"),
     ("My neck is stiff after working at my desk", "spine"),
+    ("Masakit leeg ko", "spine"),
     ("Naninigas ang leeg ko pagkatapos magtrabaho", "spine"),
     ("I fell and injured my shoulder", "injury"),
     ("Nadulas ako at nasaktan ang balakang ko", "injury"),
@@ -43,6 +48,9 @@ ROUTING_CASES = [
     ("Masakit ang buto sa tadyang ko", "bone"),
     ("My upper back aches after lifting boxes", "spine"),
     ("Sumasakit ang balikat ko kapag itinataas ang braso", "joint"),
+    ("Siko ko masakit", "joint"),
+    ("Masakit pulso ko", "joint"),
+    ("Masakit balakang ko", "joint"),
     ("I sprained my wrist playing basketball", "injury"),
     ("My thigh muscle feels sore after exercise", "muscle"),
 ]
