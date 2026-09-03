@@ -266,6 +266,12 @@ VITE_API_URL=https://api.example.com
 VITE_APP_VERSION=1.0.0
 ```
 
+Add `OPENROUTESERVICE_API_KEY` to the backend host to enable private, in-app
+driving and walking directions. The key must remain backend-only and must never
+use a `VITE_` prefix. User coordinates are sent to the routing provider only
+after the user requests directions and grants browser location permission; the
+application does not store or log them.
+
 Access in code with `import.meta.env.VITE_*`
 
 ## 🔄 Service Worker Updates

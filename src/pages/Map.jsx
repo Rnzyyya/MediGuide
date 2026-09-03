@@ -1,23 +1,30 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet'
+import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from 'react-leaflet'
 import {
   Building2,
   CalendarCheck,
   CalendarDays,
+  Car,
   Clock3,
   ExternalLink,
+  Footprints,
   Loader2,
   MapPin,
   Navigation,
   Phone,
+  Route,
   Stethoscope,
 } from 'lucide-react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useAdminSessionStatus } from '../hooks/useCustomHooks'
 import { listSchedules } from '../services/appointmentService'
-import { getPartnerClinic } from '../services/facilityService'
+import {
+  formatDistance,
+  getClinicDirections,
+  getPartnerClinic,
+} from '../services/facilityService'
 import './pages.css'
 
 const clinicIcon = new L.Icon({
@@ -48,31 +55,34 @@ const userIcon = new L.Icon({
   popupAnchor: [0, -12],
 })
 
+function formatDuration(seconds) {
+  const minutes = Math.max(1, Math.round(Number(seconds || 0) / 60))
+  if (minutes < 60) return `${minutes} min`
+  const hours = Math.floor(minutes / 60)
+  const remaining = minutes % 60
+  return remaining ? `${hours} hr ${remaining} min` : `${hours} hr`
+}
+
+function RouteViewport({ positions }) {
+  const map = useMap()
+
+  useEffect(() => {
+    if (positions.length < 2) return
+    map.fitBounds(L.latLngBounds(positions), { padding: [36, 36] })
+  }, [map, positions])
+
+  return null
+}
+
 function Map() {
   const isAdmin = useAdminSessionStatus()
   const [userLocation, setUserLocation] = useState(null)
-  const [locationState, setLocationState] = useState('loading')
+  const [routeMode, setRouteMode] = useState('driving')
+  const [route, setRoute] = useState(null)
+  const [routeState, setRouteState] = useState('idle')
+  const [routeError, setRouteError] = useState('')
   const [liveSchedules, setLiveSchedules] = useState([])
   const [scheduleState, setScheduleState] = useState('loading')
-
-  useEffect(() => {
-    if (!navigator.geolocation) {
-      setLocationState('unavailable')
-      return
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setUserLocation({
-          lat: position.coords.latitude,
-          lon: position.coords.longitude,
-        })
-        setLocationState('ready')
-      },
-      () => setLocationState('blocked'),
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
-    )
-  }, [])
 
   useEffect(() => {
     let isCurrent = true
@@ -99,9 +109,47 @@ function Map() {
   )
 
   const center = [clinic.lat, clinic.lon]
-  const directionsUrl = userLocation
-    ? `https://www.google.com/maps/dir/?api=1&origin=${userLocation.lat},${userLocation.lon}&destination=${clinic.lat},${clinic.lon}`
-    : `https://www.google.com/maps/dir/?api=1&destination=${clinic.lat},${clinic.lon}`
+  const routePositions = useMemo(
+    () => (route?.coordinates || []).map(([lon, lat]) => [lat, lon]),
+    [route],
+  )
+
+  const locateUser = () => new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error('Location is not supported by this browser.'))
+      return
+    }
+    navigator.geolocation.getCurrentPosition(
+      (position) => resolve({
+        lat: position.coords.latitude,
+        lon: position.coords.longitude,
+      }),
+      () => reject(new Error('Allow location access to calculate your route.')),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+    )
+  })
+
+  async function loadDirections(mode = routeMode, refreshLocation = false) {
+    setRouteState('loading')
+    setRouteError('')
+    try {
+      const origin = !refreshLocation && userLocation
+        ? userLocation
+        : await locateUser()
+      setUserLocation(origin)
+      const nextRoute = await getClinicDirections(origin, mode)
+      setRoute(nextRoute)
+      setRouteState('ready')
+    } catch (error) {
+      setRouteState('error')
+      setRouteError(error.message || 'Unable to calculate directions. Please try again.')
+    }
+  }
+
+  function changeRouteMode(mode) {
+    setRouteMode(mode)
+    if (userLocation) loadDirections(mode)
+  }
 
   const dateLabel = (value) => new Intl.DateTimeFormat('en-PH', {
     weekday: 'short',
@@ -145,6 +193,15 @@ function Map() {
               <Popup>You are here</Popup>
             </Marker>
           )}
+          {routePositions.length > 1 && (
+            <>
+              <Polyline
+                positions={routePositions}
+                pathOptions={{ color: '#1769aa', weight: 6, opacity: 0.9 }}
+              />
+              <RouteViewport positions={routePositions} />
+            </>
+          )}
         </MapContainer>
       </div>
 
@@ -158,10 +215,17 @@ function Map() {
           </div>
 
           <div className="clinic-actions">
-            <a className="clinic-action" href={directionsUrl} target="_blank" rel="noopener noreferrer">
-              <Navigation size={18} />
-              Directions
-            </a>
+            <button
+              className="clinic-action"
+              type="button"
+              onClick={() => loadDirections(routeMode, true)}
+              disabled={routeState === 'loading'}
+            >
+              {routeState === 'loading'
+                ? <Loader2 size={18} className="spinning" />
+                : <Navigation size={18} />}
+              {routeState === 'loading' ? 'Calculating' : 'Get directions'}
+            </button>
             <a className="clinic-action clinic-action--secondary" href={`tel:${clinic.phone}`}>
               <Phone size={18} />
               Call
@@ -174,28 +238,73 @@ function Map() {
             )}
           </div>
 
-          <div className="clinic-stats">
-            <span><MapPin size={16} /> {clinic.distanceText}</span>
-            <span><Clock3 size={16} /> {clinic.travelTimeText}</span>
-          </div>
+          {route && (
+            <div className="clinic-stats">
+              <span><MapPin size={16} /> {formatDistance(route.distance_m)}</span>
+              <span><Clock3 size={16} /> {formatDuration(route.duration_s)}</span>
+            </div>
+          )}
 
           <a className="clinic-website-link" href={clinic.website} target="_blank" rel="noopener noreferrer">
             View official clinic information <ExternalLink size={15} />
           </a>
         </section>
 
-        {locationState === 'loading' && (
-          <div className="clinic-notice">
-            <Loader2 size={16} className="spinning" />
-            Getting your location for distance and travel estimate.
+        {routeState === 'error' && (
+          <div className="clinic-notice clinic-notice--warning">
+            {routeError}
           </div>
         )}
 
-        {locationState === 'blocked' && (
-          <div className="clinic-notice clinic-notice--warning">
-            Location access is off. Directions will open using the clinic as the destination.
+        <section className="clinic-card clinic-directions">
+          <div className="clinic-section-title">
+            <Route size={18} />
+            <h2>Directions</h2>
           </div>
-        )}
+
+          <div className="route-mode" role="group" aria-label="Travel mode">
+            <button
+              type="button"
+              className={routeMode === 'driving' ? 'is-active' : ''}
+              aria-pressed={routeMode === 'driving'}
+              onClick={() => changeRouteMode('driving')}
+              disabled={routeState === 'loading'}
+            >
+              <Car size={17} /> Driving
+            </button>
+            <button
+              type="button"
+              className={routeMode === 'walking' ? 'is-active' : ''}
+              aria-pressed={routeMode === 'walking'}
+              onClick={() => changeRouteMode('walking')}
+              disabled={routeState === 'loading'}
+            >
+              <Footprints size={17} /> Walking
+            </button>
+          </div>
+
+          {routeState === 'idle' && (
+            <p className="route-empty">Use your current location to view the route to the clinic.</p>
+          )}
+          {routeState === 'loading' && (
+            <div className="schedule-loading">
+              <Loader2 size={16} className="spinning" /> Calculating the best route...
+            </div>
+          )}
+          {routeState === 'ready' && route && (
+            <ol className="route-steps">
+              {route.steps.map((step, index) => (
+                <li key={`${index}-${step.instruction}`}>
+                  <span>{index + 1}</span>
+                  <div>
+                    <strong>{step.instruction}</strong>
+                    <small>{formatDistance(step.distance_m)}</small>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
 
         <section className="clinic-card">
           <div className="clinic-section-title">

@@ -1,3 +1,5 @@
+import config from '../config'
+
 export const PARTNER_CLINIC = {
   id: 'aic-health-hub-san-pablo',
   name: import.meta.env.VITE_PARTNER_CLINIC_NAME || 'AIC Health Hub San Pablo City',
@@ -64,9 +66,29 @@ export function getPartnerClinic(userLat = null, userLon = null) {
   }
 }
 
+export async function getClinicDirections(origin, mode = 'driving') {
+  const response = await fetch(`${config.API_URL}/api/directions`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ origin, mode }),
+  })
+  const data = await response.json().catch(() => ({}))
+
+  if (!response.ok) {
+    const error = new Error(data.error || 'Unable to calculate directions')
+    error.code = data.code
+    error.status = response.status
+    throw error
+  }
+  return data.route
+}
+
 export default {
   PARTNER_CLINIC,
   getPartnerClinic,
+  getClinicDirections,
   haversineDistance,
   formatDistance,
   estimateTravelTime,

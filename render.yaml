@@ -26,3 +26,5 @@ services:
         sync: false
       - key: PATIENT_ACCESS_PEPPER
         generateValue: true
+      - key: OPENROUTESERVICE_API_KEY
+        sync: false

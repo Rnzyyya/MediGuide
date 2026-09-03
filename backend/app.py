@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import json
 import logging
+import math
 import os
 import re
 import secrets
@@ -91,6 +92,7 @@ def add_security_headers(response):
         "/api/admin",
         "/api/staff",
         "/api/audit-logs",
+        "/api/directions",
         "/api/security",
     )):
         response.headers["Cache-Control"] = "no-store"
@@ -3916,6 +3918,148 @@ def facilities():
         ],
     }
     return jsonify({"facilities": [clinic]})
+
+
+@app.route("/api/directions", methods=["POST"])
+def directions():
+    if request.content_length and request.content_length > 2048:
+        return jsonify({
+            "error": "Directions request is too large",
+            "code": "directions_request_too_large",
+        }), 413
+
+    api_key = os.getenv("OPENROUTESERVICE_API_KEY", "").strip()
+    if not api_key:
+        return jsonify({
+            "error": "Live directions are not configured yet",
+            "code": "directions_not_configured",
+        }), 503
+
+    data = request.get_json(silent=True) or {}
+    origin = data.get("origin") or {}
+    mode = data.get("mode", "driving")
+    profiles = {
+        "driving": "driving-car",
+        "walking": "foot-walking",
+    }
+    if mode not in profiles:
+        return jsonify({
+            "error": "Directions mode must be driving or walking",
+            "code": "invalid_directions_mode",
+        }), 400
+
+    try:
+        origin_lat = float(origin["lat"])
+        origin_lon = float(origin["lon"])
+    except (KeyError, TypeError, ValueError):
+        return jsonify({
+            "error": "A valid starting location is required",
+            "code": "invalid_origin",
+        }), 400
+
+    if (
+        not math.isfinite(origin_lat)
+        or not math.isfinite(origin_lon)
+        or not -90 <= origin_lat <= 90
+        or not -180 <= origin_lon <= 180
+    ):
+        return jsonify({
+            "error": "A valid starting location is required",
+            "code": "invalid_origin",
+        }), 400
+
+    clinic_lat = float(os.getenv("PARTNER_CLINIC_LAT", "14.0685491"))
+    clinic_lon = float(os.getenv("PARTNER_CLINIC_LON", "121.3279795"))
+    provider_url = (
+        "https://api.heigit.org/openrouteservice/v2/directions/"
+        f"{profiles[mode]}/geojson"
+    )
+
+    try:
+        provider_response = requests.post(
+            provider_url,
+            headers={
+                "Authorization": api_key,
+                "Accept": "application/geo+json",
+                "Content-Type": "application/json",
+                "User-Agent": "OrthoGuide-Directions/1.0",
+            },
+            json={
+                "coordinates": [
+                    [origin_lon, origin_lat],
+                    [clinic_lon, clinic_lat],
+                ],
+                "instructions": True,
+                "language": "en",
+                "units": "m",
+            },
+            timeout=12,
+        )
+        provider_response.raise_for_status()
+        provider_data = provider_response.json()
+        feature = provider_data["features"][0]
+        coordinates = feature["geometry"]["coordinates"]
+        properties = feature["properties"]
+        summary = properties["summary"]
+        provider_steps = properties["segments"][0].get("steps", [])
+        if not isinstance(coordinates, list) or not 2 <= len(coordinates) <= 10000:
+            raise ValueError("Route geometry is empty")
+
+        safe_coordinates = []
+        for point in coordinates:
+            if not isinstance(point, list) or len(point) < 2:
+                raise ValueError("Route coordinate is invalid")
+            lon, lat = float(point[0]), float(point[1])
+            if (
+                not math.isfinite(lat)
+                or not math.isfinite(lon)
+                or not -90 <= lat <= 90
+                or not -180 <= lon <= 180
+            ):
+                raise ValueError("Route coordinate is invalid")
+            safe_coordinates.append([lon, lat])
+
+        distance_m = float(summary["distance"])
+        duration_s = float(summary["duration"])
+        if (
+            not math.isfinite(distance_m)
+            or not math.isfinite(duration_s)
+            or distance_m < 0
+            or duration_s < 0
+        ):
+            raise ValueError("Route summary is invalid")
+
+        steps = []
+        for step in provider_steps[:100]:
+            step_distance = float(step.get("distance", 0))
+            step_duration = float(step.get("duration", 0))
+            if not math.isfinite(step_distance) or not math.isfinite(step_duration):
+                raise ValueError("Route step is invalid")
+            steps.append({
+                "instruction": str(step.get("instruction", "Continue"))[:240],
+                "distance_m": max(0, step_distance),
+                "duration_s": max(0, step_duration),
+            })
+    except requests.RequestException:
+        return jsonify({
+            "error": "The directions service is temporarily unavailable",
+            "code": "directions_unavailable",
+        }), 503
+    except (KeyError, IndexError, TypeError, ValueError):
+        return jsonify({
+            "error": "The directions service returned an invalid route",
+            "code": "invalid_route_response",
+        }), 502
+
+    return jsonify({
+        "route": {
+            "mode": mode,
+            "coordinates": safe_coordinates,
+            "distance_m": distance_m,
+            "duration_s": duration_s,
+            "steps": steps,
+        },
+    })
 
 
 if __name__ == "__main__":
