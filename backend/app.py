@@ -87,7 +87,12 @@ def add_security_headers(response):
         "Content-Security-Policy",
         "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
     )
-    if request.path.startswith(("/api/admin", "/api/staff", "/api/audit-logs")):
+    if request.path.startswith((
+        "/api/admin",
+        "/api/staff",
+        "/api/audit-logs",
+        "/api/security",
+    )):
         response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -779,6 +784,50 @@ def health():
         "document_storage_configured": all(supabase_storage_config()),
         "training": mediguide_nlp.training_summary(),
     })
+
+
+@app.route("/api/security/password-exposure", methods=["POST"])
+def check_password_exposure():
+    payload = request.get_json(silent=True) or {}
+    password = payload.get("password")
+    if not isinstance(password, str) or not 8 <= len(password) <= 128:
+        return jsonify({
+            "error": "Password must contain between 8 and 128 characters",
+            "code": "invalid_password",
+        }), 400
+
+    digest = hashlib.sha1(
+        password.encode("utf-8"),
+        usedforsecurity=False,
+    ).hexdigest().upper()
+    prefix, suffix = digest[:5], digest[5:]
+
+    try:
+        response = requests.get(
+            f"https://api.pwnedpasswords.com/range/{prefix}",
+            headers={
+                "Add-Padding": "true",
+                "User-Agent": "OrthoGuide-Password-Security/1.0",
+            },
+            timeout=5,
+        )
+        response.raise_for_status()
+    except requests.RequestException:
+        logging.warning("Password exposure service is unavailable")
+        return jsonify({
+            "error": "Password security check is temporarily unavailable. Please try again.",
+            "code": "password_check_unavailable",
+        }), 503
+
+    compromised = any(
+        hmac.compare_digest(candidate.upper(), suffix)
+        and count.strip().isdigit()
+        and int(count.strip()) > 0
+        for line in response.text.splitlines()
+        if ":" in line
+        for candidate, count in [line.split(":", 1)]
+    )
+    return jsonify({"compromised": compromised})
 
 
 @app.route("/api/db/health", methods=["GET"])

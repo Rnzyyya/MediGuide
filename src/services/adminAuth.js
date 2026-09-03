@@ -114,11 +114,35 @@ async function submitStaffOnboarding(accessToken, fullName) {
   return data
 }
 
+async function assertPasswordIsSafe(password) {
+  const response = await fetch(`${config.API_URL}/api/security/password-exposure`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ password }),
+  })
+  const data = await response.json().catch(() => ({}))
+
+  if (!response.ok) {
+    const error = new Error(data.error || 'Unable to verify password security. Please try again.')
+    error.code = data.code || 'password_check_failed'
+    error.status = response.status
+    throw error
+  }
+  if (data.compromised) {
+    const error = new Error('This password has appeared in a known data breach. Choose a different password.')
+    error.code = 'password_compromised'
+    throw error
+  }
+}
+
 export async function registerClinicStaff({ email, fullName, password }) {
   if (!isAdminAuthConfigured()) {
     throw new Error('Clinic staff registration is not configured')
   }
 
+  await assertPasswordIsSafe(password)
   const redirectTo = encodeURIComponent(`${window.location.origin}/staff-access`)
   const data = await authRequest(`/signup?redirect_to=${redirectTo}`, {
     email,
@@ -234,6 +258,7 @@ export async function completeClinicInvite(accessToken, { fullName, password }) 
   if (!accessToken) {
     throw new Error('The invitation link is invalid or has expired')
   }
+  await assertPasswordIsSafe(password)
   const userData = await authRequest('/user', {
     password,
     data: { full_name: fullName },
@@ -257,6 +282,7 @@ export async function updateClinicAdminPassword(accessToken, password) {
     throw new Error('The password recovery link is invalid or has expired')
   }
 
+  await assertPasswordIsSafe(password)
   await authRequest('/user', { password }, accessToken, 'PUT')
   window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
 }

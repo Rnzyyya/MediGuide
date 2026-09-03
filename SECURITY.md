@@ -11,6 +11,9 @@ issue.
 - Assigned-doctor filtering limits doctor access to their own appointments,
   conversations, documents, and patient records.
 - New staff accounts remain pending until a super admin assigns a role.
+- Staff password creation and recovery fail closed against the HIBP Pwned
+  Passwords range API. Only the first five characters of a SHA-1 digest leave
+  the backend; plaintext passwords and complete digests are never sent to HIBP.
 - Database queries use parameters, and text/file inputs have size limits.
 - Sensitive API responses use `no-store`, anti-framing, MIME-sniffing, and
   restrictive browser-policy headers.
