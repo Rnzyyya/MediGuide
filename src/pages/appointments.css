@@ -778,6 +778,8 @@
 
 .admin-login-panel {
   width: 100%;
+  max-width: 560px;
+  margin-inline: auto;
 }
 
 .admin-login-heading {

@@ -18,6 +18,8 @@ from flask_cors import CORS
 
 from db import get_connection, row_to_json, rows_to_json
 from nlp_engine import mediguide_nlp
+from chat_text import affirmed_text, general_emergency
+from chat_conversation import prepare_state
 
 
 load_dotenv()
@@ -259,10 +261,12 @@ def authenticate_admin_request():
                         where user_id = %s
                     """, (user.get("id"),))
                     staff_request = cursor.fetchone()
-    except Exception as exc:
-        # The role table is additive; metadata remains a safe fallback while a
-        # deployment is waiting for its database migration.
-        logging.info("Clinic staff role lookup unavailable: %s", exc)
+    except Exception:
+        logging.warning("Clinic staff role lookup unavailable")
+        return None, (jsonify({
+            "error": "Unable to verify clinic staff access",
+            "code": "staff_access_unavailable",
+        }), 503)
 
     if staff_record:
         if not staff_record["is_active"]:
@@ -303,6 +307,12 @@ def authenticate_admin_request():
                 }),
                 403,
             )
+
+    if not staff_record and email not in admin_email_allowlist():
+        return None, (jsonify({
+            "error": "An active clinic staff record is required",
+            "code": "admin_forbidden",
+        }), 403)
 
     allowed_roles = {"super_admin", "clinic_admin", "doctor", "secretary"}
     is_allowed = role in allowed_roles or email in admin_email_allowlist()
@@ -375,10 +385,91 @@ def require_assigned_doctor_appointment(cursor, user, appointment_id, archived=F
     cursor.execute(f"""
         select 1 from appointments
         where id = %s and doctor_id = %s and archived_at {archive_filter}
+        for share
     """, (appointment_id, doctor_id))
     if not cursor.fetchone():
         return jsonify({"error": "Appointment not found"}), 404
     return None
+
+
+def require_doctor_record_access(cursor, patient_id=None, encounter_id=None, document_id=None):
+    """Check record ownership inside the endpoint's transaction; never trust form IDs."""
+    user = g.admin_user
+    if user.get("clinic_role") != "doctor":
+        return None
+    doctor_id = assigned_doctor_id(user)
+    if not doctor_id:
+        return jsonify({"error": "Doctor profile required", "code": "doctor_profile_required"}), 403
+    if patient_id:
+        cursor.execute("""
+            select 1 from appointments
+            where patient_id = %s and doctor_id = %s and archived_at is null
+              and status in ('pending', 'approved', 'confirmed', 'completed')
+            limit 1 for share
+        """, (patient_id, doctor_id))
+    elif encounter_id:
+        cursor.execute("""
+            select 1 from patient_encounters e
+            join appointments a on a.patient_id = e.patient_id and a.doctor_id = e.doctor_id
+            where e.id = %s and e.doctor_id = %s
+              and a.archived_at is null
+              and a.status in ('pending', 'approved', 'confirmed', 'completed')
+            limit 1 for share of e, a
+        """, (encounter_id, doctor_id))
+    elif document_id:
+        cursor.execute("""
+            select 1 from patient_documents d
+            join patient_encounters e on e.id = d.encounter_id and e.patient_id = d.patient_id
+            join appointments a on a.patient_id = d.patient_id and a.doctor_id = e.doctor_id
+            where d.id = %s and e.doctor_id = %s
+              and a.archived_at is null
+              and a.status in ('pending', 'approved', 'confirmed', 'completed')
+            limit 1 for share of d, e, a
+        """, (document_id, doctor_id))
+    else:
+        return jsonify({"error": "Record access denied"}), 403
+    if not cursor.fetchone():
+        return jsonify({"error": "Record not found"}), 404
+    return None
+
+
+def validate_record_links(cursor, data, patient_id, encounter=False):
+    """Related IDs must belong to this patient, even for administrators."""
+    doctor_id = assigned_doctor_id(g.admin_user)
+    if encounter:
+        if doctor_id and "doctor_id" in data and clean_field(data, "doctor_id") != doctor_id:
+            return jsonify({"error": "Doctors cannot reassign clinical encounters"}), 403
+        appointment_id = clean_field(data, "appointment_id")
+        if appointment_id:
+            cursor.execute("""
+                select doctor_id from appointments
+                where id = %s and patient_id = %s and archived_at is null for share
+            """, (appointment_id, patient_id))
+            appointment = cursor.fetchone()
+            if not appointment or (doctor_id and appointment["doctor_id"] != doctor_id):
+                return jsonify({"error": "Appointment not found"}), 404
+    else:
+        encounter_id = clean_field(data, "encounter_id")
+        if doctor_id and not encounter_id:
+            return jsonify({"error": "A linked clinical encounter is required"}), 400
+        if encounter_id:
+            cursor.execute("""
+                select doctor_id from patient_encounters
+                where id = %s and patient_id = %s and archived_at is null for share
+            """, (encounter_id, patient_id))
+            linked = cursor.fetchone()
+            if not linked or (doctor_id and linked["doctor_id"] != doctor_id):
+                return jsonify({"error": "Encounter not found"}), 404
+    return None
+
+
+def require_record_manager(handler):
+    @wraps(handler)
+    def protected(*args, **kwargs):
+        if g.admin_user.get("clinic_role") == "doctor":
+            return jsonify({"error": "Patient registration and archival require clinic management"}), 403
+        return handler(*args, **kwargs)
+    return protected
 
 
 def write_audit_log(cursor, action, entity_type, entity_id, details=None):
@@ -473,6 +564,10 @@ APPOINTMENT_PHRASES = [
 
 
 def language_for(message, state=None):
+    if state and state.get("preferred_language") in {"english", "filipino"}:
+        return state["preferred_language"]
+    if mediguide_nlp.detect_language(message) == "filipino":
+        return "filipino"
     if state and state.get("language") in {"english", "filipino"}:
         return state["language"]
     return mediguide_nlp.detect_language(message)
@@ -511,7 +606,7 @@ def is_appointment_request(text):
 
 
 def detect_severity(text):
-    lower = text.lower()
+    lower = affirmed_text(text)
     score_match = re.search(r"\b(10|[0-9])\s*(?:/|out of)\s*10\b", lower)
     score = None
     if score_match:
@@ -659,16 +754,16 @@ def duration_label(duration, language):
 def severity_chips(language):
     return pick(
         language,
-        ["Mild", "Moderate", "Severe"],
-        ["Banayad", "Katamtaman", "Malubha"],
+        ["Mild", "Moderate", "Severe", "I don't know"],
+        ["Banayad", "Katamtaman", "Malubha", "Hindi ko alam"],
     )
 
 
 def duration_chips(language):
     return pick(
         language,
-        ["Just today", "A few days", "More than a week"],
-        ["Ngayon lang", "Ilang araw", "Mahigit isang linggo"],
+        ["Just today", "A few days", "More than a week", "I don't know"],
+        ["Ngayon lang", "Ilang araw", "Mahigit isang linggo", "Hindi ko alam"],
     )
 
 
@@ -736,7 +831,7 @@ def build_guidance_response(state):
 <p>{urgency_text}</p>
 <p><strong>Orthopedic concern:</strong> {html.escape(label)}</p>
 <p><strong>Mga sintomas:</strong> {html.escape(symptoms_text)}</p>
-<p><strong>Preliminary urgency level:</strong> {severity_label(severity, language)} | <strong>Tagal:</strong> {duration_label(duration, language)}</p>
+<p><strong>Tindi ng sintomas:</strong> {severity_label(severity, language)} | <strong>Tagal:</strong> {duration_label(duration, language)}</p>
 <p><strong>Inirerekomendang doktor:</strong> {html.escape(doctor)}</p>
 <p><strong>Pangkalahatang payo:</strong></p>
 <ul>{list_items(self_care[:4])}</ul>
@@ -768,7 +863,7 @@ def build_guidance_response(state):
 <p>{urgency_text}</p>
 <p><strong>Orthopedic concern:</strong> {html.escape(label)}</p>
 <p><strong>Your symptoms:</strong> {html.escape(symptoms_text)}</p>
-<p><strong>Preliminary urgency level:</strong> {severity_label(severity, language)} | <strong>Duration:</strong> {duration_label(duration, language)}</p>
+<p><strong>Symptom severity:</strong> {severity_label(severity, language)} | <strong>Duration:</strong> {duration_label(duration, language)}</p>
 <p><strong>Recommended doctor:</strong> {html.escape(doctor)}</p>
 <p><strong>General self-care guidance:</strong></p>
 <ul>{list_items(self_care[:4])}</ul>
@@ -915,6 +1010,12 @@ PATIENT_PROFILE_FIELDS = {
 }
 
 
+def visible_patient_profile(patient):
+    if patient and g.admin_user.get("clinic_role") == "doctor":
+        return {key: value for key, value in patient.items() if key != "clinical_notes"}
+    return patient
+
+
 def patient_profile_values(data, require_identity=False):
     values = {}
     for field in PATIENT_PROFILE_FIELDS:
@@ -951,6 +1052,15 @@ def list_patients():
 
     filters = ["p.archived_at is not null" if archived else "p.archived_at is null"]
     params = []
+    doctor_id = assigned_doctor_id(g.admin_user)
+    if g.admin_user.get("clinic_role") == "doctor":
+        if not doctor_id:
+            return jsonify({"error": "Doctor profile required", "code": "doctor_profile_required"}), 403
+        filters.append("""exists (select 1 from appointments owned
+            where owned.patient_id = p.id and owned.doctor_id = %s
+              and owned.archived_at is null
+              and owned.status in ('pending', 'approved', 'confirmed', 'completed'))""")
+        params.append(doctor_id)
     if search:
         filters.append("(p.full_name ilike %s or p.contact_number ilike %s or coalesce(p.email, '') ilike %s)")
         term = f"%{search}%"
@@ -968,12 +1078,13 @@ def list_patients():
                            max(a.preferred_date) filter (where a.archived_at is null) as last_visit
                     from patient_profiles p
                     left join appointments a on a.patient_id = p.id
+                      and (%s::uuid is null or a.doctor_id = %s::uuid)
                     where {where_sql}
                     group by p.id
                     order by p.full_name asc
                     limit %s offset %s
-                """, tuple(params + [page_size, (page - 1) * page_size]))
-                patients = rows_to_json(cursor.fetchall())
+                """, tuple([doctor_id, doctor_id] + params + [page_size, (page - 1) * page_size]))
+                patients = [visible_patient_profile(patient) for patient in rows_to_json(cursor.fetchall())]
         return jsonify({
             "patients": patients,
             "pagination": {
@@ -991,17 +1102,21 @@ def list_patients():
 @app.route("/api/patients/<patient_id>", methods=["GET"])
 @require_admin
 def get_patient(patient_id):
+    doctor_id = assigned_doctor_id(g.admin_user)
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
+                error = require_doctor_record_access(cursor, patient_id=patient_id)
+                if error:
+                    return error
                 cursor.execute("select * from patient_profiles where id = %s", (patient_id,))
-                patient = row_to_json(cursor.fetchone())
+                patient = visible_patient_profile(row_to_json(cursor.fetchone()))
                 if not patient:
                     return jsonify({"error": "Patient record not found"}), 404
                 cursor.execute(
-                    appointment_select_sql("where a.patient_id = %s") +
+                    appointment_select_sql("where a.patient_id = %s and (%s::uuid is null or a.doctor_id = %s::uuid)") +
                     " order by a.preferred_date desc, a.preferred_time desc limit 100",
-                    (patient_id,),
+                    (patient_id, doctor_id, doctor_id),
                 )
                 appointments = rows_to_json(cursor.fetchall())
                 cursor.execute("""
@@ -1009,26 +1124,32 @@ def get_patient(patient_id):
                     from patient_encounters e
                     left join doctors d on d.id = e.doctor_id
                     where e.patient_id = %s and e.archived_at is null
+                      and (%s::uuid is null or e.doctor_id = %s::uuid)
                     order by e.visit_date desc, e.created_at desc
-                """, (patient_id,))
+                """, (patient_id, doctor_id, doctor_id))
                 encounters = rows_to_json(cursor.fetchall())
                 cursor.execute("""
-                    select * from patient_documents
+                    select * from patient_documents d
                     where patient_id = %s and archived_at is null
+                      and (%s::uuid is null or exists (select 1 from patient_encounters e
+                        where e.id = d.encounter_id and e.patient_id = d.patient_id and e.doctor_id = %s::uuid))
                     order by created_at desc
-                """, (patient_id,))
+                """, (patient_id, doctor_id, doctor_id))
                 documents = rows_to_json(cursor.fetchall())
                 cursor.execute("""
                     select * from patient_encounters
                     where patient_id = %s and archived_at is not null
+                      and (%s::uuid is null or doctor_id = %s::uuid)
                     order by visit_date desc
-                """, (patient_id,))
+                """, (patient_id, doctor_id, doctor_id))
                 archived_encounters = rows_to_json(cursor.fetchall())
                 cursor.execute("""
-                    select * from patient_documents
+                    select * from patient_documents d
                     where patient_id = %s and archived_at is not null
+                      and (%s::uuid is null or exists (select 1 from patient_encounters e
+                        where e.id = d.encounter_id and e.patient_id = d.patient_id and e.doctor_id = %s::uuid))
                     order by created_at desc
-                """, (patient_id,))
+                """, (patient_id, doctor_id, doctor_id))
                 archived_documents = rows_to_json(cursor.fetchall())
         return jsonify({
             "patient": patient,
@@ -1045,6 +1166,7 @@ def get_patient(patient_id):
 
 @app.route("/api/patients", methods=["POST"])
 @require_admin
+@require_record_manager
 def create_patient():
     data = request.get_json() or {}
     try:
@@ -1072,6 +1194,8 @@ def create_patient():
 @app.route("/api/patients/<patient_id>", methods=["PATCH"])
 @require_admin
 def update_patient(patient_id):
+    if g.admin_user.get("clinic_role") == "doctor" and "clinical_notes" in (request.get_json() or {}):
+        return jsonify({"error": "Record clinical notes in your own encounter"}), 403
     try:
         values = patient_profile_values(request.get_json() or {})
         if not values:
@@ -1080,6 +1204,9 @@ def update_patient(patient_id):
         params = [values[field] for field in values] + [patient_id]
         with get_connection() as connection:
             with connection.cursor() as cursor:
+                error = require_doctor_record_access(cursor, patient_id=patient_id)
+                if error:
+                    return error
                 cursor.execute(f"""
                     update patient_profiles
                     set {', '.join(updates)}, updated_at = now()
@@ -1089,6 +1216,7 @@ def update_patient(patient_id):
                 patient = row_to_json(cursor.fetchone())
                 if not patient:
                     return jsonify({"error": "Active patient record not found"}), 404
+                patient = visible_patient_profile(patient)
                 write_audit_log(cursor, "update", "patient", patient_id, {"fields": sorted(values)})
         return jsonify({"patient": patient})
     except ValueError as exc:
@@ -1100,6 +1228,7 @@ def update_patient(patient_id):
 
 @app.route("/api/patients/<patient_id>/archive", methods=["POST"])
 @require_admin
+@require_record_manager
 def archive_patient(patient_id):
     data = request.get_json() or {}
     try:
@@ -1132,6 +1261,7 @@ def archive_patient(patient_id):
 
 @app.route("/api/patients/<patient_id>/restore", methods=["POST"])
 @require_admin
+@require_record_manager
 def restore_patient(patient_id):
     try:
         with get_connection() as connection:
@@ -1187,6 +1317,10 @@ def delete_patient(patient_id):
 @require_admin
 def create_patient_encounter(patient_id):
     data = request.get_json() or {}
+    if assigned_doctor_id(g.admin_user):
+        if "doctor_id" in data and clean_field(data, "doctor_id") != assigned_doctor_id(g.admin_user):
+            return jsonify({"error": "Doctors cannot reassign clinical encounters"}), 403
+        data["doctor_id"] = assigned_doctor_id(g.admin_user)
     status = clean_field(data, "status") or "draft"
     if status not in {"draft", "completed"}:
         return jsonify({"error": "Invalid encounter status"}), 400
@@ -1194,9 +1328,15 @@ def create_patient_encounter(patient_id):
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
+                error = require_doctor_record_access(cursor, patient_id=patient_id)
+                if error:
+                    return error
                 cursor.execute("select 1 from patient_profiles where id = %s and archived_at is null", (patient_id,))
                 if not cursor.fetchone():
                     return jsonify({"error": "Active patient record not found"}), 404
+                error = validate_record_links(cursor, data, patient_id, encounter=True)
+                if error:
+                    return error
                 cursor.execute("""
                     insert into patient_encounters (
                         patient_id, appointment_id, doctor_id, visit_date,
@@ -1228,6 +1368,9 @@ def create_patient_encounter(patient_id):
 @require_admin
 def update_patient_encounter(encounter_id):
     data = request.get_json() or {}
+    doctor_id = assigned_doctor_id(g.admin_user)
+    if doctor_id and "doctor_id" in data and clean_field(data, "doctor_id") != doctor_id:
+        return jsonify({"error": "Doctors cannot reassign clinical encounters"}), 403
     allowed = {
         "appointment_id", "doctor_id", "visit_date", "chief_complaint",
         "diagnosis", "treatment_plan", "clinical_notes", "status",
@@ -1241,6 +1384,17 @@ def update_patient_encounter(encounter_id):
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
+                error = require_doctor_record_access(cursor, encounter_id=encounter_id)
+                if error:
+                    return error
+                if "appointment_id" in data:
+                    cursor.execute("select patient_id from patient_encounters where id = %s for update", (encounter_id,))
+                    existing = cursor.fetchone()
+                    if not existing:
+                        return jsonify({"error": "Encounter not found"}), 404
+                    error = validate_record_links(cursor, data, existing["patient_id"], encounter=True)
+                    if error:
+                        return error
                 cursor.execute(f"""
                     update patient_encounters
                     set {', '.join(f'{field} = %s' for field in fields)}, updated_at = now()
@@ -1263,6 +1417,9 @@ def archive_patient_encounter(encounter_id):
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
+                error = require_doctor_record_access(cursor, encounter_id=encounter_id)
+                if error:
+                    return error
                 cursor.execute("""
                     update patient_encounters
                     set archived_at = now(), archived_by = %s, archive_reason = %s, updated_at = now()
@@ -1284,6 +1441,9 @@ def restore_patient_encounter(encounter_id):
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
+                error = require_doctor_record_access(cursor, encounter_id=encounter_id)
+                if error:
+                    return error
                 cursor.execute("""
                     update patient_encounters
                     set archived_at = null, archived_by = null, archive_reason = null, updated_at = now()
@@ -1309,9 +1469,15 @@ def create_patient_document(patient_id):
         document_type = limited_field(data, "document_type", 80) or "other"
         with get_connection() as connection:
             with connection.cursor() as cursor:
+                error = require_doctor_record_access(cursor, patient_id=patient_id)
+                if error:
+                    return error
                 cursor.execute("select 1 from patient_profiles where id = %s and archived_at is null", (patient_id,))
                 if not cursor.fetchone():
                     return jsonify({"error": "Active patient record not found"}), 404
+                error = validate_record_links(cursor, data, patient_id)
+                if error:
+                    return error
                 cursor.execute("""
                     insert into patient_documents (
                         patient_id, encounter_id, title, document_type, file_url, notes
@@ -1349,6 +1515,17 @@ def update_patient_document(document_id):
             values.append(validate_optional_url(value) if field == "file_url" else value)
         with get_connection() as connection:
             with connection.cursor() as cursor:
+                error = require_doctor_record_access(cursor, document_id=document_id)
+                if error:
+                    return error
+                if "encounter_id" in data:
+                    cursor.execute("select patient_id from patient_documents where id = %s for update", (document_id,))
+                    existing = cursor.fetchone()
+                    if not existing:
+                        return jsonify({"error": "Document not found"}), 404
+                    error = validate_record_links(cursor, data, existing["patient_id"])
+                    if error:
+                        return error
                 cursor.execute(f"""
                     update patient_documents
                     set {', '.join(f'{field} = %s' for field in fields)}, updated_at = now()
@@ -1373,6 +1550,9 @@ def archive_patient_document(document_id):
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
+                error = require_doctor_record_access(cursor, document_id=document_id)
+                if error:
+                    return error
                 cursor.execute("""
                     update patient_documents
                     set archived_at = now(), archived_by = %s, archive_reason = %s, updated_at = now()
@@ -1394,6 +1574,9 @@ def restore_patient_document(document_id):
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
+                error = require_doctor_record_access(cursor, document_id=document_id)
+                if error:
+                    return error
                 cursor.execute("""
                     update patient_documents
                     set archived_at = null, archived_by = null, archive_reason = null, updated_at = now()
@@ -3059,6 +3242,9 @@ def archive_appointment(appointment_id):
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
+                error = require_assigned_doctor_appointment(cursor, g.admin_user, appointment_id)
+                if error:
+                    return error
                 cursor.execute("""
                     select id, status
                     from appointments
@@ -3108,6 +3294,9 @@ def restore_appointment(appointment_id):
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
+                error = require_assigned_doctor_appointment(cursor, g.admin_user, appointment_id, archived=True)
+                if error:
+                    return error
                 cursor.execute("""
                     update appointments
                     set archived_at = null,
@@ -3378,11 +3567,13 @@ MAX_APPOINTMENT_DOCUMENT_SIZE = 10 * 1024 * 1024
 
 
 def storage_headers(service_key, content_type="application/json"):
-    return {
+    headers = {
         "apikey": service_key,
-        "Authorization": f"Bearer {service_key}",
         "Content-Type": content_type,
     }
+    if not service_key.startswith("sb_secret_"):
+        headers["Authorization"] = f"Bearer {service_key}"
+    return headers
 
 
 def delete_stored_appointment_documents(storage_paths):
@@ -3599,13 +3790,85 @@ def request_too_large(_error):
 
 
 def process_message(message, state):
+    source = state if isinstance(state, dict) else {}
+    language = language_for(message, source)
+    clean = affirmed_text(message)
+    previous = source.get("original_message", source.get("originalMessage", ""))
+    previous = previous[:2000] if isinstance(previous, str) else ""
+    combined = f"{previous} {clean}"
+    warning = mediguide_nlp.check_emergency(clean)
+    if not warning and source.get("stage") not in {None, "ASK_SYMPTOMS", "GUIDANCE"}:
+        warning = mediguide_nlp.check_emergency(combined)
+    if warning:
+        # Safety is evaluated before greetings, booking intents, and every follow-up.
+        if general_emergency(combined):
+            return {
+                "reply": pick(language,
+                    "This may be a medical emergency. Call 911 or seek emergency care now. Do not wait for a clinic appointment or drive yourself. Ask someone nearby to help.",
+                    "Maaaring medical emergency ito. Tumawag sa 911 o humingi agad ng emergency care. Huwag maghintay ng clinic appointment o magmaneho. Humingi ng tulong sa taong malapit sa iyo."),
+                "state": {"stage": "ASK_SYMPTOMS", "language": language, "schema_version": 1},
+                "chips": [], "is_emergency": True,
+            }
+        response = _process_message_legacy(combined, {**source, "language": language}, safety_only=True)
+        response["is_emergency"] = warning in {"EMERGENCY", "MENTAL_HEALTH_CRISIS"}
+        return response
+
+    if is_reset(message) or is_navigation(message) or is_appointment_request(message) or is_goodbye(message):
+        return _process_message_legacy(message, source)
+    if is_greeting(message) and not mediguide_nlp.has_orthopedic_signal(mediguide_nlp._normalize_for_model(clean)):
+        return _process_message_legacy(message, source)
+
+    context, result = prepare_state(message, source, mediguide_nlp, detect_severity, detect_duration)
+    context["language"] = language
+    if not context.get("affected_body_parts") and re.search(r"\b(pain|swelling|numbness|stiffness|injury|sprain)\b", mediguide_nlp._normalize_for_model(context["original_message"])):
+        return {"reply": pick(language, "Which body part is affected? You can also tell me whether it is on the left, right, or both sides.", "Aling bahagi ng katawan ang apektado? Maaari mong sabihin kung kaliwa, kanan, o magkabilang panig."),
+                "state": {**context, "stage": "ASK_SYMPTOMS"},
+                "chips": starter_chips(language)}
+    if not result:
+        parts = context.get("affected_body_parts", [])
+        if parts:
+            label = ", ".join(FILIPINO_BODY_PART_LABELS.get(p, p) if language == "filipino" else p for p in parts)
+            return {
+                "reply": pick(language,
+                    f"You mentioned your {html.escape(label)}. What feels different: pain, swelling, stiffness, numbness, or something else?",
+                    f"Nabanggit mo ang {html.escape(label)}. Ano ang nararamdaman: sakit, pamamaga, paninigas, pamamanhid, o iba pa?"),
+                "state": {**context, "stage": "ASK_SYMPTOMS"},
+                "chips": pick(language, ["Pain", "Swelling", "Stiffness", "Numbness"], ["Masakit", "Namamaga", "Naninigas", "Namamanhid"]),
+            }
+        return _process_message_legacy(message, source)
+
+    part_labels = [FILIPINO_BODY_PART_LABELS.get(p, p) if language == "filipino" else p for p in context["affected_body_parts"]]
+    side = context.get("side", "")
+    if language == "filipino":
+        side = {"left": "kaliwa", "right": "kanan", "both": "magkabilang"}.get(side, "")
+    body = " ".join(filter(None, [side, ", ".join(part_labels)]))
+    acknowledgment = pick(language, f"<strong>Affected body part:</strong> {html.escape(body)}. ",
+                          f"<strong>Apektadong bahagi:</strong> {html.escape(body)}. ") if body else ""
+    if not context.get("severity") and not context.get("severity_uncertain"):
+        return {"reply": acknowledgment + pick(language,
+                    "How much does this affect movement or daily activities? You can give a pain score from 0 to 10.",
+                    "Gaano naaapektuhan ang paggalaw o araw-araw na gawain? Maaari kang magbigay ng pain score mula 0 hanggang 10."),
+                "state": {**context, "stage": "ASK_SEVERITY"}, "chips": severity_chips(language)}
+    if not context.get("duration") and not context.get("duration_uncertain"):
+        return {"reply": acknowledgment + pick(language, "When did this start?", "Kailan ito nagsimula?"),
+                "state": {**context, "stage": "ASK_DURATION"}, "chips": duration_chips(language)}
+    if context.get("severity_uncertain") or context.get("duration_uncertain"):
+        return {"reply": acknowledgment + pick(language,
+                    "Some details are uncertain, so I cannot reliably assess the urgency. Please contact a healthcare professional for assessment. Seek immediate help for severe or rapidly worsening symptoms, sudden weakness, or breathing difficulty. You can add or correct details here. This is not a diagnosis.",
+                    "May hindi tiyak na detalye kaya hindi ko matutukoy nang maaasahan ang urgency. Makipag-ugnayan sa healthcare professional para masuri. Humingi agad ng tulong kung matindi o mabilis lumalala ang sintomas, biglang nanghihina, o hirap huminga. Maaari kang magdagdag o magwasto ng detalye. Hindi ito diagnosis."),
+                "state": {**context, "stage": "GUIDANCE"}, "chips": next_step_chips(language)}
+    return {"reply": acknowledgment + build_guidance_response(context),
+            "state": {**context, "stage": "GUIDANCE"}, "chips": next_step_chips(language)}
+
+
+def _process_message_legacy(message, state, safety_only=False):
     if state is None:
         state = {"stage": "ASK_SYMPTOMS"}
 
     stage = state.get("stage", "ASK_SYMPTOMS")
     language = language_for(message, state)
 
-    if is_reset(message):
+    if is_reset(message) and not safety_only:
         return {
             "reply": pick(
                 language,
@@ -3616,7 +3879,7 @@ def process_message(message, state):
             "chips": starter_chips(language),
         }
 
-    if is_greeting(message) and stage == "ASK_SYMPTOMS":
+    if is_greeting(message) and stage == "ASK_SYMPTOMS" and not safety_only:
         return {
             "reply": pick(
                 language,
@@ -3705,8 +3968,8 @@ def process_message(message, state):
         return {
             "reply": pick(
                 language,
-                "Opening the partner orthopedic clinic page with schedule, services, location, and directions.",
-                "Bubuksan ko ang partner orthopedic clinic page na may schedule, serbisyo, lokasyon, at direksyon.",
+                "Select View clinic below for schedules, services, location, and directions.",
+                "Piliin ang View clinic sa ibaba para sa schedule, serbisyo, lokasyon, at direksyon.",
             ),
             "state": {**state, "language": language},
             "chips": [],
@@ -3717,132 +3980,14 @@ def process_message(message, state):
         return {
             "reply": pick(
                 language,
-                "Opening appointment booking so you can request an orthopedic consultation.",
-                "Bubuksan ko ang appointment booking para makapag-request ka ng orthopedic consultation.",
+                "Select Book a visit below to request an orthopedic consultation.",
+                "Piliin ang Book a visit sa ibaba para mag-request ng orthopedic consultation.",
             ),
             "state": {**state, "language": language},
             "chips": [],
             "navigate_to": "/appointments",
         }
 
-    if stage == "ASK_SYMPTOMS":
-        result = mediguide_nlp.classify(message)
-        if result:
-            result_language = result.get("language", language)
-            label = result["display_label"]
-            symptoms = result["extracted_symptoms"]
-            symptom_text = ", ".join(symptoms)
-            affected_parts = result.get("affected_body_parts", [])
-            affected_text = ", ".join(affected_parts)
-            affected_text_fil = ", ".join(
-                FILIPINO_BODY_PART_LABELS.get(part, part) for part in affected_parts
-            )
-            affected_line_en = (
-                f"<strong>Affected body part:</strong> {html.escape(affected_text)}.<br>"
-                if affected_text else ""
-            )
-            affected_line_fil = (
-                f"<strong>Apektadong bahagi:</strong> {html.escape(affected_text_fil)}.<br>"
-                if affected_text_fil else ""
-            )
-
-            new_state = {
-                "stage": "ASK_SEVERITY",
-                "language": result_language,
-                "symptoms": symptoms,
-                "original_message": message,
-                "care_category": result["care_category"],
-                "display_label": result["display_label"],
-                "affected_body_parts": affected_parts,
-            }
-
-            return {
-                "reply": pick(
-                    result_language,
-                    (
-                        f"Your symptoms match orthopedic patterns related to <strong>{html.escape(label)}</strong> "
-                        f"({html.escape(symptom_text)}). This is not a diagnosis.\n\n"
-                        f"{affected_line_en}"
-                        "How much are the symptoms affecting movement or daily activities? You may also give a 0-10 pain score."
-                    ),
-                    (
-                        f"Ang sintomas mo ay tumutugma sa orthopedic patterns na may kaugnayan sa "
-                        f"<strong>{html.escape(label)}</strong> ({html.escape(symptom_text)}). Hindi ito diagnosis.\n\n"
-                        f"{affected_line_fil}"
-                        "Gaano naaapektuhan ang paggalaw o pang-araw-araw na gawain mo? Maaari ka ring magbigay ng 0-10 pain score."
-                    ),
-                ),
-                "state": new_state,
-                "chips": severity_chips(result_language),
-            }
-
-        return {
-            "reply": pick(
-                language,
-                (
-                    "I can help with orthopedic concerns only. Please describe the affected body part, "
-                    "the symptom, and what happened. Example: 'My knee hurts after running.'"
-                ),
-                (
-                    "Orthopedic concerns lang ang sakop ko. Pakilarawan ang apektadong bahagi, "
-                    "sintomas, at kung ano ang nangyari. Halimbawa: 'Masakit ang tuhod ko pagkatapos tumakbo.'"
-                ),
-            ),
-            "state": {"stage": "ASK_SYMPTOMS", "language": language},
-            "chips": starter_chips(language),
-        }
-
-    if stage == "ASK_SEVERITY":
-        severity = detect_severity(message)
-        if severity is None:
-            return {
-                "reply": pick(
-                    language,
-                    "Choose mild, moderate, or severe based on how it affects movement and daily activities, or enter a pain score such as 6/10.",
-                    "Piliin ang banayad, katamtaman, o malubha batay sa epekto sa paggalaw at araw-araw na gawain, o magbigay ng pain score gaya ng 6/10.",
-                ),
-                "state": {**state, "language": language},
-                "chips": severity_chips(language),
-            }
-        new_state = {
-            **state,
-            "stage": "ASK_DURATION",
-            "language": language,
-            "severity": severity,
-        }
-        return {
-            "reply": pick(
-                language,
-                f"Recorded as a {severity_label(severity, language)} preliminary urgency level. How long has this been happening?",
-                f"Naitala bilang {severity_label(severity, language)} na preliminary urgency level. Gaano na ito katagal?",
-            ),
-            "state": new_state,
-            "chips": duration_chips(language),
-        }
-
-    if stage == "ASK_DURATION":
-        duration = detect_duration(message)
-        if duration == "unknown":
-            return {
-                "reply": pick(
-                    language,
-                    "Please tell me whether it started today, a few days ago, or more than a week ago.",
-                    "Sabihin kung nagsimula ito ngayon, ilang araw na, o mahigit isang linggo na.",
-                ),
-                "state": {**state, "language": language},
-                "chips": duration_chips(language),
-            }
-        guidance_state = {
-            **state,
-            "stage": "GUIDANCE",
-            "language": language,
-            "duration": duration,
-        }
-        return {
-            "reply": build_guidance_response(guidance_state),
-            "state": {"stage": "ASK_SYMPTOMS", "language": language},
-            "chips": next_step_chips(language),
-        }
 
     return {
         "reply": pick(
@@ -3886,6 +4031,7 @@ def chat():
             "state": result["state"],
             "chips": result.get("chips", []),
             "navigate_to": result.get("navigate_to"),
+            "is_emergency": result.get("is_emergency", False),
         })
 
     except Exception as exc:

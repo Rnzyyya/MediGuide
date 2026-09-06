@@ -33,7 +33,7 @@ The NLP pipeline now:
 - Accepts English, Filipino/Tagalog, and common mixed-language symptom phrases.
 - Normalizes body parts, pain, swelling, stiffness, weakness, numbness, injury,
   and movement-related expressions.
-- Rejects vague inputs and symptoms outside the orthopedic scope.
+- Clarifies vague orthopedic inputs and redirects symptoms outside the orthopedic scope.
 - Checks emergency warning phrases during every conversation stage.
 - Supports pain scores from 0 to 10.
 - Does not default an unclear severity answer to mild.
@@ -54,19 +54,69 @@ cd backend
 .\venv\Scripts\python.exe -m unittest discover -p "test_*.py" -v
 ```
 
-The current 45-case bilingual regression benchmark reports:
+The current 138-case bilingual regression benchmark (138 unique inputs), verified
+on September 5, 2026, reports:
 
 | Measure | Result |
 | --- | ---: |
 | Broad orthopedic routing | 100% |
 | Out-of-scope rejection | 100% |
 | Emergency phrase recall | 100% |
+| Urgent warning phrase recall | 100% |
 | Severity interpretation | 100% |
 | Duration interpretation | 100% |
 
 These figures describe only the committed regression cases. They are not
 clinical accuracy, diagnostic sensitivity, or proof that all real-world
 phrasing is covered.
+
+## Multi-Turn Regression
+
+`backend/data/chat_conversation_cases.json` contains 24 researcher-authored
+conversations with 41 turns. All 41 turns pass the expected context, routing,
+language, warning, and clarification assertions in both engines. Node also tests
+backend-to-browser state handoff and warnings that bypass network waiting (26
+tests total). The complete Python unit suite passes 58 tests.
+
+Coverage includes Tagalog knee pain, partial details, severity and duration
+already provided, side and duration corrections, new complaints, common typos,
+known negation phrases, uncertain answers, reset, and warnings during follow-up.
+Negation support is bounded and rule-based, not complete language understanding.
+
+```powershell
+npm run test:chat
+cd backend
+.\venv\Scripts\python.exe -B evaluate_conversations.py
+# Use a separately authored file with the same fixture schema for held-out review:
+.\venv\Scripts\python.exe -B evaluate_conversations.py --cases path/to/held-out.json
+```
+
+The local median processing time was about 67 ms per turn in one run. This
+excludes model startup, hosting cold starts, and network latency. The browser
+falls back after 3.5 seconds and waits 30 seconds before another backend attempt;
+locally recognized warning signs do not wait for the backend.
+
+Four sudden-weakness benchmark cases were deliberately relabeled from urgent to
+emergency rather than preserving their previous expectations. Supporting sources:
+[NHS stroke symptoms](https://www.nhs.uk/conditions/stroke/symptoms/),
+[NHS paralysis](https://www.nhs.uk/symptoms/paralysis/), and
+[NHS Wales shortness of breath](https://111.wales.nhs.uk/Shortnessofbreath/).
+These sources inform conservative warning rules; they do not validate the bot.
+
+## Interpretation Limits
+
+The 28,938 dataset rows are aggregated into 1,779 training examples, including
+80 supplemental examples. They are not 28,938 independent patient encounters.
+The internal model uses word/character TF-IDF and logistic regression, while
+patient-facing concern routing and safety decisions also use rules. Broad
+routing results therefore do not measure disease-classifier diagnostic accuracy.
+This change does not retrain or replace the existing model artifact.
+
+The fixtures were used while developing these changes and are not a blinded
+test set. Before thesis accuracy claims, freeze the implementation, obtain an
+independently authored clinician-labeled set, report language-specific results
+and false positives/negatives, and compare model-only, rule-only, and hybrid
+baselines. Clinical review of guidance and warning rules remains pending.
 
 ## Required Validation
 

@@ -33,20 +33,35 @@ function Chat() {
   const [messageList, setMessageList] = useState([])
   const [input, setInput] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const [language, setLanguage] = useState('')
   const [chips, setChips] = useState(null)
   const [conversationState, setConversationState] = useState({ ...INITIAL_STATE })
   const [hasChatConsent, setHasChatConsent] = useState(
     () => window.localStorage.getItem(CHAT_CONSENT_KEY) === 'accepted',
   )
   const messagesEndRef = useRef(null)
+  const requestVersion = useRef(0)
+  const pendingRef = useRef(false)
+  const nearBottomRef = useRef(true)
+  const inputRef = useRef(null)
   const navigate = useNavigate()
 
   // Wake the optional hosted NLP service without blocking the local chat experience.
   useEffect(() => {
+    if (!hasChatConsent) return
     fetch(`${config.API_URL}/api/health`, {
       signal: AbortSignal.timeout(BACKEND_WAKE_TIMEOUT),
     }).catch(() => {})
-  }, [])
+  }, [hasChatConsent])
+
+  useEffect(() => () => { requestVersion.current += 1 }, [])
+
+  useEffect(() => {
+    if (inputRef.current) {
+      inputRef.current.style.height = 'auto'
+      inputRef.current.style.height = `${Math.min(inputRef.current.scrollHeight, 120)}px`
+    }
+  }, [input])
 
   // Initialize chat on component mount
   useEffect(() => {
@@ -60,11 +75,12 @@ function Chat() {
       isHTML: false
     }
     setMessageList([initialMessage])
+    setChips(['Knee pain', 'Masakit ang tuhod', 'Back pain'])
   }, [hasChatConsent])
 
   // Auto-scroll to latest message
   useEffect(() => {
-    scrollToBottom()
+    if (nearBottomRef.current) scrollToBottom()
   }, [messageList, isLoading])
 
   /**
@@ -79,7 +95,10 @@ function Chat() {
    */
   const handleSendMessage = async (overrideText) => {
     const messageText = overrideText || input
-    if (!messageText.trim()) return
+    if (!messageText.trim() || pendingRef.current || !hasChatConsent) return
+    pendingRef.current = true
+    const version = ++requestVersion.current
+    nearBottomRef.current = true
 
     // Add user message to list
     const userMessage = {
@@ -96,27 +115,28 @@ function Chat() {
     setIsLoading(true)
 
     try {
-      const result = await sendMessageToAPI(messageText, conversationState)
+      const state = { ...conversationState }
+      if (language) state.preferred_language = language
+      else delete state.preferred_language
+      const result = await sendMessageToAPI(messageText, state)
+      if (version !== requestVersion.current) return
 
       const botMessage = {
         id: Date.now() + 1,
         type: 'bot',
         content: result.botReply,
         timestamp: new Date(),
-        isHTML: true
+        isHTML: true,
+        isEmergency: result.isEmergency,
+        navigateTo: ['/appointments', '/map'].includes(result.navigateTo) ? result.navigateTo : null,
       }
 
       setConversationState(result.newState)
       setMessageList((prev) => [...prev, botMessage])
       setChips(result.showChips)
 
-      // Auto-navigate if the response includes a navigateTo path
-      if (result.navigateTo) {
-        setTimeout(() => {
-          navigate(result.navigateTo)
-        }, 1200)
-      }
     } catch (error) {
+      if (version !== requestVersion.current) return
       console.error('Chat error:', error)
       const errorMessage = {
         id: Date.now() + 1,
@@ -128,7 +148,10 @@ function Chat() {
       }
       setMessageList((prev) => [...prev, errorMessage])
     } finally {
-      setIsLoading(false)
+      if (version === requestVersion.current) {
+        pendingRef.current = false
+        setIsLoading(false)
+      }
     }
   }
 
@@ -143,7 +166,7 @@ function Chat() {
    * Handle keyboard input
    */
   const handleKeyPress = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault()
       handleSendMessage()
     }
@@ -153,6 +176,8 @@ function Chat() {
    * Reset entire conversation
    */
   const handleReset = () => {
+    requestVersion.current += 1
+    pendingRef.current = false
     setConversationState({ ...INITIAL_STATE })
     const initialMessage = {
       id: Date.now(),
@@ -162,7 +187,7 @@ function Chat() {
       isHTML: false
     }
     setMessageList([initialMessage])
-    setChips(null)
+    setChips(['Knee pain', 'Masakit ang tuhod', 'Back pain'])
     setInput('')
     setIsLoading(false)
   }
@@ -189,6 +214,11 @@ function Chat() {
           <MessageCircle size={24} />
         </div>
         <h1 className="chat-header__title">Orthopedic Chatbot</h1>
+        <select className="chat-language" aria-label="Reply language" value={language} onChange={(event) => setLanguage(event.target.value)}>
+          <option value="">Auto</option>
+          <option value="english">English</option>
+          <option value="filipino">Filipino</option>
+        </select>
         <button
           className="chat-header__reset"
           onClick={handleReset}
@@ -200,7 +230,10 @@ function Chat() {
       </div>
 
       {/* Messages Container — fills remaining space, ONLY this scrolls */}
-      <div className="chat-message-list" style={{
+      <div className="chat-message-list" role="log" aria-label="Conversation" aria-live="polite" onScroll={(event) => {
+        const area = event.currentTarget
+        nearBottomRef.current = area.scrollHeight - area.scrollTop - area.clientHeight < 80
+      }} style={{
         flex: 1,
         minHeight: 0,
         overflowY: 'auto',
@@ -247,6 +280,9 @@ function Chat() {
                 isHTML={message.isHTML}
                 isEmergency={message.isEmergency}
               />
+              {message.navigateTo && <button className="chat-chip-btn" type="button" onClick={() => navigate(message.navigateTo)}>
+                {message.navigateTo === '/appointments' ? 'Book a visit' : 'View clinic'}
+              </button>}
             </div>
           ))
         )}
@@ -306,12 +342,14 @@ function Chat() {
           alignItems: 'flex-end',
         }}>
           <textarea
+            ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyPress}
             placeholder="Describe orthopedic symptoms..."
             className="chat-input"
             rows={1}
+            maxLength={1000}
             aria-label="Message input"
             disabled={isLoading || !hasChatConsent}
             style={{
@@ -325,6 +363,7 @@ function Chat() {
               fontFamily: 'inherit',
               lineHeight: '1.4',
               maxHeight: '80px',
+              minHeight: '44px',
               overflowY: 'auto',
             }}
           />

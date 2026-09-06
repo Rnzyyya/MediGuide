@@ -1,9 +1,10 @@
+const env = import.meta.env || {}
 const config = {
-  API_URL: import.meta.env.VITE_API_URL || 'http://localhost:5000',
-  SUPABASE_URL: import.meta.env.VITE_SUPABASE_URL || '',
+  API_URL: env.VITE_API_URL || 'http://localhost:5000',
+  SUPABASE_URL: env.VITE_SUPABASE_URL || '',
   SUPABASE_PUBLISHABLE_KEY:
-    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
-    || import.meta.env.VITE_SUPABASE_ANON_KEY
+    env.VITE_SUPABASE_PUBLISHABLE_KEY
+    || env.VITE_SUPABASE_ANON_KEY
     || '',
 }
 

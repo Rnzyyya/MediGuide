@@ -401,6 +401,28 @@
 }
 
 /* Chat Input Area */
+.chat-language {
+  flex: 0 1 100px;
+  min-width: 76px;
+  min-height: 36px;
+  border: 1px solid #ffffff80;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #124f80;
+  padding: 4px 6px;
+  font-size: 13px;
+}
+
+.chat-header__title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.chat-language:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+
 /* Chip-based input area (severity / duration) */
 .chat-chips-area {
   display: flex;

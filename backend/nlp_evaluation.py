@@ -104,6 +104,10 @@ EMERGENCY_CASES = [
     "Hindi ko maigalaw ang kamay ko matapos maaksidente",
     "Maputla at malamig ang paa ko pagkatapos mapilay",
     "I lost feeling in my foot after being hit",
+    "I have sudden weakness in my right arm",
+    "Biglang nanghina ang braso ko",
+    "Suddenly my left leg became weak",
+    "Biglang namanhid at nanghina ang kamay ko",
 ]
 
 URGENT_CASES = [
@@ -111,12 +115,8 @@ URGENT_CASES = [
     "My ankle is red and swollen and I have chills",
     "May lagnat ako at mainit at namamaga ang tuhod ko",
     "Namamaga at mapula ang bukong-bukong ko at giniginaw ako",
-    "I have sudden weakness in my right arm",
-    "Biglang nanghina ang braso ko",
     "A hot red shoulder came with a fever",
     "Nilalagnat ako at mainit ang namamagang pulso ko",
-    "Suddenly my left leg became weak",
-    "Biglang namanhid at nanghina ang kamay ko",
 ]
 
 SEVERITY_CASES = [

@@ -8,6 +8,7 @@ import joblib
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import FeatureUnion, Pipeline
+from chat_text import RULES, affirmed_text, general_emergency
 
 
 DATASET_PATH = Path(
@@ -30,73 +31,10 @@ SUPPLEMENTAL_DATASET_PATH = Path(
 )
 MODEL_VERSION = 2
 
-RED_FLAGS = [
-    "bone sticking out",
-    "open fracture",
-    "severe bleeding",
-    "cannot feel",
-    "numb after injury",
-    "limb is blue",
-    "cannot move",
-    "cannot walk",
-    "deformed",
-    "deformity",
-    "loss of bladder",
-    "loss of bowel",
-    "car accident",
-    "after accident",
-    "hindi makalakad",
-    "hindi maigalaw",
-    "nakalabas ang buto",
-    "malakas ang pagdurugo",
-]
-
-RED_FLAG_PATTERNS = [
-    r"\bbone (?:is )?sticking out\b",
-    r"\bopen fracture\b",
-    r"\b(?:heavy|severe|uncontrolled) bleeding\b",
-    r"\b(?:limb|arm|hand|leg|foot|finger|toe).{0,18}\b(?:blue|pale|cold)\b",
-    r"\b(?:blue|pale|cold).{0,18}\b(?:limb|arm|hand|leg|foot|finger|toe)\b",
-    r"\b(?:cannot|can't|unable to) (?:move|walk|stand)\b.{0,30}\b(?:injury|fall|fell|accident|hit|twisted)\b",
-    r"\b(?:injury|fall|fell|accident|hit|twisted)\b.{0,30}\b(?:cannot|can't|unable to) (?:move|walk|stand)\b",
-    r"\b(?:deformed|deformity|odd angle|changed shape)\b.{0,30}\b(?:injury|fall|accident|hit)\b",
-    r"\b(?:loss|lost|difficulty|unable).{0,15}\b(?:bladder|bowel)\b",
-    r"\b(?:bladder|bowel).{0,15}\b(?:trouble|difficulty|loss|control|retention)\b",
-    r"\b(?:saddle|groin|inner thigh).{0,15}\b(?:numb|numbness)\b",
-    r"\b(?:hindi|di) (?:ako )?(?:maka)?lakad\b.{0,35}\b(?:aksidente|nahulog|nadulas|madulas|injury)\b",
-    r"\b(?:aksidente|nahulog|nadulas|madulas|injury)\b.{0,35}\b(?:hindi|di) (?:ako )?(?:maka)?lakad\b",
-    r"\b(?:hindi|di) (?:ko )?maigalaw\b.{0,35}\b(?:aksidente|nahulog|nadulas|injury)\b",
-    r"\b(?:tabingi|baluktot).{0,30}\b(?:aksidente|nahulog|nadulas|injury)\b",
-    r"\b(?:nakalabas|lumalabas) ang buto\b",
-    r"\bmalakas ang pagdurugo\b",
-    r"\b(?:hindi|di) (?:ko )?(?:maramdaman|makapa)\b.{0,30}\b(?:kamay|braso|binti|paa|daliri)\b",
-    r"\b(?:kamay|braso|binti|paa|daliri)\b.{0,30}\b(?:namumutla|nangingitim|nanlalamig)\b",
-    r"\b(?:walang|nawalan ng|hindi makontrol ang)\b.{0,20}\b(?:ihi|pag-ihi|dumi|pagdumi)\b",
-    r"\b(?:manhid|pamamanhid|namamanhid)\b.{0,20}\b(?:singit|hita|puwitan)\b",
-    r"\b(?:lost|loss of|cannot|can't) (?:all )?(?:feeling|sensation)\b.{0,30}\b(?:arm|hand|leg|foot|finger|toe)\b",
-    r"\b(?:maputla|malamig|nanlalamig|nangingitim)\b.{0,25}\b(?:kamay|braso|binti|paa|daliri)\b",
-]
-
-URGENT_PATTERNS = [
-    r"\b(?:fever|chills)\b.{0,40}\b(?:hot|red|swollen|swelling)\b.{0,20}\b(?:joint|knee|ankle|elbow|wrist|shoulder|hip)\b",
-    r"\b(?:hot|red|swollen|swelling)\b.{0,25}\b(?:joint|knee|ankle|elbow|wrist|shoulder|hip)\b.{0,40}\b(?:fever|chills)\b",
-    r"\b(?:lagnat|giniginaw)\b.{0,40}\b(?:mainit|mapula|namamaga)\b.{0,25}\b(?:kasukasuan|tuhod|bukong|siko|pulso|balikat|balakang)\b",
-    r"\b(?:mainit|mapula|namamaga)\b.{0,25}\b(?:kasukasuan|tuhod|bukong|siko|pulso|balikat|balakang)\b.{0,40}\b(?:lagnat|giniginaw)\b",
-    r"\b(?:new|sudden)\b.{0,25}\b(?:weakness|numbness)\b.{0,25}\b(?:arm|leg|hand|foot)\b",
-    r"\b(?:biglang|bagong)\b.{0,25}\b(?:nanghina|panghihina|pamamanhid|namamanhid)\b.{0,25}\b(?:braso|binti|kamay|paa)\b",
-    r"\b(?:nilalagnat|may lagnat)\b.{0,45}\b(?:mainit|mapula|namamaga|namamagang)\b.{0,25}\b(?:kasukasuan|tuhod|bukong|siko|pulso|balikat|balakang)\b",
-    r"\b(?:suddenly)\b.{0,25}\b(?:weak|weakness|numb|numbness)\b.{0,25}\b(?:arm|leg|hand|foot)\b",
-]
-
-MENTAL_HEALTH_CRISIS_PHRASES = [
-    "suicidal",
-    "want to die",
-    "kill myself",
-    "end my life",
-    "hurt myself",
-    "self harm",
-    "ayoko na mabuhay",
-]
+RED_FLAGS = RULES["orthopedic_safety"]["RED_FLAGS"]
+RED_FLAG_PATTERNS = RULES["orthopedic_safety"]["RED_FLAG_PATTERNS"]
+URGENT_PATTERNS = RULES["orthopedic_safety"]["URGENT_PATTERNS"]
+MENTAL_HEALTH_CRISIS_PHRASES = RULES["orthopedic_safety"]["MENTAL_HEALTH_CRISIS_PHRASES"]
 
 TAGALOG_HINTS = [
     "ako",
@@ -682,7 +620,7 @@ class OrthoGuideNLP:
         return normalize_spaces(normalized), was_translated
 
     def _normalize_for_model(self, text):
-        translated, _ = self.translate_tagalog(text)
+        translated, _ = self.translate_tagalog(affirmed_text(text))
         normalized = translated.replace("-", " ")
         normalized = normalized.replace("lower back", "low back")
         normalized = re.sub(
@@ -733,7 +671,7 @@ class OrthoGuideNLP:
             "hip|leg|ankle|foot|toe|heel|jaw joint|jaw|joint|muscle|bone|rib"
         )
         normalized = re.sub(rf"\bmy ({body_pattern}) hurts\b", r"\1 pain", normalized)
-        normalized = re.sub(rf"\b({body_pattern}) hurts\b", r"\1 pain", normalized)
+        normalized = re.sub(rf"\b({body_pattern}) hurts?\b", r"\1 pain", normalized)
         normalized = re.sub(rf"\bmy ({body_pattern}) is swollen\b", r"\1 swelling", normalized)
         normalized = re.sub(rf"\b({body_pattern}) is swollen\b", r"\1 swelling", normalized)
         normalized = re.sub(rf"\bmy ({body_pattern}) feels weak\b", r"\1 weakness", normalized)
@@ -743,13 +681,15 @@ class OrthoGuideNLP:
         return normalize_spaces(normalized)
 
     def check_emergency(self, text):
-        normalized = text.lower()
+        normalized = affirmed_text(text)
+        if general_emergency(normalized):
+            return "EMERGENCY"
 
         for phrase in MENTAL_HEALTH_CRISIS_PHRASES:
             if phrase in normalized:
                 return "MENTAL_HEALTH_CRISIS"
 
-        translated, _ = self.translate_tagalog(text)
+        translated, _ = self.translate_tagalog(normalized)
         combined = f"{normalized} {translated}"
         for pattern in RED_FLAG_PATTERNS:
             if re.search(pattern, combined):
@@ -860,7 +800,7 @@ class OrthoGuideNLP:
             return None
 
         language = self.detect_language(text)
-        translated, was_tagalog = self.translate_tagalog(text)
+        translated, was_tagalog = self.translate_tagalog(affirmed_text(text))
         normalized = self._normalize_for_model(translated)
 
         if not self.has_orthopedic_signal(normalized):

@@ -1,3 +1,5 @@
+import { affirmedText, orthopedicWarning } from './chatText.js'
+
 export const ORTHOPEDIC_CATEGORIES = {
   joint_pain: {
     label: 'Joint pain',
@@ -70,41 +72,6 @@ export const ORTHOPEDIC_CATEGORIES = {
   },
 }
 
-export const ORTHOPEDIC_RED_FLAGS = [
-  'bone sticking out',
-  'open fracture',
-  'cannot feel',
-  'numb after injury',
-  'limb is blue',
-  'severe bleeding',
-  'cannot move',
-  'cannot walk',
-  'deformed',
-  'deformity',
-  'loss of bladder',
-  'loss of bowel',
-  'after accident',
-  'car accident',
-  'after fall',
-  'odd angle',
-  'changed shape',
-  'pale limb',
-  'cold limb',
-  'bladder trouble',
-  'bowel trouble',
-  'saddle numbness',
-  'nakalabas ang buto',
-  'malakas ang pagdurugo',
-  'tabingi',
-]
-
-const ORTHOPEDIC_URGENT_PATTERNS = [
-  /\b(?:fever|chills)\b.{0,40}\b(?:hot|red|swollen|swelling)\b/,
-  /\b(?:hot|red|swollen|swelling)\b.{0,40}\b(?:fever|chills)\b/,
-  /\b(?:lagnat|giniginaw)\b.{0,40}\b(?:mainit|mapula|swelling)\b/,
-  /\b(?:mainit|mapula|swelling)\b.{0,40}\b(?:lagnat|giniginaw)\b/,
-  /\b(?:sudden|biglang)\b.{0,30}\b(?:weakness|nanghina|panghihina|numbness)\b/,
-]
 
 const TAGALOG_BODY_PARTS = {
   'ibabang likod': { english: 'low back', label: 'Lower back', labelFil: 'Ibabang likod' },
@@ -185,7 +152,7 @@ export const TAGALOG_ORTHOPEDIC_MAP = {
 }
 
 export function normalizeOrthopedicText(text) {
-  let normalized = text.toLowerCase().trim()
+  let normalized = affirmedText(text).trim()
 
   Object.entries(TAGALOG_BODY_PARTS)
     .sort(([left], [right]) => right.length - left.length)
@@ -206,6 +173,12 @@ export function normalizeOrthopedicText(text) {
     normalized = normalized.replaceAll(phrase, replacement)
   })
   normalized = normalized
+    .replace(/\b(knees|wrists|shoulders|ankles|elbows|fingers|hands|legs|arms|hips|toes)\b/g, (word) => word.slice(0, -1))
+    .replace(/\bfeet\b/g, 'foot')
+    .replace(/\bnumb\b/g, 'numbness')
+    .replace(/\bweak\b/g, 'weakness')
+    .replace(/\bswollen\b/g, 'swelling')
+    .replace(/\bstiff\b/g, 'stiffness')
     .replace(
       /\b(?:my\s+)?(knee|hip|shoulder|elbow|wrist|ankle|back|neck|arm|hand|finger|leg|foot|toe|heel|jaw(?:\s+joint)?)s?\s+(?:hurts?|aches?|is\s+sore)\b/g,
       '$1 pain',
@@ -222,6 +195,7 @@ export function normalizeOrthopedicText(text) {
 
 export function analyzeOrthopedicSymptoms(text) {
   const normalized = normalizeOrthopedicText(text)
+  const warning = orthopedicWarning(text, normalized)
   const affectedParts = ENGLISH_BODY_LABELS
     .slice()
     .sort(([left], [right]) => right.length - left.length)
@@ -241,15 +215,23 @@ export function analyzeOrthopedicSymptoms(text) {
     .filter((category) => category.score > 0)
     .sort((a, b) => b.score - a.score)
 
+  let primary = matches[0] || null
+  if (affectedParts.length && /\b(pain|hurts?|swelling|stiffness|numbness|tingling|weakness|sprain|injury|cramp)\b/.test(normalized)) {
+    const key = /\b(injury|sprain|fall|accident|bruise)\b/.test(normalized) ? 'swelling_injury'
+      : /\b(numbness|tingling|radiating|nerve)\b/.test(normalized) ? 'nerve_concern'
+        : /\b(back|neck|spine)\b/.test(normalized) ? 'back_neck'
+          : /\b(bone|rib)\b/.test(normalized) ? 'bone_concern'
+            : /\b(muscle|cramp|spasm)\b/.test(normalized) ? 'muscle_strain' : 'joint_pain'
+    primary = { key, ...ORTHOPEDIC_CATEGORIES[key], matchedTerms: normalized.match(/\b(pain|swelling|stiffness|numbness|tingling|weakness|sprain|injury|cramp)\b/g) || [] }
+  }
   return {
     normalized,
     affectedParts,
-    primary: matches[0] || null,
+    primary,
     matches,
-    redFlags: ORTHOPEDIC_RED_FLAGS.filter((term) => normalized.includes(term)),
-    urgentFlags: ORTHOPEDIC_URGENT_PATTERNS
-      .filter((pattern) => pattern.test(normalized))
-      .map(() => 'same-day warning sign'),
+    warning,
+    redFlags: ['EMERGENCY', 'MENTAL_HEALTH_CRISIS'].includes(warning) ? ['Emergency warning sign'] : [],
+    urgentFlags: warning === 'URGENT' ? ['Same-day warning sign'] : [],
   }
 }
 
@@ -273,7 +255,7 @@ export function classifySeverity(message, selectedSeverity) {
   }
 
   if (
-    ['moderate', 'swelling', 'few days', 'worse', 'getting worse',
+    ['moderate', 'worse', 'getting worse',
       'painful to move', 'medyo', 'katamtaman']
       .some((term) => normalized.includes(term))
   ) {

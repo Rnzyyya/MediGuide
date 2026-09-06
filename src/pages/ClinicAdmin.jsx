@@ -308,6 +308,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
     event.preventDefault()
     setIsAuthenticating(true)
     setError('')
+    setStatusMessage('')
 
     try {
       const session = await signInClinicAdmin(
@@ -937,7 +938,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                 </button>
               </div>
             ) : inviteSession ? (
-              <form className="admin-login-form" onSubmit={handleInviteCompletion}>
+              <form key="invite" className="admin-login-form" onSubmit={handleInviteCompletion}>
                 <label className="appointment-field">
                   <span>Full name</span>
                   <input
@@ -974,7 +975,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                 </button>
               </form>
             ) : recoveryToken ? (
-              <form className="admin-login-form" onSubmit={handlePasswordUpdate}>
+              <form key="recovery" className="admin-login-form" onSubmit={handlePasswordUpdate}>
                 <label className="appointment-field">
                   <span>New password</span>
                   <PasswordInput
@@ -1013,7 +1014,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                 </button>
               </form>
             ) : authMode === 'register' && portalMode !== 'super_admin' ? (
-              <form className="admin-login-form" onSubmit={handleStaffRegistration}>
+              <form key="register" className="admin-login-form" onSubmit={handleStaffRegistration}>
                 <label className="appointment-field">
                   <span>Full name</span>
                   <input
@@ -1060,12 +1061,15 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                   {isAuthenticating ? <Loader2 size={18} className="spinning" /> : <UserPlus size={18} />}
                   Create account
                 </button>
-                <button className="admin-recovery-btn" type="button" onClick={() => setAuthMode('signin')}>
+                <button className="admin-recovery-btn" type="button" onClick={(event) => {
+                  event.preventDefault()
+                  setAuthMode('signin')
+                }}>
                   Back to sign in
                 </button>
               </form>
             ) : (
-              <form className="admin-login-form" onSubmit={handleAdminLogin}>
+              <form key="signin" className="admin-login-form" onSubmit={handleAdminLogin}>
                 <label className="appointment-field">
                   <span>Email address</span>
                   <input
@@ -1114,7 +1118,8 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                   <button
                     className="admin-recovery-btn"
                     type="button"
-                    onClick={() => {
+                    onClick={(event) => {
+                      event.preventDefault()
                       setAuthMode('register')
                       setError('')
                       setStatusMessage('')
@@ -1422,6 +1427,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
 
         {activeTab === 'patients' && (
           <ClinicPatients
+            role={adminRole}
             doctors={doctors}
             setError={setError}
             setStatusMessage={setStatusMessage}

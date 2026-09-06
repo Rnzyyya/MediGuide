@@ -1,24 +1,25 @@
-import config from '../config'
+import config from '../config.js'
 import {
   analyzeOrthopedicSymptoms,
   classifyDuration,
   classifySeverity,
   getSeverityGuidance,
-} from './orthopedicKnowledge'
+} from './orthopedicKnowledge.js'
+import { affirmedText, generalEmergency, laterality } from './chatText.js'
 
-const CHAT_API_TIMEOUT_MS = 6000
-const BACKEND_RETRY_DELAY_MS = 5000
+const CHAT_API_TIMEOUT_MS = 3500
+const BACKEND_RETRY_DELAY_MS = 30000
 let backendUnavailableUntil = 0
 
 const NAVIGATION_PHRASES = [
   'go to clinic', 'open clinic', 'show clinic', 'clinic info',
   'doctor schedule', 'doctor availability', 'directions',
-  'navigate', 'map', 'location', 'where is the clinic',
+  'navigate', 'map', 'location', 'where is the clinic', 'impormasyon ng klinika',
 ]
 
 const APPOINTMENT_PHRASES = [
   'book appointment', 'appointment', 'schedule visit', 'book visit',
-  'consultation', 'see doctor', 'clinic booking',
+  'consultation', 'see doctor', 'clinic booking', 'magpa-appointment', 'mag-book',
 ]
 
 const GREETING_PHRASES = [
@@ -40,6 +41,8 @@ function includesAny(text, phrases) {
 }
 
 function fallbackLanguage(message, state) {
+  if (['english', 'filipino'].includes(state?.preferred_language)) return state.preferred_language
+  if (includesAny(message, TAGALOG_HINTS)) return 'filipino'
   if (state?.language) return state.language
   return includesAny(message, TAGALOG_HINTS) ? 'filipino' : 'english'
 }
@@ -96,7 +99,7 @@ function buildFallbackGuidance(state, durationText) {
       <p><strong>${severityGuidance.priority}:</strong> ${severityGuidance.message}</p>
       <p><strong>Orthopedic concern:</strong> ${category.label}</p>
       ${affectedPart ? `<p><strong>Affected body part:</strong> ${affectedPart}</p>` : ''}
-      <p><strong>Preliminary urgency level:</strong> ${severityGuidance.label}</p>
+      <p><strong>Symptom severity:</strong> ${severityGuidance.label}</p>
       ${redFlags}
       <p><strong>General self-care guidance:</strong></p>
       <ul>${selfCare}</ul>
@@ -107,7 +110,7 @@ function buildFallbackGuidance(state, durationText) {
       <p><strong>Payo sa prayoridad:</strong> Magpatingin agad kung lumalala o nalilimitahan ang galaw.</p>
       <p><strong>Orthopedic concern:</strong> ${category.labelFil || category.label}</p>
       ${affectedPart ? `<p><strong>Apektadong bahagi:</strong> ${affectedPart}</p>` : ''}
-      <p><strong>Preliminary urgency level:</strong> ${severityGuidance.label}</p>
+      <p><strong>Tindi ng sintomas:</strong> ${{ mild: 'Banayad', moderate: 'Katamtaman', severe: 'Malubha' }[severity]}</p>
       ${redFlags}
       <p><strong>Pangkalahatang payo:</strong></p>
       <ul>${selfCare}</ul>
@@ -124,7 +127,100 @@ function buildFallbackGuidance(state, durationText) {
     }
 }
 
-function fallbackOrthopedicReply(message, conversationState = null) {
+export function fallbackOrthopedicReply(message, conversationState = null) {
+  const source = conversationState || {}
+  const language = fallbackLanguage(message, source)
+  const clean = affirmedText(message)
+  let original = String(source.original_message || source.originalMessage || '').slice(0, 2000)
+  if (!original && Array.isArray(source.symptoms)) original = source.symptoms.filter((s) => typeof s === 'string').slice(0, 10).join(' ').slice(0, 2000)
+  let context = { schema_version: 1, language, stage: source.stage || 'ASK_SYMPTOMS' }
+  if (['english', 'filipino'].includes(source.preferred_language)) context.preferred_language = source.preferred_language
+  for (const field of ['severity_uncertain', 'duration_uncertain']) {
+    if (source[field] === true) context[field] = true
+  }
+  for (const [key, values] of Object.entries({ severity: ['mild', 'moderate', 'severe'], duration: ['acute', 'days', 'chronic'], side: ['left', 'right', 'both'] })) {
+    if (values.includes(source[key])) context[key] = source[key]
+  }
+  const current = analyzeOrthopedicSymptoms(clean)
+  const old = analyzeOrthopedicSymptoms(original)
+  const safetyText = original && !['ASK_SYMPTOMS', 'GUIDANCE'].includes(context.stage) ? `${original} ${clean}` : clean
+  const safety = analyzeOrthopedicSymptoms(safetyText)
+  if (safety.redFlags.length || safety.urgentFlags.length) {
+    const result = legacyFallbackReply(safetyText, context)
+    if (safety.warning === 'MENTAL_HEALTH_CRISIS') result.botReply = pickFallback(language,
+      'You deserve immediate human support. Please contact emergency services now, go to the nearest emergency room, or ask a trusted person to stay with you.',
+      'Mahalaga ang kaligtasan mo. Tumawag agad sa emergency services, pumunta sa pinakamalapit na emergency room, o magpasama sa taong pinagkakatiwalaan mo.')
+    if (generalEmergency(safetyText)) result.botReply = pickFallback(language,
+      'This may be a medical emergency. Call 911 or seek emergency care now. Do not wait for a clinic appointment or drive yourself. Ask someone nearby to help.',
+      'Maaaring medical emergency ito. Tumawag sa 911 o humingi agad ng emergency care. Huwag maghintay ng clinic appointment o magmaneho. Humingi ng tulong sa taong malapit sa iyo.')
+    return { ...result, showChips: safety.redFlags.length ? [] : result.showChips, isEmergency: safety.redFlags.length > 0, isUrgent: safety.urgentFlags.length > 0 }
+  }
+  if (includesAny(message, ['start over', 'restart', 'describe new symptoms', 'bagong sintomas', 'ulit'])) {
+    return { botReply: pickFallback(language, 'What symptom are you experiencing?', 'Anong sintomas ang nararamdaman mo?'), newState: { schema_version: 1, stage: 'ASK_SYMPTOMS', language }, showChips: ['Knee pain', 'Back pain'], source: 'fallback' }
+  }
+  if (includesAny(message, [...APPOINTMENT_PHRASES, ...NAVIGATION_PHRASES, 'impormasyon ng klinika'])
+      || (!current.primary && includesAny(message, GREETING_PHRASES))) {
+    return legacyFallbackReply(message, context)
+  }
+  const newConcern = current.primary && current.affectedParts.length && old.affectedParts.length
+    && current.affectedParts.every((part) => !old.affectedParts.some((previous) => previous.key === part.key))
+  const correction = /\b(actually|correction|i meant|pala|ibig kong sabihin)\b/.test(clean)
+  if (newConcern || (correction && current.affectedParts.length)) {
+    original = clean
+    if (newConcern && !correction) context = { schema_version: 1, language, stage: 'ASK_SYMPTOMS', ...(context.preferred_language ? { preferred_language: context.preferred_language } : {}) }
+  } else original = `${original}. ${clean}`.replace(/^\. /, '').slice(-2000)
+  context.original_message = original
+  const side = laterality(message)
+  if (side) context.side = side
+  const scoreText = context.stage === 'ASK_SEVERITY' && /^\s*(10|[0-9])\s*$/.test(clean) ? `${clean.trim()}/10` : clean
+  const severity = classifySeverity(scoreText)
+  const duration = classifyDuration(clean)
+  if (severity) { context.severity = severity; delete context.severity_uncertain }
+  if (duration) { context.duration = duration; delete context.duration_uncertain }
+  if (/\b(i don't know|i do not know|skip|hindi ko alam|di ko alam)\b/.test(clean)) {
+    if (context.stage === 'ASK_SEVERITY') context.severity_uncertain = true
+    if (context.stage === 'ASK_DURATION') context.duration_uncertain = true
+  }
+  const analysis = analyzeOrthopedicSymptoms(original)
+  context.affected_body_parts = analysis.affectedParts.map((part) => part.key)
+  if (!analysis.affectedParts.length && /\b(pain|swelling|numbness|stiffness|injury|sprain)\b/.test(analysis.normalized)) return {
+    botReply: pickFallback(language, 'Which body part is affected? You can also tell me whether it is on the left, right, or both sides.', 'Aling bahagi ng katawan ang apektado? Maaari mong sabihin kung kaliwa, kanan, o magkabilang panig.'),
+    newState: { ...context, stage: 'ASK_SYMPTOMS' }, showChips: ['Knee', 'Shoulder', 'Back', 'Ankle'], source: 'fallback',
+  }
+  if (!analysis.primary) {
+    if (analysis.affectedParts.length) return {
+      botReply: pickFallback(language,
+        `You mentioned your ${affectedPartText(analysis, language)}. What feels different: pain, swelling, stiffness, numbness, or something else?`,
+        `Nabanggit mo ang ${affectedPartText(analysis, language)}. Ano ang nararamdaman: sakit, pamamaga, paninigas, pamamanhid, o iba pa?`),
+      newState: { ...context, stage: 'ASK_SYMPTOMS' },
+      showChips: language === 'filipino' ? ['Masakit', 'Namamaga', 'Naninigas', 'Namamanhid'] : ['Pain', 'Swelling', 'Stiffness', 'Numbness'], source: 'fallback',
+    }
+    return legacyFallbackReply(message, context)
+  }
+  context.care_category = { joint_pain: 'joint', muscle_strain: 'muscle', swelling_injury: 'injury', bone_concern: 'bone', back_neck: 'spine', nerve_concern: 'nerve' }[analysis.primary.key] || 'joint'
+  context.symptoms = analysis.primary.matchedTerms
+  context.display_label = analysis.primary.label
+  const sideLabel = language === 'filipino' ? { left: 'kaliwa', right: 'kanan', both: 'magkabilang' }[context.side] : context.side
+  const body = [sideLabel, affectedPartText(analysis, language)].filter(Boolean).join(' ')
+  const acknowledgment = body ? pickFallback(language, `<strong>Affected body part:</strong> ${body}. `, `<strong>Apektadong bahagi:</strong> ${body}. `) : ''
+  if (!context.severity && !context.severity_uncertain) return {
+    botReply: acknowledgment + pickFallback(language, 'How much does this affect movement or daily activities? You can give a pain score from 0 to 10.', 'Gaano naaapektuhan ang paggalaw o araw-araw na gawain? Maaari kang magbigay ng pain score mula 0 hanggang 10.'),
+    newState: { ...context, stage: 'ASK_SEVERITY' }, showChips: language === 'filipino' ? ['Banayad', 'Katamtaman', 'Malubha', 'Hindi ko alam'] : ['Mild', 'Moderate', 'Severe', "I don't know"], source: 'fallback',
+  }
+  if (!context.duration && !context.duration_uncertain) return {
+    botReply: acknowledgment + pickFallback(language, 'When did this start?', 'Kailan ito nagsimula?'),
+    newState: { ...context, stage: 'ASK_DURATION' }, showChips: language === 'filipino' ? ['Ngayon lang', 'Ilang araw', 'Mahigit isang linggo', 'Hindi ko alam'] : ['Today', 'A few days', 'More than a week', "I don't know"], source: 'fallback',
+  }
+  if (context.severity_uncertain || context.duration_uncertain) return {
+    botReply: acknowledgment + pickFallback(language,
+      'Some details are uncertain, so I cannot reliably assess the urgency. Please contact a healthcare professional for assessment. Seek immediate help for severe or rapidly worsening symptoms, sudden weakness, or breathing difficulty. You can add or correct details here. This is not a diagnosis.',
+      'May hindi tiyak na detalye kaya hindi ko matutukoy nang maaasahan ang urgency. Makipag-ugnayan sa healthcare professional para masuri. Humingi agad ng tulong kung matindi o mabilis lumalala ang sintomas, biglang nanghihina, o hirap huminga. Maaari kang magdagdag o magwasto ng detalye. Hindi ito diagnosis.'),
+    newState: { ...context, stage: 'GUIDANCE' }, showChips: ['Book appointment', 'Start over'], source: 'fallback',
+  }
+  return { ...buildFallbackGuidance({ ...context, analysis, originalMessage: original }, clean), newState: { ...context, stage: 'GUIDANCE' }, source: 'fallback' }
+}
+
+function legacyFallbackReply(message, conversationState = null) {
   const stage = conversationState?.stage || 'ASK_SYMPTOMS'
   const language = fallbackLanguage(message, conversationState)
   const currentAnalysis = analyzeOrthopedicSymptoms(message)
@@ -163,7 +259,7 @@ function fallbackOrthopedicReply(message, conversationState = null) {
 
   if (includesAny(message, APPOINTMENT_PHRASES)) {
     return {
-      botReply: 'Opening appointment booking so you can request an orthopedic consultation.',
+      botReply: 'Select Book a visit below to request an orthopedic consultation.',
       newState: conversationState || { stage: 'ASK_SYMPTOMS' },
       showChips: [],
       navigateTo: '/appointments',
@@ -174,7 +270,7 @@ function fallbackOrthopedicReply(message, conversationState = null) {
 
   if (includesAny(message, NAVIGATION_PHRASES)) {
     return {
-      botReply: 'Opening the partner orthopedic clinic page with schedule, location, and directions.',
+      botReply: 'Select View clinic below for schedules, location, and directions.',
       newState: conversationState || { stage: 'ASK_SYMPTOMS' },
       showChips: [],
       navigateTo: '/map',
@@ -200,108 +296,6 @@ function fallbackOrthopedicReply(message, conversationState = null) {
     }
   }
 
-  if (stage === 'ASK_SYMPTOMS') {
-    const analysis = analyzeOrthopedicSymptoms(message)
-
-    if (!analysis.primary) {
-      return {
-        botReply: pickFallback(
-          language,
-          'I am focused on orthopedic concerns only. Please include the affected body part and symptom.',
-          'Orthopedic concerns lamang ang sakop ko. Isama ang apektadong bahagi at sintomas.',
-        ),
-        newState: { stage: 'ASK_SYMPTOMS', language },
-        showChips: language === 'filipino'
-          ? ['Masakit ang tuhod', 'Namamaga', 'Masakit ang likod']
-          : ['Joint pain', 'Muscle strain', 'Swelling', 'Back pain'],
-        navigateTo: null,
-        error: false,
-        source: 'fallback',
-      }
-    }
-
-    return {
-      botReply: pickFallback(
-        language,
-        `This matches a broad <strong>${analysis.primary.label}</strong> pattern.${affectedPartText(analysis, language) ? ` <strong>Affected body part:</strong> ${affectedPartText(analysis, language)}.` : ''} This is not a diagnosis. How much does it affect movement or daily activities? You may also give a 0-10 pain score.`,
-        `Tumutugma ito sa broad pattern na <strong>${analysis.primary.labelFil || analysis.primary.label}</strong>.${affectedPartText(analysis, language) ? ` <strong>Apektadong bahagi:</strong> ${affectedPartText(analysis, language)}.` : ''} Hindi ito diagnosis. Gaano naaapektuhan ang paggalaw o pang-araw-araw na gawain mo? Maaari ka ring magbigay ng 0-10 pain score.`,
-      ),
-      newState: {
-        stage: 'ASK_SEVERITY',
-        originalMessage: message,
-        analysis,
-        language,
-      },
-      showChips: language === 'filipino'
-        ? ['Banayad', 'Katamtaman', 'Malubha']
-        : ['Mild', 'Moderate', 'Severe'],
-      navigateTo: null,
-      error: false,
-      source: 'fallback',
-    }
-  }
-
-  if (stage === 'ASK_SEVERITY') {
-    const severity = classifySeverity(conversationState?.originalMessage || '', message)
-    if (!severity) {
-      return {
-        botReply: pickFallback(
-          language,
-          'Choose mild, moderate, or severe based on its effect on movement and daily activities, or enter a pain score such as 6/10.',
-          'Piliin ang banayad, katamtaman, o malubha batay sa epekto sa paggalaw at araw-araw na gawain, o magbigay ng pain score gaya ng 6/10.',
-        ),
-        newState: conversationState,
-        showChips: ['Mild', 'Moderate', 'Severe'],
-        navigateTo: null,
-        error: false,
-        source: 'fallback',
-      }
-    }
-    return {
-      botReply: pickFallback(
-        language,
-        `Recorded as a ${severity} preliminary urgency level. How long has this been happening?`,
-        `Naitala bilang ${severity} na preliminary urgency level. Gaano na ito katagal?`,
-      ),
-      newState: {
-        ...conversationState,
-        stage: 'ASK_DURATION',
-        severity,
-      },
-      showChips: language === 'filipino'
-        ? ['Ngayon lang', 'Ilang araw', 'Mahigit isang linggo']
-        : ['Today', 'A few days', 'More than a week', 'After an injury'],
-      navigateTo: null,
-      error: false,
-      source: 'fallback',
-    }
-  }
-
-  if (stage === 'ASK_DURATION') {
-    if (!classifyDuration(message)) {
-      return {
-        botReply: pickFallback(
-          language,
-          'Please tell me whether it started today, a few days ago, or more than a week ago.',
-          'Sabihin kung nagsimula ito ngayon, ilang araw na, o mahigit isang linggo na.',
-        ),
-        newState: conversationState,
-        showChips: language === 'filipino'
-          ? ['Ngayon lang', 'Ilang araw', 'Mahigit isang linggo']
-          : ['Today', 'A few days', 'More than a week'],
-        navigateTo: null,
-        error: false,
-        source: 'fallback',
-      }
-    }
-    const guidance = buildFallbackGuidance(conversationState || {}, message)
-    return {
-      ...guidance,
-      navigateTo: null,
-      error: false,
-      source: 'fallback',
-    }
-  }
 
   return {
     botReply: 'Please describe your orthopedic symptom or open the clinic page for schedule and directions.',
@@ -314,9 +308,11 @@ function fallbackOrthopedicReply(message, conversationState = null) {
 }
 
 export async function sendMessageToAPI(message, conversationState = null) {
+  const local = fallbackOrthopedicReply(message, conversationState)
+  if (local.isEmergency || local.isUrgent) return local
   const browserIsOffline = typeof navigator !== 'undefined' && !navigator.onLine
   if (browserIsOffline || Date.now() < backendUnavailableUntil) {
-    return fallbackOrthopedicReply(message, conversationState)
+    return local
   }
 
   const controller = new AbortController()
@@ -343,11 +339,12 @@ export async function sendMessageToAPI(message, conversationState = null) {
       navigateTo: data.navigate_to || null,
       error: false,
       source: 'flask',
+      isEmergency: Boolean(data.is_emergency),
     }
   } catch (error) {
     backendUnavailableUntil = Date.now() + BACKEND_RETRY_DELAY_MS
     console.info('Using instant local orthopedic guidance:', error.message)
-    return fallbackOrthopedicReply(message, conversationState)
+    return local
   } finally {
     clearTimeout(timeout)
   }

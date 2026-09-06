@@ -116,18 +116,18 @@ export default function ClinicStaff({ doctors, setError, setStatusMessage }) {
           return (
             <article className="staff-request-card" key={request.user_id}>
               <div><strong>{request.full_name}</strong><span>{request.email}</span></div>
-              <select value={edit.role} onChange={(event) => updateRequestEdit(request.user_id, 'role', event.target.value)}>
+              <select aria-label={`Role for ${request.full_name}`} disabled={Boolean(savingId)} value={edit.role} onChange={(event) => updateRequestEdit(request.user_id, 'role', event.target.value)}>
                 {ROLES.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
               </select>
-              <select value={edit.doctor_id} disabled={edit.role !== 'doctor'} onChange={(event) => updateRequestEdit(request.user_id, 'doctor_id', event.target.value)}>
+              <select aria-label={`Doctor profile for ${request.full_name}`} value={edit.doctor_id} disabled={Boolean(savingId) || edit.role !== 'doctor'} onChange={(event) => updateRequestEdit(request.user_id, 'doctor_id', event.target.value)}>
                 <option value="">Create doctor profile later</option>
                 {doctors.map((doctor) => <option value={doctor.id} key={doctor.id}>{doctor.name}</option>)}
               </select>
               <div className="staff-request-actions">
-                <button type="button" className="admin-action-btn admin-action-btn--primary" onClick={() => reviewRequest(request, 'approve')} disabled={savingId === request.user_id}>
+                <button type="button" className="admin-action-btn admin-action-btn--primary" onClick={() => reviewRequest(request, 'approve')} disabled={Boolean(savingId)}>
                   {savingId === request.user_id ? <Loader2 size={15} className="spinning" /> : <CheckCircle2 size={15} />} Approve
                 </button>
-                <button type="button" className="admin-action-btn" onClick={() => reviewRequest(request, 'decline')} disabled={savingId === request.user_id}>
+                <button type="button" className="admin-action-btn" onClick={() => reviewRequest(request, 'decline')} disabled={Boolean(savingId)}>
                   <XCircle size={15} /> Decline
                 </button>
               </div>
@@ -145,22 +145,22 @@ export default function ClinicStaff({ doctors, setError, setStatusMessage }) {
               <tr key={member.user_id}>
                 <td><strong>{member.full_name || member.email}</strong><small>{member.email}</small></td>
                 <td>
-                  <select value={member.role} onChange={(event) => setStaff((current) => current.map((item) => item.user_id === member.user_id ? { ...item, role: event.target.value } : item))}>
+                  <select aria-label={`Role for ${member.full_name || member.email}`} disabled={Boolean(savingId)} value={member.role} onChange={(event) => setStaff((current) => current.map((item) => item.user_id === member.user_id ? { ...item, role: event.target.value } : item))}>
                     {ROLES.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
                   </select>
                 </td>
                 <td>
-                  <select value={member.doctor_id || ''} disabled={member.role !== 'doctor'} onChange={(event) => setStaff((current) => current.map((item) => item.user_id === member.user_id ? { ...item, doctor_id: event.target.value } : item))}>
+                  <select aria-label={`Doctor profile for ${member.full_name || member.email}`} value={member.doctor_id || ''} disabled={Boolean(savingId) || member.role !== 'doctor'} onChange={(event) => setStaff((current) => current.map((item) => item.user_id === member.user_id ? { ...item, doctor_id: event.target.value } : item))}>
                     <option value="">Not linked</option>
                     {doctors.map((doctor) => <option value={doctor.id} key={doctor.id}>{doctor.name}</option>)}
                   </select>
                 </td>
                 <td><span className={`status-pill ${member.is_active ? 'status-pill--approved' : 'status-pill--cancelled'}`}>{member.is_active ? 'Active' : 'Inactive'}</span></td>
                 <td className="staff-row-actions">
-                  <button type="button" className="admin-action-btn" onClick={() => saveStaff(member, { role: member.role, doctor_id: member.doctor_id || null })} disabled={savingId === member.user_id}>{savingId === member.user_id ? <Loader2 size={15} className="spinning" /> : <Save size={15} />}</button>
-                  <button type="button" className="admin-action-btn" onClick={() => saveStaff(member, { is_active: !member.is_active })}><CheckCircle2 size={15} /> {member.is_active ? 'Deactivate' : 'Activate'}</button>
+                  <button type="button" className="admin-action-btn" aria-label={`Save access for ${member.full_name || member.email}`} title="Save staff access" onClick={() => saveStaff(member, { role: member.role, doctor_id: member.doctor_id || null })} disabled={Boolean(savingId)}>{savingId === member.user_id ? <Loader2 size={15} className="spinning" /> : <Save size={15} />}</button>
+                  <button type="button" className="admin-action-btn" disabled={Boolean(savingId)} onClick={() => saveStaff(member, { is_active: !member.is_active })}><CheckCircle2 size={15} /> {member.is_active ? 'Deactivate' : 'Activate'}</button>
                   {member.role === 'doctor' && (
-                    <button type="button" className="admin-action-btn admin-action-btn--danger" onClick={() => archiveDoctorStaff(member)} disabled={savingId === member.user_id}>
+                    <button type="button" className="admin-action-btn admin-action-btn--danger" onClick={() => archiveDoctorStaff(member)} disabled={Boolean(savingId)}>
                       <Archive size={15} /> Archive
                     </button>
                   )}

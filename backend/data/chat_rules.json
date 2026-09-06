@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "aliases": {
+    "tuhud": "tuhod",
+    "namamanhed": "namamanhid",
+    "kneee": "knee",
+    "sholder": "shoulder",
+    "ankel": "ankle",
+    "sumasakit": "masakit"
+  },
+  "negation_prefix": "(?:no|without|denies|not having|do not have|don't have|walang|wala akong|wala namang|hindi|di|not)",
+  "negatable_terms": "(?:recent |sudden |any |a |an )?(?:numbness|numb|tingling|injury|injuries|fall|accident|swelling|swollen|fever|bleeding|weakness|weak|pain|painful|severe|moderate|mild|pamamanhid|namamanhid|pamamaga|namamaga|lagnat|panghihina|mahina|aksidente|masakit|napilay)",
+  "emergency_patterns": [
+    "\\b(?:sudden(?:ly)?|biglang)\\b[^.!?]{0,65}\\b(?:weakness|weak|nanghina|panghihina)\\b",
+    "\\b(?:severe difficulty breathing|gasping|cannot breathe|can't breathe|(?:hindi|di) (?:ako )?makahinga|slurred speech|face drooping|facial droop)\\b",
+    "\\b(?:chest pain|chest pressure|pananakit ng dibdib|masakit ang dibdib)\\b[^.!?]{0,90}\\b(?:shortness of breath|difficulty breathing|sweating|hirap huminga)\\b"
+  ],
+  "sources": [
+    "https://www.nhs.uk/conditions/stroke/symptoms/",
+    "https://www.nhs.uk/symptoms/paralysis/",
+    "https://111.wales.nhs.uk/Shortnessofbreath/"
+  ],
+  "clinical_review": "pending independent clinician review",
+  "orthopedic_safety": {
+    "RED_FLAGS": [
+      "bone sticking out",
+      "open fracture",
+      "severe bleeding",
+      "cannot feel",
+      "numb after injury",
+      "limb is blue",
+      "cannot move",
+      "cannot walk",
+      "deformed",
+      "deformity",
+      "loss of bladder",
+      "loss of bowel",
+      "car accident",
+      "after accident",
+      "hindi makalakad",
+      "hindi maigalaw",
+      "nakalabas ang buto",
+      "malakas ang pagdurugo"
+    ],
+    "RED_FLAG_PATTERNS": [
+      "\\bbone (?:is )?sticking out\\b",
+      "\\bopen fracture\\b",
+      "\\b(?:heavy|severe|uncontrolled) bleeding\\b",
+      "\\b(?:limb|arm|hand|leg|foot|finger|toe).{0,18}\\b(?:blue|pale|cold)\\b",
+      "\\b(?:blue|pale|cold).{0,18}\\b(?:limb|arm|hand|leg|foot|finger|toe)\\b",
+      "\\b(?:cannot|can't|unable to) (?:move|walk|stand)\\b.{0,30}\\b(?:injury|fall|fell|accident|hit|twisted)\\b",
+      "\\b(?:injury|fall|fell|accident|hit|twisted)\\b.{0,30}\\b(?:cannot|can't|unable to) (?:move|walk|stand)\\b",
+      "\\b(?:deformed|deformity|odd angle|changed shape)\\b.{0,30}\\b(?:injury|fall|accident|hit)\\b",
+      "\\b(?:loss|lost|difficulty|unable).{0,15}\\b(?:bladder|bowel)\\b",
+      "\\b(?:bladder|bowel).{0,15}\\b(?:trouble|difficulty|loss|control|retention)\\b",
+      "\\b(?:saddle|groin|inner thigh).{0,15}\\b(?:numb|numbness)\\b",
+      "\\b(?:hindi|di) (?:ako )?(?:maka)?lakad\\b.{0,35}\\b(?:aksidente|nahulog|nadulas|madulas|injury)\\b",
+      "\\b(?:aksidente|nahulog|nadulas|madulas|injury)\\b.{0,35}\\b(?:hindi|di) (?:ako )?(?:maka)?lakad\\b",
+      "\\b(?:hindi|di) (?:ko )?maigalaw\\b.{0,35}\\b(?:aksidente|nahulog|nadulas|injury)\\b",
+      "\\b(?:tabingi|baluktot).{0,30}\\b(?:aksidente|nahulog|nadulas|injury)\\b",
+      "\\b(?:nakalabas|lumalabas) ang buto\\b",
+      "\\bmalakas ang pagdurugo\\b",
+      "\\b(?:hindi|di) (?:ko )?(?:maramdaman|makapa)\\b.{0,30}\\b(?:kamay|braso|binti|paa|daliri)\\b",
+      "\\b(?:kamay|braso|binti|paa|daliri)\\b.{0,30}\\b(?:namumutla|nangingitim|nanlalamig)\\b",
+      "\\b(?:walang|nawalan ng|hindi makontrol ang)\\b.{0,20}\\b(?:ihi|pag-ihi|dumi|pagdumi)\\b",
+      "\\b(?:manhid|pamamanhid|namamanhid)\\b.{0,20}\\b(?:singit|hita|puwitan)\\b",
+      "\\b(?:lost|loss of|cannot|can't) (?:all )?(?:feeling|sensation)\\b.{0,30}\\b(?:arm|hand|leg|foot|finger|toe)\\b",
+      "\\b(?:maputla|malamig|nanlalamig|nangingitim)\\b.{0,25}\\b(?:kamay|braso|binti|paa|daliri)\\b"
+    ],
+    "URGENT_PATTERNS": [
+      "\\b(?:fever|chills)\\b.{0,40}\\b(?:hot|red|swollen|swelling)\\b.{0,20}\\b(?:joint|knee|ankle|elbow|wrist|shoulder|hip)\\b",
+      "\\b(?:hot|red|swollen|swelling)\\b.{0,25}\\b(?:joint|knee|ankle|elbow|wrist|shoulder|hip)\\b.{0,40}\\b(?:fever|chills)\\b",
+      "\\b(?:lagnat|giniginaw)\\b.{0,40}\\b(?:mainit|mapula|namamaga)\\b.{0,25}\\b(?:kasukasuan|tuhod|bukong|siko|pulso|balikat|balakang)\\b",
+      "\\b(?:mainit|mapula|namamaga)\\b.{0,25}\\b(?:kasukasuan|tuhod|bukong|siko|pulso|balikat|balakang)\\b.{0,40}\\b(?:lagnat|giniginaw)\\b",
+      "\\b(?:new|sudden)\\b.{0,25}\\b(?:weakness|numbness)\\b.{0,25}\\b(?:arm|leg|hand|foot)\\b",
+      "\\b(?:biglang|bagong)\\b.{0,25}\\b(?:nanghina|panghihina|pamamanhid|namamanhid)\\b.{0,25}\\b(?:braso|binti|kamay|paa)\\b",
+      "\\b(?:nilalagnat|may lagnat)\\b.{0,45}\\b(?:mainit|mapula|namamaga|namamagang)\\b.{0,25}\\b(?:kasukasuan|tuhod|bukong|siko|pulso|balikat|balakang)\\b",
+      "\\b(?:suddenly)\\b.{0,25}\\b(?:weak|weakness|numb|numbness)\\b.{0,25}\\b(?:arm|leg|hand|foot)\\b"
+    ],
+    "MENTAL_HEALTH_CRISIS_PHRASES": [
+      "suicidal",
+      "want to die",
+      "kill myself",
+      "end my life",
+      "hurt myself",
+      "self harm",
+      "ayoko na mabuhay"
+    ]
+  }
+}

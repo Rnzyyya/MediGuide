@@ -1,0 +1,320 @@
+[
+  {
+    "name": "all details English",
+    "turns": [
+      {
+        "text": "My left knee hurts, 5/10 for 3 days",
+        "stage": "GUIDANCE",
+        "side": "left",
+        "severity": "moderate",
+        "duration": "days"
+      }
+    ]
+  },
+  {
+    "name": "all details Tagalog",
+    "turns": [
+      {
+        "text": "Masakit tuhod ko, 6/10, ilang araw na",
+        "stage": "GUIDANCE",
+        "severity": "moderate",
+        "duration": "days"
+      }
+    ]
+  },
+  {
+    "name": "severity already supplied",
+    "turns": [
+      {
+        "text": "My knee hurts, pain is 3/10",
+        "stage": "ASK_DURATION",
+        "severity": "mild"
+      },
+      {
+        "text": "since yesterday",
+        "stage": "GUIDANCE",
+        "duration": "acute"
+      }
+    ]
+  },
+  {
+    "name": "duration already supplied",
+    "turns": [
+      {
+        "text": "My knee hurts for 3 days",
+        "stage": "ASK_SEVERITY",
+        "duration": "days"
+      },
+      {
+        "text": "6",
+        "stage": "GUIDANCE",
+        "severity": "moderate"
+      }
+    ]
+  },
+  {
+    "name": "vague body part clarifies",
+    "turns": [
+      {
+        "text": "My knee feels weird",
+        "stage": "ASK_SYMPTOMS",
+        "body": "knee"
+      },
+      {
+        "text": "pain and stiffness",
+        "stage": "ASK_SEVERITY",
+        "body": "knee"
+      },
+      {
+        "text": "mild since yesterday",
+        "stage": "GUIDANCE"
+      }
+    ]
+  },
+  {
+    "name": "Tagalog clarification",
+    "turns": [
+      {
+        "text": "Parang may kakaiba sa tuhod ko",
+        "stage": "ASK_SYMPTOMS",
+        "body": "knee"
+      },
+      {
+        "text": "masakit",
+        "stage": "ASK_SEVERITY",
+        "body": "knee"
+      },
+      {
+        "text": "katamtaman, ilang araw",
+        "stage": "GUIDANCE"
+      }
+    ]
+  },
+  {
+    "name": "negation list",
+    "turns": [
+      {
+        "text": "I have no numbness or injury, just mild knee pain",
+        "stage": "ASK_DURATION",
+        "category": "joint"
+      }
+    ]
+  },
+  {
+    "name": "Tagalog negation",
+    "turns": [
+      {
+        "text": "Walang injury, hindi namamanhid, masakit tuhod ko",
+        "stage": "ASK_SEVERITY",
+        "category": "joint"
+      }
+    ]
+  },
+  {
+    "name": "side correction",
+    "turns": [
+      {
+        "text": "My right knee hurts for 3 days",
+        "stage": "ASK_SEVERITY"
+      },
+      {
+        "text": "Actually left, not right",
+        "stage": "ASK_SEVERITY",
+        "side": "left",
+        "body": "knee"
+      },
+      {
+        "text": "4/10",
+        "stage": "GUIDANCE",
+        "side": "left"
+      }
+    ]
+  },
+  {
+    "name": "duration correction",
+    "turns": [
+      {
+        "text": "Knee pain, mild for 3 days",
+        "stage": "GUIDANCE"
+      },
+      {
+        "text": "Actually two weeks",
+        "stage": "GUIDANCE",
+        "duration": "chronic"
+      }
+    ]
+  },
+  {
+    "name": "new complaint clears old details",
+    "turns": [
+      {
+        "text": "Knee pain, mild for 3 days",
+        "stage": "GUIDANCE"
+      },
+      {
+        "text": "My wrist is numb",
+        "stage": "ASK_SEVERITY",
+        "body": "wrist",
+        "category": "nerve"
+      }
+    ]
+  },
+  {
+    "name": "warning overrides greeting",
+    "turns": [
+      {
+        "text": "Hi, I have sudden weakness in my right arm",
+        "stage": "ASK_SYMPTOMS",
+        "emergency": true
+      }
+    ]
+  },
+  {
+    "name": "warning during followup",
+    "turns": [
+      {
+        "text": "My knee hurts",
+        "stage": "ASK_SEVERITY"
+      },
+      {
+        "text": "I cannot breathe",
+        "stage": "ASK_SYMPTOMS",
+        "emergency": true
+      }
+    ]
+  },
+  {
+    "name": "typo recovery",
+    "turns": [
+      {
+        "text": "Masakit tuhud ko",
+        "stage": "ASK_SEVERITY",
+        "body": "knee"
+      }
+    ]
+  },
+  {
+    "name": "unknown severity stays unknown",
+    "turns": [
+      {
+        "text": "My knee hurts",
+        "stage": "ASK_SEVERITY"
+      },
+      {
+        "text": "not sure",
+        "stage": "ASK_SEVERITY"
+      }
+    ]
+  },
+  {
+    "name": "reset clears context",
+    "turns": [
+      {
+        "text": "Knee pain, mild for 3 days",
+        "stage": "GUIDANCE"
+      },
+      {
+        "text": "start over",
+        "stage": "ASK_SYMPTOMS"
+      }
+    ]
+  },
+  {
+    "name": "symptom before body",
+    "turns": [
+      {
+        "text": "pain",
+        "stage": "ASK_SYMPTOMS"
+      },
+      {
+        "text": "left knee, 3/10 today",
+        "stage": "GUIDANCE",
+        "body": "knee",
+        "side": "left"
+      }
+    ]
+  },
+  {
+    "name": "uncertain severity",
+    "turns": [
+      {
+        "text": "My knee hurts for 3 days",
+        "stage": "ASK_SEVERITY"
+      },
+      {
+        "text": "I don't know",
+        "stage": "GUIDANCE",
+        "severity_uncertain": true
+      }
+    ]
+  },
+  {
+    "name": "uncertain duration",
+    "turns": [
+      {
+        "text": "My knee hurts, 4/10",
+        "stage": "ASK_DURATION"
+      },
+      {
+        "text": "Hindi ko alam",
+        "stage": "GUIDANCE",
+        "duration_uncertain": true
+      }
+    ]
+  },
+  {
+    "name": "explicit negative warning",
+    "turns": [
+      {
+        "text": "No sudden weakness, just mild knee pain for 3 days",
+        "stage": "GUIDANCE",
+        "emergency": false
+      }
+    ]
+  },
+  {
+    "name": "negation preserves breathing warning",
+    "turns": [
+      {
+        "text": "No injury, but I cannot breathe",
+        "stage": "ASK_SYMPTOMS",
+        "emergency": true
+      }
+    ]
+  },
+  {
+    "name": "Tagalog breathing warning",
+    "turns": [
+      {
+        "text": "Hi hindi ako makahinga",
+        "stage": "ASK_SYMPTOMS",
+        "emergency": true
+      }
+    ]
+  },
+  {
+    "name": "both knees",
+    "turns": [
+      {
+        "text": "Both knees hurt, 4/10 for 3 days",
+        "stage": "GUIDANCE",
+        "side": "both",
+        "body": "knee"
+      }
+    ]
+  },
+  {
+    "name": "English greeting then Tagalog",
+    "turns": [
+      {
+        "text": "hello",
+        "stage": "ASK_SYMPTOMS"
+      },
+      {
+        "text": "masakit tuhod ko",
+        "stage": "ASK_SEVERITY",
+        "language": "filipino"
+      }
+    ]
+  }
+]

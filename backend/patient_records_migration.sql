@@ -3,9 +3,9 @@ create table if not exists clinic_staff (
   email text not null unique,
   full_name text,
   doctor_id uuid references doctors(id) on delete set null,
-  role text not null default 'clinic_admin'
+  role text not null
     check (role in ('super_admin', 'clinic_admin', 'doctor', 'secretary')),
-  is_active boolean not null default true,
+  is_active boolean not null default false,
   archived_at timestamptz,
   archived_by uuid,
   created_at timestamptz not null default now(),
@@ -81,27 +81,11 @@ create table if not exists patient_documents (
 
 alter table appointments add column if not exists patient_id uuid references patient_profiles(id) on delete set null;
 
-insert into clinic_staff (user_id, email, full_name, role)
-select
-  id,
-  email,
-  coalesce(raw_user_meta_data ->> 'full_name', split_part(email, '@', 1)),
-  case
-    when coalesce(raw_app_meta_data ->> 'role', raw_app_meta_data ->> 'user_role') = 'admin'
-      then 'super_admin'
-    when coalesce(raw_app_meta_data ->> 'role', raw_app_meta_data ->> 'user_role')
-      in ('super_admin', 'clinic_admin', 'doctor', 'secretary')
-      then coalesce(raw_app_meta_data ->> 'role', raw_app_meta_data ->> 'user_role')
-    else 'clinic_admin'
-  end
-from auth.users
-where email is not null
-on conflict (user_id) do nothing;
-
-update clinic_staff
-set role = 'super_admin', updated_at = now()
-where user_id = (select user_id from clinic_staff order by created_at asc limit 1)
-  and not exists (select 1 from clinic_staff where role = 'super_admin');
+-- Authentication is not staff authorization. Onboarding creates a pending
+-- request; only explicit approval assigns a role and activates staff access.
+-- Apply defaults to existing installations without changing existing records.
+alter table clinic_staff alter column role drop default;
+alter table clinic_staff alter column is_active set default false;
 
 insert into patient_profiles (full_name, contact_number, email, created_at, updated_at)
 select distinct on (lower(patient_name), contact_number)

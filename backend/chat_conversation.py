@@ -1,0 +1,77 @@
+"""Conversation context without model labels or diagnostic confidence in state."""
+
+import re
+from chat_text import affirmed_text, laterality
+
+
+def prepare_state(message, state, nlp, severity_detector, duration_detector):
+    source = state if isinstance(state, dict) else {}
+    stage = source.get("stage", "ASK_SYMPTOMS")
+    state = {"schema_version": 1, "stage": stage}
+    if source.get("language") in {"english", "filipino"}:
+        state["language"] = source["language"]
+    original = source.get("original_message", source.get("originalMessage", ""))
+    original = original[:2000] if isinstance(original, str) else ""
+    if not original and isinstance(source.get("symptoms"), list):
+        original = " ".join(value[:80] for value in source["symptoms"][:10] if isinstance(value, str))
+    if source.get("preferred_language") in {"english", "filipino"}:
+        state["preferred_language"] = source["preferred_language"]
+    for key, choices in {"severity": {"mild", "moderate", "severe"},
+                         "duration": {"acute", "days", "chronic"},
+                         "side": {"left", "right", "both"}}.items():
+        if source.get(key) in choices:
+            state[key] = source[key]
+    for field in ("severity_uncertain", "duration_uncertain"):
+        if source.get(field) is True:
+            state[field] = True
+
+    text = affirmed_text(message)
+    normalized = nlp._normalize_for_model(text)
+    parts = nlp.extract_body_parts(normalized)
+    old_parts = nlp.extract_body_parts(nlp._normalize_for_model(original))
+    # An explicit new complaint starts a new assessment; laterality-only edits do not.
+    new_concern = bool(parts and old_parts and set(parts).isdisjoint(old_parts)
+                       and nlp.has_orthopedic_signal(normalized))
+    correction = bool(re.search(r"\b(actually|correction|i meant|pala|ibig kong sabihin)\b", text))
+    if new_concern or (correction and parts):
+        original = text
+        if new_concern and not correction:
+            state.pop("severity", None)
+            state.pop("duration", None)
+            state.pop("side", None)
+            state.pop("severity_uncertain", None)
+            state.pop("duration_uncertain", None)
+    elif text.strip():
+        original = f"{original}. {text}".strip(". ")[-2000:]
+
+    state["original_message"] = original
+    side = laterality(message)
+    if side:
+        state["side"] = side
+    severity = severity_detector(text)
+    if not severity and stage == "ASK_SEVERITY" and re.fullmatch(r"\s*(10|[0-9])\s*", text):
+        severity = severity_detector(f"{text.strip()}/10")
+    duration = duration_detector(text)
+    if severity:
+        state["severity"] = severity
+        state.pop("severity_uncertain", None)
+    if duration != "unknown":
+        state["duration"] = duration
+        state.pop("duration_uncertain", None)
+    if re.search(r"\b(i don't know|i do not know|skip|hindi ko alam|di ko alam)\b", text):
+        if stage == "ASK_SEVERITY":
+            state["severity_uncertain"] = True
+        elif stage == "ASK_DURATION":
+            state["duration_uncertain"] = True
+
+    result = nlp.classify(original)
+    if result:
+        state.update({
+            "symptoms": result["extracted_symptoms"],
+            "care_category": result["care_category"],
+            "display_label": result["display_label"],
+            "affected_body_parts": result["affected_body_parts"],
+        })
+    else:
+        state["affected_body_parts"] = nlp.extract_body_parts(nlp._normalize_for_model(original))
+    return state, result
