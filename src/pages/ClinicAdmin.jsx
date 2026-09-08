@@ -44,6 +44,7 @@ import {
   listAppointments,
   listAppointmentDocuments,
   listClinicMessages,
+  listClinicStaff,
   listDoctorCandidates,
   listDoctors,
   listPatients,
@@ -76,6 +77,8 @@ import {
 import ClinicCalendar from './ClinicCalendar'
 import ClinicPatients from './ClinicPatients'
 import ClinicStaff from './ClinicStaff'
+import DeleteRecordDialog from './DeleteRecordDialog'
+import { doctorAccountStatus } from '../services/doctorAccountStatus'
 import { getAdminWorkspacePath, getAllowedAdminSections, normalizeAdminRole } from '../services/adminAccess'
 import './appointments.css'
 
@@ -186,6 +189,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
   const [isAuthenticating, setIsAuthenticating] = useState(false)
   const [doctors, setDoctors] = useState([])
   const [doctorCandidates, setDoctorCandidates] = useState([])
+  const [doctorStaff, setDoctorStaff] = useState(null)
   const [appointments, setAppointments] = useState([])
   const [schedules, setSchedules] = useState([])
   const [archivedAppointments, setArchivedAppointments] = useState([])
@@ -216,6 +220,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
   })
   const [isLoading, setIsLoading] = useState(Boolean(adminSession))
   const [isSaving, setIsSaving] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState(null)
   const [isCleaningRetention, setIsCleaningRetention] = useState(false)
   const [statusMessage, setStatusMessage] = useState('')
   const [error, setError] = useState('')
@@ -535,14 +540,17 @@ function ClinicAdmin({ portalMode = 'staff' }) {
       }
 
       if (activeTab === 'doctors') {
-        const [doctorData, scheduleData, candidateData] = await Promise.all([
+        setDoctorStaff(null)
+        const [doctorData, scheduleData, candidateData, staffData] = await Promise.all([
           listDoctors({ admin: true }),
           listSchedules({ admin: true }),
           listDoctorCandidates(),
+          adminRole === 'super_admin' ? listClinicStaff().catch(() => null) : Promise.resolve(null),
         ])
         setDoctors(doctorData.doctors || [])
         setSchedules(scheduleData.schedules || [])
         setDoctorCandidates(candidateData.candidates || [])
+        setDoctorStaff(staffData?.staff ?? null)
         return
       }
 
@@ -799,7 +807,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
     }
   }
 
-  async function handlePermanentDelete(type, record) {
+  function handlePermanentDelete(type, record) {
     const label = type === 'patient'
       ? record.full_name
       : type === 'appointment'
@@ -807,23 +815,19 @@ function ClinicAdmin({ portalMode = 'staff' }) {
         : type === 'doctor'
           ? record.name
           : `${record.doctor_name || 'Orthopedic specialist'} availability`
-    const confirmation = window.prompt(
-      `Permanently delete ${label}? This cannot be undone. Type DELETE to continue.`,
-    )
-    if (confirmation !== 'DELETE') return
+    setDeleteTarget({ type, record, label })
+  }
 
+  async function confirmPermanentDelete({ type, record }) {
     setError('')
     setStatusMessage('')
-    try {
       if (type === 'patient') await deletePatient(record.id)
       if (type === 'appointment') await deleteAppointment(record.id)
       if (type === 'doctor') await deleteDoctor(record.id)
       if (type === 'schedule') await deleteSchedule(record.id)
       setStatusMessage('Archived record permanently deleted.')
+      setDeleteTarget(null)
       await loadAdminData()
-    } catch (err) {
-      setError(err.message)
-    }
   }
 
   async function handleRetentionCleanup() {
@@ -1140,6 +1144,8 @@ function ClinicAdmin({ portalMode = 'staff' }) {
   return (
     <div className="page appointment-page admin-page">
       {adminHeader}
+
+      {deleteTarget && <DeleteRecordDialog target={deleteTarget} onCancel={() => setDeleteTarget(null)} onConfirm={confirmPermanentDelete} />}
 
       <div className="appointment-content">
         {isLoading && (
@@ -1630,8 +1636,19 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                 <p className="appointment-empty">No active doctor records loaded.</p>
               ) : doctors.map((doctor) => {
                 const edit = doctorEditFor(doctor)
+                const account = doctorAccountStatus(doctor.id, doctorStaff)
                 return (
                   <article className="schedule-card" key={doctor.id}>
+                    {adminRole === 'super_admin' && (
+                      <div className="clinic-section-heading">
+                        <span role="status" className={`status-pill status-pill--${account.tone}`}>
+                          {isLoading ? 'Checking account...' : account.label}
+                        </span>
+                        <button type="button" className="admin-action-btn" onClick={() => setSearchParams({ section: 'staff' })}>
+                          <Users size={16} /> Staff Access
+                        </button>
+                      </div>
+                    )}
                     <div className="admin-grid admin-grid--doctor-edit">
                       <input
                         aria-label={`Name for ${doctor.name}`}
