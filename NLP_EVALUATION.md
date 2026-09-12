@@ -72,6 +72,45 @@ phrasing is covered.
 
 ## Multi-Turn Regression
 
+### September 12 Bilingual Evaluation Validation
+
+The default conversation evaluator now loads four regression files: original
+conversations, corrections, symptom retractions, and bilingual conversations.
+The current combined result is 38/38 conversations and 74/74 turns passing,
+with case-set SHA-256 fingerprint
+`0b0f6902855168e3008a7cb392031aa884cb634323d42de3ee1b5b0811b4344d`.
+This supersedes the earlier 30-conversation result; it remains development
+regression evidence, not independent or clinical validation.
+
+Empty datasets, empty conversations, duplicate names, unsupported expectation
+fields, missing expectations, and invalid expectation types are rejected before
+the chatbot runs. Reports include a reproducible case-set SHA-256 fingerprint
+and checked/passed counts per expectation. A passing turn does not imply every
+property was checked: currently stage has 74 assertions, body part 30, language
+20, severity 17, duration 16, side 11, reply wording 10, category 9, emergency 7,
+and each uncertainty flag 1. The bilingual cases cover English, Filipino/Tagalog,
+Taglish, typo recovery, numeric follow-ups, vague symptoms, and explicit language
+switches that preserve the assessment. This is stronger bilingual regression
+coverage, but it does not establish population-level bilingual accuracy.
+
+Among the 20 turns with an explicit expected language, Filipino passes 12/12
+and English passes 8/8. Among the seven turns with an emergency expectation,
+the development set has 5 true positives, 2 true negatives, 0 false positives,
+and 0 false negatives. These samples are too small and too closely connected to
+development to estimate real-world safety performance.
+
+`CLINICIAN_REVIEW.md` and `backend/data/clinician_holdout_template.csv` provide
+a blinded CSV workflow for a separate reviewer. The converter validates typed
+expectations and sequential turns before the chatbot runs, then reports the
+same fingerprint, per-language totals, failures, and emergency confusion counts.
+
+`--cases` accepts one or more fixture paths. Supplying it replaces the defaults,
+so a separately authored holdout can be evaluated without mixing development
+cases into its score. Every turn requires nonempty `text` and at least one
+supported expectation. Unknown keys fail validation rather than being ignored.
+
+### Earlier Baseline
+
 `backend/data/chat_conversation_cases.json` contains 24 researcher-authored
 conversations with 41 turns. All 41 turns pass the expected context, routing,
 language, warning, and clarification assertions in both engines. Node also tests
@@ -104,6 +143,30 @@ emergency rather than preserving their previous expectations. Supporting sources
 These sources inform conservative warning rules; they do not validate the bot.
 
 ## Interpretation Limits
+
+### September 10 Correction Probe
+
+The original 24-conversation / 41-turn regression set passed again. Additional
+probes nevertheless exposed lost symptom context after a body-part-only side
+correction, such as `actually kaliwang tuhod`. The backend and browser fallback
+now preserve the original symptom details for this case. Three additional
+regression conversations (7 turns) live in `backend/data/chat_correction_cases.json`.
+The browser suite passes 29 tests, including these corrections and two extra
+handoff/safety tests. These are development regressions, not an independent set.
+
+The previously failing `Actually no numbness, just pain` case is now covered by
+`backend/data/chat_retraction_cases.json`, alongside a Tagalog correction and a
+warning-preservation case. Explicit corrections can retract supported numbness,
+tingling, and swelling terms from single-body-part context. Other symptom details
+remain intact, and safety checks run before retraction. Multiple-body-part
+retractions, implicit corrections, and arbitrary paraphrases are not supported;
+this is bounded rule-based behavior, not complete language understanding.
+
+```powershell
+cd backend
+.\venv\Scripts\python.exe -B evaluate_conversations.py --cases data/chat_correction_cases.json
+.\venv\Scripts\python.exe -B evaluate_conversations.py --cases data/chat_retraction_cases.json
+```
 
 The 28,938 dataset rows are aggregated into 1,779 training examples, including
 80 supplemental examples. They are not 28,938 independent patient encounters.

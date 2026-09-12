@@ -5,7 +5,7 @@ import {
   classifySeverity,
   getSeverityGuidance,
 } from './orthopedicKnowledge.js'
-import { affirmedText, generalEmergency, laterality } from './chatText.js'
+import { affirmedText, generalEmergency, laterality, retractSymptoms, requestedLanguage } from './chatText.js'
 
 const CHAT_API_TIMEOUT_MS = 3500
 const BACKEND_RETRY_DELAY_MS = 30000
@@ -128,7 +128,8 @@ function buildFallbackGuidance(state, durationText) {
 }
 
 export function fallbackOrthopedicReply(message, conversationState = null) {
-  const source = conversationState || {}
+  const preference = requestedLanguage(message)
+  const source = preference ? { ...conversationState, preferred_language: preference } : (conversationState || {})
   const language = fallbackLanguage(message, source)
   const clean = affirmedText(message)
   let original = String(source.original_message || source.originalMessage || '').slice(0, 2000)
@@ -164,8 +165,14 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   }
   const newConcern = current.primary && current.affectedParts.length && old.affectedParts.length
     && current.affectedParts.every((part) => !old.affectedParts.some((previous) => previous.key === part.key))
+  if (old.affectedParts.length <= 1 && current.affectedParts.every((part) => old.affectedParts.some((previous) => previous.key === part.key))) {
+    original = retractSymptoms(original, message)
+  }
   const correction = /\b(actually|correction|i meant|pala|ibig kong sabihin)\b/.test(clean)
-  if (newConcern || (correction && current.affectedParts.length)) {
+  const sideOnlyCorrection = correction && laterality(message) && !current.primary
+    && current.affectedParts.length > 0 && current.affectedParts.length === old.affectedParts.length
+    && current.affectedParts.every((part) => old.affectedParts.some((previous) => previous.key === part.key))
+  if (newConcern || (correction && current.affectedParts.length && !sideOnlyCorrection)) {
     original = clean
     if (newConcern && !correction) context = { schema_version: 1, language, stage: 'ASK_SYMPTOMS', ...(context.preferred_language ? { preferred_language: context.preferred_language } : {}) }
   } else original = `${original}. ${clean}`.replace(/^\. /, '').slice(-2000)

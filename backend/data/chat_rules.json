@@ -1,5 +1,15 @@
 {
   "version": 1,
+  "language_requests": {
+    "english": "^(?:please (?:reply|respond|speak) in english|(?:reply|respond|speak) in english(?: please)?|english(?: please| po)?)[.!?]*$",
+    "filipino": "^(?:please (?:reply|respond|speak) in (?:tagalog|filipino)|(?:reply|respond|speak) in (?:tagalog|filipino)(?: please)?|(?:tagalog|filipino)(?: please| po)?|paki(?:sagot|usap) sa tagalog)[.!?]*$"
+  },
+  "correction_prefix": "\\b(?:actually|correction|i meant|pala|palang|ibig kong sabihin)\\b",
+  "retractable_symptoms": [
+    "(?:numbness|numb|pamamanhid|namamanhid)",
+    "(?:tingling)",
+    "(?:swelling|swollen|pamamaga|namamaga)"
+  ],
   "aliases": {
     "tuhud": "tuhod",
     "namamanhed": "namamanhid",
@@ -8,7 +18,7 @@
     "ankel": "ankle",
     "sumasakit": "masakit"
   },
-  "negation_prefix": "(?:no|without|denies|not having|do not have|don't have|walang|wala akong|wala namang|hindi|di|not)",
+  "negation_prefix": "(?:no|without|denies|not having|do not have|don't have|walang|wala palang|wala akong|wala namang|hindi|di|not)",
   "negatable_terms": "(?:recent |sudden |any |a |an )?(?:numbness|numb|tingling|injury|injuries|fall|accident|swelling|swollen|fever|bleeding|weakness|weak|pain|painful|severe|moderate|mild|pamamanhid|namamanhid|pamamaga|namamaga|lagnat|panghihina|mahina|aksidente|masakit|napilay)",
   "emergency_patterns": [
     "\\b(?:sudden(?:ly)?|biglang)\\b[^.!?]{0,65}\\b(?:weakness|weak|nanghina|panghihina)\\b",

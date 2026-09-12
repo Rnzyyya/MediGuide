@@ -1,0 +1,24 @@
+[
+  {
+    "name": "Explicit numbness retraction must remove previous symptom",
+    "turns": [
+      {"text": "My knee hurts and feels numb", "stage": "ASK_SEVERITY", "body": "knee", "category": "nerve"},
+      {"text": "Actually no numbness, just pain", "stage": "ASK_SEVERITY", "body": "knee", "category": "joint"},
+      {"text": "3/10 today", "stage": "GUIDANCE", "body": "knee", "category": "joint", "severity": "mild", "duration": "acute"}
+    ]
+  },
+  {
+    "name": "Tagalog numbness correction preserves pain details",
+    "turns": [
+      {"text": "Masakit tuhod ko at namamanhid, 3/10, ilang araw na", "stage": "GUIDANCE", "body": "knee", "category": "nerve"},
+      {"text": "Wala palang pamamanhid, masakit lang", "stage": "GUIDANCE", "body": "knee", "category": "joint", "severity": "mild", "duration": "days"}
+    ]
+  },
+  {
+    "name": "Correction does not erase new breathing warning",
+    "turns": [
+      {"text": "My knee hurts and feels numb", "stage": "ASK_SEVERITY"},
+      {"text": "Actually no numbness, but I cannot breathe", "stage": "ASK_SYMPTOMS", "emergency": true}
+    ]
+  }
+]

@@ -21,6 +21,7 @@ import {
   createPatient,
   createPatientDocument,
   createPatientEncounter,
+  createEncounterAmendment,
   getPatient,
   listPatients,
   restorePatientDocument,
@@ -40,14 +41,25 @@ const EMPTY_ENCOUNTER = {
   chief_complaint: '', diagnosis: '', treatment_plan: '', clinical_notes: '', status: 'draft',
 }
 const EMPTY_DOCUMENT = { title: '', document_type: 'diagnostic_result', file_url: '', notes: '', encounter_id: '' }
+const EMPTY_AMENDMENT = { reason: '', amendment: '' }
 
 function dateLabel(value) {
   if (!value) return 'Not provided'
   return new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(`${value}T00:00:00`))
 }
 
+function dateTimeLabel(value) {
+  if (!value) return 'Time unavailable'
+  return new Intl.DateTimeFormat('en-PH', {
+    month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
+  }).format(new Date(value))
+}
+
 export default function ClinicPatients({ doctors, role, setError, setStatusMessage }) {
   const isDoctor = role === 'doctor'
+  const canWriteClinical = ['doctor', 'clinic_admin', 'super_admin'].includes(role)
+  const canEditSharedClinicalNotes = ['clinic_admin', 'super_admin'].includes(role)
+  const detailTabs = canWriteClinical ? ['profile', 'visits', 'documents'] : ['profile', 'visits']
   const [patients, setPatients] = useState([])
   const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 })
   const [search, setSearch] = useState('')
@@ -56,6 +68,8 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
   const [profileForm, setProfileForm] = useState(EMPTY_PATIENT)
   const [encounterForm, setEncounterForm] = useState(EMPTY_ENCOUNTER)
   const [editingEncounterId, setEditingEncounterId] = useState('')
+  const [amendingEncounterId, setAmendingEncounterId] = useState('')
+  const [amendmentForm, setAmendmentForm] = useState(EMPTY_AMENDMENT)
   const [documentForm, setDocumentForm] = useState(EMPTY_DOCUMENT)
   const [editingDocumentId, setEditingDocumentId] = useState('')
   const [detailTab, setDetailTab] = useState('profile')
@@ -84,6 +98,8 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
     setEncounterForm(EMPTY_ENCOUNTER)
     setDocumentForm(EMPTY_DOCUMENT)
     setEditingEncounterId('')
+    setAmendingEncounterId('')
+    setAmendmentForm(EMPTY_AMENDMENT)
     setEditingDocumentId('')
     try {
       const data = await getPatient(patientId)
@@ -109,14 +125,14 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
     setSaving(true)
     setError('')
     try {
+      const payload = { ...profileForm }
+      if (!canEditSharedClinicalNotes) delete payload.clinical_notes
       if (selectedId) {
-        const payload = { ...profileForm }
-        if (isDoctor) delete payload.clinical_notes
         await updatePatient(selectedId, payload)
         setStatusMessage('Patient profile updated.')
         await loadPatient(selectedId)
       } else {
-        const data = await createPatient(profileForm)
+        const data = await createPatient(payload)
         setStatusMessage('Patient profile created.')
         setShowNewPatient(false)
         await loadPatients(1, search)
@@ -145,6 +161,23 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
       }
       setEncounterForm(EMPTY_ENCOUNTER)
       setEditingEncounterId('')
+      await loadPatient(selectedId)
+    } catch (error) {
+      setError(error.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function submitAmendment(event) {
+    event.preventDefault()
+    setSaving(true)
+    setError('')
+    try {
+      await createEncounterAmendment(amendingEncounterId, amendmentForm)
+      setStatusMessage('Attributed amendment added. The completed record was not overwritten.')
+      setAmendingEncounterId('')
+      setAmendmentForm(EMPTY_AMENDMENT)
       await loadPatient(selectedId)
     } catch (error) {
       setError(error.message)
@@ -197,6 +230,8 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
   }
 
   function startEncounterEdit(encounter) {
+    setAmendingEncounterId('')
+    setAmendmentForm(EMPTY_AMENDMENT)
     setEditingEncounterId(encounter.id)
     setEncounterForm({
       visit_date: encounter.visit_date || '', doctor_id: encounter.doctor_id || '',
@@ -273,7 +308,7 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
               </div>
               {!showNewPatient && (
                 <div className="patient-detail-tabs">
-                  {['profile', 'visits', 'documents'].map((tab) => <button type="button" className={detailTab === tab ? 'active' : ''} onClick={() => setDetailTab(tab)} key={tab}>{tab === 'profile' ? 'Profile' : tab === 'visits' ? 'Visits' : 'Documents'}</button>)}
+                  {detailTabs.map((tab) => <button type="button" className={detailTab === tab ? 'active' : ''} onClick={() => setDetailTab(tab)} key={tab}>{tab === 'profile' ? 'Profile' : tab === 'visits' ? 'Visits' : 'Documents'}</button>)}
                 </div>
               )}
 
@@ -290,14 +325,14 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
                   <label><span>HMO card number</span><input value={activeProfile.hmo_card_number || ''} onChange={(event) => setProfileForm({ ...activeProfile, hmo_card_number: event.target.value })} /></label>
                   <label><span>Height (cm)</span><input type="number" min="1" step="0.1" value={activeProfile.height_cm || ''} onChange={(event) => setProfileForm({ ...activeProfile, height_cm: event.target.value })} /></label>
                   <label><span>Weight (kg)</span><input type="number" min="1" step="0.1" value={activeProfile.weight_kg || ''} onChange={(event) => setProfileForm({ ...activeProfile, weight_kg: event.target.value })} /></label>
-                  {!isDoctor && <label className="span-2"><span>Clinical notes</span><textarea value={activeProfile.clinical_notes || ''} onChange={(event) => setProfileForm({ ...activeProfile, clinical_notes: event.target.value })} /></label>}
+                  {canEditSharedClinicalNotes && <label className="span-2"><span>Clinical notes</span><textarea value={activeProfile.clinical_notes || ''} onChange={(event) => setProfileForm({ ...activeProfile, clinical_notes: event.target.value })} /></label>}
                   <div className="patient-form-actions span-2">{showNewPatient && <button type="button" className="admin-action-btn" onClick={() => setShowNewPatient(false)}><X size={15} /> Cancel</button>}<button className="appointment-primary-btn" disabled={saving}>{saving ? <Loader2 size={16} className="spinning" /> : <Save size={16} />} Save profile</button></div>
                 </form>
               )}
 
               {detailTab === 'visits' && !showNewPatient && (
                 <div className="patient-record-tab">
-                  <form className="clinical-record-form" onSubmit={submitEncounter}>
+                  {canWriteClinical && !amendingEncounterId && <form className="clinical-record-form" onSubmit={submitEncounter}>
                     <input required type="date" value={encounterForm.visit_date} onChange={(event) => setEncounterForm({ ...encounterForm, visit_date: event.target.value })} />
                     {!isDoctor && <select value={encounterForm.doctor_id} onChange={(event) => setEncounterForm({ ...encounterForm, doctor_id: event.target.value })}><option value="">Attending physician</option>{doctors.map((doctor) => <option value={doctor.id} key={doctor.id}>{doctor.name}</option>)}</select>}
                     <input placeholder="Chief complaint" value={encounterForm.chief_complaint} onChange={(event) => setEncounterForm({ ...encounterForm, chief_complaint: event.target.value })} />
@@ -305,17 +340,64 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
                     <textarea placeholder="Treatment plan" value={encounterForm.treatment_plan} onChange={(event) => setEncounterForm({ ...encounterForm, treatment_plan: event.target.value })} />
                     <select value={encounterForm.status} onChange={(event) => setEncounterForm({ ...encounterForm, status: event.target.value })}><option value="draft">Draft</option><option value="completed">Completed</option></select>
                     <button className="appointment-primary-btn" disabled={saving}><Stethoscope size={16} /> {editingEncounterId ? 'Update encounter' : 'Add encounter'}</button>
-                  </form>
+                  </form>}
+                  {canWriteClinical && amendingEncounterId && (
+                    <form className="clinical-amendment-form" onSubmit={submitAmendment}>
+                      <strong>Add an amendment</strong>
+                      <span>The completed encounter stays unchanged. Your correction will be attributed and timestamped.</span>
+                      <input
+                        required
+                        minLength={3}
+                        maxLength={500}
+                        placeholder="Reason for amendment"
+                        value={amendmentForm.reason}
+                        onChange={(event) => setAmendmentForm({ ...amendmentForm, reason: event.target.value })}
+                      />
+                      <textarea
+                        required
+                        minLength={3}
+                        maxLength={5000}
+                        rows={3}
+                        placeholder="Correction or additional clinical information"
+                        value={amendmentForm.amendment}
+                        onChange={(event) => setAmendmentForm({ ...amendmentForm, amendment: event.target.value })}
+                      />
+                      <div className="patient-form-actions">
+                        <button type="button" className="admin-action-btn" onClick={() => { setAmendingEncounterId(''); setAmendmentForm(EMPTY_AMENDMENT) }}><X size={15} /> Cancel</button>
+                        <button className="appointment-primary-btn" disabled={saving}>{saving ? <Loader2 size={16} className="spinning" /> : <Plus size={16} />} Add amendment</button>
+                      </div>
+                    </form>
+                  )}
                   <div className="clinical-record-list">
-                    {(record?.encounters || []).map((encounter) => <div className="clinical-record-row" key={encounter.id}><div><strong>{dateLabel(encounter.visit_date)} · {encounter.doctor_name || 'Clinic staff'}</strong><span>{encounter.chief_complaint || 'No chief complaint'}</span><small>{encounter.diagnosis || 'Diagnosis not recorded'}</small></div><div><button type="button" onClick={() => startEncounterEdit(encounter)}>Edit</button><button type="button" onClick={() => archiveRecord('encounter', encounter.id)}>Archive</button></div></div>)}
+                    {(record?.encounters || []).map((encounter) => {
+                      const amendments = (record?.amendments || []).filter((item) => item.encounter_id === encounter.id)
+                      return <div className="clinical-record-row" key={encounter.id}>
+                        <div>
+                          <strong>{dateLabel(encounter.visit_date)} · {encounter.doctor_name || 'Clinic staff'}</strong>
+                          <span>{encounter.chief_complaint || 'No chief complaint'}</span>
+                          {canWriteClinical && <small>{encounter.diagnosis || 'Diagnosis not recorded'}</small>}
+                          {canWriteClinical && amendments.map((item) => <div className="clinical-amendment" key={item.id}>
+                            <strong>Amendment: {item.reason}</strong>
+                            <span>{item.amendment}</span>
+                            <small>{item.author_email} · {dateTimeLabel(item.created_at)}</small>
+                          </div>)}
+                        </div>
+                        {canWriteClinical && <div>
+                          {encounter.status === 'completed'
+                            ? <button type="button" onClick={() => { setEditingEncounterId(''); setAmendingEncounterId(encounter.id); setAmendmentForm(EMPTY_AMENDMENT) }}>Amend</button>
+                            : <button type="button" onClick={() => startEncounterEdit(encounter)}>Edit</button>}
+                          <button type="button" onClick={() => archiveRecord('encounter', encounter.id)}>Archive</button>
+                        </div>}
+                      </div>
+                    })}
                     {(record?.encounters || []).length === 0 && <p className="appointment-empty">No clinical encounters recorded.</p>}
                     {(record?.archived_encounters || []).length > 0 && <strong className="archived-subheading">Archived encounters</strong>}
-                    {(record?.archived_encounters || []).map((encounter) => <div className="clinical-record-row clinical-record-row--archived" key={encounter.id}><div><strong>{dateLabel(encounter.visit_date)}</strong><span>{encounter.chief_complaint || 'Archived encounter'}</span></div><div><button type="button" onClick={() => restoreRecord('encounter', encounter.id)}>Restore</button></div></div>)}
+                    {(record?.archived_encounters || []).map((encounter) => <div className="clinical-record-row clinical-record-row--archived" key={encounter.id}><div><strong>{dateLabel(encounter.visit_date)}</strong><span>{encounter.chief_complaint || 'Archived encounter'}</span></div>{canWriteClinical && <div><button type="button" onClick={() => restoreRecord('encounter', encounter.id)}>Restore</button></div>}</div>)}
                   </div>
                 </div>
               )}
 
-              {detailTab === 'documents' && !showNewPatient && (
+              {canWriteClinical && detailTab === 'documents' && !showNewPatient && (
                 <div className="patient-record-tab">
                   <form className="document-record-form" onSubmit={submitDocument}>
                     <input required placeholder="Document title" value={documentForm.title} onChange={(event) => setDocumentForm({ ...documentForm, title: event.target.value })} />

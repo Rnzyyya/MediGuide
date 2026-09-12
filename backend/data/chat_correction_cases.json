@@ -1,0 +1,24 @@
+[
+  {
+    "name": "Tagalog side correction preserves completed assessment",
+    "turns": [
+      {"text": "My right knee hurts, 5/10 for 3 days", "stage": "GUIDANCE", "body": "knee", "side": "right", "severity": "moderate", "duration": "days"},
+      {"text": "actually kaliwang tuhod", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "category": "joint", "emergency": false}
+    ]
+  },
+  {
+    "name": "English side correction preserves missing duration question",
+    "turns": [
+      {"text": "My left knee hurts 3/10", "stage": "ASK_DURATION", "body": "knee", "severity": "mild"},
+      {"text": "actually right knee", "stage": "ASK_DURATION", "body": "knee", "side": "right", "severity": "mild"},
+      {"text": "since yesterday", "stage": "GUIDANCE", "body": "knee", "side": "right", "severity": "mild", "duration": "acute"}
+    ]
+  },
+  {
+    "name": "New complaint does not inherit old assessment",
+    "turns": [
+      {"text": "My right knee hurts, 5/10 for 3 days", "stage": "GUIDANCE"},
+      {"text": "My left elbow hurts", "stage": "ASK_SEVERITY", "body": "elbow", "side": "left", "severity": null, "duration": null}
+    ]
+  }
+]

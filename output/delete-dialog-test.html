@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script type="module">
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import Dialog from '/src/pages/DeleteRecordDialog.jsx';
+import '/src/pages/appointments.css';
+function Test() {
+ const [open,setOpen]=React.useState(false);
+ const [fail,setFail]=React.useState(true);
+ const [calls,setCalls]=React.useState(0);
+ return React.createElement(React.Fragment,null,
+  React.createElement('button',{onClick:()=>setOpen(true)},'Open test dialog'),
+  React.createElement('label',null,React.createElement('input',{type:'checkbox',checked:fail,onChange:e=>setFail(e.target.checked)}),'Simulate failure'),
+  React.createElement('p',null,'Mock calls: '+calls),
+  open && React.createElement(Dialog,{target:{type:'doctor',label:'Test doctor',record:{id:'test'}},onCancel:()=>setOpen(false),onConfirm:async()=>{setCalls(n=>n+1);await new Promise(r=>setTimeout(r,300));if(fail)throw Error('Simulated API failure');setOpen(false)}}));
+}
+createRoot(document.getElementById('root')).render(React.createElement(Test));
+</script></body></html>

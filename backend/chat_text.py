@@ -20,8 +20,28 @@ def affirmed_text(text):
     return NEGATION.sub(" ", text)
 
 
+def retract_symptoms(original, message):
+    """Apply explicit corrections only; safety checks still use the original history."""
+    text = str(message or "").lower().replace("\u2019", "'")
+    for alias, replacement in RULES["aliases"].items():
+        text = re.sub(rf"\b{re.escape(alias)}\b", replacement, text)
+    if not re.search(RULES["correction_prefix"], text):
+        return original
+    denied = " ".join(match.group() for match in NEGATION.finditer(text))
+    for pattern in RULES["retractable_symptoms"]:
+        if re.search(rf"\b{pattern}\b", denied):
+            original = re.sub(rf"\b{pattern}\b", " ", original, flags=re.IGNORECASE)
+    return original
+
+
 def general_emergency(text):
     return any(re.search(pattern, affirmed_text(text)) for pattern in RULES["emergency_patterns"])
+
+
+def requested_language(text):
+    text = " ".join(str(text or "").lower().split())
+    return next((language for language, pattern in RULES["language_requests"].items()
+                 if re.fullmatch(pattern, text)), None)
 
 
 def laterality(text):

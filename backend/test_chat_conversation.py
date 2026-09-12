@@ -5,9 +5,27 @@ import unittest
 from app import process_message
 
 CASES = json.loads((Path(__file__).parent / "data/chat_conversation_cases.json").read_text())
+CASES += json.loads((Path(__file__).parent / "data/chat_correction_cases.json").read_text())
+CASES += json.loads((Path(__file__).parent / "data/chat_retraction_cases.json").read_text())
+CASES += json.loads((Path(__file__).parent / "data/chat_bilingual_cases.json").read_text())
 
 
 class ConversationTests(unittest.TestCase):
+    def test_language_request_is_explicit_and_bounded(self):
+        from chat_text import requested_language
+        self.assertEqual(requested_language("English please"), "english")
+        self.assertEqual(requested_language("Pakiusap sa Tagalog"), "filipino")
+        self.assertIsNone(requested_language("The doctor mentioned English please"))
+        self.assertIsNone(requested_language("I do not want English please"))
+
+    def test_retraction_is_explicit_and_symptom_specific(self):
+        from chat_text import retract_symptoms
+        original = 'my knee feels numb and swollen'
+        self.assertEqual(retract_symptoms(original, 'no numbness today'), original)
+        corrected = retract_symptoms(original, 'actually no numbness')
+        self.assertNotIn('numb', corrected)
+        self.assertIn('swollen', corrected)
+
     def test_emergency_api_contract(self):
         from app import app
         response = app.test_client().post('/api/chat', json={"message": "Hi, I cannot breathe"})
@@ -44,6 +62,8 @@ class ConversationTests(unittest.TestCase):
                         self.assertEqual(state["care_category"], turn["category"])
                     if "emergency" in turn:
                         self.assertEqual(bool(result.get("is_emergency")), turn["emergency"])
+                    for fragment in turn.get("reply_contains", []):
+                        self.assertIn(fragment.casefold(), result["reply"].casefold())
                     self.assertNotIn("confidence", state)
                     self.assertNotIn("intent", state)
 

@@ -7,6 +7,9 @@ import math
 import os
 import re
 import secrets
+import threading
+import time
+from collections import OrderedDict, deque
 from datetime import date, datetime, timedelta, timezone
 from functools import wraps
 from urllib.parse import quote, urlparse
@@ -18,7 +21,7 @@ from flask_cors import CORS
 
 from db import get_connection, row_to_json, rows_to_json
 from nlp_engine import mediguide_nlp
-from chat_text import affirmed_text, general_emergency
+from chat_text import affirmed_text, general_emergency, requested_language
 from chat_conversation import prepare_state
 
 
@@ -75,6 +78,79 @@ CORS(app, resources={
 })
 
 logging.basicConfig(level=logging.INFO)
+RATE_LIMIT_KEY = (
+    os.getenv("RATE_LIMIT_SECRET") or os.getenv("PATIENT_ACCESS_PEPPER") or ""
+).encode("utf-8") or secrets.token_bytes(32)
+
+
+class SlidingWindowRateLimiter:
+    """Thread-safe, bounded limiter for a single API process."""
+
+    def __init__(self, max_keys=4096):
+        self.max_keys = max_keys
+        self._buckets = OrderedDict()
+        self._lock = threading.Lock()
+
+    def check(self, key, limit, window_seconds, now=None):
+        current = time.monotonic() if now is None else now
+        cutoff = current - window_seconds
+        with self._lock:
+            timestamps = self._buckets.pop(key, deque())
+            while timestamps and timestamps[0] <= cutoff:
+                timestamps.popleft()
+            if len(timestamps) >= limit:
+                retry_after = max(1, math.ceil(window_seconds - (current - timestamps[0])))
+                self._buckets[key] = timestamps
+                return False, 0, retry_after
+            timestamps.append(current)
+            self._buckets[key] = timestamps
+            while len(self._buckets) > self.max_keys:
+                self._buckets.popitem(last=False)
+            return True, limit - len(timestamps), 0
+
+    def clear(self):
+        with self._lock:
+            self._buckets.clear()
+
+
+rate_limiter = SlidingWindowRateLimiter()
+
+
+def rate_limit_identity():
+    trust_proxy = os.getenv("TRUST_PROXY_HEADERS", "false").strip().lower() in {"1", "true", "yes"}
+    cloudflare_address = request.headers.get("CF-Connecting-IP", "").strip() if trust_proxy else ""
+    forwarded = request.headers.get("X-Forwarded-For", "") if trust_proxy and not cloudflare_address else ""
+    client_address = cloudflare_address or (
+        forwarded.rsplit(",", 1)[-1].strip() if forwarded else (request.remote_addr or "unknown")
+    )
+    source = f"ip:{client_address}"
+    return hmac.new(RATE_LIMIT_KEY, source.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def enforce_rate_limit(scope, limit, window_seconds):
+    key = f"{scope}:{rate_limit_identity()}"
+    allowed, remaining, retry_after = rate_limiter.check(key, limit, window_seconds)
+    g.rate_limit = {"limit": limit, "remaining": remaining, "window": window_seconds}
+    if allowed:
+        return None
+    response = jsonify({
+        "error": "Too many requests. Please wait before trying again.",
+        "code": "rate_limit_exceeded",
+        "retry_after_seconds": retry_after,
+    })
+    response.status_code = 429
+    response.headers["Retry-After"] = str(retry_after)
+    return response
+
+
+def rate_limited(scope, limit, window_seconds):
+    def decorator(handler):
+        @wraps(handler)
+        def protected(*args, **kwargs):
+            limited = enforce_rate_limit(scope, limit, window_seconds)
+            return limited if limited is not None else handler(*args, **kwargs)
+        return protected
+    return decorator
 
 
 @app.after_request
@@ -98,6 +174,11 @@ def add_security_headers(response):
         "/api/security",
     )):
         response.headers["Cache-Control"] = "no-store"
+    limit_info = getattr(g, "rate_limit", None)
+    if limit_info:
+        response.headers["X-RateLimit-Limit"] = str(limit_info["limit"])
+        response.headers["X-RateLimit-Remaining"] = str(limit_info["remaining"])
+        response.headers["X-RateLimit-Window"] = str(limit_info["window"])
     return response
 
 
@@ -468,6 +549,18 @@ def require_record_manager(handler):
     def protected(*args, **kwargs):
         if g.admin_user.get("clinic_role") == "doctor":
             return jsonify({"error": "Patient registration and archival require clinic management"}), 403
+        return handler(*args, **kwargs)
+    return protected
+
+
+def require_clinical_writer(handler):
+    @wraps(handler)
+    def protected(*args, **kwargs):
+        if g.admin_user.get("clinic_role") not in {"doctor", "clinic_admin", "super_admin"}:
+            return jsonify({
+                "error": "Clinical records can only be changed by authorized clinical staff",
+                "code": "clinical_write_forbidden",
+            }), 403
         return handler(*args, **kwargs)
     return protected
 
@@ -884,6 +977,7 @@ def health():
 
 
 @app.route("/api/security/password-exposure", methods=["POST"])
+@rate_limited("password_exposure", 10, 300)
 def check_password_exposure():
     payload = request.get_json(silent=True) or {}
     password = payload.get("password")
@@ -1011,9 +1105,16 @@ PATIENT_PROFILE_FIELDS = {
 
 
 def visible_patient_profile(patient):
-    if patient and g.admin_user.get("clinic_role") == "doctor":
+    if patient and g.admin_user.get("clinic_role") in {"doctor", "secretary"}:
         return {key: value for key, value in patient.items() if key != "clinical_notes"}
     return patient
+
+
+def visible_patient_encounter(encounter):
+    if not encounter or g.admin_user.get("clinic_role") != "secretary":
+        return encounter
+    hidden = {"diagnosis", "treatment_plan", "clinical_notes"}
+    return {key: value for key, value in encounter.items() if key not in hidden}
 
 
 def patient_profile_values(data, require_identity=False):
@@ -1127,7 +1228,7 @@ def get_patient(patient_id):
                       and (%s::uuid is null or e.doctor_id = %s::uuid)
                     order by e.visit_date desc, e.created_at desc
                 """, (patient_id, doctor_id, doctor_id))
-                encounters = rows_to_json(cursor.fetchall())
+                encounters = [visible_patient_encounter(item) for item in rows_to_json(cursor.fetchall())]
                 cursor.execute("""
                     select * from patient_documents d
                     where patient_id = %s and archived_at is null
@@ -1135,14 +1236,14 @@ def get_patient(patient_id):
                         where e.id = d.encounter_id and e.patient_id = d.patient_id and e.doctor_id = %s::uuid))
                     order by created_at desc
                 """, (patient_id, doctor_id, doctor_id))
-                documents = rows_to_json(cursor.fetchall())
+                documents = rows_to_json(cursor.fetchall()) if g.admin_user.get("clinic_role") != "secretary" else []
                 cursor.execute("""
                     select * from patient_encounters
                     where patient_id = %s and archived_at is not null
                       and (%s::uuid is null or doctor_id = %s::uuid)
                     order by visit_date desc
                 """, (patient_id, doctor_id, doctor_id))
-                archived_encounters = rows_to_json(cursor.fetchall())
+                archived_encounters = [visible_patient_encounter(item) for item in rows_to_json(cursor.fetchall())]
                 cursor.execute("""
                     select * from patient_documents d
                     where patient_id = %s and archived_at is not null
@@ -1150,7 +1251,18 @@ def get_patient(patient_id):
                         where e.id = d.encounter_id and e.patient_id = d.patient_id and e.doctor_id = %s::uuid))
                     order by created_at desc
                 """, (patient_id, doctor_id, doctor_id))
-                archived_documents = rows_to_json(cursor.fetchall())
+                archived_documents = rows_to_json(cursor.fetchall()) if g.admin_user.get("clinic_role") != "secretary" else []
+                amendments = []
+                if g.admin_user.get("clinic_role") != "secretary":
+                    cursor.execute("""
+                        select m.*
+                        from patient_encounter_amendments m
+                        join patient_encounters e on e.id = m.encounter_id
+                        where e.patient_id = %s
+                          and (%s::uuid is null or e.doctor_id = %s::uuid)
+                        order by m.created_at asc
+                    """, (patient_id, doctor_id, doctor_id))
+                    amendments = rows_to_json(cursor.fetchall())
         return jsonify({
             "patient": patient,
             "appointments": appointments,
@@ -1158,6 +1270,7 @@ def get_patient(patient_id):
             "documents": documents,
             "archived_encounters": archived_encounters,
             "archived_documents": archived_documents,
+            "amendments": amendments,
         })
     except Exception as exc:
         logging.exception("Get patient failed: %s", exc)
@@ -1169,6 +1282,11 @@ def get_patient(patient_id):
 @require_record_manager
 def create_patient():
     data = request.get_json() or {}
+    if g.admin_user.get("clinic_role") == "secretary" and "clinical_notes" in data:
+        return jsonify({
+            "error": "Secretaries cannot create clinical notes",
+            "code": "clinical_write_forbidden",
+        }), 403
     try:
         values = patient_profile_values(data, require_identity=True)
         columns = list(values)
@@ -1194,8 +1312,11 @@ def create_patient():
 @app.route("/api/patients/<patient_id>", methods=["PATCH"])
 @require_admin
 def update_patient(patient_id):
-    if g.admin_user.get("clinic_role") == "doctor" and "clinical_notes" in (request.get_json() or {}):
-        return jsonify({"error": "Record clinical notes in your own encounter"}), 403
+    if g.admin_user.get("clinic_role") in {"doctor", "secretary"} and "clinical_notes" in (request.get_json() or {}):
+        return jsonify({
+            "error": "Shared clinical notes cannot be changed by this role",
+            "code": "clinical_write_forbidden",
+        }), 403
     try:
         values = patient_profile_values(request.get_json() or {})
         if not values:
@@ -1315,6 +1436,7 @@ def delete_patient(patient_id):
 
 @app.route("/api/patients/<patient_id>/encounters", methods=["POST"])
 @require_admin
+@require_clinical_writer
 def create_patient_encounter(patient_id):
     data = request.get_json() or {}
     if assigned_doctor_id(g.admin_user):
@@ -1366,6 +1488,7 @@ def create_patient_encounter(patient_id):
 
 @app.route("/api/encounters/<encounter_id>", methods=["PATCH"])
 @require_admin
+@require_clinical_writer
 def update_patient_encounter(encounter_id):
     data = request.get_json() or {}
     doctor_id = assigned_doctor_id(g.admin_user)
@@ -1387,11 +1510,19 @@ def update_patient_encounter(encounter_id):
                 error = require_doctor_record_access(cursor, encounter_id=encounter_id)
                 if error:
                     return error
+                cursor.execute("""
+                    select patient_id, status from patient_encounters
+                    where id = %s and archived_at is null for update
+                """, (encounter_id,))
+                existing = cursor.fetchone()
+                if not existing:
+                    return jsonify({"error": "Active encounter not found"}), 404
+                if existing["status"] == "completed":
+                    return jsonify({
+                        "error": "Completed encounters are locked. Add an attributed amendment instead.",
+                        "code": "encounter_completed_locked",
+                    }), 409
                 if "appointment_id" in data:
-                    cursor.execute("select patient_id from patient_encounters where id = %s for update", (encounter_id,))
-                    existing = cursor.fetchone()
-                    if not existing:
-                        return jsonify({"error": "Encounter not found"}), 404
                     error = validate_record_links(cursor, data, existing["patient_id"], encounter=True)
                     if error:
                         return error
@@ -1410,8 +1541,60 @@ def update_patient_encounter(encounter_id):
         return jsonify({"error": "Unable to update clinical encounter"}), 500
 
 
+@app.route("/api/encounters/<encounter_id>/amendments", methods=["POST"])
+@require_admin
+@require_clinical_writer
+def create_encounter_amendment(encounter_id):
+    data = request.get_json() or {}
+    try:
+        reason = limited_field(data, "reason", 500, required=True)
+        amendment = limited_field(data, "amendment", 5000, required=True)
+        if len(reason) < 3 or len(amendment) < 3:
+            raise ValueError("Amendment reason and text must each contain at least 3 characters")
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                error = require_doctor_record_access(cursor, encounter_id=encounter_id)
+                if error:
+                    return error
+                cursor.execute("""
+                    select status from patient_encounters
+                    where id = %s and archived_at is null for update
+                """, (encounter_id,))
+                encounter = cursor.fetchone()
+                if not encounter:
+                    return jsonify({"error": "Active encounter not found"}), 404
+                if encounter["status"] != "completed":
+                    return jsonify({
+                        "error": "Amendments are only used for completed encounters; edit this draft directly.",
+                        "code": "encounter_not_completed",
+                    }), 409
+                cursor.execute("""
+                    insert into patient_encounter_amendments (
+                        encounter_id, author_id, author_email, reason, amendment
+                    ) values (%s, %s, %s, %s, %s)
+                    returning *
+                """, (
+                    encounter_id,
+                    g.admin_user.get("id"),
+                    g.admin_user.get("email") or "unknown",
+                    reason,
+                    amendment,
+                ))
+                created = row_to_json(cursor.fetchone())
+                write_audit_log(cursor, "amend", "encounter", encounter_id, {
+                    "amendment_id": created["id"], "reason": reason,
+                })
+        return jsonify({"amendment": created}), 201
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception as exc:
+        logging.exception("Create encounter amendment failed: %s", exc)
+        return jsonify({"error": "Unable to add encounter amendment"}), 500
+
+
 @app.route("/api/encounters/<encounter_id>/archive", methods=["POST"])
 @require_admin
+@require_clinical_writer
 def archive_patient_encounter(encounter_id):
     data = request.get_json() or {}
     try:
@@ -1437,6 +1620,7 @@ def archive_patient_encounter(encounter_id):
 
 @app.route("/api/encounters/<encounter_id>/restore", methods=["POST"])
 @require_admin
+@require_clinical_writer
 def restore_patient_encounter(encounter_id):
     try:
         with get_connection() as connection:
@@ -1461,6 +1645,7 @@ def restore_patient_encounter(encounter_id):
 
 @app.route("/api/patients/<patient_id>/documents", methods=["POST"])
 @require_admin
+@require_clinical_writer
 def create_patient_document(patient_id):
     data = request.get_json() or {}
     try:
@@ -1502,6 +1687,7 @@ def create_patient_document(patient_id):
 
 @app.route("/api/documents/<document_id>", methods=["PATCH"])
 @require_admin
+@require_clinical_writer
 def update_patient_document(document_id):
     data = request.get_json() or {}
     allowed = {"encounter_id", "title", "document_type", "file_url", "notes"}
@@ -1545,6 +1731,7 @@ def update_patient_document(document_id):
 
 @app.route("/api/documents/<document_id>/archive", methods=["POST"])
 @require_admin
+@require_clinical_writer
 def archive_patient_document(document_id):
     data = request.get_json() or {}
     try:
@@ -1570,6 +1757,7 @@ def archive_patient_document(document_id):
 
 @app.route("/api/documents/<document_id>/restore", methods=["POST"])
 @require_admin
+@require_clinical_writer
 def restore_patient_document(document_id):
     try:
         with get_connection() as connection:
@@ -1771,6 +1959,7 @@ def decline_staff_request(user_id):
 @app.route("/api/staff", methods=["GET"])
 @require_super_admin
 def list_clinic_staff():
+    archived = request.args.get("archived", "false").lower() == "true"
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
@@ -1778,9 +1967,9 @@ def list_clinic_staff():
                     select s.*, d.name as doctor_name
                     from clinic_staff s
                     left join doctors d on d.id = s.doctor_id
-                    where s.archived_at is null
+                    where (s.archived_at is not null) = %s
                     order by s.full_name nulls last, s.email
-                """)
+                """, (archived,))
                 staff = rows_to_json(cursor.fetchall())
         return jsonify({"staff": staff})
     except Exception as exc:
@@ -1900,6 +2089,45 @@ def archive_clinic_staff(user_id):
     except Exception as exc:
         logging.exception("Archive clinic staff failed: %s", exc)
         return jsonify({"error": "Unable to archive clinic staff"}), 500
+
+
+@app.route("/api/staff/<user_id>/restore", methods=["POST"])
+@require_super_admin
+def restore_clinic_staff(user_id):
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    select s.user_id, s.email,
+                           exists (select 1 from auth.users u
+                                   where u.id = s.user_id
+                                     and lower(u.email) = lower(s.email)) as identity_matches
+                    from clinic_staff s
+                    where s.user_id = %s and s.archived_at is not null
+                    for update of s
+                """, (user_id,))
+                member = cursor.fetchone()
+                if not member:
+                    return jsonify({"error": "Archived staff record not found"}), 404
+                if not member["identity_matches"]:
+                    return jsonify({
+                        "error": "This archived record no longer matches its Supabase login. An administrator must verify and repair the account identity before restoring it.",
+                        "code": "staff_identity_mismatch",
+                    }), 409
+                # Restore visibility only; access and related doctor schedules stay disabled.
+                cursor.execute("""
+                    update clinic_staff
+                    set archived_at = null, archived_by = null,
+                        is_active = false, updated_at = now()
+                    where user_id = %s and archived_at is not null
+                    returning *
+                """, (user_id,))
+                staff = row_to_json(cursor.fetchone())
+                write_audit_log(cursor, "restore", "clinic_staff", user_id, {"is_active": False})
+        return jsonify({"staff": staff})
+    except Exception as exc:
+        logging.exception("Restore clinic staff failed: %s", exc)
+        return jsonify({"error": "Unable to restore clinic staff"}), 500
 
 
 ALLOWED_APPOINTMENT_STATUSES = {
@@ -2782,6 +3010,10 @@ def list_appointments():
         return jsonify({"error": "Invalid appointment status"}), 400
 
     is_admin = request.headers.get("Authorization", "").startswith("Bearer ")
+    if not is_admin:
+        limited = enforce_rate_limit("appointment_lookup", 10, 300)
+        if limited is not None:
+            return limited
     if archived and not is_admin:
         return jsonify({
             "error": "Clinic admin authentication required",
@@ -2836,6 +3068,7 @@ def list_appointments():
 
 
 @app.route("/api/appointments", methods=["POST"])
+@rate_limited("appointment_create", 5, 600)
 def create_appointment():
     data = request.get_json() or {}
     if data.get("consent_to_data_processing") is not True:
@@ -3693,6 +3926,7 @@ def list_appointment_documents():
 
 
 @app.route("/api/appointments/<appointment_id>/documents", methods=["POST"])
+@rate_limited("appointment_upload", 10, 600)
 def upload_appointment_document(appointment_id):
     document_type = str(request.form.get("document_type", "")).strip()
     uploaded_file = request.files.get("file")
@@ -3791,6 +4025,9 @@ def request_too_large(_error):
 
 def process_message(message, state):
     source = state if isinstance(state, dict) else {}
+    preference = requested_language(message)
+    if preference:
+        source = {**source, "preferred_language": preference}
     language = language_for(message, source)
     clean = affirmed_text(message)
     previous = source.get("original_message", source.get("originalMessage", ""))
@@ -4001,6 +4238,7 @@ def _process_message_legacy(message, state, safety_only=False):
 
 
 @app.route("/api/chat", methods=["POST"])
+@rate_limited("chat", 30, 60)
 def chat():
     try:
         data = request.get_json(silent=True)
@@ -4067,6 +4305,7 @@ def facilities():
 
 
 @app.route("/api/directions", methods=["POST"])
+@rate_limited("directions", 10, 60)
 def directions():
     if request.content_length and request.content_length > 2048:
         return jsonify({

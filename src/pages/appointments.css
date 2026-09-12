@@ -1263,6 +1263,8 @@
 .clinical-record-form input,
 .clinical-record-form select,
 .clinical-record-form textarea,
+.clinical-amendment-form input,
+.clinical-amendment-form textarea,
 .document-record-form input,
 .document-record-form select,
 .clinic-data-table select {
@@ -1313,6 +1315,38 @@
 
 .clinical-record-form textarea {
   min-height: 76px;
+}
+
+.clinical-amendment-form {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  background: #eff6ff;
+}
+
+.clinical-amendment-form > span {
+  color: #475569;
+  font-size: 0.82rem;
+}
+
+.clinical-amendment-form input,
+.clinical-amendment-form textarea {
+  width: 100%;
+}
+
+.clinical-amendment {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  padding-left: 10px;
+  border-left: 3px solid #2563eb;
+}
+
+.clinical-amendment strong {
+  color: #1e3a8a;
+  font-size: 0.82rem;
 }
 
 .clinical-record-list,

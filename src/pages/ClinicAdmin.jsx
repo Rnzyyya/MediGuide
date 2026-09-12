@@ -77,6 +77,7 @@ import {
 import ClinicCalendar from './ClinicCalendar'
 import ClinicPatients from './ClinicPatients'
 import ClinicStaff from './ClinicStaff'
+import ArchivedStaff from './ArchivedStaff'
 import DeleteRecordDialog from './DeleteRecordDialog'
 import { doctorAccountStatus } from '../services/doctorAccountStatus'
 import { getAdminWorkspacePath, getAllowedAdminSections, normalizeAdminRole } from '../services/adminAccess'
@@ -1693,6 +1694,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
               Archived records are hidden from active clinic workflows. Restoring an appointment does not reopen it. Only a super admin can permanently delete archived data.
             </p>
 
+            {adminRole === 'super_admin' && <ArchivedStaff setStatusMessage={setStatusMessage} />}
             <div className="archive-group">
               <h3>Patients</h3>
               {archivedPatients.length === 0 ? (

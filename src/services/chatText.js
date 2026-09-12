@@ -14,6 +14,26 @@ export function generalEmergency(text) {
   return rules.emergency_patterns.some((pattern) => new RegExp(pattern).test(affirmedText(text)))
 }
 
+export function requestedLanguage(value) {
+  const text = String(value || '').trim().toLowerCase().replace(/\s+/g, ' ')
+  return Object.entries(rules.language_requests).find(([, pattern]) => new RegExp(pattern).test(text))?.[0] || null
+}
+
+export function retractSymptoms(original, message) {
+  let text = String(message || '').toLowerCase().replaceAll('\u2019', "'")
+  for (const [alias, replacement] of Object.entries(rules.aliases)) {
+    text = text.replace(new RegExp(`\\b${alias}\\b`, 'g'), replacement)
+  }
+  if (!new RegExp(rules.correction_prefix).test(text)) return original
+  const denied = [...text.matchAll(negation)].map((match) => match[0]).join(' ')
+  for (const pattern of rules.retractable_symptoms) {
+    if (new RegExp(`\\b${pattern}\\b`).test(denied)) {
+      original = original.replace(new RegExp(`\\b${pattern}\\b`, 'gi'), ' ')
+    }
+  }
+  return original
+}
+
 export function orthopedicWarning(text, normalized) {
   const raw = affirmedText(text)
   const safety = rules.orthopedic_safety

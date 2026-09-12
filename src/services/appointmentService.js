@@ -371,6 +371,14 @@ export function updatePatientEncounter(encounterId, payload) {
   })
 }
 
+export function createEncounterAmendment(encounterId, payload) {
+  return request(`/api/encounters/${encounterId}/amendments`, {
+    admin: true,
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
 export function archivePatientEncounter(encounterId, reason = '') {
   return request(`/api/encounters/${encounterId}/archive`, {
     admin: true,
@@ -419,8 +427,12 @@ export function restorePatientDocument(documentId) {
   })
 }
 
-export function listClinicStaff() {
-  return request('/api/staff', { admin: true })
+export function listClinicStaff({ archived = false } = {}) {
+  return request(`/api/staff${archived ? '?archived=true' : ''}`, { admin: true })
+}
+
+export function restoreClinicStaff(userId) {
+  return request(`/api/staff/${userId}/restore`, { admin: true, method: 'POST' })
 }
 
 export function listClinicStaffRequests() {

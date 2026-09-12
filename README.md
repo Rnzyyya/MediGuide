@@ -239,6 +239,30 @@ a `VITE_*` variable or place it in the frontend deployment. Appointment files
 are stored in the private `appointment-documents` bucket and are accessed only
 through authorized API requests.
 
+### Completed Clinical Record Amendments
+
+Run `backend/clinical_amendments_migration.sql` in Supabase before deploying a
+backend version that includes controlled amendments. Draft encounters remain
+editable, but completed encounters are locked. Corrections are appended with a
+required reason, the authenticated staff identity, and a server timestamp; the
+original completed record is not overwritten. Secretaries cannot read or write
+clinical amendments.
+
+### API Rate Limits
+
+The backend applies bounded per-process sliding-window limits to chat, password
+exposure checks, public appointment lookup and creation, document uploads, and
+live directions. Requests use a keyed hash of the client address, and raw
+addresses and authorization tokens are not stored by the limiter. Set a strong
+backend-only `RATE_LIMIT_SECRET` in production. Enable `TRUST_PROXY_HEADERS`
+only when the API is behind a trusted reverse proxy, as configured for Render.
+On Render, the limiter prefers Cloudflare's protected `CF-Connecting-IP`
+header and uses the nearest forwarded address only as a fallback.
+A `429` response includes `Retry-After` and rate-limit headers. If the API is
+scaled to multiple workers or instances,
+replace this limiter with a shared Redis-backed limiter so limits apply across
+the entire deployment.
+
 ### Clinic Staff Registration
 
 Clinic staff create their own account at `/staff-access`; manual Supabase

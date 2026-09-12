@@ -2,47 +2,138 @@
 
 import argparse
 import json
+import hashlib
 from pathlib import Path
 import statistics
 import time
 
-from app import process_message
+EXPECTATIONS = {
+    "stage", "side", "severity", "duration", "category", "emergency",
+    "language", "severity_uncertain", "duration_uncertain", "body", "reply_contains",
+}
+BOOLEAN_FIELDS = {"emergency", "severity_uncertain", "duration_uncertain"}
 
 
-def evaluate(cases):
+def validate_cases(cases):
+    if not isinstance(cases, list) or not cases:
+        raise ValueError("Provide a nonempty list of conversations")
+    names = set()
+    for index, case in enumerate(cases, 1):
+        if not isinstance(case, dict) or set(case) != {"name", "turns"}:
+            raise ValueError(f"Conversation {index} must contain only name and turns")
+        name = case["name"]
+        if not isinstance(name, str) or not name.strip() or name.strip() in names:
+            raise ValueError(f"Conversation {index} needs a unique, nonempty name")
+        names.add(name.strip())
+        if not isinstance(case["turns"], list) or not case["turns"]:
+            raise ValueError(f"Conversation {index} needs at least one turn")
+        for number, turn in enumerate(case["turns"], 1):
+            location = f"Conversation {index}, turn {number}"
+            if not isinstance(turn, dict):
+                raise ValueError(f"{location} must be an object")
+            if set(turn) - EXPECTATIONS - {"text"}:
+                raise ValueError(f"{location} contains unsupported fields")
+            if not isinstance(turn.get("text"), str) or not turn["text"].strip():
+                raise ValueError(f"{location} needs nonempty text")
+            if not EXPECTATIONS.intersection(turn):
+                raise ValueError(f"{location} needs at least one expectation")
+            for key in EXPECTATIONS.intersection(turn):
+                value = turn[key]
+                if key == "reply_contains":
+                    valid = isinstance(value, list) and bool(value) and all(isinstance(item, str) and item.strip() for item in value)
+                elif key in BOOLEAN_FIELDS:
+                    valid = type(value) is bool
+                else:
+                    valid = isinstance(value, str) and bool(value.strip())
+                    valid = valid or (value is None and key in {"side", "severity", "duration", "category"})
+                if not valid:
+                    raise ValueError(f"{location} has an invalid {key} expectation")
+
+
+def evaluate(cases, processor=None):
+    validate_cases(cases)
+    if processor is None:
+        from app import process_message
+        processor = process_message
     failures, durations = [], []
+    by_check = {}
+    by_language = {}
+    emergency_confusion = {
+        "true_positive": 0,
+        "true_negative": 0,
+        "false_positive": 0,
+        "false_negative": 0,
+    }
     total_turns = passed_turns = passed_conversations = 0
     for case in cases:
         state, passed = None, True
         for index, turn in enumerate(case["turns"]):
             started = time.perf_counter()
-            result = process_message(turn["text"], state)
+            result = processor(turn["text"], state)
             durations.append((time.perf_counter() - started) * 1000)
             state = result["state"]
             actual = {**state, "category": state.get("care_category"), "emergency": bool(result.get("is_emergency"))}
             checks = {key: actual.get(key) == turn[key] for key in ("stage", "side", "severity", "duration", "category", "emergency", "language", "severity_uncertain", "duration_uncertain") if key in turn}
             if "body" in turn:
                 checks["body"] = turn["body"] in state.get("affected_body_parts", [])
+            if "reply_contains" in turn:
+                checks["reply_contains"] = all(fragment.casefold() in result.get("reply", "").casefold() for fragment in turn["reply_contains"])
+            turn_passed = all(checks.values())
+            for key, success in checks.items():
+                counts = by_check.setdefault(key, {"checked": 0, "passed": 0})
+                counts["checked"] += 1
+                counts["passed"] += int(success)
+            if "language" in turn:
+                counts = by_language.setdefault(turn["language"], {"turns": 0, "passed_turns": 0})
+                counts["turns"] += 1
+                counts["passed_turns"] += int(turn_passed)
+            if "emergency" in turn:
+                expected = turn["emergency"]
+                observed = actual["emergency"]
+                if expected and observed:
+                    emergency_confusion["true_positive"] += 1
+                elif not expected and not observed:
+                    emergency_confusion["true_negative"] += 1
+                elif not expected and observed:
+                    emergency_confusion["false_positive"] += 1
+                else:
+                    emergency_confusion["false_negative"] += 1
             total_turns += 1
-            if all(checks.values()):
+            if turn_passed:
                 passed_turns += 1
             else:
                 passed = False
                 failures.append({"case": case["name"], "turn": index + 1, "failed_checks": [k for k, v in checks.items() if not v]})
         passed_conversations += int(passed)
     return {
+        "case_set_sha256": hashlib.sha256(json.dumps(cases, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest(),
         "conversations": len(cases), "passed_conversations": passed_conversations,
         "turns": total_turns, "passed_turns": passed_turns,
         "processing_latency_median_ms": round(statistics.median(durations), 2) if durations else None,
         "failures": failures,
+        "by_check": by_check,
+        "by_language": by_language,
+        "emergency_confusion": emergency_confusion,
         "interpretation": "Researcher-authored regression evaluation, not clinical or independent validation. Latency excludes network and model startup.",
     }
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--cases", type=Path, default=Path(__file__).parent / "data/chat_conversation_cases.json")
+    parser.add_argument("--cases", type=Path, nargs="+", default=[
+        Path(__file__).parent / "data" / name for name in (
+            "chat_conversation_cases.json", "chat_correction_cases.json", "chat_retraction_cases.json", "chat_bilingual_cases.json"
+        )
+    ])
     args = parser.parse_args()
-    report = evaluate(json.loads(args.cases.read_text(encoding="utf-8")))
+    try:
+        cases = []
+        for path in args.cases:
+            loaded = json.loads(path.read_text(encoding="utf-8"))
+            validate_cases(loaded)
+            cases.extend(loaded)
+        report = evaluate(cases)
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
     print(json.dumps(report, indent=2))
     raise SystemExit(bool(report["failures"]))

@@ -26,5 +26,9 @@ services:
         sync: false
       - key: PATIENT_ACCESS_PEPPER
         generateValue: true
+      - key: RATE_LIMIT_SECRET
+        generateValue: true
+      - key: TRUST_PROXY_HEADERS
+        value: "true"
       - key: OPENROUTESERVICE_API_KEY
         sync: false

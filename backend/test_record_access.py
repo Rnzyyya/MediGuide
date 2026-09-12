@@ -7,6 +7,7 @@ import app as api
 
 
 DOCTOR = {"id": "staff-a", "clinic_role": "doctor", "clinic_staff_doctor_id": "doctor-a"}
+SECRETARY = {"id": "staff-s", "clinic_role": "secretary"}
 
 
 class Cursor:
@@ -58,6 +59,7 @@ class RecordAccessTests(unittest.TestCase):
             ("PATCH", "/api/patients/patient-b", {"full_name": "Synthetic Patient"}),
             ("POST", "/api/patients/patient-b/encounters", {}),
             ("PATCH", "/api/encounters/encounter-b", {"diagnosis": "Synthetic"}),
+            ("POST", "/api/encounters/encounter-b/amendments", {"reason": "Correction", "amendment": "Synthetic amendment"}),
             ("POST", "/api/encounters/encounter-b/archive", {}),
             ("POST", "/api/encounters/encounter-b/restore", {}),
             ("POST", "/api/patients/patient-b/documents", {"title": "Synthetic", "file_url": "https://example.com/test.pdf"}),
@@ -120,7 +122,7 @@ class RecordAccessTests(unittest.TestCase):
         cursor = Cursor([{"exists": 1}, {"id": "patient-a", "full_name": "Synthetic"}])
         response = self.call("GET", "/api/patients/patient-a", cursor)
         self.assertEqual(response.status_code, 200, response.get_json())
-        self.assertEqual(len(cursor.calls), 7)
+        self.assertEqual(len(cursor.calls), 8)
         for sql, params in cursor.calls[2:]:
             self.assertIn("doctor_id = %s::uuid", sql)
             self.assertEqual(params, ("patient-a", "doctor-a", "doctor-a"))
@@ -160,13 +162,13 @@ class RecordAccessTests(unittest.TestCase):
         self.assertEqual(insert[:3], ("patient-a", None, "doctor-a"))
 
     def test_document_relink_api_rejects_cross_patient_target(self):
-        cursor = Cursor([{"exists": 1}, {"patient_id": "patient-a"}, None])
+        cursor = Cursor([{"exists": 1}, {"patient_id": "patient-a", "status": "draft"}, None])
         response = self.call("PATCH", "/api/documents/document-a", cursor, data={"encounter_id": "encounter-b"})
         self.assertEqual(response.status_code, 404)
         self.assertFalse(any(sql.startswith("update") for sql, _ in cursor.calls))
 
     def test_encounter_relink_api_rejects_cross_patient_target(self):
-        cursor = Cursor([{"exists": 1}, {"patient_id": "patient-a"}, None])
+        cursor = Cursor([{"exists": 1}, {"patient_id": "patient-a", "status": "draft"}, None])
         response = self.call("PATCH", "/api/encounters/encounter-a", cursor, data={"appointment_id": "appointment-b"})
         self.assertEqual(response.status_code, 404)
         self.assertFalse(any(sql.startswith("update") for sql, _ in cursor.calls))
@@ -186,11 +188,113 @@ class RecordAccessTests(unittest.TestCase):
         response = self.call("PATCH", "/api/patients/patient-a", data={"clinical_notes": "Overwrite"})
         self.assertEqual(response.status_code, 403)
 
+    def test_secretary_cannot_read_clinical_note_fields(self):
+        patient = {"id": "patient-a", "clinical_notes": "Private clinical note"}
+        encounter = {
+            "id": "encounter-a", "chief_complaint": "Knee pain",
+            "diagnosis": "Synthetic diagnosis", "treatment_plan": "Synthetic plan",
+            "clinical_notes": "Synthetic clinical note",
+        }
+        with api.app.test_request_context():
+            api.g.admin_user = SECRETARY
+            self.assertNotIn("clinical_notes", api.visible_patient_profile(patient))
+            visible = api.visible_patient_encounter(encounter)
+            self.assertEqual(visible["chief_complaint"], "Knee pain")
+            self.assertNotIn("diagnosis", visible)
+            self.assertNotIn("treatment_plan", visible)
+            self.assertNotIn("clinical_notes", visible)
+
+    def test_secretary_patient_response_redacts_clinical_content(self):
+        patient = {"id": "patient-a", "full_name": "Synthetic", "clinical_notes": "Private"}
+        encounter = {
+            "id": "encounter-a", "chief_complaint": "Knee pain",
+            "diagnosis": "Synthetic diagnosis", "treatment_plan": "Synthetic plan",
+            "clinical_notes": "Synthetic clinical note",
+        }
+        document = {"id": "document-a", "title": "Synthetic diagnostic result", "file_url": "https://example.invalid/private"}
+        cursor = Cursor([patient], [[], [encounter], [document], [encounter], [document]])
+        response = self.call("GET", "/api/patients/patient-a", cursor, SECRETARY)
+        self.assertEqual(response.status_code, 200)
+        payload = response.get_json()
+        self.assertNotIn("clinical_notes", payload["patient"])
+        self.assertNotIn("diagnosis", payload["encounters"][0])
+        self.assertNotIn("treatment_plan", payload["encounters"][0])
+        self.assertNotIn("clinical_notes", payload["encounters"][0])
+        self.assertEqual(payload["documents"], [])
+        self.assertEqual(payload["archived_documents"], [])
+
+    def test_secretary_clinical_mutations_stop_before_database_access(self):
+        routes = [
+            ("POST", "/api/patients/patient-a/encounters"),
+            ("PATCH", "/api/encounters/encounter-a"),
+            ("POST", "/api/encounters/encounter-a/amendments"),
+            ("POST", "/api/encounters/encounter-a/archive"),
+            ("POST", "/api/encounters/encounter-a/restore"),
+            ("POST", "/api/patients/patient-a/documents"),
+            ("PATCH", "/api/documents/document-a"),
+            ("POST", "/api/documents/document-a/archive"),
+            ("POST", "/api/documents/document-a/restore"),
+        ]
+        for method, path in routes:
+            with self.subTest(method=method, path=path):
+                cursor = Cursor()
+                response = self.call(method, path, cursor, SECRETARY)
+                self.assertEqual(response.status_code, 403)
+                self.assertEqual(response.get_json()["code"], "clinical_write_forbidden")
+                self.assertEqual(cursor.calls, [])
+
+    def test_secretary_cannot_set_shared_clinical_notes(self):
+        for method, path in [("POST", "/api/patients"), ("PATCH", "/api/patients/patient-a")]:
+            with self.subTest(method=method):
+                cursor = Cursor()
+                response = self.call(method, path, cursor, SECRETARY, {"clinical_notes": "Synthetic"})
+                self.assertEqual(response.status_code, 403)
+                self.assertEqual(response.get_json()["code"], "clinical_write_forbidden")
+                self.assertEqual(cursor.calls, [])
+
+    def test_secretary_can_still_register_demographic_profile(self):
+        cursor = Cursor([{"id": "patient-a", "full_name": "Synthetic Patient", "contact_number": "09170000000"}])
+        response = self.call("POST", "/api/patients", cursor, SECRETARY, {
+            "full_name": "Synthetic Patient", "contact_number": "09170000000",
+        })
+        self.assertEqual(response.status_code, 201, response.get_json())
+        self.assertTrue(any(sql.startswith("insert into patient_profiles") for sql, _ in cursor.calls))
+
     def test_doctor_can_update_own_encounter(self):
-        cursor = Cursor([{"exists": 1}, {"id": "encounter-a", "doctor_id": "doctor-a"}])
+        cursor = Cursor([
+            {"exists": 1},
+            {"patient_id": "patient-a", "status": "draft"},
+            {"id": "encounter-a", "doctor_id": "doctor-a"},
+        ])
         response = self.call("PATCH", "/api/encounters/encounter-a", cursor, data={"clinical_notes": "Synthetic note"})
         self.assertEqual(response.status_code, 200)
         self.assertTrue(any(sql.startswith("update patient_encounters") for sql, _ in cursor.calls))
+
+    def test_completed_encounter_is_locked_against_overwrite(self):
+        cursor = Cursor([{"exists": 1}, {"patient_id": "patient-a", "status": "completed"}])
+        response = self.call("PATCH", "/api/encounters/encounter-a", cursor, data={"diagnosis": "Replacement"})
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.get_json()["code"], "encounter_completed_locked")
+        self.assertFalse(any(sql.startswith("update patient_encounters") for sql, _ in cursor.calls))
+
+    def test_doctor_can_append_attributed_amendment_to_completed_encounter(self):
+        doctor = {**DOCTOR, "email": "doctor@example.invalid"}
+        cursor = Cursor([{"exists": 1}, {"status": "completed"}, {"id": "amendment-a"}])
+        response = self.call("POST", "/api/encounters/encounter-a/amendments", cursor, doctor, {
+            "reason": "Correct transcription", "amendment": "The documented side should read left.",
+        })
+        self.assertEqual(response.status_code, 201, response.get_json())
+        insert = next(params for sql, params in cursor.calls if sql.startswith("insert into patient_encounter_amendments"))
+        self.assertEqual(insert[:3], ("encounter-a", "staff-a", "doctor@example.invalid"))
+
+    def test_draft_encounter_rejects_amendment(self):
+        cursor = Cursor([{"exists": 1}, {"status": "draft"}])
+        response = self.call("POST", "/api/encounters/encounter-a/amendments", cursor, data={
+            "reason": "Correction", "amendment": "Edit the draft directly instead.",
+        })
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.get_json()["code"], "encounter_not_completed")
+        self.assertFalse(any(sql.startswith("insert into patient_encounter_amendments") for sql, _ in cursor.calls))
 
     def test_unreadable_staff_directory_does_not_trust_old_metadata(self):
         verified = Mock(status_code=200, json=lambda: {"id": "staff-a", "email": "test@example.invalid", "app_metadata": {"role": "super_admin"}})

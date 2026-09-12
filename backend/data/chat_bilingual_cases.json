@@ -1,0 +1,37 @@
+[
+  {"name":"English numeric followup retains language","turns":[
+    {"text":"My knee hurts","stage":"ASK_SEVERITY","language":"english","body":"knee","reply_contains":["How much"]},
+    {"text":"3","stage":"ASK_DURATION","language":"english","severity":"mild","reply_contains":["When"]},
+    {"text":"today","stage":"GUIDANCE","language":"english","duration":"acute"}
+  ]},
+  {"name":"Tagalog numeric followup retains language","turns":[
+    {"text":"Masakit tuhod ko","stage":"ASK_SEVERITY","language":"filipino","body":"knee","reply_contains":["Gaano"]},
+    {"text":"3","stage":"ASK_DURATION","language":"filipino","severity":"mild","reply_contains":["Kailan"]},
+    {"text":"ilang araw na","stage":"GUIDANCE","language":"filipino","duration":"days"}
+  ]},
+  {"name":"Taglish complete details","turns":[
+    {"text":"Masakit left knee ko, 5/10 for 3 days","stage":"GUIDANCE","language":"filipino","body":"knee","side":"left","severity":"moderate","duration":"days"}
+  ]},
+  {"name":"Tagalog typo clarification","turns":[
+    {"text":"masakit tuhud ko","stage":"ASK_SEVERITY","language":"filipino","body":"knee","reply_contains":["Gaano"]},
+    {"text":"5/10","stage":"ASK_DURATION","language":"filipino","reply_contains":["Kailan"]}
+  ]},
+  {"name":"English vague sensation clarifies","turns":[
+    {"text":"My knee feels weird","stage":"ASK_SYMPTOMS","language":"english","body":"knee","reply_contains":["What feels different"]},
+    {"text":"pain 3/10 today","stage":"GUIDANCE","language":"english","body":"knee"}
+  ]},
+  {"name":"Tagalog vague sensation clarifies","turns":[
+    {"text":"yung tuhod ko","stage":"ASK_SYMPTOMS","language":"filipino","body":"knee","reply_contains":["Ano ang nararamdaman"]},
+    {"text":"masakit 3/10 ilang araw na","stage":"GUIDANCE","language":"filipino","body":"knee"}
+  ]},
+  {"name":"Explicit switch to English retains symptom context","turns":[
+    {"text":"Masakit tuhod ko 3/10","stage":"ASK_DURATION","language":"filipino"},
+    {"text":"English please","stage":"ASK_DURATION","language":"english","body":"knee","severity":"mild","reply_contains":["When"]},
+    {"text":"ilang araw na","stage":"GUIDANCE","language":"english","duration":"days"}
+  ]},
+  {"name":"Explicit switch to Tagalog retains symptom context","turns":[
+    {"text":"My knee hurts 3/10","stage":"ASK_DURATION","language":"english"},
+    {"text":"Tagalog please","stage":"ASK_DURATION","language":"filipino","body":"knee","severity":"mild","reply_contains":["Kailan"]},
+    {"text":"today","stage":"GUIDANCE","language":"filipino","duration":"acute"}
+  ]}
+]

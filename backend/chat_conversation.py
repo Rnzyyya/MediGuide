@@ -1,7 +1,7 @@
 """Conversation context without model labels or diagnostic confidence in state."""
 
 import re
-from chat_text import affirmed_text, laterality
+from chat_text import affirmed_text, laterality, retract_symptoms
 
 
 def prepare_state(message, state, nlp, severity_detector, duration_detector):
@@ -29,11 +29,16 @@ def prepare_state(message, state, nlp, severity_detector, duration_detector):
     normalized = nlp._normalize_for_model(text)
     parts = nlp.extract_body_parts(normalized)
     old_parts = nlp.extract_body_parts(nlp._normalize_for_model(original))
+    if len(old_parts) <= 1 and (not parts or set(parts).issubset(old_parts)):
+        original = retract_symptoms(original, message)
     # An explicit new complaint starts a new assessment; laterality-only edits do not.
     new_concern = bool(parts and old_parts and set(parts).isdisjoint(old_parts)
                        and nlp.has_orthopedic_signal(normalized))
     correction = bool(re.search(r"\b(actually|correction|i meant|pala|ibig kong sabihin)\b", text))
-    if new_concern or (correction and parts):
+    side_only_correction = bool(correction and laterality(message) and parts
+                                and set(parts) == set(old_parts)
+                                and not nlp.has_orthopedic_signal(normalized))
+    if new_concern or (correction and parts and not side_only_correction):
         original = text
         if new_concern and not correction:
             state.pop("severity", None)

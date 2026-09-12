@@ -1,9 +1,28 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import cases from '../backend/data/chat_conversation_cases.json' with { type: 'json' }
+import corrections from '../backend/data/chat_correction_cases.json' with { type: 'json' }
+import retractions from '../backend/data/chat_retraction_cases.json' with { type: 'json' }
+import bilingual from '../backend/data/chat_bilingual_cases.json' with { type: 'json' }
 import { fallbackOrthopedicReply, sendMessageToAPI } from '../src/services/chatEngine.js'
+import { requestedLanguage, retractSymptoms } from '../src/services/chatText.js'
 
-for (const scenario of cases) {
+test('language request is explicit and bounded', () => {
+  assert.equal(requestedLanguage('English please'), 'english')
+  assert.equal(requestedLanguage('Pakiusap sa Tagalog'), 'filipino')
+  assert.equal(requestedLanguage('The doctor mentioned English please'), null)
+  assert.equal(requestedLanguage('I do not want English please'), null)
+})
+
+test('retraction requires explicit correction and preserves other symptoms', () => {
+  const original = 'my knee feels numb and swollen'
+  assert.equal(retractSymptoms(original, 'no numbness today'), original)
+  const corrected = retractSymptoms(original, 'actually no numbness')
+  assert.ok(!corrected.includes('numb'))
+  assert.ok(corrected.includes('swollen'))
+})
+
+for (const scenario of [...cases, ...corrections, ...retractions, ...bilingual]) {
   test(scenario.name, () => {
     let state = null
     for (const turn of scenario.turns) {
@@ -11,11 +30,12 @@ for (const scenario of cases) {
       state = result.newState
       assert.equal(state.stage, turn.stage, turn.text)
       for (const field of ['side', 'severity', 'duration', 'language', 'severity_uncertain', 'duration_uncertain']) {
-        if (turn[field]) assert.equal(state[field], turn[field], turn.text)
+        if (field in turn) assert.equal(state[field] ?? null, turn[field], turn.text)
       }
       if (turn.body) assert.ok(state.affected_body_parts.includes(turn.body), turn.text)
       if (turn.category) assert.equal(state.care_category, turn.category, turn.text)
       if ('emergency' in turn) assert.equal(Boolean(result.isEmergency), turn.emergency)
+      for (const fragment of turn.reply_contains || []) assert.ok(result.botReply.toLowerCase().includes(fragment.toLowerCase()), turn.text)
     }
   })
 }
