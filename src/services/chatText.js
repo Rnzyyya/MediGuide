@@ -47,9 +47,9 @@ export function orthopedicWarning(text, normalized) {
 }
 
 export function laterality(text) {
-  const value = affirmedText(text).replace(/\b(?:not|hindi|di)\s+(?:the |my |ang )?(?:left|right|kaliwa|kanan)(?:ng)?\b/g, '')
+  const value = affirmedText(text).replace(/\b(?:not|hindi|di)\s+(?:the |my |ang )?(?:left|right|kaliwa(?:ng)?|kanan(?:g)?)\b/g, '')
   if (/\b(?:both|bilateral|pareho|magkabilang|dalawang)\b/.test(value)) return 'both'
-  const matches = [...value.matchAll(/\b(left|right|kaliwa|kanan)(?:ng)?\b/g)]
+  const matches = [...value.matchAll(/\b(left|right|kaliwa(?:ng)?|kanan(?:g)?)\b/g)]
   if (!matches.length) return null
   return /^(left|kaliwa)/.test(matches.at(-1)[1]) ? 'left' : 'right'
 }

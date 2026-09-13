@@ -614,11 +614,15 @@ RESET_WORDS = [
     "start over",
     "reset",
     "new conversation",
+    "new symptoms",
+    "describe new symptoms",
     "restart",
     "clear",
     "ulit",
     "simula ulit",
     "bagong usapan",
+    "bagong sintomas",
+    "panibagong sintomas",
 ]
 
 NAVIGATION_PHRASES = [
@@ -4090,7 +4094,24 @@ def process_message(message, state):
         return {"reply": acknowledgment + pick(language, "When did this start?", "Kailan ito nagsimula?"),
                 "state": {**context, "stage": "ASK_DURATION"}, "chips": duration_chips(language)}
     if context.get("severity_uncertain") or context.get("duration_uncertain"):
-        return {"reply": acknowledgment + pick(language,
+        known_details = []
+        if context.get("severity") and not context.get("severity_uncertain"):
+            known_details.append(pick(
+                language,
+                f"Severity: {severity_label(context['severity'], language)}",
+                f"Tindi: {severity_label(context['severity'], language)}",
+            ))
+        if context.get("duration") and not context.get("duration_uncertain"):
+            known_details.append(pick(
+                language,
+                f"Duration: {duration_label(context['duration'], language)}",
+                f"Tagal: {duration_label(context['duration'], language)}",
+            ))
+        detail_summary = (
+            f"<strong>{pick(language, 'What I understood', 'Naintindihan ko')}:</strong> "
+            f"{html.escape('; '.join(known_details))}. "
+        ) if known_details else ""
+        return {"reply": acknowledgment + detail_summary + pick(language,
                     "Some details are uncertain, so I cannot reliably assess the urgency. Please contact a healthcare professional for assessment. Seek immediate help for severe or rapidly worsening symptoms, sudden weakness, or breathing difficulty. You can add or correct details here. This is not a diagnosis.",
                     "May hindi tiyak na detalye kaya hindi ko matutukoy nang maaasahan ang urgency. Makipag-ugnayan sa healthcare professional para masuri. Humingi agad ng tulong kung matindi o mabilis lumalala ang sintomas, biglang nanghihina, o hirap huminga. Maaari kang magdagdag o magwasto ng detalye. Hindi ito diagnosis."),
                 "state": {**context, "stage": "GUIDANCE"}, "chips": next_step_chips(language)}

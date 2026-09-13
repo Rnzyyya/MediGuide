@@ -33,5 +33,11 @@
     {"text":"My knee hurts 3/10","stage":"ASK_DURATION","language":"english"},
     {"text":"Tagalog please","stage":"ASK_DURATION","language":"filipino","body":"knee","severity":"mild","reply_contains":["Kailan"]},
     {"text":"today","stage":"GUIDANCE","language":"filipino","duration":"acute"}
+  ]},
+  {"name":"Tagalog new symptoms resets uncertain assessment","turns":[
+    {"text":"Masakit ang kanang tuhod ko","stage":"ASK_SEVERITY","language":"filipino","body":"knee","side":"right"},
+    {"text":"Hindi ko alam","stage":"ASK_DURATION","language":"filipino","severity_uncertain":true,"reply_contains":["Kailan"]},
+    {"text":"Ilang araw","stage":"GUIDANCE","language":"filipino","duration":"days","severity_uncertain":true,"reply_contains":["Naintindihan ko","Tagal: Ilang araw"]},
+    {"text":"Bagong sintomas","stage":"ASK_SYMPTOMS","language":"filipino","reply_contains":["Na-restart ang usapan"]}
   ]}
 ]

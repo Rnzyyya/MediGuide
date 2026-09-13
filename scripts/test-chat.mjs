@@ -5,7 +5,7 @@ import corrections from '../backend/data/chat_correction_cases.json' with { type
 import retractions from '../backend/data/chat_retraction_cases.json' with { type: 'json' }
 import bilingual from '../backend/data/chat_bilingual_cases.json' with { type: 'json' }
 import { fallbackOrthopedicReply, sendMessageToAPI } from '../src/services/chatEngine.js'
-import { requestedLanguage, retractSymptoms } from '../src/services/chatText.js'
+import { laterality, requestedLanguage, retractSymptoms } from '../src/services/chatText.js'
 
 test('language request is explicit and bounded', () => {
   assert.equal(requestedLanguage('English please'), 'english')
@@ -20,6 +20,11 @@ test('retraction requires explicit correction and preserves other symptoms', () 
   const corrected = retractSymptoms(original, 'actually no numbness')
   assert.ok(!corrected.includes('numb'))
   assert.ok(corrected.includes('swollen'))
+})
+
+test('natural Tagalog laterality is understood', () => {
+  assert.equal(laterality('masakit ang kanang tuhod'), 'right')
+  assert.equal(laterality('masakit ang kaliwang tuhod'), 'left')
 })
 
 for (const scenario of [...cases, ...corrections, ...retractions, ...bilingual]) {
@@ -44,6 +49,26 @@ test('backend state can finish locally', () => {
   const result = fallbackOrthopedicReply('3 days', { stage: 'ASK_DURATION', original_message: 'My knee hurts', severity: 'moderate', symptoms: ['knee pain'], care_category: 'joint' })
   assert.equal(result.newState.stage, 'GUIDANCE')
   assert.ok(result.newState.affected_body_parts.includes('knee'))
+})
+
+test('new symptoms clears the local assessment', () => {
+  const result = fallbackOrthopedicReply('Bagong sintomas', {
+    stage: 'GUIDANCE',
+    language: 'filipino',
+    original_message: 'masakit ang kanang tuhod ko',
+    affected_body_parts: ['knee'],
+    side: 'right',
+    duration: 'days',
+    severity_uncertain: true,
+  })
+
+  assert.deepEqual(result.newState, {
+    schema_version: 1,
+    stage: 'ASK_SYMPTOMS',
+    language: 'filipino',
+  })
+  assert.match(result.botReply, /Na-restart ang usapan/i)
+  assert.doesNotMatch(result.botReply, /hindi tiyak na detalye/i)
 })
 
 test('emergency does not wait for the network', async () => {

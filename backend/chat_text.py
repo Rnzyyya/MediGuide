@@ -46,10 +46,15 @@ def requested_language(text):
 
 def laterality(text):
     text = affirmed_text(text)
-    text = re.sub(r"\b(?:not|hindi|di)\s+(?:the |my |ang )?(?:left|right|kaliwa|kanan)(?:ng)?\b", "", text)
+    side_pattern = r"(?:left|right|kaliwa(?:ng)?|kanan(?:g)?)"
+    text = re.sub(
+        rf"\b(?:not|hindi|di)\s+(?:the |my |ang )?{side_pattern}\b",
+        "",
+        text,
+    )
     if re.search(r"\b(?:both|bilateral|pareho|magkabilang|dalawang)\b", text):
         return "both"
-    matches = list(re.finditer(r"\b(left|right|kaliwa|kanan)(?:ng)?\b", text))
+    matches = list(re.finditer(rf"\b({side_pattern})\b", text))
     if not matches:
         return None
     return "left" if matches[-1][1].startswith(("left", "kaliwa")) else "right"

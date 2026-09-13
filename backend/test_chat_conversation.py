@@ -26,6 +26,11 @@ class ConversationTests(unittest.TestCase):
         self.assertNotIn('numb', corrected)
         self.assertIn('swollen', corrected)
 
+    def test_natural_tagalog_laterality(self):
+        from chat_text import laterality
+        self.assertEqual(laterality("masakit ang kanang tuhod"), "right")
+        self.assertEqual(laterality("masakit ang kaliwang tuhod"), "left")
+
     def test_emergency_api_contract(self):
         from app import app
         response = app.test_client().post('/api/chat', json={"message": "Hi, I cannot breathe"})
@@ -71,6 +76,26 @@ class ConversationTests(unittest.TestCase):
         response = process_message("3 days", {"stage": "ASK_DURATION", "originalMessage": "My left knee hurts", "severity": "moderate"})
         self.assertEqual(response["state"]["stage"], "GUIDANCE")
         self.assertIn("knee", response["state"]["affected_body_parts"])
+
+    def test_new_symptoms_clears_previous_assessment(self):
+        state = {
+            "stage": "GUIDANCE",
+            "language": "filipino",
+            "original_message": "masakit ang kanang tuhod ko",
+            "affected_body_parts": ["knee"],
+            "side": "right",
+            "duration": "days",
+            "severity_uncertain": True,
+        }
+
+        response = process_message("Bagong sintomas", state)
+
+        self.assertEqual(response["state"], {
+            "stage": "ASK_SYMPTOMS",
+            "language": "filipino",
+        })
+        self.assertIn("Na-restart ang usapan", response["reply"])
+        self.assertNotIn("hindi tiyak na detalye", response["reply"].casefold())
 
     def test_html_input_is_not_returned_unescaped(self):
         response = process_message('<img src=x onerror=alert(1)> knee pain 3/10 today', None)

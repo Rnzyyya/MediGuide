@@ -58,6 +58,24 @@ function affectedPartText(analysis, language) {
     .join(', ')
 }
 
+function knownDetailSummary(state, language) {
+  const details = []
+  if (state.severity && !state.severity_uncertain) {
+    const values = language === 'filipino'
+      ? { mild: 'Banayad', moderate: 'Katamtaman', severe: 'Malubha' }
+      : { mild: 'Mild', moderate: 'Moderate', severe: 'Severe' }
+    details.push(`${language === 'filipino' ? 'Tindi' : 'Severity'}: ${values[state.severity]}`)
+  }
+  if (state.duration && !state.duration_uncertain) {
+    const values = language === 'filipino'
+      ? { acute: 'Ngayon o kamakailan', days: 'Ilang araw', chronic: 'Mahigit isang linggo o paulit-ulit' }
+      : { acute: 'Today or recent', days: 'A few days', chronic: 'More than a week or recurring' }
+    details.push(`${language === 'filipino' ? 'Tagal' : 'Duration'}: ${values[state.duration]}`)
+  }
+  if (!details.length) return ''
+  return `<strong>${language === 'filipino' ? 'Naintindihan ko' : 'What I understood'}:</strong> ${details.join('; ')}. `
+}
+
 function buildFallbackGuidance(state, durationText) {
   const analysis = state.analysis || analyzeOrthopedicSymptoms(state.originalMessage || '')
   const severity = state.severity
@@ -156,8 +174,24 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
       'Maaaring medical emergency ito. Tumawag sa 911 o humingi agad ng emergency care. Huwag maghintay ng clinic appointment o magmaneho. Humingi ng tulong sa taong malapit sa iyo.')
     return { ...result, showChips: safety.redFlags.length ? [] : result.showChips, isEmergency: safety.redFlags.length > 0, isUrgent: safety.urgentFlags.length > 0 }
   }
-  if (includesAny(message, ['start over', 'restart', 'describe new symptoms', 'bagong sintomas', 'ulit'])) {
-    return { botReply: pickFallback(language, 'What symptom are you experiencing?', 'Anong sintomas ang nararamdaman mo?'), newState: { schema_version: 1, stage: 'ASK_SYMPTOMS', language }, showChips: ['Knee pain', 'Back pain'], source: 'fallback' }
+  if (includesAny(message, [
+    'start over', 'reset', 'new conversation', 'new symptoms',
+    'describe new symptoms', 'restart', 'clear', 'ulit',
+    'simula ulit', 'bagong usapan', 'bagong sintomas',
+    'panibagong sintomas',
+  ])) {
+    return {
+      botReply: pickFallback(
+        language,
+        'Conversation restarted. Tell me what joint, muscle, bone, back, neck, or injury symptom you are experiencing.',
+        'Na-restart ang usapan. Sabihin mo kung anong sintomas sa kasukasuan, kalamnan, buto, likod, leeg, o injury ang nararamdaman mo.',
+      ),
+      newState: { schema_version: 1, stage: 'ASK_SYMPTOMS', language },
+      showChips: language === 'filipino'
+        ? ['Masakit ang tuhod', 'Masakit ang likod', 'Napilay', 'Masakit ang balikat']
+        : ['Knee pain', 'Back pain', 'Twisted ankle', 'Shoulder pain'],
+      source: 'fallback',
+    }
   }
   if (includesAny(message, [...APPOINTMENT_PHRASES, ...NAVIGATION_PHRASES, 'impormasyon ng klinika'])
       || (!current.primary && includesAny(message, GREETING_PHRASES))) {
@@ -219,7 +253,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
     newState: { ...context, stage: 'ASK_DURATION' }, showChips: language === 'filipino' ? ['Ngayon lang', 'Ilang araw', 'Mahigit isang linggo', 'Hindi ko alam'] : ['Today', 'A few days', 'More than a week', "I don't know"], source: 'fallback',
   }
   if (context.severity_uncertain || context.duration_uncertain) return {
-    botReply: acknowledgment + pickFallback(language,
+    botReply: acknowledgment + knownDetailSummary(context, language) + pickFallback(language,
       'Some details are uncertain, so I cannot reliably assess the urgency. Please contact a healthcare professional for assessment. Seek immediate help for severe or rapidly worsening symptoms, sudden weakness, or breathing difficulty. You can add or correct details here. This is not a diagnosis.',
       'May hindi tiyak na detalye kaya hindi ko matutukoy nang maaasahan ang urgency. Makipag-ugnayan sa healthcare professional para masuri. Humingi agad ng tulong kung matindi o mabilis lumalala ang sintomas, biglang nanghihina, o hirap huminga. Maaari kang magdagdag o magwasto ng detalye. Hindi ito diagnosis.'),
     newState: { ...context, stage: 'GUIDANCE' }, showChips: ['Book appointment', 'Start over'], source: 'fallback',
