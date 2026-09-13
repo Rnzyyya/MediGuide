@@ -287,21 +287,22 @@ These sources inform conservative warning rules; they do not validate the bot.
 
 ## Interpretation Limits
 
-### September 14 Balanced Conversation Regression
+### September 14 Balanced and Adversarial Conversation Regression
 
-The default conversation regression benchmark now contains 100 unique
-researcher-authored conversations and 178 turns. The added cases are stored in
-`backend/data/chat_balanced_cases.json` and remain separate from model-training
-data. The benchmark has 10 explicit category checks for each supported routing
-category: joint, injury, spine, nerve, bone, and muscle. It also contains 60
-English and 64 Filipino language-labeled turns.
+The default conversation regression benchmark now contains 120 unique
+researcher-authored conversations and 200 turns. The expanded cases are stored
+in `backend/data/chat_balanced_cases.json` and
+`backend/data/chat_adversarial_cases.json`; both remain separate from
+model-training data. The benchmark has at least 10 explicit checks for each
+supported routing category: joint, injury, spine, nerve, bone, and muscle. It
+also contains 78 English and 68 Filipino language-labeled turns.
 
-The September 14, 2026 run passed 100/100 conversations and 178/178 turns. The
-Wilson 95% interval was 96.30-100.00% for conversations and 97.89-100.00% for
-turns. Emergency expectations produced 19 true positives, 67 true negatives,
+The September 14, 2026 run passed 120/120 conversations and 200/200 turns. The
+Wilson 95% interval was 96.90-100.00% for conversations and 98.12-100.00% for
+turns. Emergency expectations produced 24 true positives, 84 true negatives,
 zero false positives, and zero false negatives. Emergency sensitivity was
-100.00% with a Wilson 95% interval of 83.18-100.00%; specificity was 100.00%
-with a Wilson 95% interval of 94.58-100.00%.
+100.00% with a Wilson 95% interval of 86.20-100.00%; specificity was 100.00%
+with a Wilson 95% interval of 95.63-100.00%.
 
 Generate the machine-readable and thesis-readable reports from the repository
 root with:
@@ -311,17 +312,20 @@ python backend/evaluate_conversations.py --json-output output/chatbot-evaluation
 ```
 
 The benchmark SHA-256 for that run was
-`a9357d3bc49f30f253734bd2245d4626abb310fb93536429b7c151418da603f2`.
-The test suite enforces exactly 100 conversations, all six categories, at least
-10 checks per category, at least 15 emergency-positive expectations, and at
-least 50 emergency-negative expectations.
+`c4a60b34bd0b32fcfb066b65f2eedb3145ad327184f883a6bcecb1d1256b51c9`.
+The test suite enforces 100-150 uniquely named conversations, all six
+categories, at least 10 checks per category, at least 15 emergency-positive
+expectations, and at least 50 emergency-negative expectations.
 
-The same 100 conversations also run against the browser's offline fallback.
-The September 14 parity run passed all 109 JavaScript chatbot tests. Expanding
-the shared suite initially exposed 15 fallback-only parsing gaps involving
-Filipino body terms, injury vocabulary, soreness and aching, and lower-back
-canonicalization; those gaps were corrected without changing the backend
-expectations or emergency rules.
+The same 120 conversations also run against the browser's offline fallback.
+The September 14 parity run passed all 131 JavaScript chatbot tests. Expanding
+the shared suite first exposed 15 fallback-only parsing gaps involving Filipino
+body terms, injury vocabulary, soreness and aching, and lower-back
+canonicalization. The adversarial extension then exposed five failures caused
+by two scope-handling defects: generic out-of-scope replies omitted language
+metadata, and a bare condition name could enter the severity intake without an
+affected body part. These gaps were corrected without weakening emergency
+rules or allowing the chatbot to diagnose a condition.
 
 These cases were authored while developing the chatbot, so the result is a
 regression score, not an independent clinical accuracy estimate. The frozen

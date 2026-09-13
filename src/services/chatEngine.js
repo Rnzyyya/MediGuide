@@ -420,6 +420,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
     botReply: pickFallback(language, 'Which body part is affected? You can also tell me whether it is on the left, right, or both sides.', 'Aling bahagi ng katawan ang apektado? Maaari mong sabihin kung kaliwa, kanan, o magkabilang panig.'),
     newState: { ...context, stage: 'ASK_SYMPTOMS' }, showChips: ['Knee', 'Shoulder', 'Back', 'Ankle'], source: 'fallback',
   }
+  if (!analysis.affectedParts.length) return legacyFallbackReply(message, context)
   if (!analysis.primary) {
     if (analysis.affectedParts.length) return {
       botReply: pickFallback(language,
@@ -590,7 +591,7 @@ function legacyFallbackReply(message, conversationState = null) {
 
   return {
     botReply: 'Please describe your orthopedic symptom or open the clinic page for schedule and directions.',
-      newState: { stage: 'ASK_SYMPTOMS' },
+      newState: { stage: 'ASK_SYMPTOMS', language },
       showChips: ['Describe symptoms', 'Book appointment', 'Clinic info'],
       navigateTo: null,
       error: false,

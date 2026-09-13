@@ -164,7 +164,7 @@ if __name__ == "__main__":
     parser.add_argument("--cases", type=Path, nargs="+", default=[
         Path(__file__).parent / "data" / name for name in (
             "chat_conversation_cases.json", "chat_correction_cases.json", "chat_retraction_cases.json",
-            "chat_bilingual_cases.json", "chat_balanced_cases.json",
+            "chat_bilingual_cases.json", "chat_balanced_cases.json", "chat_adversarial_cases.json",
         )
     ])
     parser.add_argument("--json-output", type=Path, help="Optional path for the JSON report")
