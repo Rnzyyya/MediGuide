@@ -72,6 +72,47 @@ phrasing is covered.
 
 ## Multi-Turn Regression
 
+## Baseline Ablation
+
+Run the reproducible rule-only, model-only, and deployed-pipeline comparison:
+
+```powershell
+cd backend
+.\venv\Scripts\python.exe -B evaluate_nlp_baselines.py
+```
+
+The comparison uses the 103 routing, rejection, emergency, and urgent-warning
+cases from the researcher-authored development benchmark. It reports the exact
+benchmark fingerprint and failures for each baseline.
+
+The September 13, 2026 run used benchmark SHA-256
+`59cec666cdb0f13bbb07d3d34db6bbd8edf29fbda0318530319b691611b7fb61`:
+
+| Baseline | Routing | Out-of-scope rejection | Emergency recall | Urgent recall | Combined checks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Rule only | 48/48 | 25/25 | 24/24 | 6/6 | 103/103 |
+| Model only | 37/48 | 0/25 | 0/24 | 0/6 | 37/103 |
+| Deployed hybrid | 48/48 | 25/25 | 24/24 | 6/6 | 103/103 |
+
+- **Rule only:** shared Filipino normalization, orthopedic-signal rules, broad
+  category rules, and warning rules. The classifier is not called.
+- **Model only:** shared Filipino normalization and the classifier's internal
+  disease output mapped to a non-diagnostic broad concern type. It deliberately
+  has no rule-based rejection or warning detector.
+- **Deployed hybrid:** the current production path. The model confidence gates
+  accepted orthopedic text, but rules choose the broad category and every
+  emergency or urgent warning.
+
+This ablation makes an architectural limitation explicit: the deployed broad
+category is not a blend of model and rule predictions, and its safety behavior
+comes entirely from rules. Results from this development benchmark must not be
+reported as independent, clinical, or diagnostic accuracy. The cases were used
+while developing the rules, so this benchmark structurally favors the rule
+paths and cannot establish that they generalize. Repeat the comparison on frozen
+clinician labels before making thesis effectiveness claims. The combined column
+is an exact-match total across four different tasks, not a clinical accuracy
+measure.
+
 ### September 12 Bilingual Evaluation Validation
 
 The default conversation evaluator now loads four regression files: original
