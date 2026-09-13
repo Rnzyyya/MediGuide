@@ -191,6 +191,23 @@ all source rows are marked `specialist-approved`. Repeatedly tuning against this
 same holdout would contaminate it, so the next model iteration needs new training
 data and a newly frozen independent test set.
 
+### Balanced Category Training Candidates
+
+`backend/data/orthopedic_category_training_candidates.csv` provides the next
+training-data iteration without touching the frozen 80-row holdout or 40-case
+clinician review packet. It contains 144 synthetic candidates: 24 per broad
+category, 48 per language, and eight in every category-language pair. Its source
+CSV SHA-256 is
+`632ded24b7f164ca4bda37f39d98dd7300494cebf3e29761fd4ea9d5954e8a27`.
+
+All rows are currently `pending-specialist-review`; their proposed labels must
+not be treated as approved annotations. `CATEGORY_CORPUS_REVIEW.md` defines the
+blinded review workflow. `category_training_corpus.py` validates exact IDs,
+columns, normalized uniqueness, frozen-data separation, review state, and both
+the proposed and approved category-language matrices. Its training loader fails
+closed until all 144 rows are specialist-approved with notes and the corrected
+labels remain balanced.
+
 ### September 12 Bilingual Evaluation Validation
 
 The default conversation evaluator now loads four regression files: original

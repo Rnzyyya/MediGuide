@@ -24,6 +24,18 @@ that excludes this file and reports overlap, macro metrics, language results,
 and calibration. Its labels are still researcher-authored and pending specialist
 review, so that report remains development evidence.
 
+## `orthopedic_category_training_candidates.csv`
+
+This separate file contains 144 synthetic candidates for a future six-category
+model: 24 each for joint, injury, spine, nerve, bone, and muscle concerns. Every
+category contains eight English, eight Filipino, and eight Taglish candidates.
+The proposed labels are not approved medical annotations.
+
+Follow `CATEGORY_CORPUS_REVIEW.md` and run `category_training_corpus.py` before
+review. Training remains blocked until all rows have a valid specialist-approved
+category and reviewer note, the approved category-language matrix remains
+balanced, and no normalized text overlaps the frozen evaluation files.
+
 ## External dataset decision
 
 MIMIC-IV-ED was considered because it contains deidentified emergency-department
