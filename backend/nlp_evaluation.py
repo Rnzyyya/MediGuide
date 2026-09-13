@@ -140,6 +140,9 @@ SEVERITY_CASES = [
     ("The pain is 9/10 and unbearable", "severe"),
     ("Hindi ako makatulog dahil sa sobrang sakit", "severe"),
     ("It hurts but I did not rate it", None),
+    ("hindi pala malubha, banayad lang", "mild"),
+    ("mild pala, matindi na ngayon", "severe"),
+    ("hindi masyadong masakit, kaya pa naman", "mild"),
 ]
 
 DURATION_CASES = [
@@ -158,6 +161,9 @@ DURATION_CASES = [
     ("for three months", "chronic"),
     ("dalawang linggo na", "chronic"),
     ("I cannot remember when it started", "unknown"),
+    ("hindi pala ilang araw, ngayon lang nagsimula", "acute"),
+    ("ngayon lang akala ko, dalawang linggo na pala", "chronic"),
+    ("ngayong umaga nagsimula", "acute"),
 ]
 
 

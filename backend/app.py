@@ -704,36 +704,36 @@ def is_appointment_request(text):
 
 def detect_severity(text):
     lower = affirmed_text(text)
-    score_match = re.search(r"\b(10|[0-9])\s*(?:/|out of)\s*10\b", lower)
-    score = None
-    if score_match:
-        score = int(score_match.group(1))
-    if not score_match:
-        number_words = {
-            "zero": 0,
-            "one": 1,
-            "two": 2,
-            "three": 3,
-            "four": 4,
-            "five": 5,
-            "six": 6,
-            "seven": 7,
-            "eight": 8,
-            "nine": 9,
-            "ten": 10,
-        }
-        word_match = re.search(
-            r"\b(zero|one|two|three|four|five|six|seven|eight|nine|ten)\s+out of\s+(?:ten|10)\b",
-            lower,
-        )
-        if word_match:
-            score = number_words[word_match.group(1)]
-    if score is not None:
+    candidates = []
+
+    def score_label(score):
         if score >= 7:
             return "severe"
         if score >= 4:
             return "moderate"
         return "mild"
+
+    for match in re.finditer(r"\b(10|[0-9])\s*(?:/|out of)\s*10\b", lower):
+        candidates.append((match.start(), score_label(int(match.group(1)))))
+
+    number_words = {
+        "zero": 0,
+        "one": 1,
+        "two": 2,
+        "three": 3,
+        "four": 4,
+        "five": 5,
+        "six": 6,
+        "seven": 7,
+        "eight": 8,
+        "nine": 9,
+        "ten": 10,
+    }
+    for match in re.finditer(
+        r"\b(zero|one|two|three|four|five|six|seven|eight|nine|ten)\s+out of\s+(?:ten|10)\b",
+        lower,
+    ):
+        candidates.append((match.start(), score_label(number_words[match.group(1)])))
 
     severe = [
         "severe",
@@ -779,6 +779,7 @@ def detect_severity(text):
         "hirap kumilos",
         "lumalala",
         "palala nang palala",
+        "sakto lang",
     ]
     mild = [
         "mild",
@@ -788,30 +789,32 @@ def detect_severity(text):
         "kaunti",
         "konti",
         "tolerable",
+        "hindi masyado",
+        "kaya pa naman",
     ]
 
-    if any(word in lower for word in severe):
-        return "severe"
-    if any(word in lower for word in moderate):
-        return "moderate"
-    if any(word in lower for word in mild):
-        return "mild"
-    return None
+    for label, phrases in (("severe", severe), ("moderate", moderate), ("mild", mild)):
+        for phrase in phrases:
+            candidates.extend(
+                (match.start(), label)
+                for match in re.finditer(re.escape(phrase), lower)
+            )
+    return max(candidates, default=(-1, None), key=lambda item: item[0])[1]
 
 
 def detect_duration(text):
     lower = text.lower()
-    if re.search(
-        r"(\d+\s*(week|month|year)|week|month|year|chronic|long time|"
-        r"matagal|linggo|buwan|taon|paulit ulit|paulit-ulit)",
-        lower,
-    ):
-        return "chronic"
-    if re.search(r"(\d+\s*days?|few days|couple days|ilang araw|mga araw|araw)", lower):
-        return "days"
-    if re.search(r"(today|yesterday|just now|hours?|kanina|ngayon|kahapon|oras)", lower):
-        return "acute"
-    return "unknown"
+    patterns = (
+        ("chronic", r"\b(?:\d+\s*)?(?:weeks?|months?|years?)\b|\b(?:chronic|long time|matagal|linggo|buwan|taon|paulit ulit|paulit-ulit)\b"),
+        ("days", r"\b(?:\d+\s*days?|few days|couple days|ilang araw|mga araw|araw)\b"),
+        ("acute", r"\b(?:today|yesterday|just now|hours?|kanina(?:ng)?|ngayon(?:g)?|kahapon|oras)\b"),
+    )
+    candidates = [
+        (match.start(), label)
+        for label, pattern in patterns
+        for match in re.finditer(pattern, lower)
+    ]
+    return max(candidates, default=(-1, "unknown"), key=lambda item: item[0])[1]
 
 
 def severity_label(severity, language):

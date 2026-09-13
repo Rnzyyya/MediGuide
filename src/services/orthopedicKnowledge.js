@@ -237,62 +237,44 @@ export function analyzeOrthopedicSymptoms(text) {
 
 export function classifySeverity(message, selectedSeverity) {
   const normalized = normalizeOrthopedicText(`${message} ${selectedSeverity || ''}`)
-  const scoreMatch = normalized.match(/\b(10|[0-9])\s*(?:\/|out of)\s*10\b/)
-  if (scoreMatch) {
-    const score = Number(scoreMatch[1])
+  const candidates = []
+  const scoreLabel = (score) => {
     if (score >= 7) return 'severe'
     if (score >= 4) return 'moderate'
     return 'mild'
   }
-
-  if (
-    ['severe', 'unbearable', 'extreme', 'very painful', 'cannot walk', 'cannot move',
-      'cannot bear weight', 'cannot sleep', 'deformed', 'grabe', 'sobra', 'sobrang sakit']
-      .concat(['malubha', 'matindi'])
-      .some((term) => normalized.includes(term))
-  ) {
-    return 'severe'
+  for (const match of normalized.matchAll(/\b(10|[0-9])\s*(?:\/|out of)\s*10\b/g)) {
+    candidates.push([match.index, scoreLabel(Number(match[1]))])
   }
-
-  if (
-    ['moderate', 'worse', 'getting worse',
-      'painful to move', 'medyo', 'katamtaman']
-      .some((term) => normalized.includes(term))
-  ) {
-    return 'moderate'
+  const phrases = {
+    severe: ['severe', 'unbearable', 'extreme', 'very painful', 'cannot walk', 'cannot move', 'cannot bear weight', 'cannot sleep', 'deformed', 'grabe', 'sobra', 'sobrang sakit', 'malubha', 'matindi'],
+    moderate: ['moderate', 'worse', 'getting worse', 'painful to move', 'medyo', 'katamtaman', 'sakto lang'],
+    mild: ['mild', 'slight', 'a little', 'tolerable', 'banayad', 'kaunti', 'konti', 'hindi masyado', 'kaya pa naman'],
   }
-
-  if (
-    ['mild', 'slight', 'a little', 'tolerable', 'banayad', 'kaunti', 'konti']
-      .some((term) => normalized.includes(term))
-  ) {
-    return 'mild'
+  for (const [label, terms] of Object.entries(phrases)) {
+    for (const term of terms) {
+      let index = normalized.indexOf(term)
+      while (index !== -1) {
+        candidates.push([index, label])
+        index = normalized.indexOf(term, index + term.length)
+      }
+    }
   }
-
-  return null
+  return candidates.sort((left, right) => right[0] - left[0])[0]?.[1] || null
 }
 
 export function classifyDuration(message) {
   const normalized = normalizeOrthopedicText(message)
-  if (
-    /\b(\d+\s*(weeks?|months?|years?)|weeks?|months?|years?|chronic|long time)\b/.test(normalized)
-    || /(matagal|linggo|buwan|taon|paulit-ulit|paulit ulit)/.test(normalized)
-  ) {
-    return 'chronic'
+  const patterns = {
+    chronic: /\b(?:\d+\s*)?(?:weeks?|months?|years?)\b|\b(?:chronic|long time|matagal|linggo|buwan|taon|paulit ulit|paulit-ulit)\b/g,
+    days: /\b(?:\d+\s*days?|few days|couple days|ilang araw|mga araw|araw)\b/g,
+    acute: /\b(?:today|yesterday|just now|hours?|kanina(?:ng)?|ngayon(?:g)?|kahapon|oras)\b/g,
   }
-  if (
-    /\b(\d+\s*days?|few days|couple days)\b/.test(normalized)
-    || /(ilang araw|mga araw)/.test(normalized)
-  ) {
-    return 'days'
+  const candidates = []
+  for (const [label, pattern] of Object.entries(patterns)) {
+    for (const match of normalized.matchAll(pattern)) candidates.push([match.index, label])
   }
-  if (
-    /\b(today|just now|hours?|yesterday)\b/.test(normalized)
-    || /(ngayon|kanina|kahapon|oras)/.test(normalized)
-  ) {
-    return 'acute'
-  }
-  return null
+  return candidates.sort((left, right) => right[0] - left[0])[0]?.[1] || null
 }
 
 export function getSeverityGuidance(severity, hasRedFlags = false) {

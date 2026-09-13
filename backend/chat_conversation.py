@@ -4,6 +4,14 @@ import re
 from chat_text import affirmed_text, laterality, retract_symptoms
 
 
+PAIN_SCORE_WORDS = {
+    "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4,
+    "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+    "sero": 0, "isa": 1, "dalawa": 2, "tatlo": 3, "apat": 4,
+    "lima": 5, "anim": 6, "pito": 7, "walo": 8, "siyam": 9, "sampu": 10,
+}
+
+
 def prepare_state(message, state, nlp, severity_detector, duration_detector):
     source = state if isinstance(state, dict) else {}
     stage = source.get("stage", "ASK_SYMPTOMS")
@@ -54,8 +62,12 @@ def prepare_state(message, state, nlp, severity_detector, duration_detector):
     if side:
         state["side"] = side
     severity = severity_detector(text)
-    if not severity and stage == "ASK_SEVERITY" and re.fullmatch(r"\s*(10|[0-9])\s*", text):
-        severity = severity_detector(f"{text.strip()}/10")
+    if not severity and stage == "ASK_SEVERITY":
+        short_score = text.strip().casefold()
+        if re.fullmatch(r"10|[0-9]", short_score):
+            severity = severity_detector(f"{short_score}/10")
+        elif short_score in PAIN_SCORE_WORDS:
+            severity = severity_detector(f"{PAIN_SCORE_WORDS[short_score]}/10")
     duration = duration_detector(text)
     if severity:
         state["severity"] = severity

@@ -32,6 +32,13 @@ const TAGALOG_HINTS = [
   'namamanhid', 'mahina', 'tuhod', 'kamay', 'paa', 'likod', 'balikat',
 ]
 
+const PAIN_SCORE_WORDS = {
+  zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5,
+  six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  sero: 0, isa: 1, dalawa: 2, tatlo: 3, apat: 4, lima: 5,
+  anim: 6, pito: 7, walo: 8, siyam: 9, sampu: 10,
+}
+
 function includesAny(text, phrases) {
   const lower = text.toLowerCase().trim()
   return phrases.some((phrase) => {
@@ -213,7 +220,12 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   context.original_message = original
   const side = laterality(message)
   if (side) context.side = side
-  const scoreText = context.stage === 'ASK_SEVERITY' && /^\s*(10|[0-9])\s*$/.test(clean) ? `${clean.trim()}/10` : clean
+  const shortScore = clean.trim().toLowerCase()
+  const scoreText = context.stage === 'ASK_SEVERITY' && /^\s*(10|[0-9])\s*$/.test(clean)
+    ? `${shortScore}/10`
+    : context.stage === 'ASK_SEVERITY' && Object.hasOwn(PAIN_SCORE_WORDS, shortScore)
+      ? `${PAIN_SCORE_WORDS[shortScore]}/10`
+      : clean
   const severity = classifySeverity(scoreText)
   const duration = classifyDuration(clean)
   if (severity) { context.severity = severity; delete context.severity_uncertain }

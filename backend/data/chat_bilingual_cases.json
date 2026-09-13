@@ -39,5 +39,14 @@
     {"text":"Hindi ko alam","stage":"ASK_DURATION","language":"filipino","severity_uncertain":true,"reply_contains":["Kailan"]},
     {"text":"Ilang araw","stage":"GUIDANCE","language":"filipino","duration":"days","severity_uncertain":true,"reply_contains":["Naintindihan ko","Tagal: Ilang araw"]},
     {"text":"Bagong sintomas","stage":"ASK_SYMPTOMS","language":"filipino","reply_contains":["Na-restart ang usapan"]}
+  ]},
+  {"name":"Tagalog standalone pain score word","turns":[
+    {"text":"Masakit ang kaliwang tuhod ko","stage":"ASK_SEVERITY","language":"filipino","body":"knee","side":"left"},
+    {"text":"lima","stage":"ASK_DURATION","language":"filipino","severity":"moderate","reply_contains":["Kailan"]},
+    {"text":"kahapon pa","stage":"GUIDANCE","language":"filipino","duration":"acute"}
+  ]},
+  {"name":"Tagalog duration correction uses latest detail","turns":[
+    {"text":"Masakit tuhod ko, 5/10, ilang araw na","stage":"GUIDANCE","language":"filipino","duration":"days"},
+    {"text":"hindi pala ilang araw, ngayon lang nagsimula","stage":"GUIDANCE","language":"filipino","duration":"acute"}
   ]}
 ]
