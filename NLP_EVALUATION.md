@@ -157,6 +157,40 @@ and all 80 labels remain marked `pending-specialist-review`. Therefore the tool
 sets `eligible_for_final_claims` to `false`. These numbers support redesign and
 error analysis only; they are not diagnostic or clinical accuracy.
 
+### Experimental Six-Category Objective
+
+The disease holdout showed that the 55-label objective does not generalize well,
+so `evaluate_category_model.py` tests a direct six-category objective without
+changing or saving the production model:
+
+```powershell
+cd backend
+.\venv\Scripts\python.exe -B evaluate_category_model.py
+```
+
+The experiment excludes disease-name-only training examples and phrases whose
+generated labels tie across categories. It produced 382 unambiguous examples,
+excluded 31 ambiguous texts and 55 disease-name shortcuts, and found no exact
+normalized overlap with the 80-row holdout. The training distribution remained
+imbalanced: injury had 148 examples while muscle had only eight.
+
+| Measure | Frozen disease model | Direct category model | Change |
+| --- | ---: | ---: | ---: |
+| Broad-category accuracy | 50.00% | 50.00% | 0.00 points |
+| Broad-category macro F1 | 33.70% | 35.69% | +1.99 points |
+
+The direct objective reached 47.22% on English, 50.00% on Filipino, and 62.50%
+on the eight Taglish cases. Its median confidence was 48.44%, expected
+calibration error was 15.01%, and multiclass log loss was 1.2715.
+
+This experiment is rejected for production. The pre-run minimum condition was
+to improve both frozen accuracy and macro F1; accuracy did not improve. In
+addition, all labels remain pending specialist review. The evaluator reports
+`recommended_for_production: true` only if both frozen metrics are beaten and
+all source rows are marked `specialist-approved`. Repeatedly tuning against this
+same holdout would contaminate it, so the next model iteration needs new training
+data and a newly frozen independent test set.
+
 ### September 12 Bilingual Evaluation Validation
 
 The default conversation evaluator now loads four regression files: original
