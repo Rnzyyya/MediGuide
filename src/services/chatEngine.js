@@ -201,8 +201,31 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
     }
   }
   if (includesAny(message, [...APPOINTMENT_PHRASES, ...NAVIGATION_PHRASES, 'impormasyon ng klinika'])
-      || (!current.primary && includesAny(message, GREETING_PHRASES))) {
+      || (!current.primary && includesAny(message, GREETING_PHRASES)
+          && ['ASK_SYMPTOMS', undefined].includes(source?.stage))) {
     return legacyFallbackReply(message, context)
+  }
+  const hasAssessmentUpdate = Boolean(
+    current.primary
+    || current.affectedParts.length
+    || classifySeverity(clean)
+    || classifyDuration(clean)
+    || laterality(message)
+    || retractSymptoms(original, message) !== original
+  )
+  if (source?.stage === 'GUIDANCE' && !hasAssessmentUpdate) {
+    return {
+      botReply: pickFallback(
+        language,
+        'I still have your previous assessment. What would you like to do next? You can update a symptom, start a new assessment, book an appointment, or view clinic information.',
+        'Nasa usapan pa ang naunang assessment. Ano ang gusto mong gawin? Maaari kang magdagdag o magwasto ng sintomas, magsimula ng bagong assessment, magpa-appointment, o tingnan ang impormasyon ng klinika.',
+      ),
+      newState: { ...source, schema_version: 1, stage: 'GUIDANCE', language },
+      showChips: language === 'filipino'
+        ? ['Magpa-appointment', 'Bagong sintomas', 'Impormasyon ng klinika', 'Ulit']
+        : ['Book appointment', 'Describe new symptoms', 'Clinic info', 'Start over'],
+      source: 'fallback',
+    }
   }
   const newConcern = current.primary && current.affectedParts.length && old.affectedParts.length
     && current.affectedParts.every((part) => !old.affectedParts.some((previous) => previous.key === part.key))

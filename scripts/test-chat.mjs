@@ -71,6 +71,16 @@ test('new symptoms clears the local assessment', () => {
   assert.doesNotMatch(result.botReply, /hindi tiyak na detalye/i)
 })
 
+test('vague followup does not pollute or repeat local guidance', () => {
+  const first = fallbackOrthopedicReply('Masakit kanang tuhod ko, 5/10, ilang araw na')
+  const result = fallbackOrthopedicReply('okay lang', first.newState)
+
+  assert.equal(result.newState.stage, 'GUIDANCE')
+  assert.equal(result.newState.original_message, first.newState.original_message)
+  assert.match(result.botReply, /Ano ang gusto mong gawin/i)
+  assert.doesNotMatch(result.botReply, /Pangkalahatang payo/i)
+})
+
 test('emergency does not wait for the network', async () => {
   const originalFetch = globalThis.fetch
   globalThis.fetch = () => { throw new Error('Must not contact network') }

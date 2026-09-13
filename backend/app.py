@@ -21,7 +21,13 @@ from flask_cors import CORS
 
 from db import get_connection, row_to_json, rows_to_json
 from nlp_engine import mediguide_nlp
-from chat_text import affirmed_text, general_emergency, requested_language
+from chat_text import (
+    affirmed_text,
+    general_emergency,
+    laterality,
+    requested_language,
+    retract_symptoms,
+)
 from chat_conversation import prepare_state
 
 
@@ -4059,8 +4065,32 @@ def process_message(message, state):
 
     if is_reset(message) or is_navigation(message) or is_appointment_request(message) or is_goodbye(message):
         return _process_message_legacy(message, source)
-    if is_greeting(message) and not mediguide_nlp.has_orthopedic_signal(mediguide_nlp._normalize_for_model(clean)):
+    normalized_clean = mediguide_nlp._normalize_for_model(clean)
+    if (is_greeting(message)
+            and source.get("stage") in {None, "ASK_SYMPTOMS"}
+            and not mediguide_nlp.has_orthopedic_signal(normalized_clean)):
         return _process_message_legacy(message, source)
+
+    has_assessment_update = bool(
+        mediguide_nlp.has_orthopedic_signal(normalized_clean)
+        or mediguide_nlp.extract_body_parts(normalized_clean)
+        or detect_severity(clean)
+        or detect_duration(clean) != "unknown"
+        or laterality(message)
+        or retract_symptoms(previous, message) != previous
+    )
+    if source.get("stage") == "GUIDANCE" and not has_assessment_update:
+        context, _ = prepare_state("", source, mediguide_nlp, detect_severity, detect_duration)
+        context["language"] = language
+        return {
+            "reply": pick(
+                language,
+                "I still have your previous assessment. What would you like to do next? You can update a symptom, start a new assessment, book an appointment, or view clinic information.",
+                "Nasa usapan pa ang naunang assessment. Ano ang gusto mong gawin? Maaari kang magdagdag o magwasto ng sintomas, magsimula ng bagong assessment, magpa-appointment, o tingnan ang impormasyon ng klinika.",
+            ),
+            "state": {**context, "stage": "GUIDANCE"},
+            "chips": next_step_chips(language),
+        }
 
     context, result = prepare_state(message, source, mediguide_nlp, detect_severity, detect_duration)
     context["language"] = language

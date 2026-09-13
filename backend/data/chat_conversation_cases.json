@@ -316,5 +316,41 @@
         "language": "filipino"
       }
     ]
+  },
+  {
+    "name": "Tagalog vague followup does not repeat guidance",
+    "turns": [
+      {
+        "text": "Masakit kanang tuhod ko, 5/10, ilang araw na",
+        "stage": "GUIDANCE",
+        "language": "filipino",
+        "body": "knee"
+      },
+      {
+        "text": "okay lang",
+        "stage": "GUIDANCE",
+        "language": "filipino",
+        "body": "knee",
+        "reply_contains": ["Ano ang gusto mong gawin"]
+      }
+    ]
+  },
+  {
+    "name": "English greeting after guidance offers next actions",
+    "turns": [
+      {
+        "text": "My knee hurts, 5/10 for 3 days",
+        "stage": "GUIDANCE",
+        "language": "english",
+        "body": "knee"
+      },
+      {
+        "text": "hello again",
+        "stage": "GUIDANCE",
+        "language": "english",
+        "body": "knee",
+        "reply_contains": ["What would you like to do next"]
+      }
+    ]
   }
 ]

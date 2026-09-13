@@ -97,6 +97,18 @@ class ConversationTests(unittest.TestCase):
         self.assertIn("Na-restart ang usapan", response["reply"])
         self.assertNotIn("hindi tiyak na detalye", response["reply"].casefold())
 
+    def test_vague_followup_does_not_pollute_or_repeat_guidance(self):
+        first = process_message("Masakit kanang tuhod ko, 5/10, ilang araw na", None)
+        response = process_message("okay lang", first["state"])
+
+        self.assertEqual(response["state"]["stage"], "GUIDANCE")
+        self.assertEqual(
+            response["state"]["original_message"],
+            first["state"]["original_message"],
+        )
+        self.assertIn("Ano ang gusto mong gawin", response["reply"])
+        self.assertNotIn("Pangkalahatang payo", response["reply"])
+
     def test_html_input_is_not_returned_unescaped(self):
         response = process_message('<img src=x onerror=alert(1)> knee pain 3/10 today', None)
         self.assertNotIn('<img', response["reply"])
