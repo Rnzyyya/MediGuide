@@ -46,10 +46,23 @@ Confirm the original packet is still blinded:
 python backend/clinician_holdout.py backend/data/clinician_holdout_review_packet.csv --inspect-packet
 ```
 
+Create a protected working package for the research coordinator:
+
+```powershell
+python backend/prepare_clinician_review.py --output-dir output/clinician-review-round-1
+```
+
+The command refuses to overwrite an existing package. It creates two identical
+unlabeled CSV files, a reviewer guide, and a checksum manifest. Give reviewer A
+only the A file and the guide, and reviewer B only the B file and the guide.
+Do not give either reviewer the manifest, the other review file, chatbot output,
+or source code. The `output/` directory is ignored by Git, but the research team
+must still store returned files in its protected study records.
+
 After both independent files are complete, validate them and report agreement:
 
 ```powershell
-python backend/clinician_holdout_agreement.py backend/data/clinician_holdout_reviewer_a.csv backend/data/clinician_holdout_reviewer_b.csv --disagreements backend/data/clinician_holdout_disagreements.csv
+python backend/clinician_holdout_agreement.py output/clinician-review-round-1/clinician_holdout_reviewer_a.csv output/clinician-review-round-1/clinician_holdout_reviewer_b.csv --disagreements output/clinician-review-round-1/clinician_holdout_disagreements.csv
 ```
 
 The report includes exact agreement and Cohen's kappa per field. A null kappa

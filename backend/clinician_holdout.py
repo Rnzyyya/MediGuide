@@ -16,6 +16,11 @@ COLUMNS = (
     "severity_uncertain", "duration_uncertain", "reply_contains", "reviewer_notes",
 )
 NULLABLE_FIELDS = {"body", "side", "severity", "duration", "category"}
+CANONICAL_BODY_PARTS = {
+    "ankle", "arm", "back", "bone", "elbow", "finger", "foot", "hand",
+    "heel", "hip", "jaw", "jaw joint", "joint", "knee", "leg", "low back",
+    "lower back", "muscle", "neck", "rib", "shoulder", "toe", "wrist",
+}
 MIN_REVIEW_CASES = 30
 MAX_REVIEW_CASES = 50
 
@@ -42,6 +47,9 @@ def _parse_expectation(field, raw, location):
         bodies = [body.strip() for body in value.split("|") if body.strip()]
         if not bodies:
             raise ValueError(f"{location}: body needs a canonical body part or <none>")
+        invalid = sorted(set(bodies) - CANONICAL_BODY_PARTS)
+        if invalid:
+            raise ValueError(f"{location}: unsupported canonical body part: {', '.join(invalid)}")
         return bodies if len(bodies) > 1 else bodies[0], True
     return value, True
 

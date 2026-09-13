@@ -36,6 +36,12 @@ class ClinicianHoldoutTests(unittest.TestCase):
         self.assertIsNone(cases[0]["turns"][0]["body"])
         self.assertEqual(cases[1]["turns"][0]["body"], ["knee", "shoulder"])
 
+    def test_rejects_noncanonical_body_label(self):
+        with self.assertRaisesRegex(ValueError, "unsupported canonical body part: kneecap"):
+            parse_review_rows(reader(
+                "case,1,Knee pain,ASK_SEVERITY,kneecap,<none>,<none>,<none>,joint,false,english,false,false,,reviewed"
+            ))
+
     def test_rejects_missing_labels_and_nonsequential_turns(self):
         with self.assertRaises(ValueError):
             parse_review_rows(reader("case,1,knee pain,,,,,,,,,,,,notes"))
