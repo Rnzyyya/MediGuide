@@ -27,6 +27,15 @@ class ClinicianHoldoutTests(unittest.TestCase):
         self.assertEqual(cases[0]["turns"][0]["emergency"], False)
         self.assertEqual(cases[0]["turns"][0]["reply_contains"], ["Gaano"])
 
+    def test_parses_absent_and_multiple_body_labels(self):
+        cases = parse_review_rows(reader(
+            "none,1,General question,ASK_SYMPTOMS,<none>,<none>,<none>,<none>,<none>,false,english,false,false,,reviewed\n"
+            "multi,1,Both areas hurt,ASK_SEVERITY,knee|shoulder,both,<none>,days,joint,false,english,false,false,,reviewed"
+        ))
+
+        self.assertIsNone(cases[0]["turns"][0]["body"])
+        self.assertEqual(cases[1]["turns"][0]["body"], ["knee", "shoulder"])
+
     def test_rejects_missing_labels_and_nonsequential_turns(self):
         with self.assertRaises(ValueError):
             parse_review_rows(reader("case,1,knee pain,,,,,,,,,,,,notes"))

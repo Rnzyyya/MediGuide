@@ -14,7 +14,7 @@ COLUMNS = (
     "severity", "duration", "category", "emergency", "language",
     "severity_uncertain", "duration_uncertain", "reply_contains", "reviewer_notes",
 )
-NULLABLE_FIELDS = {"side", "severity", "duration", "category"}
+NULLABLE_FIELDS = {"body", "side", "severity", "duration", "category"}
 MIN_REVIEW_CASES = 30
 MAX_REVIEW_CASES = 50
 
@@ -37,6 +37,11 @@ def _parse_expectation(field, raw, location):
         return fragments, True
     if value.casefold() == "<none>" and field in NULLABLE_FIELDS:
         return None, True
+    if field == "body":
+        bodies = [body.strip() for body in value.split("|") if body.strip()]
+        if not bodies:
+            raise ValueError(f"{location}: body needs a canonical body part or <none>")
+        return bodies if len(bodies) > 1 else bodies[0], True
     return value, True
 
 

@@ -28,3 +28,6 @@ node_modules
 nul
 dev-dist/
 *.js.map
+backend/data/clinician_holdout_reviewer_*.csv
+backend/data/clinician_holdout_disagreements.csv
+backend/data/clinician_holdout_adjudicated.csv

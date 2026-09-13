@@ -10,7 +10,6 @@ class EvaluationTests(unittest.TestCase):
                      {"text": "", "stage": "GUIDANCE"},
                      {"text": "hello", "emergency": "false"},
                      {"text": "hello", "emergency": 0},
-                     {"text": "hello", "body": None},
                      {"text": "hello", "reply_contains": []},
                      {"text": "hello", "reply_contains": [""]},
                      {"text": "hello", "reply_contains": "hello"}):
@@ -21,6 +20,21 @@ class EvaluationTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     evaluate(cases, processor)
                 processor.assert_not_called()
+
+    def test_body_expectations_support_absence_and_multiple_parts(self):
+        cases = [{"name": "body labels", "turns": [
+            {"text": "none", "body": None},
+            {"text": "multiple", "body": ["knee", "shoulder"]},
+        ]}]
+        processor = Mock(side_effect=[
+            {"state": {"affected_body_parts": []}},
+            {"state": {"affected_body_parts": ["knee", "shoulder"]}},
+        ])
+
+        report = evaluate(cases, processor)
+
+        self.assertEqual(report["passed_turns"], 2)
+        self.assertEqual(report["by_check"]["body"], {"checked": 2, "passed": 2})
 
     def test_duplicate_conversations_rejected(self):
         case = {"name": "same", "turns": [{"text": "hello", "stage": "ASK_SYMPTOMS"}]}

@@ -43,6 +43,12 @@ def validate_cases(cases):
                     valid = isinstance(value, list) and bool(value) and all(isinstance(item, str) and item.strip() for item in value)
                 elif key in BOOLEAN_FIELDS:
                     valid = type(value) is bool
+                elif key == "body":
+                    valid = value is None or isinstance(value, str)
+                    valid = valid or (
+                        isinstance(value, list) and bool(value)
+                        and all(isinstance(item, str) and item.strip() for item in value)
+                    )
                 else:
                     valid = isinstance(value, str) and bool(value.strip())
                     valid = valid or (value is None and key in {"side", "severity", "duration", "category"})
@@ -75,7 +81,13 @@ def evaluate(cases, processor=None):
             actual = {**state, "category": state.get("care_category"), "emergency": bool(result.get("is_emergency"))}
             checks = {key: actual.get(key) == turn[key] for key in ("stage", "side", "severity", "duration", "category", "emergency", "language", "severity_uncertain", "duration_uncertain") if key in turn}
             if "body" in turn:
-                checks["body"] = turn["body"] in state.get("affected_body_parts", [])
+                expected = turn["body"]
+                actual_bodies = state.get("affected_body_parts", [])
+                if expected is None:
+                    checks["body"] = not actual_bodies
+                else:
+                    expected_bodies = expected if isinstance(expected, list) else [expected]
+                    checks["body"] = all(body in actual_bodies for body in expected_bodies)
             if "reply_contains" in turn:
                 checks["reply_contains"] = all(fragment.casefold() in result.get("reply", "").casefold() for fragment in turn["reply_contains"])
             turn_passed = all(checks.values())

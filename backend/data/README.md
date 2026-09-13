@@ -47,3 +47,7 @@ unclear and their diagnosis objective does not match this non-diagnostic system.
 Before reporting clinical accuracy in the study, have at least two qualified
 reviewers approve the training supplement and independently label a larger test
 set that was never used for model development.
+
+The frozen 40-conversation chatbot packet and two-reviewer procedure are
+documented in `../CLINICIAN_HOLDOUT_REVIEW.md`. Provisional reviewer and
+adjudication files are ignored by Git to prevent accidental label leakage.
