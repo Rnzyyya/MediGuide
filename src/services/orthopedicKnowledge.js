@@ -119,6 +119,8 @@ export const TAGALOG_ORTHOPEDIC_MAP = {
   'masakit ang likod': 'back pain',
   'masakit ang leeg': 'neck pain',
   'masakit ang buto': 'bone pain',
+  'sakit ng buto': 'bone pain',
+  'masakit ang kalamnan': 'muscle pain',
   'masakit ang kasukasuan': 'joint pain',
   'masakit ang sakong': 'heel pain',
   'masakit ang panga': 'jaw joint pain',
@@ -127,6 +129,7 @@ export const TAGALOG_ORTHOPEDIC_MAP = {
   'namamaga': 'swelling',
   'napilay': 'sprain twisted ankle',
   'nangangalay': 'numbness tingling',
+  'parang kinukuryente': 'tingling',
   'namamanhid': 'numbness',
   'manhid': 'numbness',
   'pinupulikat': 'muscle cramp',
@@ -140,6 +143,7 @@ export const TAGALOG_ORTHOPEDIC_MAP = {
   'hindi makatulog': 'cannot sleep',
   'di makatulog': 'cannot sleep',
   'hindi makalakad': 'cannot walk',
+  'nadulas': 'fall injury',
   'kamay': 'hand',
   'hawak': 'grip',
   'braso': 'arm',
@@ -154,6 +158,12 @@ export const TAGALOG_ORTHOPEDIC_MAP = {
 export function normalizeOrthopedicText(text) {
   let normalized = affirmedText(text).trim()
 
+  Object.entries(TAGALOG_ORTHOPEDIC_MAP)
+    .sort(([left], [right]) => right.length - left.length)
+    .forEach(([phrase, replacement]) => {
+      normalized = normalized.replaceAll(phrase, replacement)
+    })
+
   Object.entries(TAGALOG_BODY_PARTS)
     .sort(([left], [right]) => right.length - left.length)
     .forEach(([tagalog, body]) => {
@@ -167,20 +177,19 @@ export function normalizeOrthopedicText(text) {
           new RegExp(`\\b${part}(?:\\s+ko)?\\s+(?:ay\\s+)?(?:masakit|sumasakit)\\b`, 'g'),
           `${body.english} pain`,
         )
+        .replace(new RegExp(`\\b${part}\\b`, 'g'), body.english)
     })
 
-  Object.entries(TAGALOG_ORTHOPEDIC_MAP).forEach(([phrase, replacement]) => {
-    normalized = normalized.replaceAll(phrase, replacement)
-  })
   normalized = normalized
-    .replace(/\b(knees|wrists|shoulders|ankles|elbows|fingers|hands|legs|arms|hips|toes)\b/g, (word) => word.slice(0, -1))
+    .replace(/\b(knees|wrists|shoulders|ankles|elbows|fingers|hands|legs|arms|hips|toes|ribs|bones|muscles)\b/g, (word) => word.slice(0, -1))
     .replace(/\bfeet\b/g, 'foot')
+    .replace(/\blower back\b/g, 'low back')
     .replace(/\bnumb\b/g, 'numbness')
     .replace(/\bweak\b/g, 'weakness')
     .replace(/\bswollen\b/g, 'swelling')
     .replace(/\bstiff\b/g, 'stiffness')
     .replace(
-      /\b(?:my\s+)?(knee|hip|shoulder|elbow|wrist|ankle|back|neck|arm|hand|finger|leg|foot|toe|heel|jaw(?:\s+joint)?)s?\s+(?:hurts?|aches?|is\s+sore)\b/g,
+      /\b(?:my\s+)?(knee|hip|shoulder|elbow|wrist|ankle|back|neck|arm|hand|finger|leg|foot|toe|heel|rib|bone|muscle|jaw(?:\s+joint)?)s?\s+(?:hurts?|aches?|is\s+sore)\b/g,
       '$1 pain',
     )
     .replace(
@@ -216,13 +225,17 @@ export function analyzeOrthopedicSymptoms(text) {
     .sort((a, b) => b.score - a.score)
 
   let primary = matches[0] || null
-  if (affectedParts.length && /\b(pain|hurts?|swelling|stiffness|numbness|tingling|weakness|sprain|injury|cramp)\b/.test(normalized)) {
-    const key = /\b(injury|sprain|fall|accident|bruise)\b/.test(normalized) ? 'swelling_injury'
+  if (affectedParts.length && /\b(pain|hurts?|aches?|aching|sore|swelling|stiffness|numbness|tingling|weakness|injur(?:y|ed)|sprain(?:ed)?|strain(?:ed)?|twist(?:ed)?|fall|fell|accident|hit|fracture|broken|cramp|spasm)\b/.test(normalized)) {
+    const key = /\b(injur(?:y|ed)|sprain(?:ed)?|strain(?:ed)?|twist(?:ed)?|fall|fell|accident|hit|fracture|broken|bruise)\b/.test(normalized) ? 'swelling_injury'
       : /\b(numbness|tingling|radiating|nerve)\b/.test(normalized) ? 'nerve_concern'
         : /\b(back|neck|spine)\b/.test(normalized) ? 'back_neck'
           : /\b(bone|rib)\b/.test(normalized) ? 'bone_concern'
             : /\b(muscle|cramp|spasm)\b/.test(normalized) ? 'muscle_strain' : 'joint_pain'
-    primary = { key, ...ORTHOPEDIC_CATEGORIES[key], matchedTerms: normalized.match(/\b(pain|swelling|stiffness|numbness|tingling|weakness|sprain|injury|cramp)\b/g) || [] }
+    primary = {
+      key,
+      ...ORTHOPEDIC_CATEGORIES[key],
+      matchedTerms: normalized.match(/\b(pain|aches?|aching|sore|swelling|stiffness|numbness|tingling|weakness|injur(?:y|ed)|sprain(?:ed)?|strain(?:ed)?|twist(?:ed)?|fall|fell|accident|hit|fracture|broken|cramp|spasm)\b/g) || [],
+    }
   }
   return {
     normalized,

@@ -316,6 +316,13 @@ The test suite enforces exactly 100 conversations, all six categories, at least
 10 checks per category, at least 15 emergency-positive expectations, and at
 least 50 emergency-negative expectations.
 
+The same 100 conversations also run against the browser's offline fallback.
+The September 14 parity run passed all 109 JavaScript chatbot tests. Expanding
+the shared suite initially exposed 15 fallback-only parsing gaps involving
+Filipino body terms, injury vocabulary, soreness and aching, and lower-back
+canonicalization; those gaps were corrected without changing the backend
+expectations or emergency rules.
+
 These cases were authored while developing the chatbot, so the result is a
 regression score, not an independent clinical accuracy estimate. The frozen
 clinician packet must remain unseen by developers until independent review and

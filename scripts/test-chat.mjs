@@ -4,6 +4,7 @@ import cases from '../backend/data/chat_conversation_cases.json' with { type: 'j
 import corrections from '../backend/data/chat_correction_cases.json' with { type: 'json' }
 import retractions from '../backend/data/chat_retraction_cases.json' with { type: 'json' }
 import bilingual from '../backend/data/chat_bilingual_cases.json' with { type: 'json' }
+import balanced from '../backend/data/chat_balanced_cases.json' with { type: 'json' }
 import { fallbackOrthopedicReply, sendMessageToAPI } from '../src/services/chatEngine.js'
 import { laterality, requestedLanguage, retractSymptoms } from '../src/services/chatText.js'
 
@@ -27,7 +28,7 @@ test('natural Tagalog laterality is understood', () => {
   assert.equal(laterality('masakit ang kaliwang tuhod'), 'left')
 })
 
-for (const scenario of [...cases, ...corrections, ...retractions, ...bilingual]) {
+for (const scenario of [...cases, ...corrections, ...retractions, ...bilingual, ...balanced]) {
   test(scenario.name, () => {
     let state = null
     for (const turn of scenario.turns) {

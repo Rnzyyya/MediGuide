@@ -29,7 +29,9 @@ const GREETING_PHRASES = [
 
 const TAGALOG_HINTS = [
   'ako', 'ang', 'ng', 'sa', 'ko', 'may', 'masakit', 'namamaga',
-  'namamanhid', 'mahina', 'tuhod', 'kamay', 'paa', 'likod', 'balikat',
+  'namamanhid', 'mahina', 'napilay', 'nadulas', 'naninigas', 'pinupulikat',
+  'pulikat', 'kinukuryente', 'tuhod', 'kamay', 'paa', 'likod', 'balikat',
+  'balakang', 'leeg', 'braso', 'binti', 'tadyang', 'buto', 'kalamnan',
 ]
 
 const PAIN_SCORE_WORDS = {
