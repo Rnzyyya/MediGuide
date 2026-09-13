@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import hashlib
 import json
 from pathlib import Path
 
@@ -14,6 +15,8 @@ COLUMNS = (
     "severity_uncertain", "duration_uncertain", "reply_contains", "reviewer_notes",
 )
 NULLABLE_FIELDS = {"side", "severity", "duration", "category"}
+MIN_REVIEW_CASES = 30
+MAX_REVIEW_CASES = 50
 
 
 def _parse_expectation(field, raw, location):
@@ -37,7 +40,7 @@ def _parse_expectation(field, raw, location):
     return value, True
 
 
-def parse_review_rows(reader):
+def _read_review_rows(reader, require_expectations):
     if reader.fieldnames != list(COLUMNS):
         raise ValueError("CSV headers do not match the clinician holdout template")
     cases = []
@@ -66,14 +69,51 @@ def parse_review_rows(reader):
             value, supplied = _parse_expectation(field, row[field], location)
             if supplied:
                 turn[field] = value
-        if len(turn) == 1:
+        if require_expectations and len(turn) == 1:
             raise ValueError(f"{location}: provide at least one expected result")
         if name not in by_name:
             by_name[name] = {"name": name, "turns": []}
             cases.append(by_name[name])
         by_name[name]["turns"].append(turn)
-    validate_cases(cases)
+    if not cases:
+        raise ValueError("CSV must contain at least one patient turn")
+    if require_expectations:
+        validate_cases(cases)
     return cases
+
+
+def parse_review_rows(reader):
+    return _read_review_rows(reader, require_expectations=True)
+
+
+def inspect_review_rows(reader):
+    cases = _read_review_rows(reader, require_expectations=False)
+    turns = [turn for case in cases for turn in case["turns"]]
+    labeled_turns = sum(bool(EXPECTATIONS.intersection(turn)) for turn in turns)
+    return cases, {
+        "conversations": len(cases),
+        "turns": len(turns),
+        "labeled_turns": labeled_turns,
+        "unlabeled_turns": len(turns) - labeled_turns,
+    }
+
+
+def validate_review_size(cases):
+    count = len(cases)
+    if not MIN_REVIEW_CASES <= count <= MAX_REVIEW_CASES:
+        raise ValueError(
+            f"Clinician review must contain {MIN_REVIEW_CASES}-{MAX_REVIEW_CASES} "
+            f"conversations; found {count}"
+        )
+
+
+def source_csv_sha256(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def case_set_sha256(cases):
+    payload = json.dumps(cases, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
 
 
 def load_review_csv(path):
@@ -81,14 +121,56 @@ def load_review_csv(path):
         return parse_review_rows(csv.DictReader(source))
 
 
+def inspect_review_csv(path):
+    with path.open(newline="", encoding="utf-8-sig") as source:
+        return inspect_review_rows(csv.DictReader(source))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("csv_path", type=Path)
-    parser.add_argument("--evaluate", action="store_true", help="Run the chatbot after validating the blinded labels")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--inspect-packet", action="store_true", help="Check an unlabeled review packet without running the chatbot")
+    mode.add_argument("--evaluate", action="store_true", help="Run the chatbot after validating the blinded labels")
+    parser.add_argument(
+        "--allow-outside-case-range", action="store_true",
+        help="Allow fewer than 30 or more than 50 cases for development only",
+    )
     args = parser.parse_args()
     try:
-        cases = load_review_csv(args.csv_path)
-        result = evaluate(cases) if args.evaluate else cases
+        csv_fingerprint = source_csv_sha256(args.csv_path)
+        if args.inspect_packet:
+            cases, result = inspect_review_csv(args.csv_path)
+            if not args.allow_outside_case_range:
+                validate_review_size(cases)
+            result.update({
+                "status": "ready_for_blinded_labeling" if result["unlabeled_turns"] else "fully_labeled",
+                "source_csv_sha256": csv_fingerprint,
+                "case_set_sha256": case_set_sha256(cases),
+                "required_case_range": [MIN_REVIEW_CASES, MAX_REVIEW_CASES],
+                "chatbot_executed": False,
+            })
+        else:
+            cases = load_review_csv(args.csv_path)
+            if not args.allow_outside_case_range:
+                validate_review_size(cases)
+            if args.evaluate:
+                result = evaluate(cases)
+                result["source_csv_sha256"] = csv_fingerprint
+                result["interpretation"] = (
+                    "Developer-prepared synthetic prompts with independently frozen clinician labels; "
+                    "this measures held-out chatbot behavior, not diagnostic accuracy."
+                )
+            else:
+                turns = sum(len(case["turns"]) for case in cases)
+                result = {
+                    "status": "completed_labels_valid",
+                    "source_csv_sha256": csv_fingerprint,
+                    "case_set_sha256": case_set_sha256(cases),
+                    "conversations": len(cases),
+                    "turns": turns,
+                    "chatbot_executed": False,
+                }
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(json.dumps(result, indent=2, ensure_ascii=False))

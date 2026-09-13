@@ -99,10 +99,17 @@ the development set has 5 true positives, 2 true negatives, 0 false positives,
 and 0 false negatives. These samples are too small and too closely connected to
 development to estimate real-world safety performance.
 
-`CLINICIAN_REVIEW.md` and `backend/data/clinician_holdout_template.csv` provide
-a blinded CSV workflow for a separate reviewer. The converter validates typed
-expectations and sequential turns before the chatbot runs, then reports the
-same fingerprint, per-language totals, failures, and emergency confusion counts.
+`CLINICIAN_REVIEW.md`, `backend/data/clinician_holdout_template.csv`, and the
+40-case `backend/data/clinician_holdout_review_packet.csv` provide a blinded CSV
+workflow for a separate reviewer. The packet contains 55 unlabeled turns across
+14 English, 13 Filipino/Tagalog, and 13 Taglish cases. The converter can inspect
+the blank packet without executing the chatbot, then strictly requires labels
+before evaluation. It reports source-CSV and normalized case-set fingerprints,
+per-language totals, failures, and emergency confusion counts.
+
+Because the development team prepared the supplied prompts, the result is an
+independently labeled holdout rather than a fully independently authored test
+set. A second reviewer-authored packet remains preferable for the final thesis.
 
 `--cases` accepts one or more fixture paths. Supplying it replaces the defaults,
 so a separately authored holdout can be evaluated without mixing development
