@@ -194,16 +194,17 @@
     ]
   },
   {
-    "name": "unknown severity stays unknown",
+    "name": "unknown severity is recorded without defaulting",
     "turns": [
       {
         "text": "My knee hurts",
         "stage": "ASK_SEVERITY"
       },
-      {
-        "text": "not sure",
-        "stage": "ASK_SEVERITY"
-      }
+        {
+          "text": "not sure",
+          "stage": "ASK_DURATION",
+          "severity_uncertain": true
+        }
     ]
   },
   {

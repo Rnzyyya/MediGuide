@@ -109,6 +109,24 @@ class ConversationTests(unittest.TestCase):
         self.assertIn("Ano ang gusto mong gawin", response["reply"])
         self.assertNotIn("Pangkalahatang payo", response["reply"])
 
+    def test_repeated_unclear_severity_advances_without_polluting_symptoms(self):
+        first = process_message("Masakit tuhod ko", None)
+        clarification = process_message("masakit lang talaga", first["state"])
+        response = process_message("ganun pa rin", clarification["state"])
+
+        self.assertIn(first["state"]["original_message"], clarification["state"]["original_message"])
+        self.assertEqual(response["state"]["original_message"], clarification["state"]["original_message"])
+        self.assertTrue(response["state"]["severity_uncertain"])
+        self.assertEqual(response["state"]["stage"], "ASK_DURATION")
+
+    def test_natural_tagalog_uncertainty_advances_to_guidance(self):
+        first = process_message("Masakit tuhod ko 5/10", None)
+        response = process_message("hindi ko maalala", first["state"])
+
+        self.assertTrue(response["state"]["duration_uncertain"])
+        self.assertEqual(response["state"]["stage"], "GUIDANCE")
+        self.assertIn("Bagong sintomas", response["chips"])
+
     def test_html_input_is_not_returned_unescaped(self):
         response = process_message('<img src=x onerror=alert(1)> knee pain 3/10 today', None)
         self.assertNotIn('<img', response["reply"])

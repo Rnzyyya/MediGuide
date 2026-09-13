@@ -81,6 +81,26 @@ test('vague followup does not pollute or repeat local guidance', () => {
   assert.doesNotMatch(result.botReply, /Pangkalahatang payo/i)
 })
 
+test('repeated unclear severity advances locally without polluting symptoms', () => {
+  const first = fallbackOrthopedicReply('Masakit tuhod ko')
+  const clarification = fallbackOrthopedicReply('masakit lang talaga', first.newState)
+  const result = fallbackOrthopedicReply('ganun pa rin', clarification.newState)
+
+  assert.ok(clarification.newState.original_message.includes(first.newState.original_message))
+  assert.equal(result.newState.original_message, clarification.newState.original_message)
+  assert.equal(result.newState.severity_uncertain, true)
+  assert.equal(result.newState.stage, 'ASK_DURATION')
+})
+
+test('uncertain Filipino assessment keeps Filipino actions', () => {
+  const first = fallbackOrthopedicReply('Masakit tuhod ko 5/10')
+  const result = fallbackOrthopedicReply('hindi ko maalala', first.newState)
+
+  assert.equal(result.newState.duration_uncertain, true)
+  assert.ok(result.showChips.includes('Bagong sintomas'))
+  assert.ok(!result.showChips.includes('Start over'))
+})
+
 test('emergency does not wait for the network', async () => {
   const originalFetch = globalThis.fetch
   globalThis.fetch = () => { throw new Error('Must not contact network') }

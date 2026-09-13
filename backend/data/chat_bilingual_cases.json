@@ -48,5 +48,16 @@
   {"name":"Tagalog duration correction uses latest detail","turns":[
     {"text":"Masakit tuhod ko, 5/10, ilang araw na","stage":"GUIDANCE","language":"filipino","duration":"days"},
     {"text":"hindi pala ilang araw, ngayon lang nagsimula","stage":"GUIDANCE","language":"filipino","duration":"acute"}
+  ]},
+  {"name":"Tagalog adaptive severity clarification exits loop","turns":[
+    {"text":"Masakit tuhod ko","stage":"ASK_SEVERITY","language":"filipino","body":"knee"},
+    {"text":"masakit lang talaga","stage":"ASK_SEVERITY","language":"filipino","body":"knee","reply_contains":["Hindi ko matukoy ang tindi","pain score"]},
+    {"text":"ganun pa rin","stage":"ASK_DURATION","language":"filipino","body":"knee","severity_uncertain":true,"reply_contains":["itinala ko muna itong hindi tiyak","Kailan"]},
+    {"text":"ilang araw","stage":"GUIDANCE","language":"filipino","duration":"days","severity_uncertain":true}
+  ]},
+  {"name":"English adaptive duration clarification exits loop","turns":[
+    {"text":"My knee hurts 5/10","stage":"ASK_DURATION","language":"english","body":"knee"},
+    {"text":"some time ago","stage":"ASK_DURATION","language":"english","body":"knee","reply_contains":["could not determine when"]},
+    {"text":"before that","stage":"GUIDANCE","language":"english","body":"knee","duration_uncertain":true,"reply_contains":["Some details are uncertain"]}
   ]}
 ]

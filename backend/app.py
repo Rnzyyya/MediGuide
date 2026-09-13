@@ -4071,13 +4071,14 @@ def process_message(message, state):
             and not mediguide_nlp.has_orthopedic_signal(normalized_clean)):
         return _process_message_legacy(message, source)
 
+    symptom_retracted = retract_symptoms(previous, message) != previous
     has_assessment_update = bool(
         mediguide_nlp.has_orthopedic_signal(normalized_clean)
         or mediguide_nlp.extract_body_parts(normalized_clean)
         or detect_severity(clean)
         or detect_duration(clean) != "unknown"
         or laterality(message)
-        or retract_symptoms(previous, message) != previous
+        or symptom_retracted
     )
     if source.get("stage") == "GUIDANCE" and not has_assessment_update:
         context, _ = prepare_state("", source, mediguide_nlp, detect_severity, detect_duration)
@@ -4118,14 +4119,57 @@ def process_message(message, state):
     body = " ".join(filter(None, [side, ", ".join(part_labels)]))
     acknowledgment = pick(language, f"<strong>Affected body part:</strong> {html.escape(body)}. ",
                           f"<strong>Apektadong bahagi:</strong> {html.escape(body)}. ") if body else ""
+    severity_transition = ""
     if not context.get("severity") and not context.get("severity_uncertain"):
-        return {"reply": acknowledgment + pick(language,
+        if source.get("stage") == "ASK_SEVERITY":
+            if not has_assessment_update:
+                context["original_message"] = previous
+            if source.get("severity_clarifications") == 1:
+                context["severity_uncertain"] = True
+                context.pop("severity_clarifications", None)
+                severity_transition = pick(
+                    language,
+                    "I still could not determine the intensity, so I recorded it as uncertain. ",
+                    "Hindi ko pa rin matukoy ang tindi, kaya itinala ko muna itong hindi tiyak. ",
+                )
+            else:
+                context["severity_clarifications"] = 1
+                return {
+                    "reply": acknowledgment + pick(
+                        language,
+                        "I could not determine the intensity from that answer. Choose Mild, Moderate, or Severe, or enter a pain score from 0 to 10. Choose I don't know if you are unsure.",
+                        "Hindi ko matukoy ang tindi mula sa sagot na iyon. Piliin ang Banayad, Katamtaman, o Malubha, o magbigay ng pain score na 0 hanggang 10. Piliin ang Hindi ko alam kung hindi ka sigurado.",
+                    ),
+                    "state": {**context, "stage": "ASK_SEVERITY"},
+                    "chips": severity_chips(language),
+                }
+        else:
+            return {"reply": acknowledgment + pick(language,
                     "How much does this affect movement or daily activities? You can give a pain score from 0 to 10.",
                     "Gaano naaapektuhan ang paggalaw o araw-araw na gawain? Maaari kang magbigay ng pain score mula 0 hanggang 10."),
-                "state": {**context, "stage": "ASK_SEVERITY"}, "chips": severity_chips(language)}
+                    "state": {**context, "stage": "ASK_SEVERITY"}, "chips": severity_chips(language)}
     if not context.get("duration") and not context.get("duration_uncertain"):
-        return {"reply": acknowledgment + pick(language, "When did this start?", "Kailan ito nagsimula?"),
-                "state": {**context, "stage": "ASK_DURATION"}, "chips": duration_chips(language)}
+        if source.get("stage") == "ASK_DURATION":
+            if not has_assessment_update:
+                context["original_message"] = previous
+            if source.get("duration_clarifications") == 1:
+                context["duration_uncertain"] = True
+                context.pop("duration_clarifications", None)
+            else:
+                context["duration_clarifications"] = 1
+                return {
+                    "reply": acknowledgment + pick(
+                        language,
+                        "I could not determine when it started. Choose Today or recent, A few days, or More than a week or recurring. Choose I don't know if you are unsure.",
+                        "Hindi ko matukoy kung kailan ito nagsimula. Piliin ang Ngayon o kamakailan, Ilang araw, o Mahigit isang linggo o paulit-ulit. Piliin ang Hindi ko alam kung hindi ka sigurado.",
+                    ),
+                    "state": {**context, "stage": "ASK_DURATION"},
+                    "chips": duration_chips(language),
+                }
+        else:
+            return {"reply": acknowledgment + severity_transition + pick(
+                        language, "When did this start?", "Kailan ito nagsimula?"),
+                    "state": {**context, "stage": "ASK_DURATION"}, "chips": duration_chips(language)}
     if context.get("severity_uncertain") or context.get("duration_uncertain"):
         known_details = []
         if context.get("severity") and not context.get("severity_uncertain"):

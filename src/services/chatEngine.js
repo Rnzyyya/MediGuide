@@ -39,6 +39,13 @@ const PAIN_SCORE_WORDS = {
   anim: 6, pito: 7, walo: 8, siyam: 9, sampu: 10,
 }
 
+const UNCERTAIN_ANSWERS = [
+  "i don't know", 'i do not know', 'not sure', 'unsure', "can't remember",
+  'cannot remember', 'skip', 'hindi ko alam', 'di ko alam',
+  'hindi sigurado', 'di sigurado', 'hindi ko maalala', 'di ko maalala',
+  'hindi maalala', 'di maalala',
+]
+
 function includesAny(text, phrases) {
   const lower = text.toLowerCase().trim()
   return phrases.some((phrase) => {
@@ -159,10 +166,14 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   const clean = affirmedText(message)
   let original = String(source.original_message || source.originalMessage || '').slice(0, 2000)
   if (!original && Array.isArray(source.symptoms)) original = source.symptoms.filter((s) => typeof s === 'string').slice(0, 10).join(' ').slice(0, 2000)
+  const originalBeforeMessage = original
   let context = { schema_version: 1, language, stage: source.stage || 'ASK_SYMPTOMS' }
   if (['english', 'filipino'].includes(source.preferred_language)) context.preferred_language = source.preferred_language
   for (const field of ['severity_uncertain', 'duration_uncertain']) {
     if (source[field] === true) context[field] = true
+  }
+  for (const field of ['severity_clarifications', 'duration_clarifications']) {
+    if (Number.isInteger(source[field]) && source[field] >= 0 && source[field] <= 1) context[field] = source[field]
   }
   for (const [key, values] of Object.entries({ severity: ['mild', 'moderate', 'severe'], duration: ['acute', 'days', 'chronic'], side: ['left', 'right', 'both'] })) {
     if (values.includes(source[key])) context[key] = source[key]
@@ -205,13 +216,14 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
           && ['ASK_SYMPTOMS', undefined].includes(source?.stage))) {
     return legacyFallbackReply(message, context)
   }
+  const symptomRetracted = retractSymptoms(original, message) !== original
   const hasAssessmentUpdate = Boolean(
     current.primary
     || current.affectedParts.length
     || classifySeverity(clean)
     || classifyDuration(clean)
     || laterality(message)
-    || retractSymptoms(original, message) !== original
+    || symptomRetracted
   )
   if (source?.stage === 'GUIDANCE' && !hasAssessmentUpdate) {
     return {
@@ -251,11 +263,25 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
       : clean
   const severity = classifySeverity(scoreText)
   const duration = classifyDuration(clean)
-  if (severity) { context.severity = severity; delete context.severity_uncertain }
-  if (duration) { context.duration = duration; delete context.duration_uncertain }
-  if (/\b(i don't know|i do not know|skip|hindi ko alam|di ko alam)\b/.test(clean)) {
-    if (context.stage === 'ASK_SEVERITY') context.severity_uncertain = true
-    if (context.stage === 'ASK_DURATION') context.duration_uncertain = true
+  if (severity) {
+    context.severity = severity
+    delete context.severity_uncertain
+    delete context.severity_clarifications
+  }
+  if (duration) {
+    context.duration = duration
+    delete context.duration_uncertain
+    delete context.duration_clarifications
+  }
+  if (includesAny(clean, UNCERTAIN_ANSWERS)) {
+    if (context.stage === 'ASK_SEVERITY') {
+      context.severity_uncertain = true
+      delete context.severity_clarifications
+    }
+    if (context.stage === 'ASK_DURATION') {
+      context.duration_uncertain = true
+      delete context.duration_clarifications
+    }
   }
   const analysis = analyzeOrthopedicSymptoms(original)
   context.affected_body_parts = analysis.affectedParts.map((part) => part.key)
@@ -279,19 +305,75 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   const sideLabel = language === 'filipino' ? { left: 'kaliwa', right: 'kanan', both: 'magkabilang' }[context.side] : context.side
   const body = [sideLabel, affectedPartText(analysis, language)].filter(Boolean).join(' ')
   const acknowledgment = body ? pickFallback(language, `<strong>Affected body part:</strong> ${body}. `, `<strong>Apektadong bahagi:</strong> ${body}. `) : ''
-  if (!context.severity && !context.severity_uncertain) return {
-    botReply: acknowledgment + pickFallback(language, 'How much does this affect movement or daily activities? You can give a pain score from 0 to 10.', 'Gaano naaapektuhan ang paggalaw o araw-araw na gawain? Maaari kang magbigay ng pain score mula 0 hanggang 10.'),
-    newState: { ...context, stage: 'ASK_SEVERITY' }, showChips: language === 'filipino' ? ['Banayad', 'Katamtaman', 'Malubha', 'Hindi ko alam'] : ['Mild', 'Moderate', 'Severe', "I don't know"], source: 'fallback',
+  let severityTransition = ''
+  if (!context.severity && !context.severity_uncertain) {
+    if (source?.stage === 'ASK_SEVERITY') {
+      if (!hasAssessmentUpdate) {
+        original = originalBeforeMessage
+        context.original_message = originalBeforeMessage
+      }
+      if (source.severity_clarifications === 1) {
+        context.severity_uncertain = true
+        delete context.severity_clarifications
+        severityTransition = pickFallback(
+          language,
+          'I still could not determine the intensity, so I recorded it as uncertain. ',
+          'Hindi ko pa rin matukoy ang tindi, kaya itinala ko muna itong hindi tiyak. ',
+        )
+      } else {
+        context.severity_clarifications = 1
+        return {
+          botReply: acknowledgment + pickFallback(
+            language,
+            "I could not determine the intensity from that answer. Choose Mild, Moderate, or Severe, or enter a pain score from 0 to 10. Choose I don't know if you are unsure.",
+            'Hindi ko matukoy ang tindi mula sa sagot na iyon. Piliin ang Banayad, Katamtaman, o Malubha, o magbigay ng pain score na 0 hanggang 10. Piliin ang Hindi ko alam kung hindi ka sigurado.',
+          ),
+          newState: { ...context, stage: 'ASK_SEVERITY' },
+          showChips: language === 'filipino' ? ['Banayad', 'Katamtaman', 'Malubha', 'Hindi ko alam'] : ['Mild', 'Moderate', 'Severe', "I don't know"],
+          source: 'fallback',
+        }
+      }
+    } else return {
+      botReply: acknowledgment + pickFallback(language, 'How much does this affect movement or daily activities? You can give a pain score from 0 to 10.', 'Gaano naaapektuhan ang paggalaw o araw-araw na gawain? Maaari kang magbigay ng pain score mula 0 hanggang 10.'),
+      newState: { ...context, stage: 'ASK_SEVERITY' }, showChips: language === 'filipino' ? ['Banayad', 'Katamtaman', 'Malubha', 'Hindi ko alam'] : ['Mild', 'Moderate', 'Severe', "I don't know"], source: 'fallback',
+    }
   }
-  if (!context.duration && !context.duration_uncertain) return {
-    botReply: acknowledgment + pickFallback(language, 'When did this start?', 'Kailan ito nagsimula?'),
-    newState: { ...context, stage: 'ASK_DURATION' }, showChips: language === 'filipino' ? ['Ngayon lang', 'Ilang araw', 'Mahigit isang linggo', 'Hindi ko alam'] : ['Today', 'A few days', 'More than a week', "I don't know"], source: 'fallback',
+  if (!context.duration && !context.duration_uncertain) {
+    if (source?.stage === 'ASK_DURATION') {
+      if (!hasAssessmentUpdate) {
+        original = originalBeforeMessage
+        context.original_message = originalBeforeMessage
+      }
+      if (source.duration_clarifications === 1) {
+        context.duration_uncertain = true
+        delete context.duration_clarifications
+      } else {
+        context.duration_clarifications = 1
+        return {
+          botReply: acknowledgment + pickFallback(
+            language,
+            "I could not determine when it started. Choose Today or recent, A few days, or More than a week or recurring. Choose I don't know if you are unsure.",
+            'Hindi ko matukoy kung kailan ito nagsimula. Piliin ang Ngayon o kamakailan, Ilang araw, o Mahigit isang linggo o paulit-ulit. Piliin ang Hindi ko alam kung hindi ka sigurado.',
+          ),
+          newState: { ...context, stage: 'ASK_DURATION' },
+          showChips: language === 'filipino' ? ['Ngayon lang', 'Ilang araw', 'Mahigit isang linggo', 'Hindi ko alam'] : ['Today', 'A few days', 'More than a week', "I don't know"],
+          source: 'fallback',
+        }
+      }
+    } else return {
+      botReply: acknowledgment + severityTransition + pickFallback(language, 'When did this start?', 'Kailan ito nagsimula?'),
+      newState: { ...context, stage: 'ASK_DURATION' }, showChips: language === 'filipino' ? ['Ngayon lang', 'Ilang araw', 'Mahigit isang linggo', 'Hindi ko alam'] : ['Today', 'A few days', 'More than a week', "I don't know"], source: 'fallback',
+    }
   }
   if (context.severity_uncertain || context.duration_uncertain) return {
     botReply: acknowledgment + knownDetailSummary(context, language) + pickFallback(language,
       'Some details are uncertain, so I cannot reliably assess the urgency. Please contact a healthcare professional for assessment. Seek immediate help for severe or rapidly worsening symptoms, sudden weakness, or breathing difficulty. You can add or correct details here. This is not a diagnosis.',
       'May hindi tiyak na detalye kaya hindi ko matutukoy nang maaasahan ang urgency. Makipag-ugnayan sa healthcare professional para masuri. Humingi agad ng tulong kung matindi o mabilis lumalala ang sintomas, biglang nanghihina, o hirap huminga. Maaari kang magdagdag o magwasto ng detalye. Hindi ito diagnosis.'),
-    newState: { ...context, stage: 'GUIDANCE' }, showChips: ['Book appointment', 'Start over'], source: 'fallback',
+    newState: { ...context, stage: 'GUIDANCE' },
+    showChips: language === 'filipino'
+      ? ['Magpa-appointment', 'Bagong sintomas', 'Impormasyon ng klinika', 'Ulit']
+      : ['Book appointment', 'Describe new symptoms', 'Clinic info', 'Start over'],
+    source: 'fallback',
   }
   return { ...buildFallbackGuidance({ ...context, analysis, originalMessage: original }, clean), newState: { ...context, stage: 'GUIDANCE' }, source: 'fallback' }
 }

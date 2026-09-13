@@ -11,6 +11,12 @@ PAIN_SCORE_WORDS = {
     "lima": 5, "anim": 6, "pito": 7, "walo": 8, "siyam": 9, "sampu": 10,
 }
 
+UNCERTAIN_ANSWER = re.compile(
+    r"\b(i don't know|i do not know|not sure|unsure|can't remember|cannot remember|"
+    r"skip|hindi ko alam|di ko alam|hindi sigurado|di sigurado|"
+    r"hindi ko maalala|di ko maalala|hindi maalala|di maalala)\b"
+)
+
 
 def prepare_state(message, state, nlp, severity_detector, duration_detector):
     source = state if isinstance(state, dict) else {}
@@ -32,6 +38,10 @@ def prepare_state(message, state, nlp, severity_detector, duration_detector):
     for field in ("severity_uncertain", "duration_uncertain"):
         if source.get(field) is True:
             state[field] = True
+    for field in ("severity_clarifications", "duration_clarifications"):
+        value = source.get(field)
+        if type(value) is int and 0 <= value <= 1:
+            state[field] = value
 
     text = affirmed_text(message)
     normalized = nlp._normalize_for_model(text)
@@ -54,6 +64,8 @@ def prepare_state(message, state, nlp, severity_detector, duration_detector):
             state.pop("side", None)
             state.pop("severity_uncertain", None)
             state.pop("duration_uncertain", None)
+            state.pop("severity_clarifications", None)
+            state.pop("duration_clarifications", None)
     elif text.strip():
         original = f"{original}. {text}".strip(". ")[-2000:]
 
@@ -72,14 +84,18 @@ def prepare_state(message, state, nlp, severity_detector, duration_detector):
     if severity:
         state["severity"] = severity
         state.pop("severity_uncertain", None)
+        state.pop("severity_clarifications", None)
     if duration != "unknown":
         state["duration"] = duration
         state.pop("duration_uncertain", None)
-    if re.search(r"\b(i don't know|i do not know|skip|hindi ko alam|di ko alam)\b", text):
+        state.pop("duration_clarifications", None)
+    if UNCERTAIN_ANSWER.search(text):
         if stage == "ASK_SEVERITY":
             state["severity_uncertain"] = True
+            state.pop("severity_clarifications", None)
         elif stage == "ASK_DURATION":
             state["duration_uncertain"] = True
+            state.pop("duration_clarifications", None)
 
     result = nlp.classify(original)
     if result:
