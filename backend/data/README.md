@@ -17,6 +17,13 @@ research team's orthopedic reviewers approve or correct it.
 Do not place evaluation cases in this training file. The benchmark in
 `backend/nlp_evaluation.py` must remain held out so its results are meaningful.
 
+Because this file is included in normal training, do not evaluate the saved
+model on these same rows and call the result a holdout score. Run
+`python -B evaluate_model_holdout.py` from `backend` to train a temporary model
+that excludes this file and reports overlap, macro metrics, language results,
+and calibration. Its labels are still researcher-authored and pending specialist
+review, so that report remains development evidence.
+
 ## External dataset decision
 
 MIMIC-IV-ED was considered because it contains deidentified emergency-department

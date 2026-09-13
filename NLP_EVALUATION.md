@@ -113,6 +113,50 @@ clinician labels before making thesis effectiveness claims. The combined column
 is an exact-match total across four different tasks, not a clinical accuracy
 measure.
 
+### Direct-Training-Exclusion Holdout
+
+The 80 bilingual researcher-authored utterances are part of normal model
+training, so evaluating the saved production artifact on them would be training
+fit, not validation. The holdout command retrains a temporary model in memory
+without reading that supplemental file, removes any exact normalized matches to
+generated base-training text, and then evaluates the remaining utterances:
+
+```powershell
+cd backend
+.\venv\Scripts\python.exe -B evaluate_model_holdout.py
+```
+
+The September 13, 2026 run evaluated all 80 rows because it found zero exact
+normalized overlaps. The source CSV SHA-256 was
+`b12ae704284f6d92ffb3700e074275ec74483a053acdd88bb3f2049a6722fcb6`.
+
+| Measure | Result |
+| --- | ---: |
+| Disease top-1 accuracy | 12/80 (15.0%) |
+| Disease macro precision | 10.28% |
+| Disease macro recall | 9.26% |
+| Disease macro F1 | 8.87% |
+| Disease top-3 accuracy | 31/80 (38.75%) |
+| Broad-category accuracy | 40/80 (50.0%) |
+| Broad-category macro F1 | 33.70% |
+| Median top-1 confidence | 7.98% |
+| Expected calibration error, 10 bins | 6.81% |
+| Multiclass log loss | 3.1584 |
+
+English and Filipino each reached 50% broad-category accuracy; Taglish also
+reached 50%, but it has only eight cases. The low calibration error does not
+indicate a strong model: confidence is generally low at the same time accuracy
+is low. The disease macro metrics score the union of expected and predicted
+labels, which includes predictions outside the 29 disease labels represented in
+the holdout.
+
+This is more resistant to direct training leakage than evaluating the saved
+artifact, but it is still not independent evidence. The same research team
+authored the utterances, shared normalization rules may reflect those phrases,
+and all 80 labels remain marked `pending-specialist-review`. Therefore the tool
+sets `eligible_for_final_claims` to `false`. These numbers support redesign and
+error analysis only; they are not diagnostic or clinical accuracy.
+
 ### September 12 Bilingual Evaluation Validation
 
 The default conversation evaluator now loads four regression files: original

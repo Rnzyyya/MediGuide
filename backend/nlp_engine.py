@@ -260,9 +260,15 @@ def title_label(text):
 
 
 class OrthoGuideNLP:
-    def __init__(self, dataset_path=DATASET_PATH, model_path=MODEL_PATH):
+    def __init__(
+        self,
+        dataset_path=DATASET_PATH,
+        model_path=MODEL_PATH,
+        supplemental_dataset_path=SUPPLEMENTAL_DATASET_PATH,
+    ):
         self.dataset_path = Path(dataset_path)
         self.model_path = Path(model_path)
+        self.supplemental_dataset_path = Path(supplemental_dataset_path)
         self.classifier = None
         self.categories = {}
         self.symptom_vocabulary = []
@@ -340,8 +346,8 @@ class OrthoGuideNLP:
                     examples[(normalized, disease)] = None
 
         supplemental_examples = 0
-        if SUPPLEMENTAL_DATASET_PATH.exists():
-            with SUPPLEMENTAL_DATASET_PATH.open(newline="", encoding="utf-8-sig") as handle:
+        if self.supplemental_dataset_path.exists():
+            with self.supplemental_dataset_path.open(newline="", encoding="utf-8-sig") as handle:
                 reader = csv.DictReader(handle)
                 for row in reader:
                     utterance = row.get("utterance", "").strip()
