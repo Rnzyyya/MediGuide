@@ -287,6 +287,40 @@ These sources inform conservative warning rules; they do not validate the bot.
 
 ## Interpretation Limits
 
+### September 14 Balanced Conversation Regression
+
+The default conversation regression benchmark now contains 100 unique
+researcher-authored conversations and 178 turns. The added cases are stored in
+`backend/data/chat_balanced_cases.json` and remain separate from model-training
+data. The benchmark has 10 explicit category checks for each supported routing
+category: joint, injury, spine, nerve, bone, and muscle. It also contains 60
+English and 64 Filipino language-labeled turns.
+
+The September 14, 2026 run passed 100/100 conversations and 178/178 turns. The
+Wilson 95% interval was 96.30-100.00% for conversations and 97.89-100.00% for
+turns. Emergency expectations produced 19 true positives, 67 true negatives,
+zero false positives, and zero false negatives. Emergency sensitivity was
+100.00% with a Wilson 95% interval of 83.18-100.00%; specificity was 100.00%
+with a Wilson 95% interval of 94.58-100.00%.
+
+Generate the machine-readable and thesis-readable reports from the repository
+root with:
+
+```powershell
+python backend/evaluate_conversations.py --json-output output/chatbot-evaluation.json --markdown-output output/chatbot-evaluation.md
+```
+
+The benchmark SHA-256 for that run was
+`a9357d3bc49f30f253734bd2245d4626abb310fb93536429b7c151418da603f2`.
+The test suite enforces exactly 100 conversations, all six categories, at least
+10 checks per category, at least 15 emergency-positive expectations, and at
+least 50 emergency-negative expectations.
+
+These cases were authored while developing the chatbot, so the result is a
+regression score, not an independent clinical accuracy estimate. The frozen
+clinician packet must remain unseen by developers until independent review and
+adjudication are complete.
+
 ### September 10 Correction Probe
 
 The original 24-conversation / 41-turn regression set passed again. Additional

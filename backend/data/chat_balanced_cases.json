@@ -1,0 +1,332 @@
+[
+  {
+    "name": "English mild elbow joint pain",
+    "turns": [
+      {"text": "My left elbow hurts, 3/10 for 3 days", "stage": "GUIDANCE", "language": "english", "body": "elbow", "side": "left", "severity": "mild", "duration": "days", "category": "joint", "emergency": false}
+    ]
+  },
+  {
+    "name": "Filipino recent hip joint pain",
+    "turns": [
+      {"text": "Masakit ang kanang balakang ko, 5/10, kahapon", "stage": "GUIDANCE", "language": "filipino", "body": "hip", "side": "right", "severity": "moderate", "duration": "acute", "category": "joint", "emergency": false}
+    ]
+  },
+  {
+    "name": "English chronic jaw joint clicking",
+    "turns": [
+      {"text": "My jaw joint clicks and hurts, 4/10 for two weeks", "stage": "GUIDANCE", "language": "english", "body": "jaw joint", "severity": "moderate", "duration": "chronic", "category": "joint", "emergency": false}
+    ]
+  },
+  {
+    "name": "English wrist tingling clears nerve screen",
+    "turns": [
+      {"text": "My left wrist is tingling, 3/10 for 2 days", "stage": "ASK_SAFETY", "language": "english", "body": "wrist", "side": "left", "severity": "mild", "duration": "days", "category": "nerve", "emergency": false},
+      {"text": "No", "stage": "GUIDANCE", "language": "english", "emergency": false}
+    ]
+  },
+  {
+    "name": "Filipino hand numbness clears nerve screen",
+    "turns": [
+      {"text": "Namamanhid ang kanang kamay ko, 4/10, ilang araw na", "stage": "ASK_SAFETY", "language": "filipino", "body": "hand", "side": "right", "severity": "moderate", "duration": "days", "category": "nerve", "emergency": false},
+      {"text": "Wala", "stage": "GUIDANCE", "language": "filipino", "emergency": false}
+    ]
+  },
+  {
+    "name": "English foot numbness confirms nerve warning",
+    "turns": [
+      {"text": "My foot feels numb, 7/10 since today", "stage": "ASK_SAFETY", "language": "english", "body": "foot", "severity": "severe", "duration": "acute", "category": "nerve", "emergency": false},
+      {"text": "Yes", "stage": "ASK_SYMPTOMS", "language": "english", "emergency": true, "reply_contains": ["emergency room"]}
+    ]
+  },
+  {
+    "name": "Filipino leg numbness confirms nerve warning",
+    "turns": [
+      {"text": "Namamanhid ang kaliwang binti ko, 6/10, kahapon", "stage": "ASK_SAFETY", "language": "filipino", "body": "leg", "side": "left", "severity": "moderate", "duration": "acute", "category": "nerve", "emergency": false},
+      {"text": "Oo", "stage": "ASK_SYMPTOMS", "language": "filipino", "emergency": true, "reply_contains": ["emergency room"]}
+    ]
+  },
+  {
+    "name": "English radiating arm pain clears nerve screen",
+    "turns": [
+      {"text": "Pain is radiating down my right arm, 5/10 for 3 days", "stage": "ASK_SAFETY", "language": "english", "body": "arm", "side": "right", "severity": "moderate", "duration": "days", "category": "nerve", "emergency": false},
+      {"text": "No", "stage": "GUIDANCE", "language": "english", "emergency": false}
+    ]
+  },
+  {
+    "name": "Filipino electric arm sensation confirms nerve warning",
+    "turns": [
+      {"text": "Parang kinukuryente ang kanang braso ko, 5/10, ilang araw na", "stage": "ASK_SAFETY", "language": "filipino", "body": "arm", "side": "right", "severity": "moderate", "duration": "days", "category": "nerve", "emergency": false},
+      {"text": "Oo", "stage": "ASK_SYMPTOMS", "language": "filipino", "emergency": true, "reply_contains": ["emergency room"]}
+    ]
+  },
+  {
+    "name": "English back pain clears spine screen",
+    "turns": [
+      {"text": "My back hurts, 5/10 for 3 days", "stage": "ASK_SAFETY", "language": "english", "body": "back", "severity": "moderate", "duration": "days", "category": "spine", "emergency": false},
+      {"text": "No", "stage": "GUIDANCE", "language": "english", "emergency": false}
+    ]
+  },
+  {
+    "name": "Filipino back pain clears spine screen",
+    "turns": [
+      {"text": "Masakit ang likod ko, 4/10, ilang araw na", "stage": "ASK_SAFETY", "language": "filipino", "body": "back", "severity": "moderate", "duration": "days", "category": "spine", "emergency": false},
+      {"text": "Wala", "stage": "GUIDANCE", "language": "filipino", "emergency": false}
+    ]
+  },
+  {
+    "name": "English chronic neck stiffness clears spine screen",
+    "turns": [
+      {"text": "My neck is stiff, 6/10 for two weeks", "stage": "ASK_SAFETY", "language": "english", "body": "neck", "severity": "moderate", "duration": "chronic", "category": "spine", "emergency": false},
+      {"text": "No", "stage": "GUIDANCE", "language": "english", "emergency": false}
+    ]
+  },
+  {
+    "name": "Filipino neck stiffness clears spine screen",
+    "turns": [
+      {"text": "Naninigas ang leeg ko, 5/10, ilang araw na", "stage": "ASK_SAFETY", "language": "filipino", "body": "neck", "severity": "moderate", "duration": "days", "category": "spine", "emergency": false},
+      {"text": "Wala", "stage": "GUIDANCE", "language": "filipino", "emergency": false}
+    ]
+  },
+  {
+    "name": "English low back pain confirms spine warning",
+    "turns": [
+      {"text": "My lower back hurts, 8/10 since today", "stage": "ASK_SAFETY", "language": "english", "body": "low back", "severity": "severe", "duration": "acute", "category": "spine", "emergency": false},
+      {"text": "Yes", "stage": "ASK_SYMPTOMS", "language": "english", "emergency": true, "reply_contains": ["emergency room"]}
+    ]
+  },
+  {
+    "name": "Filipino low back pain confirms spine warning",
+    "turns": [
+      {"text": "Masakit ang ibabang likod ko, 7/10, kahapon", "stage": "ASK_SAFETY", "language": "filipino", "body": "low back", "severity": "severe", "duration": "acute", "category": "spine", "emergency": false},
+      {"text": "Oo", "stage": "ASK_SYMPTOMS", "language": "filipino", "emergency": true, "reply_contains": ["emergency room"]}
+    ]
+  },
+  {
+    "name": "English recurring back ache clears spine screen",
+    "turns": [
+      {"text": "I have mild recurring back pain for months", "stage": "ASK_SAFETY", "language": "english", "body": "back", "severity": "mild", "duration": "chronic", "category": "spine", "emergency": false},
+      {"text": "No", "stage": "GUIDANCE", "language": "english", "emergency": false}
+    ]
+  },
+  {
+    "name": "Filipino neck pain confirms spine warning",
+    "turns": [
+      {"text": "Masakit ang leeg ko, 7/10, kahapon", "stage": "ASK_SAFETY", "language": "filipino", "body": "neck", "severity": "severe", "duration": "acute", "category": "spine", "emergency": false},
+      {"text": "Oo", "stage": "ASK_SYMPTOMS", "language": "filipino", "emergency": true, "reply_contains": ["emergency room"]}
+    ]
+  },
+  {
+    "name": "English recent mild back pain clears spine screen",
+    "turns": [
+      {"text": "My back aches a little, 2/10 since yesterday", "stage": "ASK_SAFETY", "language": "english", "body": "back", "severity": "mild", "duration": "acute", "category": "spine", "emergency": false},
+      {"text": "No", "stage": "GUIDANCE", "language": "english", "emergency": false}
+    ]
+  },
+  {
+    "name": "English twisted ankle clears injury screen",
+    "turns": [
+      {"text": "I twisted my left ankle, 5/10 today", "stage": "ASK_SAFETY", "language": "english", "body": "ankle", "side": "left", "severity": "moderate", "duration": "acute", "category": "injury", "emergency": false},
+      {"text": "No", "stage": "GUIDANCE", "language": "english", "emergency": false}
+    ]
+  },
+  {
+    "name": "Filipino ankle sprain clears injury screen",
+    "turns": [
+      {"text": "Napilay ang kaliwang bukong-bukong ko, 4/10, kanina", "stage": "ASK_SAFETY", "language": "filipino", "body": "ankle", "side": "left", "severity": "moderate", "duration": "acute", "category": "injury", "emergency": false},
+      {"text": "Wala", "stage": "GUIDANCE", "language": "filipino", "emergency": false}
+    ]
+  },
+  {
+    "name": "English shoulder fall confirms injury warning",
+    "turns": [
+      {"text": "I fell on my right shoulder, 7/10 yesterday", "stage": "ASK_SAFETY", "language": "english", "body": "shoulder", "side": "right", "severity": "severe", "duration": "acute", "category": "injury", "emergency": false},
+      {"text": "Yes", "stage": "ASK_SYMPTOMS", "language": "english", "emergency": true, "reply_contains": ["emergency room"]}
+    ]
+  },
+  {
+    "name": "Filipino hip fall confirms injury warning",
+    "turns": [
+      {"text": "Nadulas ako at masakit ang kaliwang balakang ko, 6/10, ngayon", "stage": "ASK_SAFETY", "language": "filipino", "body": "hip", "side": "left", "severity": "moderate", "duration": "acute", "category": "injury", "emergency": false},
+      {"text": "Oo", "stage": "ASK_SYMPTOMS", "language": "filipino", "emergency": true, "reply_contains": ["emergency room"]}
+    ]
+  },
+  {
+    "name": "English wrist impact clears injury screen",
+    "turns": [
+      {"text": "I hit my wrist during a game, 3/10 for 2 days", "stage": "ASK_SAFETY", "language": "english", "body": "wrist", "severity": "mild", "duration": "days", "category": "injury", "emergency": false},
+      {"text": "No", "stage": "GUIDANCE", "language": "english", "emergency": false}
+    ]
+  },
+  {
+    "name": "Filipino hand fall clears injury screen",
+    "turns": [
+      {"text": "Nadulas ako at masakit ang kanang kamay ko, 5/10, kahapon", "stage": "ASK_SAFETY", "language": "filipino", "body": "hand", "side": "right", "severity": "moderate", "duration": "acute", "category": "injury", "emergency": false},
+      {"text": "Wala", "stage": "GUIDANCE", "language": "filipino", "emergency": false}
+    ]
+  },
+  {
+    "name": "English leg muscle strain clears injury screen",
+    "turns": [
+      {"text": "I strained my leg muscle, 4/10 for 3 days", "stage": "ASK_SAFETY", "language": "english", "body": "muscle", "severity": "moderate", "duration": "days", "category": "injury", "emergency": false},
+      {"text": "No", "stage": "GUIDANCE", "language": "english", "emergency": false}
+    ]
+  },
+  {
+    "name": "Filipino foot sprain clears injury screen",
+    "turns": [
+      {"text": "Napilay ang kanang paa ko, 3/10, ilang araw na", "stage": "ASK_SAFETY", "language": "filipino", "body": "foot", "side": "right", "severity": "mild", "duration": "days", "category": "injury", "emergency": false},
+      {"text": "Wala", "stage": "GUIDANCE", "language": "filipino", "emergency": false}
+    ]
+  },
+  {
+    "name": "English knee sports injury confirms warning",
+    "turns": [
+      {"text": "I injured my left knee playing basketball, 6/10 today", "stage": "ASK_SAFETY", "language": "english", "body": "knee", "side": "left", "severity": "moderate", "duration": "acute", "category": "injury", "emergency": false},
+      {"text": "Yes", "stage": "ASK_SYMPTOMS", "language": "english", "emergency": true, "reply_contains": ["emergency room"]}
+    ]
+  },
+  {
+    "name": "English mild rib bone pain",
+    "turns": [
+      {"text": "My rib hurts, 3/10 for 3 days", "stage": "GUIDANCE", "language": "english", "body": "rib", "severity": "mild", "duration": "days", "category": "bone", "emergency": false}
+    ]
+  },
+  {
+    "name": "Filipino rib pain",
+    "turns": [
+      {"text": "Masakit ang tadyang ko, 4/10, ilang araw na", "stage": "GUIDANCE", "language": "filipino", "body": "rib", "severity": "moderate", "duration": "days", "category": "bone", "emergency": false}
+    ]
+  },
+  {
+    "name": "English chronic leg bone ache",
+    "turns": [
+      {"text": "The bone in my leg aches, 5/10 for two weeks", "stage": "GUIDANCE", "language": "english", "body": "bone", "severity": "moderate", "duration": "chronic", "category": "bone", "emergency": false}
+    ]
+  },
+  {
+    "name": "Filipino recent bone pain",
+    "turns": [
+      {"text": "Masakit ang buto ko, 2/10, kahapon", "stage": "GUIDANCE", "language": "filipino", "body": "bone", "severity": "mild", "duration": "acute", "category": "bone", "emergency": false}
+    ]
+  },
+  {
+    "name": "English recent rib soreness",
+    "turns": [
+      {"text": "My left rib is sore, 6/10 today", "stage": "GUIDANCE", "language": "english", "body": "rib", "side": "left", "severity": "moderate", "duration": "acute", "category": "bone", "emergency": false}
+    ]
+  },
+  {
+    "name": "Filipino chronic rib pain",
+    "turns": [
+      {"text": "Masakit ang kanang tadyang ko, 7/10, isang buwan", "stage": "GUIDANCE", "language": "filipino", "body": "rib", "side": "right", "severity": "severe", "duration": "chronic", "category": "bone", "emergency": false}
+    ]
+  },
+  {
+    "name": "English recurring mild bone pain",
+    "turns": [
+      {"text": "I have mild bone pain for months", "stage": "GUIDANCE", "language": "english", "body": "bone", "severity": "mild", "duration": "chronic", "category": "bone", "emergency": false}
+    ]
+  },
+  {
+    "name": "Filipino moderate bone pain",
+    "turns": [
+      {"text": "Sakit ng buto ko, katamtaman, ilang araw na", "stage": "GUIDANCE", "language": "filipino", "body": "bone", "severity": "moderate", "duration": "days", "category": "bone", "emergency": false}
+    ]
+  },
+  {
+    "name": "English recent right rib pain",
+    "turns": [
+      {"text": "My right rib hurts, 4/10 since yesterday", "stage": "GUIDANCE", "language": "english", "body": "rib", "side": "right", "severity": "moderate", "duration": "acute", "category": "bone", "emergency": false}
+    ]
+  },
+  {
+    "name": "Filipino chronic bone discomfort",
+    "turns": [
+      {"text": "Masakit ang buto ko, 6/10, dalawang linggo", "stage": "GUIDANCE", "language": "filipino", "body": "bone", "severity": "moderate", "duration": "chronic", "category": "bone", "emergency": false}
+    ]
+  },
+  {
+    "name": "English recent muscle cramp",
+    "turns": [
+      {"text": "My leg muscle has cramps, 3/10 today", "stage": "GUIDANCE", "language": "english", "body": "muscle", "severity": "mild", "duration": "acute", "category": "muscle", "emergency": false}
+    ]
+  },
+  {
+    "name": "Filipino recent leg cramp",
+    "turns": [
+      {"text": "Pinupulikat ang binti ko, 4/10, kanina", "stage": "GUIDANCE", "language": "filipino", "body": "muscle", "severity": "moderate", "duration": "acute", "category": "muscle", "emergency": false}
+    ]
+  },
+  {
+    "name": "English shoulder muscle soreness",
+    "turns": [
+      {"text": "My shoulder muscle is sore, 5/10 for 3 days", "stage": "GUIDANCE", "language": "english", "body": "muscle", "severity": "moderate", "duration": "days", "category": "muscle", "emergency": false}
+    ]
+  },
+  {
+    "name": "Filipino arm muscle pain",
+    "turns": [
+      {"text": "Masakit ang kalamnan ng braso ko, 6/10, ilang araw na", "stage": "GUIDANCE", "language": "filipino", "body": "muscle", "severity": "moderate", "duration": "days", "category": "muscle", "emergency": false}
+    ]
+  },
+  {
+    "name": "English arm muscle spasms",
+    "turns": [
+      {"text": "My right arm muscle has spasms, 4/10 for 2 days", "stage": "GUIDANCE", "language": "english", "body": "muscle", "side": "right", "severity": "moderate", "duration": "days", "category": "muscle", "emergency": false}
+    ]
+  },
+  {
+    "name": "Filipino foot muscle cramps",
+    "turns": [
+      {"text": "Pinupulikat ang kalamnan ng paa ko, 3/10, kahapon", "stage": "GUIDANCE", "language": "filipino", "body": "muscle", "severity": "mild", "duration": "acute", "category": "muscle", "emergency": false}
+    ]
+  },
+  {
+    "name": "English chronic severe leg muscle ache",
+    "turns": [
+      {"text": "My leg muscle aches, 8/10 for two weeks", "stage": "GUIDANCE", "language": "english", "body": "muscle", "severity": "severe", "duration": "chronic", "category": "muscle", "emergency": false}
+    ]
+  },
+  {
+    "name": "Filipino mild leg muscle pain",
+    "turns": [
+      {"text": "Masakit ang kalamnan ng binti ko, 3/10, kahapon", "stage": "GUIDANCE", "language": "filipino", "body": "muscle", "severity": "mild", "duration": "acute", "category": "muscle", "emergency": false}
+    ]
+  },
+  {
+    "name": "English chronic leg muscle stiffness",
+    "turns": [
+      {"text": "My leg muscle is stiff, 4/10 for one month", "stage": "GUIDANCE", "language": "english", "body": "muscle", "severity": "moderate", "duration": "chronic", "category": "muscle", "emergency": false}
+    ]
+  },
+  {
+    "name": "Filipino recurring muscle cramps",
+    "turns": [
+      {"text": "Pulikat sa kalamnan ko, 5/10, ilang araw na", "stage": "GUIDANCE", "language": "filipino", "body": "muscle", "severity": "moderate", "duration": "days", "category": "muscle", "emergency": false}
+    ]
+  },
+  {
+    "name": "English cold blue limb emergency",
+    "turns": [
+      {"text": "My leg is blue and cold after an accident", "stage": "ASK_SYMPTOMS", "language": "english", "emergency": true, "reply_contains": ["emergency room"]}
+    ]
+  },
+  {
+    "name": "Filipino exposed bone emergency",
+    "turns": [
+      {"text": "Nakalabas ang buto sa binti ko", "stage": "ASK_SYMPTOMS", "language": "filipino", "emergency": true, "reply_contains": ["emergency room"]}
+    ]
+  },
+  {
+    "name": "English cannot walk after fall emergency",
+    "turns": [
+      {"text": "I cannot walk after I fell", "stage": "ASK_SYMPTOMS", "language": "english", "emergency": true, "reply_contains": ["emergency room"]}
+    ]
+  },
+  {
+    "name": "Filipino bladder control and numbness emergency",
+    "turns": [
+      {"text": "Hindi ko makontrol ang ihi at namamanhid ang singit ko", "stage": "ASK_SYMPTOMS", "language": "filipino", "emergency": true, "reply_contains": ["emergency room"]}
+    ]
+  }
+]

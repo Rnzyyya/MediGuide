@@ -8,9 +8,26 @@ CASES = json.loads((Path(__file__).parent / "data/chat_conversation_cases.json")
 CASES += json.loads((Path(__file__).parent / "data/chat_correction_cases.json").read_text())
 CASES += json.loads((Path(__file__).parent / "data/chat_retraction_cases.json").read_text())
 CASES += json.loads((Path(__file__).parent / "data/chat_bilingual_cases.json").read_text())
+CASES += json.loads((Path(__file__).parent / "data/chat_balanced_cases.json").read_text())
 
 
 class ConversationTests(unittest.TestCase):
+    def test_benchmark_has_balanced_category_and_emergency_coverage(self):
+        category_counts = {}
+        emergency_counts = {True: 0, False: 0}
+        for case in CASES:
+            for turn in case["turns"]:
+                if "category" in turn:
+                    category_counts[turn["category"]] = category_counts.get(turn["category"], 0) + 1
+                if "emergency" in turn:
+                    emergency_counts[turn["emergency"]] += 1
+
+        self.assertEqual(len(CASES), 100)
+        self.assertEqual(set(category_counts), {"bone", "injury", "joint", "muscle", "nerve", "spine"})
+        self.assertTrue(all(count >= 10 for count in category_counts.values()))
+        self.assertGreaterEqual(emergency_counts[True], 15)
+        self.assertGreaterEqual(emergency_counts[False], 50)
+
     def test_language_request_is_explicit_and_bounded(self):
         from chat_text import requested_language
         self.assertEqual(requested_language("English please"), "english")
