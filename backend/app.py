@@ -889,6 +889,108 @@ def next_step_chips(language):
     )
 
 
+SAFETY_SCREEN_COPY = {
+    "injury": (
+        "Before general guidance: after the injury, is the area misshapen, numb or tingling, cold or blue, or impossible to move?",
+        "Bago ang pangkalahatang payo: pagkatapos ng injury, tabingi ba ang bahagi, manhid o nangingilig, malamig o nangingitim, o hindi maigalaw?",
+    ),
+    "spine": (
+        "Before general guidance: do you have new bladder or bowel control trouble, numbness around the groin or bottom, or rapidly worsening weakness in either leg?",
+        "Bago ang pangkalahatang payo: may bago ka bang problema sa pagkontrol ng ihi o dumi, pamamanhid sa singit o puwitan, o mabilis na lumalalang panghihina ng binti?",
+    ),
+    "nerve": (
+        "Before general guidance: did the numbness or weakness start suddenly, become rapidly worse, or cause loss of movement or feeling?",
+        "Bago ang pangkalahatang payo: biglaan ba o mabilis lumalala ang pamamanhid o panghihina, o nawalan ka ba ng galaw o pakiramdam?",
+    ),
+    "joint_infection": (
+        "Before general guidance: is the joint hot or red, and do you have fever, chills, or feel unwell?",
+        "Bago ang pangkalahatang payo: mainit o mapula ba ang kasukasuan, at may lagnat, giniginaw, o masama ang pakiramdam mo?",
+    ),
+}
+
+
+def safety_answer(text):
+    value = re.sub(r"[^a-z0-9\s'-]", " ", text.casefold()).strip()
+    value = re.sub(r"\s+", " ", value)
+    if contains_any(value, [
+        "not sure", "unsure", "i don't know", "i do not know", "hindi ko alam",
+        "di ko alam", "hindi sigurado", "di sigurado",
+    ]):
+        return "uncertain"
+    if re.fullmatch(r"(?:yes|yeah|yep|yes i do|oo|opo|oo meron|meron|mayroon)(?: po)?", value):
+        return "yes"
+    if re.fullmatch(r"(?:no|nope|none|wala|wala naman|hindi|di)(?: po)?", value):
+        return "no"
+    return None
+
+
+def safety_screen_for(state):
+    normalized = mediguide_nlp._normalize_for_model(state.get("original_message", ""))
+    category = state.get("care_category")
+    if category == "injury":
+        screen = "injury"
+    elif category == "spine":
+        screen = "spine"
+    elif category == "nerve":
+        screen = "nerve"
+    elif category == "joint" and (
+        re.search(r"\b(swelling|swollen|hot|red|inflamed)\b", normalized)
+        or (state.get("severity") == "severe" and state.get("duration") == "acute")
+    ):
+        screen = "joint_infection"
+    else:
+        return None
+    return None if state.get("safety_screened") == screen else screen
+
+
+def safety_question(screen, language, state, prefix=""):
+    return {
+        "reply": prefix + pick(language, *SAFETY_SCREEN_COPY[screen]),
+        "state": {**state, "stage": "ASK_SAFETY", "safety_screen": screen},
+        "chips": pick(language, ["Yes", "No", "I'm not sure"], ["Oo", "Wala", "Hindi ko alam"]),
+    }
+
+
+def safety_screen_result(screen, language, state, uncertain=False):
+    next_state = {
+        **state,
+        "stage": "GUIDANCE",
+        "safety_screened": screen,
+    }
+    next_state.pop("safety_screen", None)
+    next_state.pop("safety_clarifications", None)
+    if uncertain:
+        return {
+            "reply": pick(
+                language,
+                "Because the warning signs are uncertain, please arrange prompt in-person assessment today. Go to an emergency room now if any listed warning sign is present or symptoms rapidly worsen. This is not a diagnosis.",
+                "Dahil hindi tiyak ang mga babalang palatandaan, magpasuri nang personal ngayong araw. Pumunta agad sa emergency room kung mayroon sa mga nabanggit o mabilis lumalala ang sintomas. Hindi ito diagnosis.",
+            ),
+            "state": next_state,
+            "chips": next_step_chips(language),
+        }
+    if screen == "joint_infection":
+        return {
+            "reply": pick(
+                language,
+                "A hot or red swollen joint with fever or chills needs urgent in-person assessment today. Contact the clinic or go to an urgent-care or emergency facility, especially if symptoms worsen. This is not a diagnosis.",
+                "Ang mainit o mapulang namamagang kasukasuan na may lagnat o panginginig ay kailangang masuri nang personal ngayong araw. Makipag-ugnayan sa clinic o pumunta sa urgent-care o emergency facility, lalo na kung lumalala. Hindi ito diagnosis.",
+            ),
+            "state": next_state,
+            "chips": next_step_chips(language),
+        }
+    return {
+        "reply": pick(
+            language,
+            "Your answer indicates a warning sign that needs emergency assessment. Go to the nearest emergency room or call 911 now. Do not drive yourself; ask someone nearby to help. This is not a diagnosis.",
+            "May babalang palatandaan sa sagot mo na kailangang masuri agad. Pumunta sa pinakamalapit na emergency room o tumawag sa 911 ngayon. Huwag magmaneho; humingi ng tulong sa taong malapit sa iyo. Hindi ito diagnosis.",
+        ),
+        "state": {"schema_version": 1, "stage": "ASK_SYMPTOMS", "language": language},
+        "chips": [],
+        "is_emergency": True,
+    }
+
+
 def list_items(items):
     return "".join(f"<li>{html.escape(item)}</li>" for item in items)
 
@@ -4071,6 +4173,32 @@ def process_message(message, state):
             and not mediguide_nlp.has_orthopedic_signal(normalized_clean)):
         return _process_message_legacy(message, source)
 
+    state_message = message
+    if source.get("stage") == "ASK_SAFETY" and source.get("safety_screen") in SAFETY_SCREEN_COPY:
+        screen = source["safety_screen"]
+        answer = safety_answer(clean)
+        if answer == "yes":
+            return safety_screen_result(screen, language, source)
+        if answer == "no":
+            source = {**source, "safety_screened": screen}
+            source.pop("safety_screen", None)
+            source.pop("safety_clarifications", None)
+            state_message = ""
+        elif answer == "uncertain" or source.get("safety_clarifications") == 1:
+            return safety_screen_result(screen, language, source, uncertain=True)
+        elif (not mediguide_nlp.has_orthopedic_signal(normalized_clean)
+              and retract_symptoms(previous, message) == previous):
+            return safety_question(
+                screen,
+                language,
+                {**source, "safety_clarifications": 1},
+                pick(
+                    language,
+                    "I could not tell whether that means yes or no. ",
+                    "Hindi ko matukoy kung oo o wala ang ibig sabihin. ",
+                ),
+            )
+
     symptom_retracted = retract_symptoms(previous, message) != previous
     has_assessment_update = bool(
         mediguide_nlp.has_orthopedic_signal(normalized_clean)
@@ -4093,7 +4221,7 @@ def process_message(message, state):
             "chips": next_step_chips(language),
         }
 
-    context, result = prepare_state(message, source, mediguide_nlp, detect_severity, detect_duration)
+    context, result = prepare_state(state_message, source, mediguide_nlp, detect_severity, detect_duration)
     context["language"] = language
     if not context.get("affected_body_parts") and re.search(r"\b(pain|swelling|numbness|stiffness|injury|sprain)\b", mediguide_nlp._normalize_for_model(context["original_message"])):
         return {"reply": pick(language, "Which body part is affected? You can also tell me whether it is on the left, right, or both sides.", "Aling bahagi ng katawan ang apektado? Maaari mong sabihin kung kaliwa, kanan, o magkabilang panig."),
@@ -4170,6 +4298,9 @@ def process_message(message, state):
             return {"reply": acknowledgment + severity_transition + pick(
                         language, "When did this start?", "Kailan ito nagsimula?"),
                     "state": {**context, "stage": "ASK_DURATION"}, "chips": duration_chips(language)}
+    screen = safety_screen_for(context)
+    if screen:
+        return safety_question(screen, language, context, acknowledgment)
     if context.get("severity_uncertain") or context.get("duration_uncertain"):
         known_details = []
         if context.get("severity") and not context.get("severity_uncertain"):

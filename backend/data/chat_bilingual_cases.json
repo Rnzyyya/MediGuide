@@ -59,5 +59,22 @@
     {"text":"My knee hurts 5/10","stage":"ASK_DURATION","language":"english","body":"knee"},
     {"text":"some time ago","stage":"ASK_DURATION","language":"english","body":"knee","reply_contains":["could not determine when"]},
     {"text":"before that","stage":"GUIDANCE","language":"english","body":"knee","duration_uncertain":true,"reply_contains":["Some details are uncertain"]}
+  ]},
+  {"name":"English spine screening catches a disclosed warning","turns":[
+    {"text":"My back hurts 5/10 for 3 days","stage":"ASK_SAFETY","language":"english","body":"back","category":"spine","reply_contains":["bladder or bowel"]},
+    {"text":"Yes","stage":"ASK_SYMPTOMS","language":"english","emergency":true,"reply_contains":["emergency room"]}
+  ]},
+  {"name":"Tagalog injury screening can be cleared","turns":[
+    {"text":"Napilay ang kanang bukong-bukong ko, 5/10, kanina","stage":"ASK_SAFETY","language":"filipino","body":"ankle","side":"right","category":"injury","reply_contains":["pagkatapos ng injury"]},
+    {"text":"Wala","stage":"GUIDANCE","language":"filipino","emergency":false,"reply_contains":["Pangkalahatang payo"]}
+  ]},
+  {"name":"Acute swollen joint screening routes same-day care","turns":[
+    {"text":"My knee is swollen, 5/10 since today","stage":"ASK_SAFETY","language":"english","body":"knee","category":"joint","reply_contains":["fever, chills"]},
+    {"text":"Yes","stage":"GUIDANCE","language":"english","emergency":false,"reply_contains":["urgent in-person assessment today"]}
+  ]},
+  {"name":"Safety clarification accepts a later clear answer","turns":[
+    {"text":"My hand is numb, 4/10 for 3 days","stage":"ASK_SAFETY","language":"english","body":"hand","category":"nerve"},
+    {"text":"maybe","stage":"ASK_SAFETY","language":"english","reply_contains":["yes or no"]},
+    {"text":"No","stage":"GUIDANCE","language":"english","emergency":false,"reply_contains":["General self-care guidance"]}
   ]}
 ]

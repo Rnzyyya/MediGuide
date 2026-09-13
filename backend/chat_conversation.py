@@ -38,10 +38,14 @@ def prepare_state(message, state, nlp, severity_detector, duration_detector):
     for field in ("severity_uncertain", "duration_uncertain"):
         if source.get(field) is True:
             state[field] = True
-    for field in ("severity_clarifications", "duration_clarifications"):
+    for field in ("severity_clarifications", "duration_clarifications", "safety_clarifications"):
         value = source.get(field)
         if type(value) is int and 0 <= value <= 1:
             state[field] = value
+    safety_screens = {"injury", "spine", "nerve", "joint_infection"}
+    for field in ("safety_screen", "safety_screened"):
+        if source.get(field) in safety_screens:
+            state[field] = source[field]
 
     text = affirmed_text(message)
     normalized = nlp._normalize_for_model(text)
@@ -66,6 +70,9 @@ def prepare_state(message, state, nlp, severity_detector, duration_detector):
             state.pop("duration_uncertain", None)
             state.pop("severity_clarifications", None)
             state.pop("duration_clarifications", None)
+            state.pop("safety_screen", None)
+            state.pop("safety_screened", None)
+            state.pop("safety_clarifications", None)
     elif text.strip():
         original = f"{original}. {text}".strip(". ")[-2000:]
 

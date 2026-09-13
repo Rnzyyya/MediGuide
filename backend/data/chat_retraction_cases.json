@@ -10,7 +10,7 @@
   {
     "name": "Tagalog numbness correction preserves pain details",
     "turns": [
-      {"text": "Masakit tuhod ko at namamanhid, 3/10, ilang araw na", "stage": "GUIDANCE", "body": "knee", "category": "nerve"},
+      {"text": "Masakit tuhod ko at namamanhid, 3/10, ilang araw na", "stage": "ASK_SAFETY", "body": "knee", "category": "nerve"},
       {"text": "Wala palang pamamanhid, masakit lang", "stage": "GUIDANCE", "body": "knee", "category": "joint", "severity": "mild", "duration": "days"}
     ]
   },

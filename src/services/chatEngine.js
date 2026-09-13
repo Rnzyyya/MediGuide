@@ -46,6 +46,25 @@ const UNCERTAIN_ANSWERS = [
   'hindi maalala', 'di maalala',
 ]
 
+const SAFETY_SCREEN_COPY = {
+  injury: {
+    english: 'Before general guidance: after the injury, is the area misshapen, numb or tingling, cold or blue, or impossible to move?',
+    filipino: 'Bago ang pangkalahatang payo: pagkatapos ng injury, tabingi ba ang bahagi, manhid o nangingilig, malamig o nangingitim, o hindi maigalaw?',
+  },
+  spine: {
+    english: 'Before general guidance: do you have new bladder or bowel control trouble, numbness around the groin or bottom, or rapidly worsening weakness in either leg?',
+    filipino: 'Bago ang pangkalahatang payo: may bago ka bang problema sa pagkontrol ng ihi o dumi, pamamanhid sa singit o puwitan, o mabilis na lumalalang panghihina ng binti?',
+  },
+  nerve: {
+    english: 'Before general guidance: did the numbness or weakness start suddenly, become rapidly worse, or cause loss of movement or feeling?',
+    filipino: 'Bago ang pangkalahatang payo: biglaan ba o mabilis lumalala ang pamamanhid o panghihina, o nawalan ka ba ng galaw o pakiramdam?',
+  },
+  joint_infection: {
+    english: 'Before general guidance: is the joint hot or red, and do you have fever, chills, or feel unwell?',
+    filipino: 'Bago ang pangkalahatang payo: mainit o mapula ba ang kasukasuan, at may lagnat, giniginaw, o masama ang pakiramdam mo?',
+  },
+}
+
 function includesAny(text, phrases) {
   const lower = text.toLowerCase().trim()
   return phrases.some((phrase) => {
@@ -88,6 +107,82 @@ function knownDetailSummary(state, language) {
   }
   if (!details.length) return ''
   return `<strong>${language === 'filipino' ? 'Naintindihan ko' : 'What I understood'}:</strong> ${details.join('; ')}. `
+}
+
+function safetyAnswer(text) {
+  const value = String(text || '').toLowerCase().replace(/[^a-z0-9\s'-]/g, ' ').replace(/\s+/g, ' ').trim()
+  if (includesAny(value, [
+    'not sure', 'unsure', "i don't know", 'i do not know', 'hindi ko alam',
+    'di ko alam', 'hindi sigurado', 'di sigurado',
+  ])) return 'uncertain'
+  if (/^(yes|yeah|yep|yes i do|oo|opo|oo meron|meron|mayroon)( po)?$/.test(value)) return 'yes'
+  if (/^(no|nope|none|wala|wala naman|hindi|di)( po)?$/.test(value)) return 'no'
+  return null
+}
+
+function safetyScreenFor(state, analysis) {
+  const category = state.care_category
+  let screen = null
+  if (category === 'injury') screen = 'injury'
+  else if (category === 'spine') screen = 'spine'
+  else if (category === 'nerve') screen = 'nerve'
+  else if (category === 'joint' && (
+    /\b(swelling|swollen|hot|red|inflamed)\b/.test(analysis.normalized)
+    || (state.severity === 'severe' && state.duration === 'acute')
+  )) screen = 'joint_infection'
+  return state.safety_screened === screen ? null : screen
+}
+
+function safetyQuestion(screen, language, state, prefix = '') {
+  return {
+    botReply: prefix + SAFETY_SCREEN_COPY[screen][language],
+    newState: { ...state, stage: 'ASK_SAFETY', safety_screen: screen },
+    showChips: language === 'filipino' ? ['Oo', 'Wala', 'Hindi ko alam'] : ['Yes', 'No', "I'm not sure"],
+    source: 'fallback',
+  }
+}
+
+function safetyScreenResult(screen, language, state, uncertain = false) {
+  const nextState = { ...state, stage: 'GUIDANCE', safety_screened: screen }
+  delete nextState.safety_screen
+  delete nextState.safety_clarifications
+  if (uncertain) return {
+    botReply: pickFallback(
+      language,
+      'Because the warning signs are uncertain, please arrange prompt in-person assessment today. Go to an emergency room now if any listed warning sign is present or symptoms rapidly worsen. This is not a diagnosis.',
+      'Dahil hindi tiyak ang mga babalang palatandaan, magpasuri nang personal ngayong araw. Pumunta agad sa emergency room kung mayroon sa mga nabanggit o mabilis lumalala ang sintomas. Hindi ito diagnosis.',
+    ),
+    newState: nextState,
+    showChips: language === 'filipino'
+      ? ['Magpa-appointment', 'Bagong sintomas', 'Impormasyon ng klinika', 'Ulit']
+      : ['Book appointment', 'Describe new symptoms', 'Clinic info', 'Start over'],
+    source: 'fallback',
+  }
+  if (screen === 'joint_infection') return {
+    botReply: pickFallback(
+      language,
+      'A hot or red swollen joint with fever or chills needs urgent in-person assessment today. Contact the clinic or go to an urgent-care or emergency facility, especially if symptoms worsen. This is not a diagnosis.',
+      'Ang mainit o mapulang namamagang kasukasuan na may lagnat o panginginig ay kailangang masuri nang personal ngayong araw. Makipag-ugnayan sa clinic o pumunta sa urgent-care o emergency facility, lalo na kung lumalala. Hindi ito diagnosis.',
+    ),
+    newState: nextState,
+    showChips: language === 'filipino'
+      ? ['Magpa-appointment', 'Bagong sintomas', 'Impormasyon ng klinika', 'Ulit']
+      : ['Book appointment', 'Describe new symptoms', 'Clinic info', 'Start over'],
+    isEmergency: false,
+    isUrgent: true,
+    source: 'fallback',
+  }
+  return {
+    botReply: pickFallback(
+      language,
+      'Your answer indicates a warning sign that needs emergency assessment. Go to the nearest emergency room or call 911 now. Do not drive yourself; ask someone nearby to help. This is not a diagnosis.',
+      'May babalang palatandaan sa sagot mo na kailangang masuri agad. Pumunta sa pinakamalapit na emergency room o tumawag sa 911 ngayon. Huwag magmaneho; humingi ng tulong sa taong malapit sa iyo. Hindi ito diagnosis.',
+    ),
+    newState: { schema_version: 1, stage: 'ASK_SYMPTOMS', language },
+    showChips: [],
+    isEmergency: true,
+    source: 'fallback',
+  }
 }
 
 function buildFallbackGuidance(state, durationText) {
@@ -172,8 +267,11 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   for (const field of ['severity_uncertain', 'duration_uncertain']) {
     if (source[field] === true) context[field] = true
   }
-  for (const field of ['severity_clarifications', 'duration_clarifications']) {
+  for (const field of ['severity_clarifications', 'duration_clarifications', 'safety_clarifications']) {
     if (Number.isInteger(source[field]) && source[field] >= 0 && source[field] <= 1) context[field] = source[field]
+  }
+  for (const field of ['safety_screen', 'safety_screened']) {
+    if (Object.hasOwn(SAFETY_SCREEN_COPY, source[field])) context[field] = source[field]
   }
   for (const [key, values] of Object.entries({ severity: ['mild', 'moderate', 'severe'], duration: ['acute', 'days', 'chronic'], side: ['left', 'right', 'both'] })) {
     if (values.includes(source[key])) context[key] = source[key]
@@ -216,6 +314,32 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
           && ['ASK_SYMPTOMS', undefined].includes(source?.stage))) {
     return legacyFallbackReply(message, context)
   }
+  let safetyCleared = false
+  if (source?.stage === 'ASK_SAFETY' && Object.hasOwn(SAFETY_SCREEN_COPY, source.safety_screen)) {
+    const screen = source.safety_screen
+    const answer = safetyAnswer(clean)
+    if (answer === 'yes') return safetyScreenResult(screen, language, source)
+    if (answer === 'no') {
+      context.safety_screened = screen
+      delete context.safety_screen
+      delete context.safety_clarifications
+      safetyCleared = true
+    } else if (answer === 'uncertain' || source.safety_clarifications === 1) {
+      return safetyScreenResult(screen, language, source, true)
+    } else if (!current.primary && !current.affectedParts.length
+        && retractSymptoms(original, message) === original) {
+      return safetyQuestion(
+        screen,
+        language,
+        { ...source, safety_clarifications: 1 },
+        pickFallback(
+          language,
+          'I could not tell whether that means yes or no. ',
+          'Hindi ko matukoy kung oo o wala ang ibig sabihin. ',
+        ),
+      )
+    }
+  }
   const symptomRetracted = retractSymptoms(original, message) !== original
   const hasAssessmentUpdate = Boolean(
     current.primary
@@ -241,18 +365,23 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   }
   const newConcern = current.primary && current.affectedParts.length && old.affectedParts.length
     && current.affectedParts.every((part) => !old.affectedParts.some((previous) => previous.key === part.key))
-  if (old.affectedParts.length <= 1 && current.affectedParts.every((part) => old.affectedParts.some((previous) => previous.key === part.key))) {
+  if (!safetyCleared && old.affectedParts.length <= 1 && current.affectedParts.every((part) => old.affectedParts.some((previous) => previous.key === part.key))) {
     original = retractSymptoms(original, message)
   }
   const correction = /\b(actually|correction|i meant|pala|ibig kong sabihin)\b/.test(clean)
   const sideOnlyCorrection = correction && laterality(message) && !current.primary
     && current.affectedParts.length > 0 && current.affectedParts.length === old.affectedParts.length
     && current.affectedParts.every((part) => old.affectedParts.some((previous) => previous.key === part.key))
-  if (newConcern || (correction && current.affectedParts.length && !sideOnlyCorrection)) {
+  if (safetyCleared) {
+    context.original_message = original
+  } else if (newConcern || (correction && current.affectedParts.length && !sideOnlyCorrection)) {
     original = clean
     if (newConcern && !correction) context = { schema_version: 1, language, stage: 'ASK_SYMPTOMS', ...(context.preferred_language ? { preferred_language: context.preferred_language } : {}) }
-  } else original = `${original}. ${clean}`.replace(/^\. /, '').slice(-2000)
-  context.original_message = original
+    context.original_message = original
+  } else {
+    original = `${original}. ${clean}`.replace(/^\. /, '').slice(-2000)
+    context.original_message = original
+  }
   const side = laterality(message)
   if (side) context.side = side
   const shortScore = clean.trim().toLowerCase()
@@ -365,6 +494,8 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
       newState: { ...context, stage: 'ASK_DURATION' }, showChips: language === 'filipino' ? ['Ngayon lang', 'Ilang araw', 'Mahigit isang linggo', 'Hindi ko alam'] : ['Today', 'A few days', 'More than a week', "I don't know"], source: 'fallback',
     }
   }
+  const safetyScreen = safetyScreenFor(context, analysis)
+  if (safetyScreen) return safetyQuestion(safetyScreen, language, context, acknowledgment)
   if (context.severity_uncertain || context.duration_uncertain) return {
     botReply: acknowledgment + knownDetailSummary(context, language) + pickFallback(language,
       'Some details are uncertain, so I cannot reliably assess the urgency. Please contact a healthcare professional for assessment. Seek immediate help for severe or rapidly worsening symptoms, sudden weakness, or breathing difficulty. You can add or correct details here. This is not a diagnosis.',
