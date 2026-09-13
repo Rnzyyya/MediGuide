@@ -7,6 +7,8 @@ from pathlib import Path
 import statistics
 import time
 
+from evaluation_reporting import emergency_classification_summary, render_markdown_report, score_summary
+
 EXPECTATIONS = {
     "stage", "side", "severity", "duration", "category", "emergency",
     "language", "severity_uncertain", "duration_uncertain", "body", "reply_contains",
@@ -64,6 +66,7 @@ def evaluate(cases, processor=None):
     failures, durations = [], []
     by_check = {}
     by_language = {}
+    by_category = {}
     emergency_confusion = {
         "true_positive": 0,
         "true_negative": 0,
@@ -99,6 +102,11 @@ def evaluate(cases, processor=None):
                 counts = by_language.setdefault(turn["language"], {"turns": 0, "passed_turns": 0})
                 counts["turns"] += 1
                 counts["passed_turns"] += int(turn_passed)
+            if "category" in turn:
+                category = turn["category"] if turn["category"] is not None else "none"
+                counts = by_category.setdefault(category, {"turns": 0, "passed_turns": 0})
+                counts["turns"] += 1
+                counts["passed_turns"] += int(turn_passed)
             if "emergency" in turn:
                 expected = turn["emergency"]
                 observed = actual["emergency"]
@@ -117,6 +125,25 @@ def evaluate(cases, processor=None):
                 passed = False
                 failures.append({"case": case["name"], "turn": index + 1, "failed_checks": [k for k, v in checks.items() if not v]})
         passed_conversations += int(passed)
+    statistical_summary = {
+        "overall": {
+            "conversations": score_summary(passed_conversations, len(cases)),
+            "turns": score_summary(passed_turns, total_turns),
+        },
+        "by_check": {
+            name: score_summary(counts["passed"], counts["checked"])
+            for name, counts in by_check.items()
+        },
+        "by_language": {
+            name: score_summary(counts["passed_turns"], counts["turns"])
+            for name, counts in by_language.items()
+        },
+        "by_category": {
+            name: score_summary(counts["passed_turns"], counts["turns"])
+            for name, counts in by_category.items()
+        },
+        "emergency_classification": emergency_classification_summary(emergency_confusion),
+    }
     return {
         "case_set_sha256": hashlib.sha256(json.dumps(cases, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest(),
         "conversations": len(cases), "passed_conversations": passed_conversations,
@@ -125,7 +152,9 @@ def evaluate(cases, processor=None):
         "failures": failures,
         "by_check": by_check,
         "by_language": by_language,
+        "by_category": by_category,
         "emergency_confusion": emergency_confusion,
+        "statistics": statistical_summary,
         "interpretation": "Researcher-authored regression evaluation, not clinical or independent validation. Latency excludes network and model startup.",
     }
 
@@ -137,6 +166,8 @@ if __name__ == "__main__":
             "chat_conversation_cases.json", "chat_correction_cases.json", "chat_retraction_cases.json", "chat_bilingual_cases.json"
         )
     ])
+    parser.add_argument("--json-output", type=Path, help="Optional path for the JSON report")
+    parser.add_argument("--markdown-output", type=Path, help="Optional path for a thesis-readable Markdown report")
     args = parser.parse_args()
     try:
         cases = []
@@ -145,7 +176,12 @@ if __name__ == "__main__":
             validate_cases(loaded)
             cases.extend(loaded)
         report = evaluate(cases)
+        payload = json.dumps(report, indent=2)
+        if args.json_output:
+            args.json_output.write_text(payload + "\n", encoding="utf-8")
+        if args.markdown_output:
+            args.markdown_output.write_text(render_markdown_report(report) + "\n", encoding="utf-8")
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
-    print(json.dumps(report, indent=2))
+    print(payload)
     raise SystemExit(bool(report["failures"]))

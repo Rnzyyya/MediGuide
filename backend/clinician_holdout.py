@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from evaluate_conversations import BOOLEAN_FIELDS, EXPECTATIONS, evaluate, validate_cases
+from evaluation_reporting import render_markdown_report
 
 
 COLUMNS = (
@@ -141,7 +142,11 @@ def main():
         "--allow-outside-case-range", action="store_true",
         help="Allow fewer than 30 or more than 50 cases for development only",
     )
+    parser.add_argument("--json-output", type=Path, help="Optional path for the JSON result")
+    parser.add_argument("--markdown-output", type=Path, help="Optional Markdown report path; requires --evaluate")
     args = parser.parse_args()
+    if args.markdown_output and not args.evaluate:
+        parser.error("--markdown-output requires --evaluate")
     try:
         csv_fingerprint = source_csv_sha256(args.csv_path)
         if args.inspect_packet:
@@ -176,9 +181,17 @@ def main():
                     "turns": turns,
                     "chatbot_executed": False,
                 }
+        payload = json.dumps(result, indent=2, ensure_ascii=False)
+        if args.json_output:
+            args.json_output.write_text(payload + "\n", encoding="utf-8")
+        if args.markdown_output:
+            args.markdown_output.write_text(
+                render_markdown_report(result, "Clinician-adjudicated chatbot holdout") + "\n",
+                encoding="utf-8",
+            )
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
-    print(json.dumps(result, indent=2, ensure_ascii=False))
+    print(payload)
     if args.evaluate:
         raise SystemExit(bool(result["failures"]))
 

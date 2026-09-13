@@ -86,3 +86,24 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(report["by_language"]["filipino"], {"turns": 1, "passed_turns": 1})
         self.assertEqual(report["emergency_confusion"]["false_negative"], 1)
         self.assertEqual(report["emergency_confusion"]["true_negative"], 1)
+
+    def test_reports_confidence_intervals_and_grouped_statistics(self):
+        cases = [
+            {"name": "positive", "turns": [{"text": "one", "language": "english", "emergency": True}]},
+            {"name": "negative", "turns": [{"text": "two", "language": "english", "emergency": False}]},
+            {"name": "category", "turns": [{"text": "three", "language": "filipino", "category": "joint"}]},
+        ]
+        processor = Mock(side_effect=[
+            {"state": {"language": "english"}, "is_emergency": True},
+            {"state": {"language": "english"}, "is_emergency": True},
+            {"state": {"language": "filipino", "care_category": "joint"}},
+        ])
+
+        statistics = evaluate(cases, processor)["statistics"]
+
+        self.assertEqual(statistics["overall"]["turns"]["percent"], 66.67)
+        self.assertEqual(statistics["by_language"]["english"]["percent"], 50.0)
+        self.assertEqual(statistics["by_category"]["joint"]["percent"], 100.0)
+        self.assertEqual(statistics["emergency_classification"]["sensitivity_recall"]["percent"], 100.0)
+        self.assertEqual(statistics["emergency_classification"]["precision"]["percent"], 50.0)
+        self.assertEqual(len(statistics["overall"]["turns"]["ci95_percent"]), 2)

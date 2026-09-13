@@ -69,10 +69,12 @@ python backend/clinician_holdout.py backend/data/clinician_holdout_adjudicated.c
 Only after labels are frozen, run the held-out evaluation once:
 
 ```powershell
-python backend/clinician_holdout.py backend/data/clinician_holdout_adjudicated.csv --evaluate
+python backend/clinician_holdout.py backend/data/clinician_holdout_adjudicated.csv --evaluate --json-output output/clinician-holdout.json --markdown-output output/clinician-holdout.md
 ```
 
 Archive the packet hash, both reviewer file hashes, agreement report,
 adjudication record, code commit, and final evaluation output with the thesis.
 Report the result as clinician-adjudicated held-out conversational performance,
-not diagnosis accuracy.
+not diagnosis accuracy. The generated report includes Wilson 95% confidence
+intervals, language and category breakdowns, and emergency-classification
+sensitivity, specificity, precision, negative predictive value, and F1.
