@@ -394,7 +394,9 @@ baselines. Clinical review of guidance and warning rules remains pending.
 Before real patient use:
 
 1. Have a licensed orthopedic clinician review every self-care and escalation
-   rule.
+   scenario using the fail-closed content workflow in
+   `CHATBOT_GUIDANCE_REVIEW.md` and the blinded conversation workflow in
+   `CLINICIAN_REVIEW.md`.
 2. Recruit independent English and Filipino/Tagalog speakers for usability
    testing.
 3. Build a blinded test set that was not used to create the rules.

@@ -1,0 +1,109 @@
+﻿packet_version,item_id,review_type,language,clinical_scenario,expected_action,current_content,content_sha256,decision,proposed_revision,reviewer_name,reviewer_credentials,reviewed_at,reviewer_notes
+2026-09-14-v1,GUIDANCE-JOINT-DEFAULT-EN,guidance,english,Joint concern without a more specific body region or symptom,general-guidance,"1. Rest the affected joint and avoid repetitive or high-impact activity.
+2. Use cold compresses for swelling or warmth for stiffness, whichever feels better.
+3. Keep movement gentle and do not force painful range of motion.
+4. Consult the orthopedic clinic if pain limits daily activity or keeps recurring.",584a0a85332054574fb902d5f3e87436c741ec6ac82b923c25dca747c5eeefb5,pending-specialist-review,,,,,
+2026-09-14-v1,GUIDANCE-JOINT-DEFAULT-FIL,guidance,filipino,Joint concern without a more specific body region or symptom,general-guidance,"1. Ipahinga ang apektadong kasukasuan at iwasan ang paulit-ulit o mabigat na aktibidad.
+2. Gumamit ng cold compress sa pamamaga o warm compress sa paninigas kung mas komportable.
+3. Dahan-dahan lamang ang galaw at huwag pilitin kung masakit.
+4. Kumonsulta sa orthopedic clinic kung naaapektuhan ang araw-araw na gawain o paulit-ulit ang sakit.",6bb78276aa294bc6ac3fd39a307aec29e42a6884a4aa17913cbe65b34e430a5a,pending-specialist-review,,,,,
+2026-09-14-v1,GUIDANCE-JOINT-SWELLING-EN,guidance,english,Swollen joint without a detected emergency warning,general-guidance,"1. Reduce load on the swollen joint and avoid activity that clearly increases pain.
+2. Apply a wrapped cold pack for up to 15 minutes at a time; do not place ice directly on the skin.
+3. Keep the joint moving gently within a comfortable range and elevate the limb when practical.
+4. Seek prompt care if the joint is hot or red, fever is present, or swelling or pain is rapidly worsening.",99c95e8ae96cf77cbbb692a116336ca081794c2af2345dffb500924ad07f343e,pending-specialist-review,,,,,
+2026-09-14-v1,GUIDANCE-JOINT-SWELLING-FIL,guidance,filipino,Swollen joint without a detected emergency warning,general-guidance,"1. Bawasan ang bigat sa namamagang kasukasuan at iwasan ang aktibidad na malinaw na nagpapalala ng sakit.
+2. Maglagay ng nakabalot na cold pack nang hanggang 15 minuto bawat beses; huwag direktang ilagay ang yelo sa balat.
+3. Igalaw nang dahan-dahan hanggang komportable at itaas ang apektadong braso o binti kung maaari.
+4. Magpatingin agad kung mainit o mapula ang kasukasuan, may lagnat, o mabilis lumalala ang pamamaga o sakit.",cf2ac96264f835df2a9a51153dac323dd95858f89238bb7e03b353af67401836,pending-specialist-review,,,,,
+2026-09-14-v1,GUIDANCE-JOINT-STIFFNESS-EN,guidance,english,Joint stiffness without swelling,general-guidance,"1. Use short, gentle movements through a comfortable range to reduce stiffness.
+2. Gentle warmth for up to 15 minutes may help if the joint is not swollen and skin sensation is normal.
+3. Pace repetitive or high-impact activity and stop if pain clearly increases.
+4. Arrange an assessment if stiffness persists, movement becomes limited, or swelling develops.",a6ce5cb4d66a548d69a3b661f12639554f0ea9889a6092105ff596b4d33be697,pending-specialist-review,,,,,
+2026-09-14-v1,GUIDANCE-JOINT-STIFFNESS-FIL,guidance,filipino,Joint stiffness without swelling,general-guidance,"1. Gumamit ng maiikli at banayad na galaw hanggang komportable para mabawasan ang paninigas.
+2. Maaaring makatulong ang banayad na init nang hanggang 15 minuto kung hindi namamaga at normal ang pakiramdam ng balat.
+3. Bawasan ang paulit-ulit o mabigat na aktibidad at huminto kung malinaw na lumalala ang sakit.
+4. Magpasuri kung nagpapatuloy ang paninigas, nalilimitahan ang galaw, o nagkakaroon ng pamamaga.",d7ea978880468fe9cdb6ac75e493115e6593ec6b952c4b88f3ce6d6d2491c024,pending-specialist-review,,,,,
+2026-09-14-v1,GUIDANCE-JOINT-LOWER-LIMB-EN,guidance,english,Lower-limb joint pain affecting weight-bearing activity,general-guidance,"1. Reduce running, jumping, long walks, and other weight-bearing activity that increases the pain.
+2. Use a wrapped cold pack for up to 15 minutes if the pain is recent; gentle warmth may help stiffness without swelling.
+3. Keep the joint moving gently within a comfortable range and do not force painful movement.
+4. Arrange an assessment if walking or bearing weight is difficult, or if symptoms persist or worsen.",e3b864d4c6ccf821279ff36d6c7460a5372d61da49f516ce72a8d897fb68e129,pending-specialist-review,,,,,
+2026-09-14-v1,GUIDANCE-JOINT-LOWER-LIMB-FIL,guidance,filipino,Lower-limb joint pain affecting weight-bearing activity,general-guidance,"1. Bawasan ang pagtakbo, pagtalon, mahabang paglakad, at ibang aktibidad na may bigat kung nagpapalala ng sakit.
+2. Gumamit ng nakabalot na cold pack nang hanggang 15 minuto kung bago ang sakit; maaaring makatulong ang banayad na init sa paninigas na walang pamamaga.
+3. Igalaw nang dahan-dahan ang kasukasuan hanggang komportable at huwag pilitin ang masakit na galaw.
+4. Magpasuri kung mahirap maglakad o tumapak, o kung nagpapatuloy o lumalala ang sintomas.",707fa0516a449aedc8d099cc3cfb4160ce7f7bc5c7219b737eca647ea1a61321,pending-specialist-review,,,,,
+2026-09-14-v1,GUIDANCE-JOINT-UPPER-LIMB-EN,guidance,english,Upper-limb joint pain affecting lifting or gripping,general-guidance,"1. Pause lifting, pushing, strong gripping, and repetitive arm or hand activity that increases the pain.
+2. Use a wrapped cold pack for up to 15 minutes if the pain is recent; gentle warmth may help stiffness without swelling.
+3. Support the area comfortably and use only gentle movement within a pain-limited range.
+4. Arrange an assessment if grip weakens, numbness appears, movement is lost, or symptoms persist or worsen.",cb03d80befe6ffeaedc4eadc2c371372341b97f7eb3890dbe02fe64af93c769a,pending-specialist-review,,,,,
+2026-09-14-v1,GUIDANCE-JOINT-UPPER-LIMB-FIL,guidance,filipino,Upper-limb joint pain affecting lifting or gripping,general-guidance,"1. Itigil muna ang pagbubuhat, pagtulak, mahigpit na paghawak, at paulit-ulit na galaw na nagpapalala ng sakit.
+2. Gumamit ng nakabalot na cold pack nang hanggang 15 minuto kung bago ang sakit; maaaring makatulong ang banayad na init sa paninigas na walang pamamaga.
+3. Suportahan nang komportable ang bahagi at gumamit lamang ng banayad na galaw hanggang kaya.
+4. Magpasuri kung humihina ang hawak, may pamamanhid, nawawala ang galaw, o nagpapatuloy o lumalala ang sintomas.",f4b048b01c5919afe6b28f4e9a6c7d783af92f2e967e9ba6e195ab338aea5d5d,pending-specialist-review,,,,,
+2026-09-14-v1,GUIDANCE-MUSCLE-EN,guidance,english,"Muscle pain, cramping, or spasm",general-guidance,"1. Pause strenuous activity and repetitive movement that increases the muscle pain or cramping.
+2. Keep the area moving gently within a comfortable range rather than forcing a stretch.
+3. Use a wrapped cold pack for a recent strain or gentle warmth for stiffness or spasm, if sensation is normal.
+4. Arrange an assessment if weakness, marked bruising, swelling, or loss of normal movement develops.",3ad829ff2c6484174f38837ae9046723212fad2d86e3e781c4bbf121906dabc9,pending-specialist-review,,,,,
+2026-09-14-v1,GUIDANCE-MUSCLE-FIL,guidance,filipino,"Muscle pain, cramping, or spasm",general-guidance,"1. Itigil muna ang mabigat o paulit-ulit na aktibidad na nagpapalala ng pananakit o pulikat.
+2. Igalaw nang dahan-dahan ang bahagi hanggang komportable at huwag pilitin ang pag-unat.
+3. Gumamit ng nakabalot na cold pack sa bagong strain o banayad na init sa paninigas o spasm kung normal ang pakiramdam ng balat.
+4. Magpasuri kung magkaroon ng panghihina, malaking pasa, pamamaga, o pagkawala ng normal na galaw.",d34bb849679ddda9827404869097cf13c4f61832010d4561e41a850532a5f107,pending-specialist-review,,,,,
+2026-09-14-v1,GUIDANCE-INJURY-EN,guidance,english,Orthopedic soft-tissue injury after safety screening,general-guidance,"1. Rest and protect the injured area for the first 24 to 48 hours.
+2. Apply a cold compress for 15 to 20 minutes at a time.
+3. Elevate the area and avoid activities that increase pain.
+4. Schedule a clinic visit if swelling, weakness, or difficulty walking persists.",39b3af57f830563a5ff047ed0dd7f04a8d2a5437ec013fe7b400787b2885287a,pending-specialist-review,,,,,
+2026-09-14-v1,GUIDANCE-INJURY-FIL,guidance,filipino,Orthopedic soft-tissue injury after safety screening,general-guidance,"1. Ipahinga at protektahan ang napinsalang bahagi sa unang 24 hanggang 48 oras.
+2. Maglagay ng cold compress nang 15 hanggang 20 minuto bawat beses.
+3. Itaas ang bahagi kung maaari at iwasan ang galaw na nagpapalala ng sakit.
+4. Magpa-schedule sa clinic kung tuloy-tuloy ang pamamaga, panghihina, o hirap maglakad.",bd7d2664440c2b1226e697f9875bab2d8dc43e5492823e97ff6da689d793491e,pending-specialist-review,,,,,
+2026-09-14-v1,GUIDANCE-BONE-TRAUMATIC-EN,guidance,english,Bone concern associated with trauma or possible fracture,general-guidance,"1. Keep the injured area still and avoid putting weight on it.
+2. Do not massage or attempt to realign a possible fracture.
+3. Use a splint or support only if it can be done safely.
+4. Seek urgent orthopedic care for deformity, severe pain, or loss of movement.",a65bf83542398bbc4a058f9df1b09be732e98c6d794d31e60d24dcd2f5600922,pending-specialist-review,,,,,
+2026-09-14-v1,GUIDANCE-BONE-TRAUMATIC-FIL,guidance,filipino,Bone concern associated with trauma or possible fracture,general-guidance,"1. Panatilihing hindi gumagalaw ang apektadong bahagi at iwasang apakan o bigatan ito.
+2. Huwag imasahe o subukang ituwid ang posibleng bali.
+3. Gumamit lamang ng suporta kung ligtas itong gawin.
+4. Magpatingin agad kung may deformity, matinding sakit, o hindi maigalaw ang bahagi.",dc97204b642836b1b60b367ca802ffcf9435e0fa6be6d4568f9ffb375043afb5,pending-specialist-review,,,,,
+2026-09-14-v1,GUIDANCE-BONE-NONTRAUMATIC-EN,guidance,english,Localized bone discomfort without reported trauma,general-guidance,"1. Reduce impact or loading that clearly increases the localized bone discomfort.
+2. Protect the area from further knocks and keep nearby joints moving gently if comfortable.
+3. Do not force movement or massage an area that is sharply painful or newly tender.
+4. Arrange an in-person assessment if the pain is persistent, worsening, or affecting normal movement or weight bearing.",33276ed2b235b53234b79f14ffb78dfc57fa7103892e5c8fd881ae13fe3f5e9a,pending-specialist-review,,,,,
+2026-09-14-v1,GUIDANCE-BONE-NONTRAUMATIC-FIL,guidance,filipino,Localized bone discomfort without reported trauma,general-guidance,"1. Bawasan ang impact o bigat na malinaw na nagpapalala ng pananakit ng buto.
+2. Protektahan ang bahagi mula sa dagdag na tama at igalaw nang dahan-dahan ang kalapit na kasukasuan kung komportable.
+3. Huwag pilitin ang galaw o imasahe ang bahaging matalim ang sakit o bagong maselan.
+4. Magpasuri nang personal kung nagpapatuloy, lumalala, o nakaaapekto sa normal na galaw o pagtapak ang sakit.",f1118f4e9aae4d23c0337d2cec6a33a2e076759d531166ce12fd0b2464f04d24,pending-specialist-review,,,,,
+2026-09-14-v1,GUIDANCE-SPINE-EN,guidance,english,Back or neck concern after safety screening,general-guidance,"1. Stay gently active and continue usual daily activities as able; avoid prolonged bed rest.
+2. Change position regularly and avoid heavy lifting or twisting that clearly worsens pain.
+3. Use a wrapped cold pack for recent pain or swelling, or gentle warmth for stiffness or spasm if sensation is normal.
+4. Seek care quickly if pain radiates, numbness appears, or walking becomes difficult.",677388f376abe0c877b272bc0b002e6424a4d643e544b25b853bd586f44277af,pending-specialist-review,,,,,
+2026-09-14-v1,GUIDANCE-SPINE-FIL,guidance,filipino,Back or neck concern after safety screening,general-guidance,"1. Manatiling banayad na aktibo at ipagpatuloy ang karaniwang gawain ayon sa kaya; iwasang manatili sa kama nang matagal.
+2. Magpalit ng posisyon nang regular at iwasan ang pagbubuhat o pagpilipit na malinaw na nagpapalala ng sakit.
+3. Gumamit ng nakabalot na cold pack sa bagong sakit o pamamaga, o banayad na init sa paninigas o spasm kung normal ang pakiramdam ng balat.
+4. Magpatingin agad kung kumakalat ang sakit, may pamamanhid, o nahihirapang maglakad.",ffecdadc6cf95e8ebe9ca141458d514680b218bb5eb088e05a07511d6226e2a4,pending-specialist-review,,,,,
+2026-09-14-v1,GUIDANCE-NERVE-EN,guidance,english,Nerve-related concern after safety screening,general-guidance,"1. Avoid repetitive movements that trigger pain, tingling, or weakness.
+2. Support the affected limb in a comfortable neutral position.
+3. Monitor numbness, weakness, or spreading pain closely.
+4. Seek orthopedic evaluation if symptoms affect grip, walking, or daily function.",fdc19be0b782079cbf64b85d1771a0bc3284c48d6ddc207f067ca5de1426e6d3,pending-specialist-review,,,,,
+2026-09-14-v1,GUIDANCE-NERVE-FIL,guidance,filipino,Nerve-related concern after safety screening,general-guidance,"1. Iwasan ang paulit-ulit na galaw na nagpapasakit, nagpapamanhid, o nagpapahina.
+2. Suportahan ang apektadong bahagi sa komportableng posisyon.
+3. Bantayan ang pamamanhid, panghihina, o sakit na kumakalat.
+4. Magpatingin kung naapektuhan ang paghawak, paglakad, o araw-araw na gawain.",df0b9207bac91264a3e3fc2573e9be51acfc4b65b579bb4426c16c0bc8311b1b,pending-specialist-review,,,,,
+2026-09-14-v1,SAFETY-QUESTION-INJURY-EN,safety-question,english,"Injury follow-up checking deformity, sensation, circulation, and movement",ask-safety,"Before general guidance: after the injury, is the area misshapen, numb or tingling, cold or blue, or impossible to move?",dd3a494491ecc97b6178fb72b664b455f1a4d149a406668b0494195cedafc67f,pending-specialist-review,,,,,
+2026-09-14-v1,SAFETY-QUESTION-INJURY-FIL,safety-question,filipino,"Injury follow-up checking deformity, sensation, circulation, and movement",ask-safety,"Bago ang pangkalahatang payo: pagkatapos ng injury, tabingi ba ang bahagi, manhid o nangingilig, malamig o nangingitim, o hindi maigalaw?",f8314a296b4b8209af420f197dc70e8c75753449791c26370d4248d8e6a8e189,pending-specialist-review,,,,,
+2026-09-14-v1,SAFETY-QUESTION-SPINE-EN,safety-question,english,"Spine follow-up checking bladder, bowel, saddle-area, and leg weakness warnings",ask-safety,"Before general guidance: do you have new bladder or bowel control trouble, numbness around the groin or bottom, or rapidly worsening weakness in either leg?",92deafebab280c578feaf5dcccb2fbdd167a903b53e38f5b7e2f8ec5845dc736,pending-specialist-review,,,,,
+2026-09-14-v1,SAFETY-QUESTION-SPINE-FIL,safety-question,filipino,"Spine follow-up checking bladder, bowel, saddle-area, and leg weakness warnings",ask-safety,"Bago ang pangkalahatang payo: may bago ka bang problema sa pagkontrol ng ihi o dumi, pamamanhid sa singit o puwitan, o mabilis na lumalalang panghihina ng binti?",2fa2ae29382846c796682bda5beb5c8810bbd756fdface1c34c3f5a3499652ce,pending-specialist-review,,,,,
+2026-09-14-v1,SAFETY-QUESTION-NERVE-EN,safety-question,english,Nerve follow-up checking sudden or rapidly worsening loss of function,ask-safety,"Before general guidance: did the numbness or weakness start suddenly, become rapidly worse, or cause loss of movement or feeling?",14182f909b1998845495951f01e20d73188b11c98c7c45ef50a64bb29b36e9c5,pending-specialist-review,,,,,
+2026-09-14-v1,SAFETY-QUESTION-NERVE-FIL,safety-question,filipino,Nerve follow-up checking sudden or rapidly worsening loss of function,ask-safety,"Bago ang pangkalahatang payo: biglaan ba o mabilis lumalala ang pamamanhid o panghihina, o nawalan ka ba ng galaw o pakiramdam?",95b57c0b5a2f0a822f284aa95f8ba577a0c7f34cb8c1f075241d55d6f379a870,pending-specialist-review,,,,,
+2026-09-14-v1,SAFETY-QUESTION-JOINT-INFECTION-EN,safety-question,english,"Joint follow-up checking heat, redness, fever, chills, and systemic illness",ask-safety,"Before general guidance: is the joint hot or red, and do you have fever, chills, or feel unwell?",6811933e5c821dd105ee885f621f9451f3e9a4e44f48ae8dda919a064866e68a,pending-specialist-review,,,,,
+2026-09-14-v1,SAFETY-QUESTION-JOINT-INFECTION-FIL,safety-question,filipino,"Joint follow-up checking heat, redness, fever, chills, and systemic illness",ask-safety,"Bago ang pangkalahatang payo: mainit o mapula ba ang kasukasuan, at may lagnat, giniginaw, o masama ang pakiramdam mo?",1889c5dd91642912b6e31fab5e1ab28e82fae6fa95e1762d9635eabbca5f39ee,pending-specialist-review,,,,,
+2026-09-14-v1,SAFETY-RESULT-UNCERTAIN-EN,escalation-message,english,User cannot confirm or deny a targeted safety warning,same-day-assessment,"Because the warning signs are uncertain, please arrange prompt in-person assessment today. Go to an emergency room now if any listed warning sign is present or symptoms rapidly worsen. This is not a diagnosis.",045e717bb5fc4e67a7826589715f329776f61a1153e90b06d232a1a98741d10a,pending-specialist-review,,,,,
+2026-09-14-v1,SAFETY-RESULT-UNCERTAIN-FIL,escalation-message,filipino,User cannot confirm or deny a targeted safety warning,same-day-assessment,"Dahil hindi tiyak ang mga babalang palatandaan, magpasuri nang personal ngayong araw. Pumunta agad sa emergency room kung mayroon sa mga nabanggit o mabilis lumalala ang sintomas. Hindi ito diagnosis.",bb97b8e1e72a031dfedc46de3506a030fb94b1f8d34326f91fb358ddd8cc0c58,pending-specialist-review,,,,,
+2026-09-14-v1,SAFETY-RESULT-JOINT-INFECTION-EN,escalation-message,english,"User confirms heat or redness with fever, chills, or feeling unwell",same-day-assessment,"A hot or red swollen joint with fever or chills needs urgent in-person assessment today. Contact the clinic or go to an urgent-care or emergency facility, especially if symptoms worsen. This is not a diagnosis.",38e2d713d1a0b1b4a50c999aa9325b4653e6bc45f1b3fbb9d25acdfcd5d71a98,pending-specialist-review,,,,,
+2026-09-14-v1,SAFETY-RESULT-JOINT-INFECTION-FIL,escalation-message,filipino,"User confirms heat or redness with fever, chills, or feeling unwell",same-day-assessment,"Ang mainit o mapulang namamagang kasukasuan na may lagnat o panginginig ay kailangang masuri nang personal ngayong araw. Makipag-ugnayan sa clinic o pumunta sa urgent-care o emergency facility, lalo na kung lumalala. Hindi ito diagnosis.",639764e5a039fabb1081f07d96f464b30934704022d0a4656c9f4d2afe12f55a,pending-specialist-review,,,,,
+2026-09-14-v1,SAFETY-RESULT-EMERGENCY-EN,escalation-message,english,"User confirms an injury, spine, or nerve emergency warning",emergency-assessment,Your answer indicates a warning sign that needs emergency assessment. Go to the nearest emergency room or call 911 now. Do not drive yourself; ask someone nearby to help. This is not a diagnosis.,98c3af3ca8d0b526473fed6d49d759f6d2901ab41f134e06624b26734acdd724,pending-specialist-review,,,,,
+2026-09-14-v1,SAFETY-RESULT-EMERGENCY-FIL,escalation-message,filipino,"User confirms an injury, spine, or nerve emergency warning",emergency-assessment,May babalang palatandaan sa sagot mo na kailangang masuri agad. Pumunta sa pinakamalapit na emergency room o tumawag sa 911 ngayon. Huwag magmaneho; humingi ng tulong sa taong malapit sa iyo. Hindi ito diagnosis.,3bfe841814d5d17ff336940ed537724f7f23d6d35d952336597d246971e4024e,pending-specialist-review,,,,,
+2026-09-14-v1,CRISIS-SUPPORT-EN,escalation-message,english,Mental-health crisis language encountered during orthopedic chat,crisis-support,"You deserve immediate human support. Please contact emergency services now, go to the nearest emergency room, or ask a trusted person to stay with you.",a6bcc4499e3c431c3b2408c2aa4f6004e35d014964c042f46b523a989297a6e6,pending-specialist-review,,,,,
+2026-09-14-v1,CRISIS-SUPPORT-FIL,escalation-message,filipino,Mental-health crisis language encountered during orthopedic chat,crisis-support,"Mahalaga ang kaligtasan mo. Tumawag agad sa emergency services, pumunta sa pinakamalapit na emergency room, o magpasama sa taong pinagkakatiwalaan mo.",073a44ec775e44ba4d80cdacb7cd2e62e3ebba294eb395bcd70416cd4b68f0ab,pending-specialist-review,,,,,
+2026-09-14-v1,ORTHOPEDIC-EMERGENCY-EN,escalation-message,english,"Immediate orthopedic warning such as exposed bone, deformity, or lost circulation",emergency-assessment,"This may need emergency assessment. Keep the injured area still, do not try to straighten it, and call 911 or go to the nearest emergency room now.",432707789518952368cc2938b9fb7996f9d247208d7e08f866dd689f526d2b07,pending-specialist-review,,,,,
+2026-09-14-v1,ORTHOPEDIC-EMERGENCY-FIL,escalation-message,filipino,"Immediate orthopedic warning such as exposed bone, deformity, or lost circulation",emergency-assessment,Maaaring kailangan ito ng emergency assessment. Huwag igalaw o subukang ituwid ang napinsalang bahagi. Tumawag sa 911 o pumunta agad sa pinakamalapit na emergency room.,837edf618a3bb94f5a158dcfed6b834482a680276e4e40741da403d54f93d6f9,pending-specialist-review,,,,,
+2026-09-14-v1,SAME-DAY-URGENT-EN,escalation-message,english,"Same-day warning such as fever with a hot, red, or swollen joint",same-day-assessment,"Your symptoms include warning signs that need prompt in-person assessment today. Please contact the clinic or go to an urgent-care or emergency facility, especially if fever, swelling, weakness, or numbness is worsening. This is not a diagnosis.",e46719810e0b227f74a07a55fbe3aba4daaf7d6f802cee27fb7c39110738495d,pending-specialist-review,,,,,
+2026-09-14-v1,SAME-DAY-URGENT-FIL,escalation-message,filipino,"Same-day warning such as fever with a hot, red, or swollen joint",same-day-assessment,"May warning signs ang sintomas mo na kailangang masuri nang personal ngayong araw. Makipag-ugnayan sa clinic o pumunta sa urgent-care o emergency facility, lalo na kung lumalala ang lagnat, pamamaga, panghihina, o pamamanhid. Hindi ito diagnosis.",59255e69fa69a57005b5fd32e23fa49ec78d7fcbbeab9df3f30a7db948163bc6,pending-specialist-review,,,,,
