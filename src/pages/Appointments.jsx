@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
   AlertCircle,
   CalendarCheck,
@@ -32,6 +33,7 @@ import {
   updateAppointment,
   uploadAppointmentDocument,
 } from '../services/appointmentService'
+import { normalizeAppointmentPrefill } from '../services/chatBookingHandoff'
 import './appointments.css'
 
 const CONTACT_STORAGE_KEY = 'mediguide_contact_number'
@@ -218,6 +220,10 @@ function readScheduleCache() {
 }
 
 function Appointments() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [chatPrefill] = useState(() => normalizeAppointmentPrefill(location.state?.chatBookingDraft))
+  const [showChatPrefillNotice, setShowChatPrefillNotice] = useState(Boolean(chatPrefill))
   const [startupCache] = useState(readScheduleCache)
   const [doctors, setDoctors] = useState(startupCache?.doctors || [])
   const [schedules, setSchedules] = useState(startupCache?.schedules || [])
@@ -226,7 +232,10 @@ function Appointments() {
   const [documentsByAppointment, setDocumentsByAppointment] = useState({})
   const [documentFiles, setDocumentFiles] = useState({})
   const [fileInputVersion, setFileInputVersion] = useState(0)
-  const [form, setForm] = useState(initialForm)
+  const [form, setForm] = useState(() => ({
+    ...initialForm(),
+    ...(chatPrefill || {}),
+  }))
   const storedAccess = storedPatientAccess()
   const [lookupContact, setLookupContact] = useState(storedAccess.contactNumber || form.contact_number)
   const [lookupAccessCode, setLookupAccessCode] = useState(storedAccess.accessCode || '')
@@ -247,6 +256,10 @@ function Appointments() {
   const [scheduleNotice, setScheduleNotice] = useState('')
   const scheduleRetryTimerRef = useRef(null)
   const scheduleRetryCountRef = useRef(0)
+
+  useEffect(() => {
+    if (chatPrefill) navigate('/appointments', { replace: true, state: null })
+  }, [chatPrefill, navigate])
 
   useEffect(() => {
     loadStartupData({ autoRetry: true })
@@ -390,6 +403,15 @@ function Appointments() {
     setForm((current) => ({ ...current, [field]: value }))
   }
 
+  function clearChatPrefill() {
+    setForm((current) => ({
+      ...current,
+      concern: '',
+      symptom_description: '',
+    }))
+    setShowChatPrefillNotice(false)
+  }
+
   function selectDocument(documentType, file) {
     setError('')
     if (!file) {
@@ -487,6 +509,7 @@ function Appointments() {
         hmo_card_number: payload.hmo_card_number,
         doctor_id: payload.doctor_id,
       })
+      setShowChatPrefillNotice(false)
       const scheduleData = await listSchedules({ availableOnly: true })
       setSchedules(scheduleData.schedules || [])
       await refreshAppointments(payload.contact_number, accessCode)
@@ -658,6 +681,18 @@ function Appointments() {
               <strong>Orthopedic physician consultation</strong>
               <span>AIC Health Hub San Pablo City</span>
             </div>
+
+            {showChatPrefillNotice && (
+              <div className="appointment-prefill-notice" role="status">
+                <div>
+                  <strong>Patient-reviewed chat summary added</strong>
+                  <span>Review and edit the chief complaint and symptoms below before submitting.</span>
+                </div>
+                <button type="button" onClick={clearChatPrefill}>
+                  <XCircle size={16} /> Clear summary
+                </button>
+              </div>
+            )}
 
             <label className="appointment-field">
               <span>Doctor *</span>

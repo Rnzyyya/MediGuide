@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { Send, MessageCircle, RotateCcw, ShieldCheck } from 'lucide-react'
 import Message from '../components/Message'
 import TypingIndicator from '../components/TypingIndicator'
+import ChatBookingReviewDialog from '../components/ChatBookingReviewDialog'
 import { sendMessageToAPI } from '../services/chatEngine'
+import { createAppointmentPrefill, createChatBookingDraft } from '../services/chatBookingHandoff'
 import config from '../config'
 import './pages.css'
 
@@ -36,6 +38,7 @@ function Chat() {
   const [language, setLanguage] = useState('')
   const [chips, setChips] = useState(null)
   const [conversationState, setConversationState] = useState({ ...INITIAL_STATE })
+  const [bookingDraft, setBookingDraft] = useState(null)
   const [hasChatConsent, setHasChatConsent] = useState(
     () => window.localStorage.getItem(CHAT_CONSENT_KEY) === 'accepted',
   )
@@ -129,6 +132,9 @@ function Chat() {
         isHTML: true,
         isEmergency: result.isEmergency,
         navigateTo: ['/appointments', '/map'].includes(result.navigateTo) ? result.navigateTo : null,
+        bookingDraft: result.navigateTo === '/appointments'
+          ? createChatBookingDraft(result.newState)
+          : null,
       }
 
       setConversationState(result.newState)
@@ -190,6 +196,22 @@ function Chat() {
     setChips(['Knee pain', 'Masakit ang tuhod', 'Back pain'])
     setInput('')
     setIsLoading(false)
+    setBookingDraft(null)
+  }
+
+  const handleDestination = (message) => {
+    if (message.navigateTo === '/appointments' && message.bookingDraft) {
+      setBookingDraft(message.bookingDraft)
+      return
+    }
+    navigate(message.navigateTo)
+  }
+
+  const continueToBooking = () => {
+    const prefill = createAppointmentPrefill(bookingDraft)
+    if (!prefill) return
+    setBookingDraft(null)
+    navigate('/appointments', { state: { chatBookingDraft: prefill } })
   }
 
   const handleAcceptChatConsent = () => {
@@ -280,8 +302,10 @@ function Chat() {
                 isHTML={message.isHTML}
                 isEmergency={message.isEmergency}
               />
-              {message.navigateTo && <button className="chat-chip-btn" type="button" onClick={() => navigate(message.navigateTo)}>
-                {message.navigateTo === '/appointments' ? 'Book a visit' : 'View clinic'}
+              {message.navigateTo && <button className="chat-chip-btn" type="button" onClick={() => handleDestination(message)}>
+                {message.navigateTo === '/appointments'
+                  ? message.bookingDraft ? 'Review and book' : 'Book a visit'
+                  : 'View clinic'}
               </button>}
             </div>
           ))
@@ -377,6 +401,13 @@ function Chat() {
           </button>
         </div>
       </div>
+
+      <ChatBookingReviewDialog
+        draft={bookingDraft}
+        onChange={(field, value) => setBookingDraft((current) => ({ ...current, [field]: value }))}
+        onCancel={() => setBookingDraft(null)}
+        onContinue={continueToBooking}
+      />
     </div>
   )
 }

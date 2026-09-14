@@ -286,6 +286,20 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   for (const [key, values] of Object.entries({ severity: ['mild', 'moderate', 'severe'], duration: ['acute', 'days', 'chronic'], side: ['left', 'right', 'both'] })) {
     if (values.includes(source[key])) context[key] = source[key]
   }
+  if (original) context.original_message = original
+  if (Array.isArray(source.affected_body_parts)) {
+    context.affected_body_parts = source.affected_body_parts
+      .filter((part) => typeof part === 'string')
+      .slice(0, 10)
+  }
+  if (Array.isArray(source.symptoms)) {
+    context.symptoms = source.symptoms
+      .filter((symptom) => typeof symptom === 'string')
+      .slice(0, 10)
+  }
+  if (['joint', 'muscle', 'injury', 'bone', 'spine', 'nerve'].includes(source.care_category)) {
+    context.care_category = source.care_category
+  }
   const current = analyzeOrthopedicSymptoms(clean)
   const old = analyzeOrthopedicSymptoms(original)
   const safetyText = original && !['ASK_SYMPTOMS', 'GUIDANCE'].includes(context.stage) ? `${original} ${clean}` : clean

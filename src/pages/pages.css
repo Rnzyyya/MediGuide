@@ -565,6 +565,160 @@
   width: 100%;
 }
 
+.chat-booking-dialog {
+  width: min(680px, calc(100vw - 32px));
+  max-height: min(760px, calc(100vh - 32px));
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-primary);
+  color: var(--color-neutral-900);
+  box-shadow: 0 20px 50px rgb(15 23 42 / 24%);
+}
+
+.chat-booking-dialog::backdrop {
+  background: rgb(15 23 42 / 48%);
+}
+
+.chat-booking-dialog form {
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-booking-dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4);
+  border-bottom: 1px solid var(--color-neutral-200);
+}
+
+.chat-booking-dialog__header > div,
+.chat-booking-dialog__header button,
+.chat-booking-dialog__actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chat-booking-dialog__header > div {
+  gap: var(--spacing-2);
+  min-width: 0;
+  color: var(--color-primary);
+}
+
+.chat-booking-dialog__header h2 {
+  margin: 0;
+  color: var(--color-neutral-900);
+  font-size: var(--font-size-base);
+}
+
+.chat-booking-dialog__header button {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  color: var(--color-neutral-600);
+  flex: 0 0 auto;
+}
+
+.chat-booking-dialog__header button:hover {
+  background: var(--color-neutral-100);
+}
+
+.chat-booking-dialog__intro {
+  margin: 0;
+  padding: var(--spacing-4) var(--spacing-4) 0;
+  color: var(--color-neutral-600);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-relaxed);
+}
+
+.chat-booking-dialog__fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4);
+}
+
+.chat-booking-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  min-width: 0;
+}
+
+.chat-booking-field--wide {
+  grid-column: 1 / -1;
+}
+
+.chat-booking-field span {
+  color: var(--color-neutral-700);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+}
+
+.chat-booking-field input,
+.chat-booking-field select,
+.chat-booking-field textarea {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--color-neutral-300);
+  border-radius: var(--radius-md);
+  background: white;
+  color: var(--color-neutral-900);
+  font: inherit;
+}
+
+.chat-booking-field textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.chat-booking-field input:focus,
+.chat-booking-field select:focus,
+.chat-booking-field textarea:focus {
+  border-color: var(--color-primary);
+  outline: 2px solid rgb(37 99 235 / 18%);
+  outline-offset: 1px;
+}
+
+.chat-booking-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-2);
+  padding: var(--spacing-4);
+  border-top: 1px solid var(--color-neutral-200);
+}
+
+.chat-booking-dialog__actions button {
+  gap: var(--spacing-2);
+  min-height: 44px;
+  padding: 0 var(--spacing-4);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.chat-booking-dialog__cancel {
+  background: var(--color-neutral-100);
+  color: var(--color-neutral-800);
+}
+
+.chat-booking-dialog__continue {
+  background: var(--color-primary);
+  color: white;
+}
+
+.chat-booking-dialog__cancel:hover {
+  background: var(--color-neutral-200);
+}
+
+.chat-booking-dialog__continue:hover {
+  background: var(--color-primary-dark);
+}
+
 /* Empty State */
 .chat-empty-state {
   display: flex;
@@ -603,6 +757,29 @@
   background: linear-gradient(135deg, var(--color-primary-light), var(--color-primary));
   color: white;
   flex-shrink: 0;
+}
+
+@media (max-width: 560px) {
+  .chat-booking-dialog {
+    width: calc(100vw - 16px);
+    max-height: calc(100vh - 16px);
+  }
+
+  .chat-booking-dialog__fields {
+    grid-template-columns: 1fr;
+  }
+
+  .chat-booking-field--wide {
+    grid-column: auto;
+  }
+
+  .chat-booking-dialog__actions {
+    flex-direction: column-reverse;
+  }
+
+  .chat-booking-dialog__actions button {
+    width: 100%;
+  }
 }
 
 .clinic-map {

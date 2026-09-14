@@ -95,6 +95,53 @@
   color: var(--color-neutral-900);
 }
 
+.appointment-prefill-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3);
+  border: 1px solid #bfdbfe;
+  border-radius: var(--radius-md);
+  background: #eff6ff;
+}
+
+.appointment-prefill-notice > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.appointment-prefill-notice strong {
+  color: #1e3a8a;
+  font-size: var(--font-size-sm);
+}
+
+.appointment-prefill-notice span {
+  color: var(--color-neutral-600);
+  font-size: var(--font-size-xs);
+}
+
+.appointment-prefill-notice button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-2);
+  min-height: 40px;
+  padding: 0 var(--spacing-3);
+  border-radius: var(--radius-md);
+  background: #dbeafe;
+  color: #1e40af;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.appointment-prefill-notice button:hover {
+  background: #bfdbfe;
+}
+
 .appointment-facts {
   display: flex;
   flex-wrap: wrap;
@@ -1659,6 +1706,16 @@
     align-items: flex-start;
     flex-direction: column;
   }
+
+  .appointment-prefill-notice {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .appointment-prefill-notice button {
+    width: 100%;
+  }
+
   .document-upload-grid {
     grid-template-columns: 1fr;
   }

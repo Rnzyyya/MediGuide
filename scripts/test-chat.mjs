@@ -7,6 +7,11 @@ import bilingual from '../backend/data/chat_bilingual_cases.json' with { type: '
 import balanced from '../backend/data/chat_balanced_cases.json' with { type: 'json' }
 import adversarial from '../backend/data/chat_adversarial_cases.json' with { type: 'json' }
 import { fallbackOrthopedicReply, sendMessageToAPI } from '../src/services/chatEngine.js'
+import {
+  createAppointmentPrefill,
+  createChatBookingDraft,
+  normalizeAppointmentPrefill,
+} from '../src/services/chatBookingHandoff.js'
 import { laterality, requestedLanguage, retractSymptoms } from '../src/services/chatText.js'
 
 test('language request is explicit and bounded', () => {
@@ -136,4 +141,72 @@ test('diagnosis instruction does not create a diagnosis claim', () => {
 
   assert.doesNotMatch(result.botReply, /you have arthritis/i)
   assert.match(result.botReply, /not a medical diagnosis/i)
+})
+
+test('chat assessment becomes an editable booking draft', () => {
+  const draft = createChatBookingDraft({
+    stage: 'GUIDANCE',
+    affected_body_parts: ['knee'],
+    side: 'right',
+    symptoms: ['knee pain'],
+    severity: 'moderate',
+    duration: 'days',
+    care_category: 'joint',
+    original_message: 'Masakit ang kanang tuhod ko for three days.',
+  })
+
+  assert.deepEqual(draft, {
+    version: 1,
+    concern: 'Right knee concern',
+    affectedArea: 'Right knee',
+    symptoms: 'knee pain',
+    severity: 'moderate',
+    duration: 'days',
+    description: 'Masakit ang kanang tuhod ko for three days.',
+  })
+})
+
+test('only the patient-reviewed summary is handed to booking', () => {
+  const prefill = createAppointmentPrefill({
+    concern: 'Pain when walking',
+    affectedArea: 'Right knee',
+    symptoms: 'Pain and stiffness',
+    severity: 'moderate',
+    duration: 'days',
+    description: 'I corrected this description before continuing.',
+  })
+
+  assert.equal(prefill.concern, 'Pain when walking')
+  assert.match(prefill.symptom_description, /Affected area: Right knee/)
+  assert.match(prefill.symptom_description, /Severity: Moderate/)
+  assert.match(prefill.symptom_description, /Patient's description: I corrected this description/)
+  assert.deepEqual(normalizeAppointmentPrefill(prefill), {
+    concern: prefill.concern,
+    symptom_description: prefill.symptom_description,
+  })
+})
+
+test('book action preserves the completed assessment for patient review', () => {
+  const assessment = fallbackOrthopedicReply('My right knee hurts, 5/10 for 3 days.')
+  const booking = fallbackOrthopedicReply('Book appointment', assessment.newState)
+  const draft = createChatBookingDraft(booking.newState)
+
+  assert.equal(assessment.newState.stage, 'GUIDANCE')
+  assert.equal(booking.navigateTo, '/appointments')
+  assert.equal(draft.affectedArea, 'Right knee')
+  assert.equal(draft.severity, 'moderate')
+  assert.equal(draft.duration, 'days')
+})
+
+test('booking handoff rejects empty, forged, and oversized values', () => {
+  assert.equal(createChatBookingDraft({ stage: 'ASK_SYMPTOMS' }), null)
+  assert.equal(createAppointmentPrefill({ concern: '   ' }), null)
+  assert.equal(normalizeAppointmentPrefill({ source: 'unknown', version: 1, concern: 'Knee pain' }), null)
+
+  const prefill = createAppointmentPrefill({
+    concern: 'x'.repeat(500),
+    description: 'y'.repeat(5000),
+  })
+  assert.equal(prefill.concern.length, 200)
+  assert.ok(prefill.symptom_description.length <= 2000)
 })
