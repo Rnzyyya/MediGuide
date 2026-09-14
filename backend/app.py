@@ -1051,15 +1051,19 @@ def build_guidance_response(state):
             if guidance_subject else "Pangkalahatang payo"
         )
         return f"""
-<p>{urgency_text}</p>
-<p><strong>Orthopedic concern:</strong> {html.escape(label)}</p>
-<p><strong>Mga sintomas:</strong> {html.escape(symptoms_text)}</p>
-<p><strong>Tindi ng sintomas:</strong> {severity_label(severity, language)} | <strong>Tagal:</strong> {duration_label(duration, language)}</p>
-<p><strong>Inirerekomendang doktor:</strong> {html.escape(doctor)}</p>
-<p><strong>{guidance_heading}:</strong></p>
+<p class="chat-assessment-priority">{urgency_text}</p>
+<dl class="chat-assessment-summary">
+<div><dt>Orthopedic concern</dt><dd>{html.escape(label)}</dd></div>
+<div><dt>Mga sintomas</dt><dd>{html.escape(symptoms_text)}</dd></div>
+<div><dt>Tindi at tagal</dt><dd>{severity_label(severity, language)} | {duration_label(duration, language)}</dd></div>
+<div><dt>Inirerekomendang doktor</dt><dd>{html.escape(doctor)}</dd></div>
+</dl>
+<details class="chat-guidance-details">
+<summary>{guidance_heading}</summary>
 <ul>{list_items(self_care[:4])}</ul>
-<p><strong>Susunod na hakbang:</strong> Tingnan ang partner clinic page para sa schedule, serbisyo, lokasyon, at GPS directions.</p>
-<p><em>Hindi ito diagnosis at hindi kapalit ng konsultasyon sa lisensyadong healthcare professional.</em></p>
+</details>
+<p class="chat-assessment-next"><strong>Susunod na hakbang:</strong> Tingnan ang partner clinic page para sa schedule, serbisyo, lokasyon, at GPS directions.</p>
+<p class="chat-assessment-disclaimer"><em>Hindi ito diagnosis at hindi kapalit ng konsultasyon sa lisensyadong healthcare professional.</em></p>
 """.strip()
 
     urgency_text = {
@@ -1092,15 +1096,19 @@ def build_guidance_response(state):
     )
 
     return f"""
-<p>{urgency_text}</p>
-<p><strong>Orthopedic concern:</strong> {html.escape(label)}</p>
-<p><strong>Your symptoms:</strong> {html.escape(symptoms_text)}</p>
-<p><strong>Symptom severity:</strong> {severity_label(severity, language)} | <strong>Duration:</strong> {duration_label(duration, language)}</p>
-<p><strong>Recommended doctor:</strong> {html.escape(doctor)}</p>
-<p><strong>{guidance_heading}:</strong></p>
+<p class="chat-assessment-priority">{urgency_text}</p>
+<dl class="chat-assessment-summary">
+<div><dt>Orthopedic concern</dt><dd>{html.escape(label)}</dd></div>
+<div><dt>Your symptoms</dt><dd>{html.escape(symptoms_text)}</dd></div>
+<div><dt>Severity and duration</dt><dd>{severity_label(severity, language)} | {duration_label(duration, language)}</dd></div>
+<div><dt>Recommended doctor</dt><dd>{html.escape(doctor)}</dd></div>
+</dl>
+<details class="chat-guidance-details">
+<summary>{guidance_heading}</summary>
 <ul>{list_items(self_care[:4])}</ul>
-<p><strong>Next step:</strong> Check the partner clinic page for availability, services, location, and GPS directions.</p>
-<p><em>This is not a medical diagnosis and is not a substitute for consultation with a licensed healthcare professional.</em></p>
+</details>
+<p class="chat-assessment-next"><strong>Next step:</strong> Check the partner clinic page for availability, services, location, and GPS directions.</p>
+<p class="chat-assessment-disclaimer"><em>This is not a medical diagnosis and is not a substitute for consultation with a licensed healthcare professional.</em></p>
 """.strip()
 
 

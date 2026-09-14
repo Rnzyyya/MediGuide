@@ -225,26 +225,34 @@ function buildFallbackGuidance(state, durationText) {
     : ''
 
   const englishReply = `
-      <p><strong>${severityGuidance.priority}:</strong> ${severityGuidance.message}</p>
-      <p><strong>Orthopedic concern:</strong> ${category.label}</p>
-      ${affectedPart ? `<p><strong>Affected body part:</strong> ${affectedPart}</p>` : ''}
-      <p><strong>Symptom severity:</strong> ${severityGuidance.label}</p>
+      <p class="chat-assessment-priority"><strong>${severityGuidance.priority}:</strong> ${severityGuidance.message}</p>
+      <dl class="chat-assessment-summary">
+        <div><dt>Orthopedic concern</dt><dd>${category.label}</dd></div>
+        ${affectedPart ? `<div><dt>Affected body part</dt><dd>${affectedPart}</dd></div>` : ''}
+        <div><dt>Symptom severity</dt><dd>${severityGuidance.label}</dd></div>
+      </dl>
       ${redFlags}
-      <p><strong>General self-care guidance${affectedPart ? ` for your ${affectedPart}` : ''}:</strong></p>
-      <ul>${selfCare}</ul>
-      <p><strong>Next step:</strong> Check the partner clinic schedule or request directions if you need in-person orthopedic care.</p>
-      <p><em>This is not a medical diagnosis and is not a substitute for consultation with a licensed healthcare professional.</em></p>
+      <details class="chat-guidance-details">
+        <summary>General self-care guidance${affectedPart ? ` for your ${affectedPart}` : ''}</summary>
+        <ul>${selfCare}</ul>
+      </details>
+      <p class="chat-assessment-next"><strong>Next step:</strong> Check the partner clinic schedule or request directions if you need in-person orthopedic care.</p>
+      <p class="chat-assessment-disclaimer"><em>This is not a medical diagnosis and is not a substitute for consultation with a licensed healthcare professional.</em></p>
     `.trim()
   const filipinoReply = `
-      <p><strong>Payo sa prayoridad:</strong> Magpatingin agad kung lumalala o nalilimitahan ang galaw.</p>
-      <p><strong>Orthopedic concern:</strong> ${category.labelFil || category.label}</p>
-      ${affectedPart ? `<p><strong>Apektadong bahagi:</strong> ${affectedPart}</p>` : ''}
-      <p><strong>Tindi ng sintomas:</strong> ${{ mild: 'Banayad', moderate: 'Katamtaman', severe: 'Malubha' }[severity]}</p>
+      <p class="chat-assessment-priority"><strong>Payo sa prayoridad:</strong> Magpatingin agad kung lumalala o nalilimitahan ang galaw.</p>
+      <dl class="chat-assessment-summary">
+        <div><dt>Orthopedic concern</dt><dd>${category.labelFil || category.label}</dd></div>
+        ${affectedPart ? `<div><dt>Apektadong bahagi</dt><dd>${affectedPart}</dd></div>` : ''}
+        <div><dt>Tindi ng sintomas</dt><dd>${{ mild: 'Banayad', moderate: 'Katamtaman', severe: 'Malubha' }[severity]}</dd></div>
+      </dl>
       ${redFlags}
-      <p><strong>Pangkalahatang payo${affectedPart ? ` para sa ${affectedPart}` : ''}:</strong></p>
-      <ul>${selfCare}</ul>
-      <p><strong>Susunod:</strong> Tingnan ang partner clinic para sa schedule at konsultasyon.</p>
-      <p><em>Hindi ito diagnosis at hindi kapalit ng konsultasyon sa lisensyadong healthcare professional.</em></p>
+      <details class="chat-guidance-details">
+        <summary>Pangkalahatang payo${affectedPart ? ` para sa ${affectedPart}` : ''}</summary>
+        <ul>${selfCare}</ul>
+      </details>
+      <p class="chat-assessment-next"><strong>Susunod:</strong> Tingnan ang partner clinic para sa schedule at konsultasyon.</p>
+      <p class="chat-assessment-disclaimer"><em>Hindi ito diagnosis at hindi kapalit ng konsultasyon sa lisensyadong healthcare professional.</em></p>
     `.trim()
 
   return {

@@ -312,7 +312,7 @@ python backend/evaluate_conversations.py --json-output output/chatbot-evaluation
 ```
 
 The benchmark SHA-256 for that run was
-`5485beed43cfb71c8222aa076ff0a373b0897024e0eaed26c1f619956af5ddbe`.
+`4020ab315a5d1cba077a63efda0f1b4e8e4140570cd56c32b81df302855948d9`.
 The test suite enforces 100-150 uniquely named conversations, all six
 categories, at least 10 checks per category, at least 15 emergency-positive
 expectations, and at least 50 emergency-negative expectations.
@@ -346,6 +346,12 @@ reference-informed by [NHS back-pain guidance](https://www.nhs.uk/conditions/bac
 [Oxford University Hospitals flare guidance](https://www.ouh.nhs.uk/rheumatology/information/patients/advice/flare/).
 These references do not replace specialist review or constitute clinical
 validation of OrthoGuide's advice.
+
+The final chat response keeps the urgency, recognized details, recommended
+doctor, next step, and disclaimer visible while placing the longer four-item
+self-care list in a native disclosure. English and Filipino regression cases
+require the correct disclosure label, and emergency or same-day warning
+messages remain fully visible rather than collapsed.
 
 These cases were authored while developing the chatbot, so the result is a
 regression score, not an independent clinical accuracy estimate. The frozen

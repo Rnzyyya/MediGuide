@@ -214,7 +214,7 @@
   {
     "name": "Lower limb joint guidance is weight-bearing specific",
     "turns": [
-      {"text": "My knee hurts, 4/10 for 3 days.", "stage": "GUIDANCE", "language": "english", "body": "knee", "category": "joint", "emergency": false, "reply_contains": ["General self-care guidance for your knee", "weight-bearing activity"]}
+      {"text": "My knee hurts, 4/10 for 3 days.", "stage": "GUIDANCE", "language": "english", "body": "knee", "category": "joint", "emergency": false, "reply_contains": ["<summary>General self-care guidance for your knee</summary>", "weight-bearing activity"]}
     ]
   },
   {

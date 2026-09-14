@@ -8,7 +8,7 @@
   {
     "name": "Filipino recent hip joint pain",
     "turns": [
-      {"text": "Masakit ang kanang balakang ko, 5/10, kahapon", "stage": "GUIDANCE", "language": "filipino", "body": "hip", "side": "right", "severity": "moderate", "duration": "acute", "category": "joint", "emergency": false}
+      {"text": "Masakit ang kanang balakang ko, 5/10, kahapon", "stage": "GUIDANCE", "language": "filipino", "body": "hip", "side": "right", "severity": "moderate", "duration": "acute", "category": "joint", "emergency": false, "reply_contains": ["<summary>Pangkalahatang payo para sa balakang</summary>"]}
     ]
   },
   {
