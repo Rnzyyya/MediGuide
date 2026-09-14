@@ -4,8 +4,10 @@ import { Send, MessageCircle, RotateCcw, ShieldCheck } from 'lucide-react'
 import Message from '../components/Message'
 import TypingIndicator from '../components/TypingIndicator'
 import ChatBookingReviewDialog from '../components/ChatBookingReviewDialog'
+import ChatAssessmentFeedback from '../components/ChatAssessmentFeedback'
 import { sendMessageToAPI } from '../services/chatEngine'
 import { createAppointmentPrefill, createChatBookingDraft } from '../services/chatBookingHandoff'
+import { createChatFeedbackContext } from '../services/chatFeedback'
 import config from '../config'
 import './pages.css'
 
@@ -135,6 +137,11 @@ function Chat() {
         bookingDraft: result.navigateTo === '/appointments'
           ? createChatBookingDraft(result.newState)
           : null,
+        feedbackContext: createChatFeedbackContext(
+          result.newState,
+          result.source,
+          result.botReply,
+        ),
       }
 
       setConversationState(result.newState)
@@ -302,6 +309,7 @@ function Chat() {
                 isHTML={message.isHTML}
                 isEmergency={message.isEmergency}
               />
+              {message.feedbackContext && <ChatAssessmentFeedback context={message.feedbackContext} />}
               {message.navigateTo && <button className="chat-chip-btn" type="button" onClick={() => handleDestination(message)}>
                 {message.navigateTo === '/appointments'
                   ? message.bookingDraft ? 'Review and book' : 'Book a visit'

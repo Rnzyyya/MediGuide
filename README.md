@@ -248,6 +248,15 @@ required reason, the authenticated staff identity, and a server timestamp; the
 original completed record is not overwritten. Secretaries cannot read or write
 clinical amendments.
 
+### Privacy-Safe Chatbot Feedback
+
+Run `backend/chatbot_feedback_migration.sql` in Supabase before enabling chatbot
+feedback in production. The public feedback endpoint accepts only fixed,
+structured assessment metadata and an enumerated rating reason. It rejects chat
+transcripts, names, email addresses, contact numbers, and free-text comments.
+Rows expire after 12 months and direct Supabase client access is blocked by RLS.
+Only a super admin can access the aggregate-only feedback summary API.
+
 ### API Rate Limits
 
 The backend applies bounded per-process sliding-window limits to chat, password

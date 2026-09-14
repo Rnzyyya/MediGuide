@@ -12,6 +12,10 @@ import {
   createChatBookingDraft,
   normalizeAppointmentPrefill,
 } from '../src/services/chatBookingHandoff.js'
+import {
+  buildChatFeedbackPayload,
+  createChatFeedbackContext,
+} from '../src/services/chatFeedback.js'
 import { laterality, requestedLanguage, retractSymptoms } from '../src/services/chatText.js'
 
 test('language request is explicit and bounded', () => {
@@ -209,4 +213,55 @@ test('booking handoff rejects empty, forged, and oversized values', () => {
   })
   assert.equal(prefill.concern.length, 200)
   assert.ok(prefill.symptom_description.length <= 2000)
+})
+
+test('final guidance creates feedback metadata without transcript text', () => {
+  const assessment = fallbackOrthopedicReply('Masakit ang kanang tuhod ko, 5/10, ilang araw na.')
+  const context = createChatFeedbackContext(
+    assessment.newState,
+    assessment.source,
+    assessment.botReply,
+  )
+
+  assert.deepEqual(context, {
+    language: 'filipino',
+    care_category: 'joint',
+    affected_body_parts: ['knee'],
+    severity: 'moderate',
+    duration: 'days',
+    response_source: 'fallback',
+  })
+  assert.ok(!Object.hasOwn(context, 'message'))
+  assert.ok(!Object.hasOwn(context, 'original_message'))
+})
+
+test('feedback payload allows only a fixed reason and structured metadata', () => {
+  const context = {
+    language: 'english',
+    care_category: 'joint',
+    affected_body_parts: ['knee'],
+    severity: 'mild',
+    duration: 'acute',
+    response_source: 'flask',
+  }
+  const payload = buildChatFeedbackPayload(context, 'needs_improvement', 'unclear_next_step')
+
+  assert.equal(payload.reason, 'unclear_next_step')
+  assert.equal(buildChatFeedbackPayload(context, 'needs_improvement', 'my private note'), null)
+  assert.deepEqual(Object.keys(payload).sort(), [
+    'affected_body_parts',
+    'care_category',
+    'duration',
+    'language',
+    'rating',
+    'reason',
+    'response_source',
+    'severity',
+  ])
+})
+
+test('ordinary followup messages do not receive assessment feedback controls', () => {
+  const assessment = fallbackOrthopedicReply('My knee hurts, 4/10 for 3 days.')
+  const followup = fallbackOrthopedicReply('okay', assessment.newState)
+  assert.equal(createChatFeedbackContext(followup.newState, followup.source, followup.botReply), null)
 })

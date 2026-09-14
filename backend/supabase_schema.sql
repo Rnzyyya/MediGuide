@@ -72,6 +72,30 @@ create table if not exists audit_logs (
   created_at timestamptz not null default now()
 );
 
+create table if not exists chatbot_feedback (
+  id uuid primary key default gen_random_uuid(),
+  rating text not null check (rating in ('helpful', 'needs_improvement')),
+  reason text check (reason is null or reason in (
+    'misunderstood_symptoms', 'repetitive_questions', 'guidance_too_generic',
+    'language_issue', 'unclear_next_step', 'other'
+  )),
+  language text not null check (language in ('english', 'filipino')),
+  care_category text check (care_category is null or care_category in (
+    'joint', 'muscle', 'injury', 'bone', 'spine', 'nerve'
+  )),
+  affected_body_parts text[] not null default '{}',
+  severity text check (severity is null or severity in ('mild', 'moderate', 'severe', 'uncertain')),
+  duration text check (duration is null or duration in ('acute', 'days', 'chronic', 'uncertain')),
+  response_source text not null check (response_source in ('flask', 'fallback')),
+  assessment_schema_version smallint not null default 1 check (assessment_schema_version = 1),
+  created_at timestamptz not null default now(),
+  retention_until date not null default (current_date + interval '12 months')::date,
+  check (
+    (rating = 'helpful' and reason is null)
+    or (rating = 'needs_improvement' and reason is not null)
+  )
+);
+
 alter table appointments add column if not exists doctor_id uuid references doctors(id) on delete set null;
 alter table appointments add column if not exists schedule_id uuid references clinic_schedules(id) on delete set null;
 alter table appointments add column if not exists symptom_description text;
@@ -112,12 +136,15 @@ create index if not exists idx_appointments_archived_at on appointments(archived
 create index if not exists idx_doctors_archived_at on doctors(archived_at);
 create index if not exists idx_clinic_schedules_archived_at on clinic_schedules(archived_at);
 create index if not exists idx_audit_logs_entity on audit_logs(entity_type, entity_id, created_at desc);
+create index if not exists idx_chatbot_feedback_created_at on chatbot_feedback(created_at desc);
+create index if not exists idx_chatbot_feedback_retention on chatbot_feedback(retention_until);
 
 alter table doctors enable row level security;
 alter table clinic_schedules enable row level security;
 alter table appointments enable row level security;
 alter table clinic_messages enable row level security;
 alter table audit_logs enable row level security;
+alter table chatbot_feedback enable row level security;
 
 -- Apply patient_records_migration.sql after this base schema to add longitudinal
 -- patient records, clinical documents, and staff role management.

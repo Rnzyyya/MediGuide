@@ -176,6 +176,7 @@ def add_security_headers(response):
         "/api/admin",
         "/api/staff",
         "/api/audit-logs",
+        "/api/chat-feedback",
         "/api/directions",
         "/api/security",
     )):
@@ -3748,6 +3749,12 @@ def cleanup_expired_retention_records():
         with get_connection() as connection:
             with connection.cursor() as cursor:
                 cursor.execute("""
+                    delete from chatbot_feedback
+                    where retention_until <= current_date
+                """)
+                deleted_chatbot_feedback = cursor.rowcount
+
+                cursor.execute("""
                     select id
                     from appointments
                     where retention_until is not null
@@ -3762,6 +3769,7 @@ def cleanup_expired_retention_records():
                         "anonymized_appointments": 0,
                         "deleted_messages": 0,
                         "deleted_documents": 0,
+                        "deleted_chatbot_feedback": deleted_chatbot_feedback,
                     })
 
                 cursor.execute("""
@@ -3805,6 +3813,7 @@ def cleanup_expired_retention_records():
             "anonymized_appointments": anonymized_appointments,
             "deleted_messages": deleted_messages,
             "deleted_documents": deleted_documents,
+            "deleted_chatbot_feedback": deleted_chatbot_feedback,
         })
     except Exception as exc:
         logging.exception("Retention cleanup failed: %s", exc)
@@ -4536,6 +4545,163 @@ def chat():
     except Exception as exc:
         logging.exception("Chat error: %s", exc)
         return jsonify({"error": "Internal server error"}), 500
+
+
+CHAT_FEEDBACK_RATINGS = {"helpful", "needs_improvement"}
+CHAT_FEEDBACK_REASONS = {
+    "misunderstood_symptoms",
+    "repetitive_questions",
+    "guidance_too_generic",
+    "language_issue",
+    "unclear_next_step",
+    "other",
+}
+CHAT_FEEDBACK_LANGUAGES = {"english", "filipino"}
+CHAT_FEEDBACK_CATEGORIES = {"joint", "muscle", "injury", "bone", "spine", "nerve"}
+CHAT_FEEDBACK_SEVERITIES = {"mild", "moderate", "severe", "uncertain"}
+CHAT_FEEDBACK_DURATIONS = {"acute", "days", "chronic", "uncertain"}
+CHAT_FEEDBACK_SOURCES = {"flask", "fallback"}
+CHAT_FEEDBACK_BODY_PARTS = set(FILIPINO_BODY_PART_LABELS) | {"thigh"}
+CHAT_FEEDBACK_FIELDS = {
+    "rating",
+    "reason",
+    "language",
+    "care_category",
+    "affected_body_parts",
+    "severity",
+    "duration",
+    "response_source",
+}
+
+
+def validate_chat_feedback(data):
+    if not isinstance(data, dict):
+        raise ValueError("Feedback must be an object")
+    if set(data) - CHAT_FEEDBACK_FIELDS:
+        raise ValueError("Feedback contains unsupported fields")
+
+    rating = clean_field(data, "rating")
+    reason = clean_field(data, "reason")
+    language = clean_field(data, "language")
+    care_category = clean_field(data, "care_category")
+    severity = clean_field(data, "severity")
+    duration = clean_field(data, "duration")
+    response_source = clean_field(data, "response_source")
+    body_parts = data.get("affected_body_parts", [])
+
+    if rating not in CHAT_FEEDBACK_RATINGS:
+        raise ValueError("Choose Helpful or Needs improvement")
+    if rating == "helpful" and reason:
+        raise ValueError("Helpful feedback cannot include an improvement reason")
+    if rating == "needs_improvement" and reason not in CHAT_FEEDBACK_REASONS:
+        raise ValueError("Choose what needs improvement")
+    if language not in CHAT_FEEDBACK_LANGUAGES:
+        raise ValueError("Invalid feedback language")
+    if care_category is not None and care_category not in CHAT_FEEDBACK_CATEGORIES:
+        raise ValueError("Invalid orthopedic category")
+    if severity is not None and severity not in CHAT_FEEDBACK_SEVERITIES:
+        raise ValueError("Invalid symptom severity")
+    if duration is not None and duration not in CHAT_FEEDBACK_DURATIONS:
+        raise ValueError("Invalid symptom duration")
+    if response_source not in CHAT_FEEDBACK_SOURCES:
+        raise ValueError("Invalid response source")
+    if not isinstance(body_parts, list) or len(body_parts) > 6:
+        raise ValueError("Affected body parts must be a short list")
+
+    normalized_parts = []
+    for part in body_parts:
+        if not isinstance(part, str) or part not in CHAT_FEEDBACK_BODY_PARTS:
+            raise ValueError("Invalid affected body part")
+        if part not in normalized_parts:
+            normalized_parts.append(part)
+
+    return {
+        "rating": rating,
+        "reason": reason if rating == "needs_improvement" else None,
+        "language": language,
+        "care_category": care_category,
+        "affected_body_parts": normalized_parts,
+        "severity": severity,
+        "duration": duration,
+        "response_source": response_source,
+    }
+
+
+@app.route("/api/chat-feedback", methods=["POST"])
+@rate_limited("chat_feedback", 12, 3600)
+def create_chat_feedback():
+    if request.content_length and request.content_length > 4096:
+        return jsonify({
+            "error": "Feedback request is too large",
+            "code": "feedback_request_too_large",
+        }), 413
+
+    try:
+        feedback = validate_chat_feedback(request.get_json(silent=True))
+    except ValueError as exc:
+        return jsonify({"error": str(exc), "code": "invalid_feedback"}), 400
+
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    insert into chatbot_feedback (
+                        rating, reason, language, care_category,
+                        affected_body_parts, severity, duration, response_source,
+                        assessment_schema_version
+                    )
+                    values (%s, %s, %s, %s, %s, %s, %s, %s, 1)
+                    returning id, created_at
+                """, (
+                    feedback["rating"],
+                    feedback["reason"],
+                    feedback["language"],
+                    feedback["care_category"],
+                    feedback["affected_body_parts"],
+                    feedback["severity"],
+                    feedback["duration"],
+                    feedback["response_source"],
+                ))
+                saved = row_to_json(cursor.fetchone())
+        return jsonify({"feedback": saved}), 201
+    except Exception as exc:
+        logging.exception("Create chatbot feedback failed: %s", exc)
+        return jsonify({
+            "error": "Feedback could not be saved. Please try again later.",
+            "code": "feedback_unavailable",
+        }), 503
+
+
+@app.route("/api/chat-feedback/summary", methods=["GET"])
+@require_super_admin
+def chatbot_feedback_summary():
+    try:
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    select count(*)::int as total,
+                           count(*) filter (where rating = 'helpful')::int as helpful,
+                           count(*) filter (where rating = 'needs_improvement')::int as needs_improvement
+                    from chatbot_feedback
+                """)
+                totals = row_to_json(cursor.fetchone())
+
+                breakdowns = {}
+                for field in ("reason", "language", "care_category", "response_source"):
+                    cursor.execute(f"""
+                        select coalesce({field}, 'not_recorded') as value, count(*)::int as count
+                        from chatbot_feedback
+                        group by {field}
+                        order by count desc, value
+                    """)
+                    breakdowns[field] = rows_to_json(cursor.fetchall())
+
+        total = totals.get("total", 0)
+        totals["helpful_rate"] = round((totals.get("helpful", 0) / total) * 100, 1) if total else None
+        return jsonify({"totals": totals, "breakdowns": breakdowns})
+    except Exception as exc:
+        logging.exception("Chatbot feedback summary failed: %s", exc)
+        return jsonify({"error": "Unable to load chatbot feedback summary"}), 500
 
 
 @app.route("/api/facilities", methods=["GET"])
