@@ -1007,6 +1007,8 @@ def build_guidance_response(state):
     self_care = mediguide_nlp.guidance_for(
         state.get("care_category", "joint"),
         language,
+        state.get("affected_body_parts", []),
+        state.get("original_message", ""),
     )
 
     urgency = mediguide_nlp.determine_urgency(
@@ -1035,13 +1037,26 @@ def build_guidance_response(state):
             ),
         }[urgency]
         symptoms_text = ", ".join(symptoms) if symptoms else "Hindi nabanggit"
+        affected_parts = state.get("affected_body_parts", [])
+        specific_parts = [
+            part for part in affected_parts if part not in {"joint", "muscle", "bone"}
+        ]
+        guidance_parts = specific_parts or affected_parts
+        guidance_subject = ", ".join(
+            FILIPINO_BODY_PART_LABELS.get(part, part)
+            for part in guidance_parts
+        )
+        guidance_heading = (
+            f"Pangkalahatang payo para sa {html.escape(guidance_subject)}"
+            if guidance_subject else "Pangkalahatang payo"
+        )
         return f"""
 <p>{urgency_text}</p>
 <p><strong>Orthopedic concern:</strong> {html.escape(label)}</p>
 <p><strong>Mga sintomas:</strong> {html.escape(symptoms_text)}</p>
 <p><strong>Tindi ng sintomas:</strong> {severity_label(severity, language)} | <strong>Tagal:</strong> {duration_label(duration, language)}</p>
 <p><strong>Inirerekomendang doktor:</strong> {html.escape(doctor)}</p>
-<p><strong>Pangkalahatang payo:</strong></p>
+<p><strong>{guidance_heading}:</strong></p>
 <ul>{list_items(self_care[:4])}</ul>
 <p><strong>Susunod na hakbang:</strong> Tingnan ang partner clinic page para sa schedule, serbisyo, lokasyon, at GPS directions.</p>
 <p><em>Hindi ito diagnosis at hindi kapalit ng konsultasyon sa lisensyadong healthcare professional.</em></p>
@@ -1066,6 +1081,15 @@ def build_guidance_response(state):
         ),
     }[urgency]
     symptoms_text = ", ".join(symptoms) if symptoms else "Not specified"
+    affected_parts = state.get("affected_body_parts", [])
+    specific_parts = [
+        part for part in affected_parts if part not in {"joint", "muscle", "bone"}
+    ]
+    guidance_subject = ", ".join(specific_parts or affected_parts)
+    guidance_heading = (
+        f"General self-care guidance for your {html.escape(guidance_subject)}"
+        if guidance_subject else "General self-care guidance"
+    )
 
     return f"""
 <p>{urgency_text}</p>
@@ -1073,7 +1097,7 @@ def build_guidance_response(state):
 <p><strong>Your symptoms:</strong> {html.escape(symptoms_text)}</p>
 <p><strong>Symptom severity:</strong> {severity_label(severity, language)} | <strong>Duration:</strong> {duration_label(duration, language)}</p>
 <p><strong>Recommended doctor:</strong> {html.escape(doctor)}</p>
-<p><strong>General self-care guidance:</strong></p>
+<p><strong>{guidance_heading}:</strong></p>
 <ul>{list_items(self_care[:4])}</ul>
 <p><strong>Next step:</strong> Check the partner clinic page for availability, services, location, and GPS directions.</p>
 <p><em>This is not a medical diagnosis and is not a substitute for consultation with a licensed healthcare professional.</em></p>

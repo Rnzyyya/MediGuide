@@ -3,6 +3,7 @@ import {
   analyzeOrthopedicSymptoms,
   classifyDuration,
   classifySeverity,
+  getAssessmentSelfCare,
   getSeverityGuidance,
 } from './orthopedicKnowledge.js'
 import { affirmedText, generalEmergency, laterality, retractSymptoms, requestedLanguage } from './chatText.js'
@@ -88,7 +89,9 @@ function pickFallback(language, english, filipino) {
 
 function affectedPartText(analysis, language) {
   if (!analysis?.affectedParts?.length) return ''
-  return analysis.affectedParts
+  const genericParts = new Set(['joint', 'muscle', 'bone'])
+  const specificParts = analysis.affectedParts.filter((part) => !genericParts.has(part.key))
+  return (specificParts.length ? specificParts : analysis.affectedParts)
     .map((part) => (language === 'filipino' ? part.labelFil : part.label))
     .join(', ')
 }
@@ -211,14 +214,11 @@ function buildFallbackGuidance(state, durationText) {
     }
   }
 
-  const filipinoTips = [
-    'Ipahinga ang apektadong bahagi at iwasan ang galaw na nagpapalala ng sintomas.',
-    'Gumamit ng cold compress kung may bagong pamamaga o injury.',
-    'Huwag pilitin ang masakit o mahinang bahagi.',
-    'Magpatingin agad kung lumalala, namamanhid, o nahihirapang gumalaw.',
-  ]
-  const selfCare = (
-    language === 'filipino' ? filipinoTips : category.selfCare
+  const selfCare = getAssessmentSelfCare(
+    category.key,
+    analysis.affectedParts.map((part) => part.key),
+    analysis.normalized,
+    language,
   ).map((tip) => `<li>${tip}</li>`).join('')
   const redFlags = analysis.redFlags.length
     ? `<p><strong>Warning signs noticed:</strong> ${analysis.redFlags.join(', ')}</p>`
@@ -230,7 +230,7 @@ function buildFallbackGuidance(state, durationText) {
       ${affectedPart ? `<p><strong>Affected body part:</strong> ${affectedPart}</p>` : ''}
       <p><strong>Symptom severity:</strong> ${severityGuidance.label}</p>
       ${redFlags}
-      <p><strong>General self-care guidance:</strong></p>
+      <p><strong>General self-care guidance${affectedPart ? ` for your ${affectedPart}` : ''}:</strong></p>
       <ul>${selfCare}</ul>
       <p><strong>Next step:</strong> Check the partner clinic schedule or request directions if you need in-person orthopedic care.</p>
       <p><em>This is not a medical diagnosis and is not a substitute for consultation with a licensed healthcare professional.</em></p>
@@ -241,7 +241,7 @@ function buildFallbackGuidance(state, durationText) {
       ${affectedPart ? `<p><strong>Apektadong bahagi:</strong> ${affectedPart}</p>` : ''}
       <p><strong>Tindi ng sintomas:</strong> ${{ mild: 'Banayad', moderate: 'Katamtaman', severe: 'Malubha' }[severity]}</p>
       ${redFlags}
-      <p><strong>Pangkalahatang payo:</strong></p>
+      <p><strong>Pangkalahatang payo${affectedPart ? ` para sa ${affectedPart}` : ''}:</strong></p>
       <ul>${selfCare}</ul>
       <p><strong>Susunod:</strong> Tingnan ang partner clinic para sa schedule at konsultasyon.</p>
       <p><em>Hindi ito diagnosis at hindi kapalit ng konsultasyon sa lisensyadong healthcare professional.</em></p>

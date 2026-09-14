@@ -553,6 +553,22 @@ class OrthoGuideNLP:
                 ],
             )
 
+        if any(term in name for term in ["muscle", "cramp", "spasm"]):
+            return (
+                [
+                    "Pause strenuous activity and repetitive movement that increases the muscle pain or cramping.",
+                    "Keep the area moving gently within a comfortable range rather than forcing a stretch.",
+                    "Use a wrapped cold pack for a recent strain or gentle warmth for stiffness or spasm, if sensation is normal.",
+                    "Arrange an assessment if weakness, marked bruising, swelling, or loss of normal movement develops.",
+                ],
+                [
+                    "Itigil muna ang mabigat o paulit-ulit na aktibidad na nagpapalala ng pananakit o pulikat.",
+                    "Igalaw nang dahan-dahan ang bahagi hanggang komportable at huwag pilitin ang pag-unat.",
+                    "Gumamit ng nakabalot na cold pack sa bagong strain o banayad na init sa paninigas o spasm kung normal ang pakiramdam ng balat.",
+                    "Magpasuri kung magkaroon ng panghihina, malaking pasa, pamamaga, o pagkawala ng normal na galaw.",
+                ],
+            )
+
         if any(term in name for term in ["sprain", "strain", "injury", "ligament", "meniscus"]):
             return (
                 [
@@ -572,15 +588,15 @@ class OrthoGuideNLP:
         if any(term in name for term in ["back", "spinal", "spondyl", "sciatica", "herniated", "lumbago", "neck"]):
             return (
                 [
-                    "Avoid heavy lifting, twisting, and prolonged positions that worsen pain.",
-                    "Use gentle movement only within a comfortable range.",
-                    "Maintain supported posture and take short movement breaks.",
+                    "Stay gently active and continue usual daily activities as able; avoid prolonged bed rest.",
+                    "Change position regularly and avoid heavy lifting or twisting that clearly worsens pain.",
+                    "Use a wrapped cold pack for recent pain or swelling, or gentle warmth for stiffness or spasm if sensation is normal.",
                     "Seek care quickly if pain radiates, numbness appears, or walking becomes difficult.",
                 ],
                 [
-                    "Iwasan ang pagbubuhat, pagpilipit, at matagal na posisyon na nagpapalala ng sakit.",
-                    "Gumalaw lamang nang dahan-dahan at hanggang komportable.",
-                    "Panatilihin ang maayos na postura at magpahinga sa matagal na pag-upo o pagtayo.",
+                    "Manatiling banayad na aktibo at ipagpatuloy ang karaniwang gawain ayon sa kaya; iwasang manatili sa kama nang matagal.",
+                    "Magpalit ng posisyon nang regular at iwasan ang pagbubuhat o pagpilipit na malinaw na nagpapalala ng sakit.",
+                    "Gumamit ng nakabalot na cold pack sa bagong sakit o pamamaga, o banayad na init sa paninigas o spasm kung normal ang pakiramdam ng balat.",
                     "Magpatingin agad kung kumakalat ang sakit, may pamamanhid, o nahihirapang maglakad.",
                 ],
             )
@@ -842,13 +858,100 @@ class OrthoGuideNLP:
             matches.append(body)
         return matches[:5]
 
-    def guidance_for(self, care_category, language):
+    def guidance_for(self, care_category, language, body_parts=None, symptoms_text=""):
+        body_parts = set(body_parts or [])
+        normalized = self._normalize_for_model(symptoms_text)
+        if care_category == "bone" and not re.search(
+            r"\b(fracture|broken|deformity|crack|accident|fall|fell|hit|injury|injured)\b",
+            normalized,
+        ):
+            guidance = (
+                [
+                    "Reduce impact or loading that clearly increases the localized bone discomfort.",
+                    "Protect the area from further knocks and keep nearby joints moving gently if comfortable.",
+                    "Do not force movement or massage an area that is sharply painful or newly tender.",
+                    "Arrange an in-person assessment if the pain is persistent, worsening, or affecting normal movement or weight bearing.",
+                ],
+                [
+                    "Bawasan ang impact o bigat na malinaw na nagpapalala ng pananakit ng buto.",
+                    "Protektahan ang bahagi mula sa dagdag na tama at igalaw nang dahan-dahan ang kalapit na kasukasuan kung komportable.",
+                    "Huwag pilitin ang galaw o imasahe ang bahaging matalim ang sakit o bagong maselan.",
+                    "Magpasuri nang personal kung nagpapatuloy, lumalala, o nakaaapekto sa normal na galaw o pagtapak ang sakit.",
+                ],
+            )
+            return guidance[1] if language == "filipino" else guidance[0]
+        if care_category == "joint":
+            if "swelling" in normalized:
+                guidance = (
+                    [
+                        "Reduce load on the swollen joint and avoid activity that clearly increases pain.",
+                        "Apply a wrapped cold pack for up to 15 minutes at a time; do not place ice directly on the skin.",
+                        "Keep the joint moving gently within a comfortable range and elevate the limb when practical.",
+                        "Seek prompt care if the joint is hot or red, fever is present, or swelling or pain is rapidly worsening.",
+                    ],
+                    [
+                        "Bawasan ang bigat sa namamagang kasukasuan at iwasan ang aktibidad na malinaw na nagpapalala ng sakit.",
+                        "Maglagay ng nakabalot na cold pack nang hanggang 15 minuto bawat beses; huwag direktang ilagay ang yelo sa balat.",
+                        "Igalaw nang dahan-dahan hanggang komportable at itaas ang apektadong braso o binti kung maaari.",
+                        "Magpatingin agad kung mainit o mapula ang kasukasuan, may lagnat, o mabilis lumalala ang pamamaga o sakit.",
+                    ],
+                )
+                return guidance[1] if language == "filipino" else guidance[0]
+            if "stiffness" in normalized:
+                guidance = (
+                    [
+                        "Use short, gentle movements through a comfortable range to reduce stiffness.",
+                        "Gentle warmth for up to 15 minutes may help if the joint is not swollen and skin sensation is normal.",
+                        "Pace repetitive or high-impact activity and stop if pain clearly increases.",
+                        "Arrange an assessment if stiffness persists, movement becomes limited, or swelling develops.",
+                    ],
+                    [
+                        "Gumamit ng maiikli at banayad na galaw hanggang komportable para mabawasan ang paninigas.",
+                        "Maaaring makatulong ang banayad na init nang hanggang 15 minuto kung hindi namamaga at normal ang pakiramdam ng balat.",
+                        "Bawasan ang paulit-ulit o mabigat na aktibidad at huminto kung malinaw na lumalala ang sakit.",
+                        "Magpasuri kung nagpapatuloy ang paninigas, nalilimitahan ang galaw, o nagkakaroon ng pamamaga.",
+                    ],
+                )
+                return guidance[1] if language == "filipino" else guidance[0]
+            if body_parts.intersection({"hip", "knee", "ankle", "foot", "toe", "heel"}):
+                guidance = (
+                    [
+                        "Reduce running, jumping, long walks, and other weight-bearing activity that increases the pain.",
+                        "Use a wrapped cold pack for up to 15 minutes if the pain is recent; gentle warmth may help stiffness without swelling.",
+                        "Keep the joint moving gently within a comfortable range and do not force painful movement.",
+                        "Arrange an assessment if walking or bearing weight is difficult, or if symptoms persist or worsen.",
+                    ],
+                    [
+                        "Bawasan ang pagtakbo, pagtalon, mahabang paglakad, at ibang aktibidad na may bigat kung nagpapalala ng sakit.",
+                        "Gumamit ng nakabalot na cold pack nang hanggang 15 minuto kung bago ang sakit; maaaring makatulong ang banayad na init sa paninigas na walang pamamaga.",
+                        "Igalaw nang dahan-dahan ang kasukasuan hanggang komportable at huwag pilitin ang masakit na galaw.",
+                        "Magpasuri kung mahirap maglakad o tumapak, o kung nagpapatuloy o lumalala ang sintomas.",
+                    ],
+                )
+                return guidance[1] if language == "filipino" else guidance[0]
+            if body_parts.intersection({"shoulder", "elbow", "wrist", "hand", "finger", "arm"}):
+                guidance = (
+                    [
+                        "Pause lifting, pushing, strong gripping, and repetitive arm or hand activity that increases the pain.",
+                        "Use a wrapped cold pack for up to 15 minutes if the pain is recent; gentle warmth may help stiffness without swelling.",
+                        "Support the area comfortably and use only gentle movement within a pain-limited range.",
+                        "Arrange an assessment if grip weakens, numbness appears, movement is lost, or symptoms persist or worsen.",
+                    ],
+                    [
+                        "Itigil muna ang pagbubuhat, pagtulak, mahigpit na paghawak, at paulit-ulit na galaw na nagpapalala ng sakit.",
+                        "Gumamit ng nakabalot na cold pack nang hanggang 15 minuto kung bago ang sakit; maaaring makatulong ang banayad na init sa paninigas na walang pamamaga.",
+                        "Suportahan nang komportable ang bahagi at gumamit lamang ng banayad na galaw hanggang kaya.",
+                        "Magpasuri kung humihina ang hawak, may pamamanhid, nawawala ang galaw, o nagpapatuloy o lumalala ang sintomas.",
+                    ],
+                )
+                return guidance[1] if language == "filipino" else guidance[0]
+
         pseudo_conditions = {
             "injury": "sprain injury",
             "nerve": "nerve",
             "spine": "back",
             "bone": "bone",
-            "muscle": "strain",
+            "muscle": "muscle",
             "joint": "joint",
         }
         english, filipino = self._self_care_for(

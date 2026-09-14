@@ -6,10 +6,10 @@ export const ORTHOPEDIC_CATEGORIES = {
     labelFil: 'Concern sa kasukasuan',
     symptoms: ['joint pain', 'knee pain', 'hip pain', 'shoulder pain', 'elbow pain', 'wrist pain', 'ankle pain', 'heel pain', 'jaw joint', 'jaw click', 'arthritis'],
     selfCare: [
-      'Rest the affected joint and avoid activities that increase pain.',
-      'Use a cold compress for swelling or recent injury, 15 to 20 minutes at a time.',
-      'Keep the joint supported and avoid forcing movement.',
-      'Arrange an orthopedic consultation if pain persists, worsens, or limits daily activity.',
+      'Rest the affected joint and avoid repetitive or high-impact activity.',
+      'Use cold compresses for swelling or warmth for stiffness, whichever feels better.',
+      'Keep movement gentle and do not force painful range of motion.',
+      'Consult the orthopedic clinic if pain limits daily activity or keeps recurring.',
     ],
   },
   muscle_strain: {
@@ -17,10 +17,10 @@ export const ORTHOPEDIC_CATEGORIES = {
     labelFil: 'Concern sa kalamnan o soft tissue',
     symptoms: ['muscle pain', 'strain', 'pulled muscle', 'cramp', 'stiffness', 'spasm', 'overuse', 'sore muscle'],
     selfCare: [
-      'Rest from strenuous activity for the first 24 to 48 hours.',
-      'Apply cold compresses early, then gentle heat later if stiffness remains.',
-      'Do gentle movement only within a comfortable range.',
-      'Seek care if weakness, bruising, or pain with movement is significant.',
+      'Pause strenuous activity and repetitive movement that increases the muscle pain or cramping.',
+      'Keep the area moving gently within a comfortable range rather than forcing a stretch.',
+      'Use a wrapped cold pack for a recent strain or gentle warmth for stiffness or spasm, if sensation is normal.',
+      'Arrange an assessment if weakness, marked bruising, swelling, or loss of normal movement develops.',
     ],
   },
   swelling_injury: {
@@ -28,10 +28,10 @@ export const ORTHOPEDIC_CATEGORIES = {
     labelFil: 'Pamamaga o orthopedic injury',
     symptoms: ['swelling', 'sprain', 'twisted', 'fall', 'injury', 'bruise', 'tender', 'inflamed', 'sports injury'],
     selfCare: [
-      'Rest, protect the area, and avoid putting full weight on it if painful.',
-      'Apply cold compresses and elevate the injured part when possible.',
-      'Use gentle compression if available and comfortable.',
-      'Visit the clinic promptly if swelling increases or walking/using the limb is difficult.',
+      'Rest and protect the injured area for the first 24 to 48 hours.',
+      'Apply a cold compress for 15 to 20 minutes at a time.',
+      'Elevate the area and avoid activities that increase pain.',
+      'Schedule a clinic visit if swelling, weakness, or difficulty walking persists.',
     ],
   },
   bone_concern: {
@@ -39,10 +39,10 @@ export const ORTHOPEDIC_CATEGORIES = {
     labelFil: 'Concern sa buto',
     symptoms: ['bone pain', 'fracture', 'broken bone', 'deformity', 'crack', 'cannot move', 'cannot walk', 'sharp pain'],
     selfCare: [
-      'Keep the injured area still and avoid attempting to realign it.',
+      'Keep the injured area still and avoid putting weight on it.',
+      'Do not massage or attempt to realign a possible fracture.',
       'Use a splint or support only if it can be done safely.',
-      'Seek urgent medical evaluation for possible fracture or deformity.',
-      'Do not massage a suspected fracture or serious injury.',
+      'Seek urgent orthopedic care for deformity, severe pain, or loss of movement.',
     ],
   },
   back_neck: {
@@ -50,10 +50,10 @@ export const ORTHOPEDIC_CATEGORIES = {
     labelFil: 'Concern sa likod o leeg',
     symptoms: ['back pain', 'lower back', 'neck pain', 'stiff neck', 'sciatica', 'posture', 'spine', 'slipped disc'],
     selfCare: [
-      'Avoid heavy lifting and prolonged positions that trigger pain.',
-      'Use gentle stretching only if it does not worsen symptoms.',
-      'Maintain comfortable posture and take short movement breaks.',
-      'Consult an orthopedic specialist if pain radiates, persists, or affects walking.',
+      'Stay gently active and continue usual daily activities as able; avoid prolonged bed rest.',
+      'Change position regularly and avoid heavy lifting or twisting that clearly worsens pain.',
+      'Use a wrapped cold pack for recent pain or swelling, or gentle warmth for stiffness or spasm if sensation is normal.',
+      'Seek care quickly if pain radiates, numbness appears, or walking becomes difficult.',
     ],
   },
   nerve_concern: {
@@ -64,12 +64,139 @@ export const ORTHOPEDIC_CATEGORIES = {
       'hand weakness', 'radiating pain',
     ],
     selfCare: [
-      'Avoid repetitive movement that worsens numbness, tingling, or weakness.',
-      'Support the affected area in a comfortable neutral position.',
-      'Do not force movement or grip through increasing symptoms.',
-      'Seek prompt care if weakness, numbness, or loss of function progresses.',
+      'Avoid repetitive movements that trigger pain, tingling, or weakness.',
+      'Support the affected limb in a comfortable neutral position.',
+      'Monitor numbness, weakness, or spreading pain closely.',
+      'Seek orthopedic evaluation if symptoms affect grip, walking, or daily function.',
     ],
   },
+}
+
+const FILIPINO_SELF_CARE = {
+  joint_pain: [
+    'Ipahinga ang apektadong kasukasuan at iwasan ang paulit-ulit o mabigat na aktibidad.',
+    'Gumamit ng cold compress sa pamamaga o warm compress sa paninigas kung mas komportable.',
+    'Dahan-dahan lamang ang galaw at huwag pilitin kung masakit.',
+    'Kumonsulta sa orthopedic clinic kung naaapektuhan ang araw-araw na gawain o paulit-ulit ang sakit.',
+  ],
+  muscle_strain: [
+    'Itigil muna ang mabigat o paulit-ulit na aktibidad na nagpapalala ng pananakit o pulikat.',
+    'Igalaw nang dahan-dahan ang bahagi hanggang komportable at huwag pilitin ang pag-unat.',
+    'Gumamit ng nakabalot na cold pack sa bagong strain o banayad na init sa paninigas o spasm kung normal ang pakiramdam ng balat.',
+    'Magpasuri kung magkaroon ng panghihina, malaking pasa, pamamaga, o pagkawala ng normal na galaw.',
+  ],
+  swelling_injury: [
+    'Ipahinga at protektahan ang napinsalang bahagi sa unang 24 hanggang 48 oras.',
+    'Maglagay ng cold compress nang 15 hanggang 20 minuto bawat beses.',
+    'Itaas ang bahagi kung maaari at iwasan ang galaw na nagpapalala ng sakit.',
+    'Magpa-schedule sa clinic kung tuloy-tuloy ang pamamaga, panghihina, o hirap maglakad.',
+  ],
+  bone_concern: [
+    'Panatilihing hindi gumagalaw ang apektadong bahagi at iwasang apakan o bigatan ito.',
+    'Huwag imasahe o subukang ituwid ang posibleng bali.',
+    'Gumamit lamang ng suporta kung ligtas itong gawin.',
+    'Magpatingin agad kung may deformity, matinding sakit, o hindi maigalaw ang bahagi.',
+  ],
+  back_neck: [
+    'Manatiling banayad na aktibo at ipagpatuloy ang karaniwang gawain ayon sa kaya; iwasang manatili sa kama nang matagal.',
+    'Magpalit ng posisyon nang regular at iwasan ang pagbubuhat o pagpilipit na malinaw na nagpapalala ng sakit.',
+    'Gumamit ng nakabalot na cold pack sa bagong sakit o pamamaga, o banayad na init sa paninigas o spasm kung normal ang pakiramdam ng balat.',
+    'Magpatingin agad kung kumakalat ang sakit, may pamamanhid, o nahihirapang maglakad.',
+  ],
+  nerve_concern: [
+    'Iwasan ang paulit-ulit na galaw na nagpapasakit, nagpapamanhid, o nagpapahina.',
+    'Suportahan ang apektadong bahagi sa komportableng posisyon.',
+    'Bantayan ang pamamanhid, panghihina, o sakit na kumakalat.',
+    'Magpatingin kung naapektuhan ang paghawak, paglakad, o araw-araw na gawain.',
+  ],
+}
+
+export function getAssessmentSelfCare(categoryKey, bodyParts = [], normalized = '', language = 'english') {
+  const bodySet = new Set(bodyParts)
+  if (categoryKey === 'bone_concern' && !/\b(fracture|broken|deformity|crack|accident|fall|fell|hit|injury|injured)\b/.test(normalized)) {
+    const guidance = {
+      english: [
+        'Reduce impact or loading that clearly increases the localized bone discomfort.',
+        'Protect the area from further knocks and keep nearby joints moving gently if comfortable.',
+        'Do not force movement or massage an area that is sharply painful or newly tender.',
+        'Arrange an in-person assessment if the pain is persistent, worsening, or affecting normal movement or weight bearing.',
+      ],
+      filipino: [
+        'Bawasan ang impact o bigat na malinaw na nagpapalala ng pananakit ng buto.',
+        'Protektahan ang bahagi mula sa dagdag na tama at igalaw nang dahan-dahan ang kalapit na kasukasuan kung komportable.',
+        'Huwag pilitin ang galaw o imasahe ang bahaging matalim ang sakit o bagong maselan.',
+        'Magpasuri nang personal kung nagpapatuloy, lumalala, o nakaaapekto sa normal na galaw o pagtapak ang sakit.',
+      ],
+    }
+    return guidance[language] || guidance.english
+  }
+  if (categoryKey === 'joint_pain') {
+    let guidance
+    if (/\bswelling\b/.test(normalized)) {
+      guidance = {
+        english: [
+          'Reduce load on the swollen joint and avoid activity that clearly increases pain.',
+          'Apply a wrapped cold pack for up to 15 minutes at a time; do not place ice directly on the skin.',
+          'Keep the joint moving gently within a comfortable range and elevate the limb when practical.',
+          'Seek prompt care if the joint is hot or red, fever is present, or swelling or pain is rapidly worsening.',
+        ],
+        filipino: [
+          'Bawasan ang bigat sa namamagang kasukasuan at iwasan ang aktibidad na malinaw na nagpapalala ng sakit.',
+          'Maglagay ng nakabalot na cold pack nang hanggang 15 minuto bawat beses; huwag direktang ilagay ang yelo sa balat.',
+          'Igalaw nang dahan-dahan hanggang komportable at itaas ang apektadong braso o binti kung maaari.',
+          'Magpatingin agad kung mainit o mapula ang kasukasuan, may lagnat, o mabilis lumalala ang pamamaga o sakit.',
+        ],
+      }
+    } else if (/\bstiffness\b/.test(normalized)) {
+      guidance = {
+        english: [
+          'Use short, gentle movements through a comfortable range to reduce stiffness.',
+          'Gentle warmth for up to 15 minutes may help if the joint is not swollen and skin sensation is normal.',
+          'Pace repetitive or high-impact activity and stop if pain clearly increases.',
+          'Arrange an assessment if stiffness persists, movement becomes limited, or swelling develops.',
+        ],
+        filipino: [
+          'Gumamit ng maiikli at banayad na galaw hanggang komportable para mabawasan ang paninigas.',
+          'Maaaring makatulong ang banayad na init nang hanggang 15 minuto kung hindi namamaga at normal ang pakiramdam ng balat.',
+          'Bawasan ang paulit-ulit o mabigat na aktibidad at huminto kung malinaw na lumalala ang sakit.',
+          'Magpasuri kung nagpapatuloy ang paninigas, nalilimitahan ang galaw, o nagkakaroon ng pamamaga.',
+        ],
+      }
+    } else if ([...bodySet].some((body) => ['hip', 'knee', 'ankle', 'foot', 'toe', 'heel'].includes(body))) {
+      guidance = {
+        english: [
+          'Reduce running, jumping, long walks, and other weight-bearing activity that increases the pain.',
+          'Use a wrapped cold pack for up to 15 minutes if the pain is recent; gentle warmth may help stiffness without swelling.',
+          'Keep the joint moving gently within a comfortable range and do not force painful movement.',
+          'Arrange an assessment if walking or bearing weight is difficult, or if symptoms persist or worsen.',
+        ],
+        filipino: [
+          'Bawasan ang pagtakbo, pagtalon, mahabang paglakad, at ibang aktibidad na may bigat kung nagpapalala ng sakit.',
+          'Gumamit ng nakabalot na cold pack nang hanggang 15 minuto kung bago ang sakit; maaaring makatulong ang banayad na init sa paninigas na walang pamamaga.',
+          'Igalaw nang dahan-dahan ang kasukasuan hanggang komportable at huwag pilitin ang masakit na galaw.',
+          'Magpasuri kung mahirap maglakad o tumapak, o kung nagpapatuloy o lumalala ang sintomas.',
+        ],
+      }
+    } else if ([...bodySet].some((body) => ['shoulder', 'elbow', 'wrist', 'hand', 'finger', 'arm'].includes(body))) {
+      guidance = {
+        english: [
+          'Pause lifting, pushing, strong gripping, and repetitive arm or hand activity that increases the pain.',
+          'Use a wrapped cold pack for up to 15 minutes if the pain is recent; gentle warmth may help stiffness without swelling.',
+          'Support the area comfortably and use only gentle movement within a pain-limited range.',
+          'Arrange an assessment if grip weakens, numbness appears, movement is lost, or symptoms persist or worsen.',
+        ],
+        filipino: [
+          'Itigil muna ang pagbubuhat, pagtulak, mahigpit na paghawak, at paulit-ulit na galaw na nagpapalala ng sakit.',
+          'Gumamit ng nakabalot na cold pack nang hanggang 15 minuto kung bago ang sakit; maaaring makatulong ang banayad na init sa paninigas na walang pamamaga.',
+          'Suportahan nang komportable ang bahagi at gumamit lamang ng banayad na galaw hanggang kaya.',
+          'Magpasuri kung humihina ang hawak, may pamamanhid, nawawala ang galaw, o nagpapatuloy o lumalala ang sintomas.',
+        ],
+      }
+    }
+    if (guidance) return guidance[language] || guidance.english
+  }
+  if (language === 'filipino' && FILIPINO_SELF_CARE[categoryKey]) return FILIPINO_SELF_CARE[categoryKey]
+  return ORTHOPEDIC_CATEGORIES[categoryKey]?.selfCare || ORTHOPEDIC_CATEGORIES.joint_pain.selfCare
 }
 
 

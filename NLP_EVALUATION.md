@@ -289,20 +289,20 @@ These sources inform conservative warning rules; they do not validate the bot.
 
 ### September 14 Balanced and Adversarial Conversation Regression
 
-The default conversation regression benchmark now contains 135 unique
-researcher-authored conversations and 215 turns. The expanded cases are stored
+The default conversation regression benchmark now contains 141 unique
+researcher-authored conversations and 225 turns. The expanded cases are stored
 in `backend/data/chat_balanced_cases.json` and
 `backend/data/chat_adversarial_cases.json`; both remain separate from
 model-training data. The benchmark has at least 10 explicit checks for each
 supported routing category: joint, injury, spine, nerve, bone, and muscle. It
-also contains 92 English and 69 Filipino language-labeled turns.
+also contains 102 English and 69 Filipino language-labeled turns.
 
-The September 14, 2026 run passed 135/135 conversations and 215/215 turns. The
-Wilson 95% interval was 97.23-100.00% for conversations and 98.24-100.00% for
-turns. Emergency expectations produced 24 true positives, 99 true negatives,
+The September 14, 2026 run passed 141/141 conversations and 225/225 turns. The
+Wilson 95% interval was 97.35-100.00% for conversations and 98.32-100.00% for
+turns. Emergency expectations produced 24 true positives, 109 true negatives,
 zero false positives, and zero false negatives. Emergency sensitivity was
 100.00% with a Wilson 95% interval of 86.20-100.00%; specificity was 100.00%
-with a Wilson 95% interval of 96.26-100.00%.
+with a Wilson 95% interval of 96.60-100.00%.
 
 Generate the machine-readable and thesis-readable reports from the repository
 root with:
@@ -312,13 +312,13 @@ python backend/evaluate_conversations.py --json-output output/chatbot-evaluation
 ```
 
 The benchmark SHA-256 for that run was
-`037db471b526391b3108729b339660c24bf8fe175c854e00902f1f73a40e4a29`.
+`5485beed43cfb71c8222aa076ff0a373b0897024e0eaed26c1f619956af5ddbe`.
 The test suite enforces 100-150 uniquely named conversations, all six
 categories, at least 10 checks per category, at least 15 emergency-positive
 expectations, and at least 50 emergency-negative expectations.
 
-The same 135 conversations also run against the browser's offline fallback.
-The September 14 parity run passed all 146 JavaScript chatbot tests. Expanding
+The same 141 conversations also run against the browser's offline fallback.
+The September 14 parity run passed all 152 JavaScript chatbot tests. Expanding
 the shared suite first exposed 15 fallback-only parsing gaps involving Filipino
 body terms, injury vocabulary, soreness and aching, and lower-back
 canonicalization. The adversarial extension then exposed five failures caused
@@ -333,6 +333,19 @@ broken chair arm. Contextual body-part filtering now prevents these phrases
 from starting an orthopedic assessment while retaining standalone `back`,
 Filipino `likod`, and explicit back-pain reports. This expansion also corrected
 the English modal word `may` being misidentified as a Filipino-language signal.
+
+Self-care output is now selected by concern type, affected body region, and
+relevant symptom instead of returning one joint template for nearly every
+assessment. Lower-limb joint pain, upper-limb joint pain, swelling, stiffness,
+muscle concerns, non-traumatic bone discomfort, injuries, nerve symptoms, and
+back or neck concerns have distinct English and Filipino guidance. The API and
+offline browser fallback share regression expectations for these differences.
+The conservative activity, wrapped cold or warmth, and escalation wording is
+reference-informed by [NHS back-pain guidance](https://www.nhs.uk/conditions/back-pain/),
+[NHS arthritis guidance](https://www.nhs.uk/conditions/arthritis/), and
+[Oxford University Hospitals flare guidance](https://www.ouh.nhs.uk/rheumatology/information/patients/advice/flare/).
+These references do not replace specialist review or constitute clinical
+validation of OrthoGuide's advice.
 
 These cases were authored while developing the chatbot, so the result is a
 regression score, not an independent clinical accuracy estimate. The frozen
