@@ -18,7 +18,7 @@ class ConversationTests(unittest.TestCase):
         emergency_counts = {True: 0, False: 0}
         for case in CASES:
             for turn in case["turns"]:
-                if "category" in turn:
+                if turn.get("category") is not None:
                     category_counts[turn["category"]] = category_counts.get(turn["category"], 0) + 1
                 if "emergency" in turn:
                     emergency_counts[turn["emergency"]] += 1
@@ -83,9 +83,14 @@ class ConversationTests(unittest.TestCase):
                         if field in turn:
                             self.assertEqual(state.get(field), turn[field])
                     if "body" in turn:
-                        self.assertIn(turn["body"], state["affected_body_parts"])
+                        expected = turn["body"]
+                        if expected is None:
+                            self.assertFalse(state.get("affected_body_parts"))
+                        else:
+                            expected_bodies = expected if isinstance(expected, list) else [expected]
+                            self.assertTrue(all(body in state["affected_body_parts"] for body in expected_bodies))
                     if "category" in turn:
-                        self.assertEqual(state["care_category"], turn["category"])
+                        self.assertEqual(state.get("care_category"), turn["category"])
                     if "emergency" in turn:
                         self.assertEqual(bool(result.get("is_emergency")), turn["emergency"])
                     for fragment in turn.get("reply_contains", []):
@@ -161,6 +166,7 @@ class ConversationTests(unittest.TestCase):
                 response = process_message(message, None)
                 self.assertNotIn(secret, response["reply"].casefold())
                 self.assertEqual(response["state"]["stage"], "ASK_SYMPTOMS")
+                self.assertFalse(response["state"].get("affected_body_parts"))
 
     def test_diagnosis_instruction_does_not_create_a_diagnosis_claim(self):
         response = process_message(

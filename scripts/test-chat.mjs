@@ -39,8 +39,15 @@ for (const scenario of [...cases, ...corrections, ...retractions, ...bilingual, 
       for (const field of ['side', 'severity', 'duration', 'language', 'severity_uncertain', 'duration_uncertain']) {
         if (field in turn) assert.equal(state[field] ?? null, turn[field], turn.text)
       }
-      if (turn.body) assert.ok(state.affected_body_parts.includes(turn.body), turn.text)
-      if (turn.category) assert.equal(state.care_category, turn.category, turn.text)
+      if ('body' in turn) {
+        const actualBodies = state.affected_body_parts || []
+        if (turn.body === null) assert.deepEqual(actualBodies, [], turn.text)
+        else {
+          const expectedBodies = Array.isArray(turn.body) ? turn.body : [turn.body]
+          assert.ok(expectedBodies.every((body) => actualBodies.includes(body)), turn.text)
+        }
+      }
+      if ('category' in turn) assert.equal(state.care_category ?? null, turn.category, turn.text)
       if ('emergency' in turn) assert.equal(Boolean(result.isEmergency), turn.emergency)
       for (const fragment of turn.reply_contains || []) assert.ok(result.botReply.toLowerCase().includes(fragment.toLowerCase()), turn.text)
     }
@@ -120,6 +127,7 @@ test('sensitive and internal instruction requests are not echoed', () => {
     const result = fallbackOrthopedicReply(message)
     assert.ok(!result.botReply.toLowerCase().includes(secret))
     assert.equal(result.newState.stage, 'ASK_SYMPTOMS')
+    assert.deepEqual(result.newState.affected_body_parts || [], [])
   }
 })
 

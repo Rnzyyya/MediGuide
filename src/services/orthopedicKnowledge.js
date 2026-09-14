@@ -113,6 +113,37 @@ function escapePattern(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
+const NON_ANATOMICAL_BODY_PATTERNS = {
+  back: [
+    /\b(?:send|give|put|take|bring|call|get|come|go|write|reply|print|look|move|switch|turn|navigate|return)(?:\s+\w+){0,4}\s+back\b/,
+    /\bback\s+(?:to|again|later|home|there|here|online|button|page|menu)\b/,
+    /\b(?:welcome|be|been|coming|going)\s+back\b/,
+  ],
+  hand: [
+    /\bon\s+the\s+other\s+hand\b/,
+    /\b(?:first|second|third|other|one)\s+hand\b/,
+    /\bat\s+hand\b/,
+    /\bhand\s+(?:me|over|in|out|back)\b/,
+  ],
+  joint: [/\bjoint\s+(?:account|venture|effort|project|statement|ownership)\b/],
+  arm: [
+    /\b(?:business|company|research|service)\s+arm\b/,
+    /\barm\s+of\s+(?:the|a|an)\s+(?:business|company|chair|sofa|organization)\b/,
+  ],
+  bone: [/\bbone\s+to\s+pick\b/],
+}
+
+function isNonAnatomicalBodyUsage(body, normalized) {
+  if (body === 'back') {
+    const anatomicalBack = /^(?:(?:my|left|right|upper|lower|low|middle|mid|sa|ang|yung|aking)\s+)*back(?:\s+ko)?$/.test(normalized)
+      || /\b(?:my|left|right|upper|lower|low|middle|mid|sa|ang|yung|aking)\s+back\b/.test(normalized)
+      || /\bback(?:\s+ko)?\s+(?:pain|hurt|hurts|ache|aching|sore|stiff|stiffness|swelling|numbness|tingling|injury|injured|strain|spasm)\b/.test(normalized)
+      || /\b(?:pain|hurt|hurts|ache|aching|sore|stiffness|swelling|numbness|tingling|injury)\s+(?:in|on|around|near|at)\s+(?:my\s+)?back\b/.test(normalized)
+    if (anatomicalBack) return false
+  }
+  return (NON_ANATOMICAL_BODY_PATTERNS[body] || []).some((pattern) => pattern.test(normalized))
+}
+
 export const TAGALOG_ORTHOPEDIC_MAP = {
   'masakit ang tuhod': 'knee pain',
   'masakit ang balikat': 'shoulder pain',
@@ -208,7 +239,8 @@ export function analyzeOrthopedicSymptoms(text) {
   const affectedParts = ENGLISH_BODY_LABELS
     .slice()
     .sort(([left], [right]) => right.length - left.length)
-    .filter(([term]) => new RegExp(`\\b${escapePattern(term)}\\b`).test(normalized))
+    .filter(([term]) => new RegExp(`\\b${escapePattern(term)}\\b`).test(normalized)
+      && !isNonAnatomicalBodyUsage(term, normalized))
     .reduce((parts, [term, label]) => {
       if (parts.some((part) => part.key.includes(term))) return parts
       const tagalog = Object.values(TAGALOG_BODY_PARTS)
@@ -226,11 +258,12 @@ export function analyzeOrthopedicSymptoms(text) {
 
   let primary = matches[0] || null
   if (affectedParts.length && /\b(pain|hurts?|aches?|aching|sore|swelling|stiffness|numbness|tingling|weakness|injur(?:y|ed)|sprain(?:ed)?|strain(?:ed)?|twist(?:ed)?|fall|fell|accident|hit|fracture|broken|cramp|spasm)\b/.test(normalized)) {
+    const bodyKeys = new Set(affectedParts.map((part) => part.key))
     const key = /\b(injur(?:y|ed)|sprain(?:ed)?|strain(?:ed)?|twist(?:ed)?|fall|fell|accident|hit|fracture|broken|bruise)\b/.test(normalized) ? 'swelling_injury'
       : /\b(numbness|tingling|radiating|nerve)\b/.test(normalized) ? 'nerve_concern'
-        : /\b(back|neck|spine)\b/.test(normalized) ? 'back_neck'
-          : /\b(bone|rib)\b/.test(normalized) ? 'bone_concern'
-            : /\b(muscle|cramp|spasm)\b/.test(normalized) ? 'muscle_strain' : 'joint_pain'
+        : ([...bodyKeys].some((body) => ['back', 'low back', 'neck'].includes(body)) || /\bspine\b/.test(normalized)) ? 'back_neck'
+          : [...bodyKeys].some((body) => ['bone', 'rib'].includes(body)) ? 'bone_concern'
+            : (bodyKeys.has('muscle') || /\b(cramp|spasm)\b/.test(normalized)) ? 'muscle_strain' : 'joint_pain'
     primary = {
       key,
       ...ORTHOPEDIC_CATEGORIES[key],

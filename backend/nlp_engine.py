@@ -42,7 +42,6 @@ TAGALOG_HINTS = [
     "ang",
     "ng",
     "sa",
-    "may",
     "masakit",
     "sakit",
     "namamaga",
@@ -202,6 +201,54 @@ BODY_TERMS = [
     "jaw",
     "jaw joint",
 ]
+
+NON_ANATOMICAL_BODY_PATTERNS = {
+    "back": [
+        r"\b(?:send|give|put|take|bring|call|get|come|go|write|reply|print|look|move|switch|turn|navigate|return)(?:\s+\w+){0,4}\s+back\b",
+        r"\bback\s+(?:to|again|later|home|there|here|online|button|page|menu)\b",
+        r"\b(?:welcome|be|been|coming|going)\s+back\b",
+    ],
+    "hand": [
+        r"\bon\s+the\s+other\s+hand\b",
+        r"\b(?:first|second|third|other|one)\s+hand\b",
+        r"\bat\s+hand\b",
+        r"\bhand\s+(?:me|over|in|out|back)\b",
+    ],
+    "joint": [r"\bjoint\s+(?:account|venture|effort|project|statement|ownership)\b"],
+    "arm": [
+        r"\b(?:business|company|research|service)\s+arm\b",
+        r"\barm\s+of\s+(?:the|a|an)\s+(?:business|company|chair|sofa|organization)\b",
+    ],
+    "bone": [r"\bbone\s+to\s+pick\b"],
+}
+
+
+def is_non_anatomical_body_usage(body, normalized_text):
+    if body == "back":
+        anatomical_back = (
+            re.fullmatch(
+                r"(?:(?:my|left|right|upper|lower|low|middle|mid|sa|ang|yung|aking)\s+)*back(?:\s+ko)?",
+                normalized_text,
+            )
+            or re.search(
+                r"\b(?:my|left|right|upper|lower|low|middle|mid|sa|ang|yung|aking)\s+back\b",
+                normalized_text,
+            )
+            or re.search(
+                r"\bback(?:\s+ko)?\s+(?:pain|hurt|hurts|ache|aching|sore|stiff|stiffness|swelling|numbness|tingling|injury|injured|strain|spasm)\b",
+                normalized_text,
+            )
+            or re.search(
+                r"\b(?:pain|hurt|hurts|ache|aching|sore|stiffness|swelling|numbness|tingling|injury)\s+(?:in|on|around|near|at)\s+(?:my\s+)?back\b",
+                normalized_text,
+            )
+        )
+        if anatomical_back:
+            return False
+    return any(
+        re.search(pattern, normalized_text)
+        for pattern in NON_ANATOMICAL_BODY_PATTERNS.get(body, [])
+    )
 
 SYMPTOM_TERMS = [
     "pain",
@@ -717,9 +764,13 @@ class OrthoGuideNLP:
                 for term in terms
             )
 
-        has_body_part = contains_any_term(BODY_TERMS)
+        has_body_part = bool(self.extract_body_parts(normalized))
         has_symptom = contains_any_term(SYMPTOM_TERMS)
-        has_injury = contains_any_term(INJURY_TERMS)
+        injury_matches = {
+            term for term in INJURY_TERMS
+            if re.search(rf"\b{re.escape(term)}\b", normalized)
+        }
+        has_injury = bool(injury_matches - {"broken"}) or (has_body_part and "broken" in injury_matches)
         return (has_body_part and has_symptom) or has_injury
 
     def _care_category(self, normalized, _intent):
@@ -736,13 +787,14 @@ class OrthoGuideNLP:
             "carpal", "neuritis",
         ]):
             return "nerve"
-        if contains_any_term([
-            "low back", "back", "neck", "spinal", "spondyl", "disk", "lumbago",
+        body_parts = set(self.extract_body_parts(normalized))
+        if body_parts.intersection({"low back", "lower back", "back", "neck"}) or contains_any_term([
+            "spinal", "spondyl", "disk", "lumbago",
         ]):
             return "spine"
-        if contains_any_term(["bone", "rib", "osteoporosis"]):
+        if body_parts.intersection({"bone", "rib"}) or contains_any_term(["osteoporosis"]):
             return "bone"
-        if contains_any_term(["muscle", "cramp", "spasm"]):
+        if "muscle" in body_parts or contains_any_term(["cramp", "spasm"]):
             return "muscle"
         return "joint"
 
@@ -770,8 +822,9 @@ class OrthoGuideNLP:
             ("neck", "Neck or upper-back concern"),
             ("back", "Back concern"),
         ]
+        body_parts = set(self.extract_body_parts(normalized))
         for term, label in body_labels:
-            if re.search(rf"\b{re.escape(term)}\b", normalized):
+            if term in body_parts:
                 if care_category == "injury":
                     return f"{label.removesuffix(' concern')} injury concern"
                 return label
@@ -781,6 +834,8 @@ class OrthoGuideNLP:
         matches = []
         for body in sorted(BODY_TERMS, key=len, reverse=True):
             if not re.search(rf"\b{re.escape(body)}\b", normalized_text):
+                continue
+            if is_non_anatomical_body_usage(body, normalized_text):
                 continue
             if any(body in existing for existing in matches):
                 continue

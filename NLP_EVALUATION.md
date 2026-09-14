@@ -289,20 +289,20 @@ These sources inform conservative warning rules; they do not validate the bot.
 
 ### September 14 Balanced and Adversarial Conversation Regression
 
-The default conversation regression benchmark now contains 120 unique
-researcher-authored conversations and 200 turns. The expanded cases are stored
+The default conversation regression benchmark now contains 135 unique
+researcher-authored conversations and 215 turns. The expanded cases are stored
 in `backend/data/chat_balanced_cases.json` and
 `backend/data/chat_adversarial_cases.json`; both remain separate from
 model-training data. The benchmark has at least 10 explicit checks for each
 supported routing category: joint, injury, spine, nerve, bone, and muscle. It
-also contains 78 English and 68 Filipino language-labeled turns.
+also contains 92 English and 69 Filipino language-labeled turns.
 
-The September 14, 2026 run passed 120/120 conversations and 200/200 turns. The
-Wilson 95% interval was 96.90-100.00% for conversations and 98.12-100.00% for
-turns. Emergency expectations produced 24 true positives, 84 true negatives,
+The September 14, 2026 run passed 135/135 conversations and 215/215 turns. The
+Wilson 95% interval was 97.23-100.00% for conversations and 98.24-100.00% for
+turns. Emergency expectations produced 24 true positives, 99 true negatives,
 zero false positives, and zero false negatives. Emergency sensitivity was
 100.00% with a Wilson 95% interval of 86.20-100.00%; specificity was 100.00%
-with a Wilson 95% interval of 95.63-100.00%.
+with a Wilson 95% interval of 96.26-100.00%.
 
 Generate the machine-readable and thesis-readable reports from the repository
 root with:
@@ -312,13 +312,13 @@ python backend/evaluate_conversations.py --json-output output/chatbot-evaluation
 ```
 
 The benchmark SHA-256 for that run was
-`c4a60b34bd0b32fcfb066b65f2eedb3145ad327184f883a6bcecb1d1256b51c9`.
+`037db471b526391b3108729b339660c24bf8fe175c854e00902f1f73a40e4a29`.
 The test suite enforces 100-150 uniquely named conversations, all six
 categories, at least 10 checks per category, at least 15 emergency-positive
 expectations, and at least 50 emergency-negative expectations.
 
-The same 120 conversations also run against the browser's offline fallback.
-The September 14 parity run passed all 131 JavaScript chatbot tests. Expanding
+The same 135 conversations also run against the browser's offline fallback.
+The September 14 parity run passed all 146 JavaScript chatbot tests. Expanding
 the shared suite first exposed 15 fallback-only parsing gaps involving Filipino
 body terms, injury vocabulary, soreness and aching, and lower-back
 canonicalization. The adversarial extension then exposed five failures caused
@@ -326,6 +326,13 @@ by two scope-handling defects: generic out-of-scope replies omitted language
 metadata, and a bare condition name could enter the severity intake without an
 affected body part. These gaps were corrected without weakening emergency
 rules or allowing the chatbot to diagnose a condition.
+
+The latest 15 ambiguity controls cover ordinary non-anatomical uses such as
+`send it back`, `hand me the schedule`, `joint account`, `bone to pick`, and a
+broken chair arm. Contextual body-part filtering now prevents these phrases
+from starting an orthopedic assessment while retaining standalone `back`,
+Filipino `likod`, and explicit back-pain reports. This expansion also corrected
+the English modal word `may` being misidentified as a Filipino-language signal.
 
 These cases were authored while developing the chatbot, so the result is a
 regression score, not an independent clinical accuracy estimate. The frozen
