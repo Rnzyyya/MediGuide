@@ -281,8 +281,23 @@ class AppointmentSecurityTests(unittest.TestCase):
         response = self.client.get("/api/admin/session")
         self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
         self.assertEqual(response.headers["X-Frame-Options"], "DENY")
+        self.assertEqual(response.headers["Strict-Transport-Security"], "max-age=31536000")
         self.assertEqual(response.headers["Cache-Control"], "no-store")
         self.assertIn("frame-ancestors 'none'", response.headers["Content-Security-Policy"])
+        self.assertIn("form-action 'none'", response.headers["Content-Security-Policy"])
+
+    def test_chat_preflight_includes_security_headers(self):
+        response = self.client.options("/api/chat")
+        self.assertEqual(response.headers["Strict-Transport-Security"], "max-age=31536000")
+        self.assertIn("form-action 'none'", response.headers["Content-Security-Policy"])
+
+    def test_protected_api_does_not_allow_arbitrary_cross_origin_reads(self):
+        response = self.client.get(
+            "/api/admin/session",
+            headers={"Origin": "https://attacker.example"},
+        )
+        self.assertEqual(response.status_code, 401)
+        self.assertNotIn("Access-Control-Allow-Origin", response.headers)
 
     def test_chat_rejects_malformed_or_oversized_input(self):
         cases = [
