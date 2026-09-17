@@ -1,4 +1,4 @@
-import config from '../config'
+import config from '../config.js'
 
 const SESSION_KEY = 'orthoguide-clinic-admin-session'
 const SESSION_CHANGE_EVENT = 'orthoguide-clinic-admin-session-change'

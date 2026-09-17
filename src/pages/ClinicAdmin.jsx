@@ -77,6 +77,7 @@ import {
 import ClinicCalendar from './ClinicCalendar'
 import ClinicPatients from './ClinicPatients'
 import ClinicStaff from './ClinicStaff'
+import ChatbotInsights from './ChatbotInsights'
 import ArchivedStaff from './ArchivedStaff'
 import DeleteRecordDialog from './DeleteRecordDialog'
 import { doctorAccountStatus } from '../services/doctorAccountStatus'
@@ -273,7 +274,10 @@ function ClinicAdmin({ portalMode = 'staff' }) {
   }, [activeTab, adminSession, requestedSection, setSearchParams])
 
   useEffect(() => {
-    if (adminSession) {
+    if (adminSession && activeTab === 'insights') {
+      setIsLoading(false)
+      setError('')
+    } else if (adminSession) {
       loadAdminData()
     } else {
       setIsLoading(false)
@@ -1447,6 +1451,10 @@ function ClinicAdmin({ portalMode = 'staff' }) {
             setError={setError}
             setStatusMessage={setStatusMessage}
           />
+        )}
+
+        {activeTab === 'insights' && adminRole === 'super_admin' && (
+          <ChatbotInsights onSessionExpired={setAdminSession} />
         )}
 
         {activeTab === 'doctors' && (

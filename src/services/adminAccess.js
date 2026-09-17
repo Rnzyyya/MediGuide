@@ -5,6 +5,7 @@ export const ADMIN_SECTIONS = [
   { id: 'patients', label: 'Patient Records', roles: ['super_admin', 'clinic_admin', 'doctor', 'secretary'] },
   { id: 'doctors', label: 'Doctors', roles: ['super_admin', 'clinic_admin'] },
   { id: 'staff', label: 'Staff', roles: ['super_admin'] },
+  { id: 'insights', label: 'Chatbot Insights', roles: ['super_admin'] },
   { id: 'archive', label: 'Archive', roles: ['super_admin', 'clinic_admin'] },
 ]
 

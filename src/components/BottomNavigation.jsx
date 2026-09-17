@@ -7,6 +7,7 @@ import {
   Home,
   MessageCircle,
   MapPin,
+  BarChart3,
   ShieldCheck,
   Stethoscope,
   Users,
@@ -22,6 +23,7 @@ const ADMIN_SECTION_ICONS = {
   patients: Users,
   doctors: Stethoscope,
   staff: ShieldCheck,
+  insights: BarChart3,
   archive: Archive,
 }
 

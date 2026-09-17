@@ -40,15 +40,19 @@ class SummaryCursor(FeedbackCursor):
     def __init__(self):
         super().__init__()
         self.current_query = ""
+        self.queries = []
 
     def execute(self, query, params=None):
         self.current_query = " ".join(query.split())
+        self.queries.append(self.current_query)
         self.params = params
 
     def fetchone(self):
         return {"total": 4, "helpful": 3, "needs_improvement": 1}
 
     def fetchall(self):
+        if "group by reason" in self.current_query:
+            return [{"value": "misunderstood_symptoms", "count": 1}]
         return [{"value": "joint", "count": 4}]
 
 
@@ -133,6 +137,17 @@ class ChatFeedbackTests(unittest.TestCase):
         response = self.client.get("/api/chat-feedback/summary")
         self.assertEqual(response.status_code, 401)
 
+    def test_summary_rejects_other_clinic_roles(self):
+        with patch.object(
+            app_module,
+            "authenticate_admin_request",
+            return_value=({"clinic_role": "doctor"}, None),
+        ), patch.object(app_module, "get_connection", side_effect=AssertionError("Database should not run")):
+            response = self.client.get("/api/chat-feedback/summary")
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.get_json()["code"], "super_admin_required")
+
     def test_summary_returns_aggregates_without_individual_rows(self):
         cursor = SummaryCursor()
 
@@ -150,8 +165,11 @@ class ChatFeedbackTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         data = response.get_json()
         self.assertEqual(data["totals"]["helpful_rate"], 75.0)
+        self.assertEqual(data["breakdowns"]["reason"], [{"value": "misunderstood_symptoms", "count": 1}])
         self.assertEqual(set(data), {"totals", "breakdowns"})
         self.assertNotIn("feedback", data)
+        reason_query = next(query for query in cursor.queries if "group by reason" in query)
+        self.assertIn("where rating = 'needs_improvement'", reason_query)
 
 
 if __name__ == "__main__":

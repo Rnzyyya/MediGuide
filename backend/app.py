@@ -4688,9 +4688,11 @@ def chatbot_feedback_summary():
 
                 breakdowns = {}
                 for field in ("reason", "language", "care_category", "response_source"):
+                    rating_filter = "where rating = 'needs_improvement'" if field == "reason" else ""
                     cursor.execute(f"""
                         select coalesce({field}, 'not_recorded') as value, count(*)::int as count
                         from chatbot_feedback
+                        {rating_filter}
                         group by {field}
                         order by count desc, value
                     """)
