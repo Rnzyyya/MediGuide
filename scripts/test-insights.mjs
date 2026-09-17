@@ -69,6 +69,35 @@ test('insights request uses staff bearer token and no-store cache', async () => 
   }
 })
 
+test('insights request encodes the selected period', async () => {
+  const oldWindow = globalThis.window
+  const oldFetch = globalThis.fetch
+  let requestUrl
+  try {
+    globalThis.window = {
+      sessionStorage: {
+        getItem: () => JSON.stringify({
+          access_token: 'test-staff-token',
+          expires_at: Date.now() + 3_600_000,
+        }),
+      },
+    }
+    globalThis.fetch = async (url) => {
+      requestUrl = url
+      return {
+        ok: true,
+        json: async () => ({ totals: { total: 0, helpful: 0, needs_improvement: 0 } }),
+      }
+    }
+
+    await getChatFeedbackSummary({ period: '30d' })
+    assert.equal(new URL(requestUrl).searchParams.get('period'), '30d')
+  } finally {
+    globalThis.window = oldWindow
+    globalThis.fetch = oldFetch
+  }
+})
+
 test('insights request clears an expired clinic session on 401', async () => {
   const oldWindow = globalThis.window
   const oldFetch = globalThis.fetch

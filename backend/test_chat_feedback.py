@@ -41,10 +41,12 @@ class SummaryCursor(FeedbackCursor):
         super().__init__()
         self.current_query = ""
         self.queries = []
+        self.calls = []
 
     def execute(self, query, params=None):
         self.current_query = " ".join(query.split())
         self.queries.append(self.current_query)
+        self.calls.append((self.current_query, params))
         self.params = params
 
     def fetchone(self):
@@ -147,6 +149,43 @@ class ChatFeedbackTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 403)
         self.assertEqual(response.get_json()["code"], "super_admin_required")
+
+    def test_summary_rejects_invalid_period_before_database_access(self):
+        with patch.object(
+            app_module,
+            "authenticate_admin_request",
+            return_value=({"clinic_role": "super_admin"}, None),
+        ), patch.object(app_module, "get_connection", side_effect=AssertionError("Database should not run")):
+            response = self.client.get("/api/chat-feedback/summary?period=1d")
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_summary_filters_every_aggregate_with_parameterized_cutoff(self):
+        for period, expected_days in (("30d", 30), ("90d", 90)):
+            with self.subTest(period=period):
+                cursor = SummaryCursor()
+
+                @contextmanager
+                def summary_connection():
+                    yield FeedbackConnection(cursor)
+
+                before = datetime.now(timezone.utc)
+                with patch.object(
+                    app_module,
+                    "authenticate_admin_request",
+                    return_value=({"clinic_role": "super_admin"}, None),
+                ), patch.object(app_module, "get_connection", summary_connection):
+                    response = self.client.get(f"/api/chat-feedback/summary?period={period}")
+                after = datetime.now(timezone.utc)
+
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(len(cursor.calls), 5)
+                for query, params in cursor.calls:
+                    self.assertIn("created_at >= %s", query)
+                    self.assertEqual(len(params), 1)
+                    self.assertLessEqual(before - app_module.timedelta(days=expected_days), params[0])
+                    self.assertLessEqual(params[0], after - app_module.timedelta(days=expected_days))
+                    self.assertNotIn(str(params[0]), query)
 
     def test_summary_returns_aggregates_without_individual_rows(self):
         cursor = SummaryCursor()

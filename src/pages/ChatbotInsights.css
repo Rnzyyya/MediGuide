@@ -15,6 +15,41 @@
   flex: none;
 }
 
+.chat-insights__periods {
+  display: inline-flex;
+  align-self: flex-start;
+  border: 1px solid var(--color-neutral-200);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.chat-insights__period {
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 0;
+  background: var(--color-neutral-50);
+  color: var(--color-neutral-700);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.chat-insights__period + .chat-insights__period {
+  border-left: 1px solid var(--color-neutral-200);
+}
+
+.chat-insights__period[aria-pressed='true'] {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.chat-insights__period:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid var(--color-primary);
+  outline-offset: -3px;
+}
+
 .chat-insights__state {
   display: flex;
   align-items: center;

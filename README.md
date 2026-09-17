@@ -257,8 +257,10 @@ transcripts, names, email addresses, contact numbers, and free-text comments.
 Rows expire after 12 months and direct Supabase client access is blocked by RLS.
 Only a super admin can access the aggregate-only feedback summary API.
 The super-admin **Chatbot Insights** section shows response counts, the helpful
-rate, and reason/language/category/source breakdowns. The helpful rate reflects
-submitted opinions, not clinical accuracy. Run `npm run test:insights` to check
+rate, and reason/language/category/source breakdowns for the last 30 days,
+last 90 days, or all retained feedback. It flags periods with fewer than 20
+responses. The helpful rate reflects submitted opinions, not clinical accuracy.
+Run `npm run test:insights` to check
 the dashboard's data handling and role-gated navigation.
 
 ### API Rate Limits

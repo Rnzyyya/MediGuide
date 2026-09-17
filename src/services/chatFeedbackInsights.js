@@ -27,7 +27,7 @@ export function prepareChatFeedbackSummary(data) {
   }
 }
 
-export async function getChatFeedbackSummary({ signal } = {}) {
+export async function getChatFeedbackSummary({ signal, period = 'all' } = {}) {
   const token = await getAdminAccessToken()
   if (!token) {
     const error = new Error('Clinic sign-in is required.')
@@ -35,7 +35,8 @@ export async function getChatFeedbackSummary({ signal } = {}) {
     throw error
   }
 
-  const response = await fetch(`${config.API_URL}/api/chat-feedback/summary`, {
+  const query = period === 'all' ? '' : `?${new URLSearchParams({ period })}`
+  const response = await fetch(`${config.API_URL}/api/chat-feedback/summary${query}`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
     signal,

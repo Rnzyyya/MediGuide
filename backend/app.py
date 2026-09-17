@@ -4562,6 +4562,7 @@ CHAT_FEEDBACK_CATEGORIES = {"joint", "muscle", "injury", "bone", "spine", "nerve
 CHAT_FEEDBACK_SEVERITIES = {"mild", "moderate", "severe", "uncertain"}
 CHAT_FEEDBACK_DURATIONS = {"acute", "days", "chronic", "uncertain"}
 CHAT_FEEDBACK_SOURCES = {"flask", "fallback"}
+CHAT_FEEDBACK_PERIOD_DAYS = {"30d": 30, "90d": 90, "all": None}
 CHAT_FEEDBACK_BODY_PARTS = set(FILIPINO_BODY_PART_LABELS) | {"thigh"}
 CHAT_FEEDBACK_FIELDS = {
     "rating",
@@ -4676,27 +4677,41 @@ def create_chat_feedback():
 @app.route("/api/chat-feedback/summary", methods=["GET"])
 @require_super_admin
 def chatbot_feedback_summary():
+    period = request.args.get("period", "all")
+    if period not in CHAT_FEEDBACK_PERIOD_DAYS:
+        return jsonify({"error": "Invalid feedback period"}), 400
+    days = CHAT_FEEDBACK_PERIOD_DAYS[period]
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days) if days else None
+    date_filter = "where created_at >= %s" if cutoff else ""
+    date_params = (cutoff,) if cutoff else ()
+
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
-                cursor.execute("""
+                cursor.execute(f"""
                     select count(*)::int as total,
                            count(*) filter (where rating = 'helpful')::int as helpful,
                            count(*) filter (where rating = 'needs_improvement')::int as needs_improvement
                     from chatbot_feedback
-                """)
+                    {date_filter}
+                """, date_params)
                 totals = row_to_json(cursor.fetchone())
 
                 breakdowns = {}
                 for field in ("reason", "language", "care_category", "response_source"):
-                    rating_filter = "where rating = 'needs_improvement'" if field == "reason" else ""
+                    conditions = []
+                    if cutoff:
+                        conditions.append("created_at >= %s")
+                    if field == "reason":
+                        conditions.append("rating = 'needs_improvement'")
+                    where_clause = f"where {' and '.join(conditions)}" if conditions else ""
                     cursor.execute(f"""
                         select coalesce({field}, 'not_recorded') as value, count(*)::int as count
                         from chatbot_feedback
-                        {rating_filter}
+                        {where_clause}
                         group by {field}
                         order by count desc, value
-                    """)
+                    """, date_params)
                     breakdowns[field] = rows_to_json(cursor.fetchall())
 
         total = totals.get("total", 0)

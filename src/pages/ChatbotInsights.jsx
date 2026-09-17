@@ -21,6 +21,12 @@ const GROUPS = [
   { field: 'response_source', title: 'Response source', denominator: 'total' },
 ]
 
+const PERIODS = [
+  { value: '30d', label: '30 days' },
+  { value: '90d', label: '90 days' },
+  { value: 'all', label: 'All available' },
+]
+
 function labelFor(field, value) {
   if (value === 'not_recorded') return 'Not recorded'
   return LABELS[field][value] || value.replaceAll('_', ' ')
@@ -55,6 +61,7 @@ function Breakdown({ group, summary }) {
 }
 
 export default function ChatbotInsights({ onSessionExpired }) {
+  const [period, setPeriod] = useState('30d')
   const [refreshKey, setRefreshKey] = useState(0)
   const [summary, setSummary] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -68,7 +75,7 @@ export default function ChatbotInsights({ onSessionExpired }) {
     setError('')
     setSummary(null)
 
-    getChatFeedbackSummary({ signal: controller.signal })
+    getChatFeedbackSummary({ signal: controller.signal, period })
       .then((result) => { if (active) setSummary(result) })
       .catch((requestError) => {
         if (!active) return
@@ -90,7 +97,7 @@ export default function ChatbotInsights({ onSessionExpired }) {
       clearTimeout(timeout)
       controller.abort()
     }
-  }, [refreshKey, onSessionExpired])
+  }, [period, refreshKey, onSessionExpired])
 
   return (
     <section className="appointment-section chat-insights">
@@ -111,6 +118,20 @@ export default function ChatbotInsights({ onSessionExpired }) {
         </button>
       </div>
 
+      <div className="chat-insights__periods" role="group" aria-label="Feedback period">
+        {PERIODS.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            className="chat-insights__period"
+            aria-pressed={period === option.value}
+            onClick={() => setPeriod(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+
       {loading && <p className="chat-insights__state" role="status"><Loader2 size={17} className="spinning" /> Loading feedback...</p>}
       {error && <p className="chat-insights__state chat-insights__state--error" role="alert"><AlertCircle size={17} /> {error}</p>}
       {!loading && !error && summary?.total === 0 && (
@@ -126,6 +147,9 @@ export default function ChatbotInsights({ onSessionExpired }) {
             <div><span>Helpful rate</span><strong>{summary.helpfulRate}%</strong></div>
           </div>
           <p className="chat-insights__note">Helpful rate is the share of submitted feedback marked helpful. It is not a measure of clinical accuracy.</p>
+          {summary.total < 20 && (
+            <p className="chat-insights__note">Fewer than 20 responses in this period. Percentages may change substantially as more feedback arrives.</p>
+          )}
           <div className="chat-insights__groups">
             {GROUPS.map((group) => <Breakdown key={group.field} group={group} summary={summary} />)}
           </div>
