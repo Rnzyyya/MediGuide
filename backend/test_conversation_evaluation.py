@@ -36,6 +36,15 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(report["passed_turns"], 2)
         self.assertEqual(report["by_check"]["body"], {"checked": 2, "passed": 2})
 
+    def test_body_expectation_rejects_unexpected_extra_part(self):
+        cases = [{"name": "extra body", "turns": [{"text": "knee pain", "body": "knee"}]}]
+        processor = lambda *_: {"state": {"affected_body_parts": ["knee", "shoulder"]}}
+
+        report = evaluate(cases, processor)
+
+        self.assertEqual(report["passed_turns"], 0)
+        self.assertEqual(report["failures"][0]["failed_checks"], ["body"])
+
     def test_duplicate_conversations_rejected(self):
         case = {"name": "same", "turns": [{"text": "hello", "stage": "ASK_SYMPTOMS"}]}
         with self.assertRaises(ValueError):

@@ -140,7 +140,7 @@ TAGALOG_PHRASES = {
     "sakit ng buto": "bones are painful",
     "nabali ang buto": "fracture broken bone",
     "bali ang buto": "fracture broken bone",
-    "napilay": "sprain or strain ankle pain",
+    "napilay": "sprain or strain pain",
     "pilay": "sprain or strain",
     "namamaga": "swelling",
     "naninigas": "stiffness",

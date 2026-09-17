@@ -51,8 +51,8 @@ class ModelHoldoutTests(unittest.TestCase):
             "b12ae704284f6d92ffb3700e074275ec74483a053acdd88bb3f2049a6722fcb6",
         )
         self.assertEqual(self.report["excluded_exact_generated_text_overlaps"], 0)
-        self.assertEqual(self.report["disease_classification"]["accuracy"], 0.15)
-        self.assertEqual(self.report["disease_classification"]["macro_f1"], 0.0887)
+        self.assertEqual(self.report["disease_classification"]["accuracy"], 0.1625)
+        self.assertEqual(self.report["disease_classification"]["macro_f1"], 0.0976)
         self.assertEqual(self.report["broad_category_classification"]["accuracy"], 0.5)
         self.assertEqual(self.report["broad_category_classification"]["macro_f1"], 0.337)
 

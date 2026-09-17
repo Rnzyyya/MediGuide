@@ -358,6 +358,27 @@ regression score, not an independent clinical accuracy estimate. The frozen
 clinician packet must remain unseen by developers until independent review and
 adjudication are complete.
 
+### September 17 Exact Body-Part Regression
+
+The conversation evaluator, backend conversation tests, and offline fallback
+now require the complete inferred body-part list to match each expectation,
+ignoring order. The earlier subset check did not detect additional inferred
+parts. On the first strict run, 14 turns failed: 13 fixtures omitted a body
+location or tissue term that was present in the text, and one Filipino sprain
+case incorrectly inferred an ankle from `napilay` despite an explicit foot.
+The fixtures now state all mentioned parts, and the translation no longer
+invents an ankle when the location is unspecified. A two-turn regression checks
+that the bot asks for the location and then retains only the stated foot.
+
+The strict regression passes 141/141 conversations and 225/225 turns with
+benchmark SHA-256
+`965dd6bc7ffb7f5d20a5e4ae1c8da32b6e4e00135daa32fa191a1ae91b1908dc`.
+This remains a researcher-authored development score, not clinical accuracy.
+The normalization change also moves the model-only direct-training-exclusion
+holdout from 12/80 to 13/80 disease top-1 (16.25%) and macro F1 from 8.87%
+to 9.76%; broad-category accuracy remains 40/80 (50%). The holdout labels
+still await specialist review, so these are development results only.
+
 ### September 10 Correction Probe
 
 The original 24-conversation / 41-turn regression set passed again. Additional

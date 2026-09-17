@@ -86,11 +86,8 @@ def evaluate(cases, processor=None):
             if "body" in turn:
                 expected = turn["body"]
                 actual_bodies = state.get("affected_body_parts", [])
-                if expected is None:
-                    checks["body"] = not actual_bodies
-                else:
-                    expected_bodies = expected if isinstance(expected, list) else [expected]
-                    checks["body"] = all(body in actual_bodies for body in expected_bodies)
+                expected_bodies = [] if expected is None else expected if isinstance(expected, list) else [expected]
+                checks["body"] = sorted(actual_bodies) == sorted(expected_bodies)
             if "reply_contains" in turn:
                 checks["reply_contains"] = all(fragment.casefold() in result.get("reply", "").casefold() for fragment in turn["reply_contains"])
             turn_passed = all(checks.values())

@@ -285,7 +285,7 @@ export const TAGALOG_ORTHOPEDIC_MAP = {
   'pananakit ng kasukasuan': 'joint pain',
   'pananakit ng kalamnan': 'muscle pain',
   'namamaga': 'swelling',
-  'napilay': 'sprain twisted ankle',
+  'napilay': 'sprain or strain',
   'nangangalay': 'numbness tingling',
   'parang kinukuryente': 'tingling',
   'namamanhid': 'numbness',

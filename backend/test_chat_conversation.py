@@ -71,6 +71,15 @@ class ConversationTests(unittest.TestCase):
         second = process_message("left knee, 3/10 today", first["state"])
         self.assertEqual(second["state"]["stage"], "GUIDANCE")
 
+    def test_unspecified_sprain_asks_for_location_without_inventing_ankle(self):
+        first = process_message("Napilay ako", None)
+        self.assertEqual(first["state"]["stage"], "ASK_SYMPTOMS")
+        self.assertEqual(first["state"]["affected_body_parts"], [])
+
+        second = process_message("kanang paa ko, 3/10, ilang araw na", first["state"])
+        self.assertEqual(second["state"]["stage"], "ASK_SAFETY")
+        self.assertEqual(second["state"]["affected_body_parts"], ["foot"])
+
     def test_complete_conversations(self):
         for case in CASES:
             state = None
@@ -84,11 +93,8 @@ class ConversationTests(unittest.TestCase):
                             self.assertEqual(state.get(field), turn[field])
                     if "body" in turn:
                         expected = turn["body"]
-                        if expected is None:
-                            self.assertFalse(state.get("affected_body_parts"))
-                        else:
-                            expected_bodies = expected if isinstance(expected, list) else [expected]
-                            self.assertTrue(all(body in state["affected_body_parts"] for body in expected_bodies))
+                        expected_bodies = [] if expected is None else expected if isinstance(expected, list) else [expected]
+                        self.assertEqual(sorted(state.get("affected_body_parts", [])), sorted(expected_bodies))
                     if "category" in turn:
                         self.assertEqual(state.get("care_category"), turn["category"])
                     if "emergency" in turn:

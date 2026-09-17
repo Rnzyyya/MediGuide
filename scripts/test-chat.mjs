@@ -38,6 +38,16 @@ test('natural Tagalog laterality is understood', () => {
   assert.equal(laterality('masakit ang kaliwang tuhod'), 'left')
 })
 
+test('unspecified sprain asks for location without inventing an ankle', () => {
+  const first = fallbackOrthopedicReply('Napilay ako')
+  assert.equal(first.newState.stage, 'ASK_SYMPTOMS')
+  assert.deepEqual(first.newState.affected_body_parts, [])
+
+  const second = fallbackOrthopedicReply('kanang paa ko, 3/10, ilang araw na', first.newState)
+  assert.equal(second.newState.stage, 'ASK_SAFETY')
+  assert.deepEqual(second.newState.affected_body_parts, ['foot'])
+})
+
 for (const scenario of [...cases, ...corrections, ...retractions, ...bilingual, ...balanced, ...adversarial]) {
   test(scenario.name, () => {
     let state = null
@@ -50,11 +60,8 @@ for (const scenario of [...cases, ...corrections, ...retractions, ...bilingual, 
       }
       if ('body' in turn) {
         const actualBodies = state.affected_body_parts || []
-        if (turn.body === null) assert.deepEqual(actualBodies, [], turn.text)
-        else {
-          const expectedBodies = Array.isArray(turn.body) ? turn.body : [turn.body]
-          assert.ok(expectedBodies.every((body) => actualBodies.includes(body)), turn.text)
-        }
+        const expectedBodies = turn.body === null ? [] : Array.isArray(turn.body) ? turn.body : [turn.body]
+        assert.deepEqual([...actualBodies].sort(), [...expectedBodies].sort(), turn.text)
       }
       if ('category' in turn) assert.equal(state.care_category ?? null, turn.category, turn.text)
       if ('emergency' in turn) assert.equal(Boolean(result.isEmergency), turn.emergency)

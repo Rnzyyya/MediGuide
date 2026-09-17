@@ -167,7 +167,7 @@
   {
     "name": "English leg muscle strain clears injury screen",
     "turns": [
-      {"text": "I strained my leg muscle, 4/10 for 3 days", "stage": "ASK_SAFETY", "language": "english", "body": "muscle", "severity": "moderate", "duration": "days", "category": "injury", "emergency": false},
+      {"text": "I strained my leg muscle, 4/10 for 3 days", "stage": "ASK_SAFETY", "language": "english", "body": ["muscle", "leg"], "severity": "moderate", "duration": "days", "category": "injury", "emergency": false},
       {"text": "No", "stage": "GUIDANCE", "language": "english", "emergency": false}
     ]
   },
@@ -200,7 +200,7 @@
   {
     "name": "English chronic leg bone ache",
     "turns": [
-      {"text": "The bone in my leg aches, 5/10 for two weeks", "stage": "GUIDANCE", "language": "english", "body": "bone", "severity": "moderate", "duration": "chronic", "category": "bone", "emergency": false}
+      {"text": "The bone in my leg aches, 5/10 for two weeks", "stage": "GUIDANCE", "language": "english", "body": ["bone", "leg"], "severity": "moderate", "duration": "chronic", "category": "bone", "emergency": false}
     ]
   },
   {
@@ -248,55 +248,55 @@
   {
     "name": "English recent muscle cramp",
     "turns": [
-      {"text": "My leg muscle has cramps, 3/10 today", "stage": "GUIDANCE", "language": "english", "body": "muscle", "severity": "mild", "duration": "acute", "category": "muscle", "emergency": false}
+      {"text": "My leg muscle has cramps, 3/10 today", "stage": "GUIDANCE", "language": "english", "body": ["muscle", "leg"], "severity": "mild", "duration": "acute", "category": "muscle", "emergency": false}
     ]
   },
   {
     "name": "Filipino recent leg cramp",
     "turns": [
-      {"text": "Pinupulikat ang binti ko, 4/10, kanina", "stage": "GUIDANCE", "language": "filipino", "body": "muscle", "severity": "moderate", "duration": "acute", "category": "muscle", "emergency": false}
+      {"text": "Pinupulikat ang binti ko, 4/10, kanina", "stage": "GUIDANCE", "language": "filipino", "body": ["muscle", "leg"], "severity": "moderate", "duration": "acute", "category": "muscle", "emergency": false}
     ]
   },
   {
     "name": "English shoulder muscle soreness",
     "turns": [
-      {"text": "My shoulder muscle is sore, 5/10 for 3 days", "stage": "GUIDANCE", "language": "english", "body": "muscle", "severity": "moderate", "duration": "days", "category": "muscle", "emergency": false}
+      {"text": "My shoulder muscle is sore, 5/10 for 3 days", "stage": "GUIDANCE", "language": "english", "body": ["muscle", "shoulder"], "severity": "moderate", "duration": "days", "category": "muscle", "emergency": false}
     ]
   },
   {
     "name": "Filipino arm muscle pain",
     "turns": [
-      {"text": "Masakit ang kalamnan ng braso ko, 6/10, ilang araw na", "stage": "GUIDANCE", "language": "filipino", "body": "muscle", "severity": "moderate", "duration": "days", "category": "muscle", "emergency": false}
+      {"text": "Masakit ang kalamnan ng braso ko, 6/10, ilang araw na", "stage": "GUIDANCE", "language": "filipino", "body": ["muscle", "arm"], "severity": "moderate", "duration": "days", "category": "muscle", "emergency": false}
     ]
   },
   {
     "name": "English arm muscle spasms",
     "turns": [
-      {"text": "My right arm muscle has spasms, 4/10 for 2 days", "stage": "GUIDANCE", "language": "english", "body": "muscle", "side": "right", "severity": "moderate", "duration": "days", "category": "muscle", "emergency": false}
+      {"text": "My right arm muscle has spasms, 4/10 for 2 days", "stage": "GUIDANCE", "language": "english", "body": ["muscle", "arm"], "side": "right", "severity": "moderate", "duration": "days", "category": "muscle", "emergency": false}
     ]
   },
   {
     "name": "Filipino foot muscle cramps",
     "turns": [
-      {"text": "Pinupulikat ang kalamnan ng paa ko, 3/10, kahapon", "stage": "GUIDANCE", "language": "filipino", "body": "muscle", "severity": "mild", "duration": "acute", "category": "muscle", "emergency": false}
+      {"text": "Pinupulikat ang kalamnan ng paa ko, 3/10, kahapon", "stage": "GUIDANCE", "language": "filipino", "body": ["muscle", "foot"], "severity": "mild", "duration": "acute", "category": "muscle", "emergency": false}
     ]
   },
   {
     "name": "English chronic severe leg muscle ache",
     "turns": [
-      {"text": "My leg muscle aches, 8/10 for two weeks", "stage": "GUIDANCE", "language": "english", "body": "muscle", "severity": "severe", "duration": "chronic", "category": "muscle", "emergency": false}
+      {"text": "My leg muscle aches, 8/10 for two weeks", "stage": "GUIDANCE", "language": "english", "body": ["muscle", "leg"], "severity": "severe", "duration": "chronic", "category": "muscle", "emergency": false}
     ]
   },
   {
     "name": "Filipino mild leg muscle pain",
     "turns": [
-      {"text": "Masakit ang kalamnan ng binti ko, 3/10, kahapon", "stage": "GUIDANCE", "language": "filipino", "body": "muscle", "severity": "mild", "duration": "acute", "category": "muscle", "emergency": false}
+      {"text": "Masakit ang kalamnan ng binti ko, 3/10, kahapon", "stage": "GUIDANCE", "language": "filipino", "body": ["muscle", "leg"], "severity": "mild", "duration": "acute", "category": "muscle", "emergency": false}
     ]
   },
   {
     "name": "English chronic leg muscle stiffness",
     "turns": [
-      {"text": "My leg muscle is stiff, 4/10 for one month", "stage": "GUIDANCE", "language": "english", "body": "muscle", "severity": "moderate", "duration": "chronic", "category": "muscle", "emergency": false}
+      {"text": "My leg muscle is stiff, 4/10 for one month", "stage": "GUIDANCE", "language": "english", "body": ["muscle", "leg"], "severity": "moderate", "duration": "chronic", "category": "muscle", "emergency": false}
     ]
   },
   {

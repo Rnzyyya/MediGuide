@@ -226,13 +226,13 @@
   {
     "name": "Muscle guidance differs from joint guidance",
     "turns": [
-      {"text": "My leg muscle cramps, 4/10 for 3 days.", "stage": "GUIDANCE", "language": "english", "body": "leg", "category": "muscle", "emergency": false, "reply_contains": ["strenuous activity"]}
+      {"text": "My leg muscle cramps, 4/10 for 3 days.", "stage": "GUIDANCE", "language": "english", "body": ["leg", "muscle"], "category": "muscle", "emergency": false, "reply_contains": ["strenuous activity"]}
     ]
   },
   {
     "name": "Non-traumatic bone guidance avoids fracture assumptions",
     "turns": [
-      {"text": "My rib bone aches, 3/10 for 3 days.", "stage": "GUIDANCE", "language": "english", "body": "rib", "category": "bone", "emergency": false, "reply_contains": ["Reduce impact or loading"]}
+      {"text": "My rib bone aches, 3/10 for 3 days.", "stage": "GUIDANCE", "language": "english", "body": ["rib", "bone"], "category": "bone", "emergency": false, "reply_contains": ["Reduce impact or loading"]}
     ]
   },
   {
