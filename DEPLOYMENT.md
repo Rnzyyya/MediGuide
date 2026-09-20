@@ -63,6 +63,11 @@ Render generates `PATIENT_ACCESS_PEPPER`. Preserve this generated value when
 changing settings or redeploying. Changing it invalidates existing patient
 appointment access codes.
 
+Before Gunicorn starts, the deployment runs `backend/schema_preflight.py` in
+read-only mode. It verifies the required public tables, critical columns, and
+row-level security settings. If it fails, apply the pending SQL migrations in
+Supabase and redeploy; the check never creates or alters production data.
+
 After deployment, record the API URL:
 
 ```text

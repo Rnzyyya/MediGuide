@@ -1,0 +1,120 @@
+import unittest
+from contextlib import contextmanager
+from unittest.mock import patch
+
+import schema_preflight
+
+
+def complete_schema_rows():
+    return [
+        {
+            "table_name": table,
+            "column_name": column,
+            "rls_enabled": True,
+        }
+        for table, columns in schema_preflight.REQUIRED_COLUMNS.items()
+        for column in columns
+    ]
+
+
+class FakeCursor:
+    def __init__(self, rows):
+        self.rows = rows
+        self.query = None
+        self.params = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return False
+
+    def execute(self, query, params=None):
+        self.query = query
+        self.params = params
+
+    def fetchall(self):
+        return self.rows
+
+
+class FakeConnection:
+    def __init__(self, rows):
+        self.schema_cursor = FakeCursor(rows)
+        self.readonly = False
+
+    def set_session(self, readonly=False):
+        self.readonly = readonly
+
+    def cursor(self):
+        return self.schema_cursor
+
+
+class SchemaPreflightTests(unittest.TestCase):
+    def test_complete_schema_passes(self):
+        self.assertEqual(schema_preflight.schema_issues(complete_schema_rows()), [])
+
+    def test_missing_table_is_reported(self):
+        rows = [
+            row for row in complete_schema_rows()
+            if row["table_name"] != "chatbot_feedback"
+        ]
+
+        self.assertIn(
+            "missing table: public.chatbot_feedback",
+            schema_preflight.schema_issues(rows),
+        )
+
+    def test_missing_column_and_disabled_rls_are_reported(self):
+        rows = complete_schema_rows()
+        rows = [
+            row for row in rows
+            if not (
+                row["table_name"] == "appointments"
+                and row["column_name"] == "patient_id"
+            )
+        ]
+        for row in rows:
+            if row["table_name"] == "doctors":
+                row["rls_enabled"] = False
+
+        issues = schema_preflight.schema_issues(rows)
+
+        self.assertIn(
+            "missing columns in public.appointments: patient_id",
+            issues,
+        )
+        self.assertIn("RLS is disabled: public.doctors", issues)
+
+    def test_database_inspection_is_read_only_and_parameterized(self):
+        connection = FakeConnection(complete_schema_rows())
+
+        @contextmanager
+        def connection_factory():
+            yield connection
+
+        issues = schema_preflight.inspect_schema(connection_factory)
+
+        self.assertEqual(issues, [])
+        self.assertTrue(connection.readonly)
+        self.assertIn("columns.table_name = any(%s)", connection.schema_cursor.query)
+        self.assertEqual(
+            connection.schema_cursor.params,
+            (sorted(schema_preflight.REQUIRED_COLUMNS),),
+        )
+
+    def test_main_hides_database_exception_details(self):
+        with patch.object(
+            schema_preflight,
+            "inspect_schema",
+            side_effect=RuntimeError("postgresql://user:secret@example.test/db"),
+        ), patch("builtins.print") as print_mock:
+            exit_code = schema_preflight.main()
+
+        self.assertEqual(exit_code, 1)
+        output = " ".join(str(call.args[0]) for call in print_mock.call_args_list)
+        self.assertNotIn("secret", output)
+        self.assertIn("could not connect", output)
+
+
+if __name__ == "__main__":
+    unittest.main()
