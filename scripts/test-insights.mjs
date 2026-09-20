@@ -5,6 +5,11 @@ import {
   getChatFeedbackSummary,
   prepareChatFeedbackSummary,
 } from '../src/services/chatFeedbackInsights.js'
+import {
+  clearAdminSession,
+  getAdminSession,
+  saveAdminSession,
+} from '../src/services/adminSessionStore.js'
 
 test('only super admins can navigate to chatbot insights', () => {
   for (const role of ['doctor', 'secretary', 'clinic_admin']) {
@@ -38,18 +43,13 @@ test('insights handle no feedback without dividing by zero', () => {
 })
 
 test('insights request uses staff bearer token and no-store cache', async () => {
-  const oldWindow = globalThis.window
   const oldFetch = globalThis.fetch
   let request
   try {
-    globalThis.window = {
-      sessionStorage: {
-        getItem: () => JSON.stringify({
-          access_token: 'test-staff-token',
-          expires_at: Date.now() + 3_600_000,
-        }),
-      },
-    }
+    saveAdminSession({
+      access_token: 'test-staff-token',
+      expires_at: Date.now() + 3_600_000,
+    })
     globalThis.fetch = async (url, options) => {
       request = { url, options }
       return {
@@ -64,24 +64,19 @@ test('insights request uses staff bearer token and no-store cache', async () => 
     assert.equal(request.options.cache, 'no-store')
     assert.equal(summary.helpfulRate, 100)
   } finally {
-    globalThis.window = oldWindow
+    clearAdminSession()
     globalThis.fetch = oldFetch
   }
 })
 
 test('insights request encodes the selected period', async () => {
-  const oldWindow = globalThis.window
   const oldFetch = globalThis.fetch
   let requestUrl
   try {
-    globalThis.window = {
-      sessionStorage: {
-        getItem: () => JSON.stringify({
-          access_token: 'test-staff-token',
-          expires_at: Date.now() + 3_600_000,
-        }),
-      },
-    }
+    saveAdminSession({
+      access_token: 'test-staff-token',
+      expires_at: Date.now() + 3_600_000,
+    })
     globalThis.fetch = async (url) => {
       requestUrl = url
       return {
@@ -93,26 +88,18 @@ test('insights request encodes the selected period', async () => {
     await getChatFeedbackSummary({ period: '30d' })
     assert.equal(new URL(requestUrl).searchParams.get('period'), '30d')
   } finally {
-    globalThis.window = oldWindow
+    clearAdminSession()
     globalThis.fetch = oldFetch
   }
 })
 
 test('insights request clears an expired clinic session on 401', async () => {
-  const oldWindow = globalThis.window
   const oldFetch = globalThis.fetch
-  let sessionRemoved = false
   try {
-    globalThis.window = {
-      sessionStorage: {
-        getItem: () => JSON.stringify({
-          access_token: 'expired-staff-token',
-          expires_at: Date.now() + 3_600_000,
-        }),
-        removeItem: () => { sessionRemoved = true },
-      },
-      dispatchEvent: () => {},
-    }
+    saveAdminSession({
+      access_token: 'expired-staff-token',
+      expires_at: Date.now() + 3_600_000,
+    })
     globalThis.fetch = async () => ({
       ok: false,
       status: 401,
@@ -120,9 +107,9 @@ test('insights request clears an expired clinic session on 401', async () => {
     })
 
     await assert.rejects(getChatFeedbackSummary(), (error) => error.status === 401)
-    assert.equal(sessionRemoved, true)
+    assert.equal(getAdminSession(), null)
   } finally {
-    globalThis.window = oldWindow
+    clearAdminSession()
     globalThis.fetch = oldFetch
   }
 })

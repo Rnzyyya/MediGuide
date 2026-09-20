@@ -1,47 +1,21 @@
 import config from '../config.js'
+import {
+  clearAdminSession,
+  getAdminSession,
+  saveAdminSession,
+  subscribeToAdminSession,
+} from './adminSessionStore.js'
 
-const SESSION_KEY = 'orthoguide-clinic-admin-session'
-const SESSION_CHANGE_EVENT = 'orthoguide-clinic-admin-session-change'
 const EXPIRY_BUFFER_MS = 60_000
+
+export {
+  clearAdminSession,
+  getAdminSession,
+  subscribeToAdminSession,
+}
 
 export function isAdminAuthConfigured() {
   return Boolean(config.SUPABASE_URL && config.SUPABASE_PUBLISHABLE_KEY)
-}
-
-export function getAdminSession() {
-  try {
-    const stored = window.sessionStorage.getItem(SESSION_KEY)
-    return stored ? JSON.parse(stored) : null
-  } catch {
-    return null
-  }
-}
-
-function saveAdminSession(session) {
-  window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session))
-  window.dispatchEvent(new Event(SESSION_CHANGE_EVENT))
-  return session
-}
-
-export function clearAdminSession() {
-  window.sessionStorage.removeItem(SESSION_KEY)
-  window.dispatchEvent(new Event(SESSION_CHANGE_EVENT))
-}
-
-export function subscribeToAdminSession(callback) {
-  const handleStorage = (event) => {
-    if (event.key === SESSION_KEY) {
-      callback()
-    }
-  }
-
-  window.addEventListener(SESSION_CHANGE_EVENT, callback)
-  window.addEventListener('storage', handleStorage)
-
-  return () => {
-    window.removeEventListener(SESSION_CHANGE_EVENT, callback)
-    window.removeEventListener('storage', handleStorage)
-  }
 }
 
 async function authRequest(path, body, accessToken = '', method = 'POST') {
