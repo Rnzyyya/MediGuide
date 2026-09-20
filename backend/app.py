@@ -4719,7 +4719,10 @@ def chatbot_feedback_summary():
         return jsonify({"totals": totals, "breakdowns": breakdowns})
     except Exception as exc:
         logging.exception("Chatbot feedback summary failed: %s", exc)
-        return jsonify({"error": "Unable to load chatbot feedback summary"}), 500
+        return jsonify({
+            "error": "Chatbot feedback insights are temporarily unavailable.",
+            "code": "feedback_summary_unavailable",
+        }), 503
 
 
 @app.route("/api/facilities", methods=["GET"])

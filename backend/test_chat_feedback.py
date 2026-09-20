@@ -160,6 +160,20 @@ class ChatFeedbackTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 400)
 
+    def test_summary_reports_database_failure_as_temporary_unavailability(self):
+        with patch.object(
+            app_module,
+            "authenticate_admin_request",
+            return_value=({"clinic_role": "super_admin"}, None),
+        ), patch.object(app_module, "get_connection", side_effect=RuntimeError("database unavailable")):
+            response = self.client.get("/api/chat-feedback/summary")
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.get_json(), {
+            "error": "Chatbot feedback insights are temporarily unavailable.",
+            "code": "feedback_summary_unavailable",
+        })
+
     def test_summary_filters_every_aggregate_with_parameterized_cutoff(self):
         for period, expected_days in (("30d", 30), ("90d", 90)):
             with self.subTest(period=period):
