@@ -23,6 +23,61 @@ const DRAFT_FIELDS = [
   'preferred_time',
 ]
 
+function emptyAppointmentForm(today, contactNumber = '') {
+  return {
+    schedule_id: '',
+    doctor_id: '',
+    patient_name: '',
+    date_of_birth: '',
+    gender: '',
+    complete_address: '',
+    contact_number: contactNumber,
+    email: '',
+    company_name: '',
+    payment_type: 'self_pay',
+    hmo_provider: '',
+    hmo_card_number: '',
+    consultation_mode: 'face_to_face',
+    appointment_type: 'new',
+    previous_doctor_name: '',
+    concern: '',
+    symptom_description: '',
+    attachment_url: '',
+    preferred_date: today,
+    preferred_time: '',
+    consent_to_data_processing: false,
+  }
+}
+
+function timeToMinutes(value) {
+  const [hours = '0', minutes = '0'] = String(value || '').split(':')
+  return Number(hours) * 60 + Number(minutes)
+}
+
+function minutesToTime(totalMinutes) {
+  const hours = String(Math.floor(totalMinutes / 60)).padStart(2, '0')
+  const minutes = String(totalMinutes % 60).padStart(2, '0')
+  return `${hours}:${minutes}`
+}
+
+function bookedTimesForShift(shift) {
+  if (Array.isArray(shift?.booked_times)) return shift.booked_times
+  if (!shift?.booked_times) return []
+  if (typeof shift.booked_times === 'string') {
+    try {
+      const parsed = JSON.parse(shift.booked_times.replaceAll("'", '"'))
+      return Array.isArray(parsed) ? parsed : []
+    } catch {
+      return shift.booked_times
+        .replace(/^\[|\]$/g, '')
+        .split(',')
+        .map((value) => value.trim().replace(/^"|"$/g, ''))
+        .filter(Boolean)
+    }
+  }
+  return typeof shift.booked_times === 'object' ? Object.values(shift.booked_times) : []
+}
+
 function cleanDraftFields(value) {
   if (!value || typeof value !== 'object') return null
   return Object.fromEntries(DRAFT_FIELDS.map((field) => [
@@ -56,6 +111,106 @@ export function restoreAppointmentDraft(value, today) {
     }
   } catch {
     return null
+  }
+}
+
+export function createInitialAppointmentForm({
+  today,
+  contactNumber = '',
+  storedDraft = null,
+  chatPrefill = null,
+} = {}) {
+  const base = emptyAppointmentForm(today, contactNumber)
+  const restored = restoreAppointmentDraft(storedDraft, today)
+  const merged = {
+    ...base,
+    ...(restored || {}),
+    ...(chatPrefill || {}),
+  }
+  if (!merged.contact_number) merged.contact_number = contactNumber
+  merged.consent_to_data_processing = false
+  return merged
+}
+
+export function filterAvailableSchedules(schedules, { doctorId = '', date = '' } = {}) {
+  return (Array.isArray(schedules) ? schedules : []).filter((slot) => (
+    slot?.is_available
+    && (!doctorId || slot.doctor_id === doctorId)
+    && (!date || slot.schedule_date === date)
+  ))
+}
+
+export function availableTimesForShift(shift, {
+  includeTime = '',
+  today = '',
+  currentMinutes = -1,
+} = {}) {
+  if (!shift?.start_time || !shift?.end_time) return []
+  const start = timeToMinutes(shift.start_time)
+  const end = timeToMinutes(shift.end_time)
+  const booked = new Set(bookedTimesForShift(shift).map((value) => String(value).slice(0, 5)))
+  const isToday = Boolean(today) && shift.schedule_date === today
+  const times = []
+
+  for (let minutes = start; minutes + 30 <= end; minutes += 30) {
+    const value = minutesToTime(minutes)
+    const isPast = isToday && minutes <= currentMinutes
+    if ((!booked.has(value) || value === includeTime) && !isPast) times.push(value)
+  }
+  return times
+}
+
+export function selectAppointmentDoctor(form, doctorId) {
+  return {
+    ...form,
+    doctor_id: doctorId,
+    schedule_id: '',
+    preferred_time: '',
+  }
+}
+
+export function selectAppointmentDate(form, preferredDate) {
+  return {
+    ...form,
+    preferred_date: preferredDate,
+    schedule_id: '',
+    preferred_time: '',
+  }
+}
+
+export function selectAppointmentSchedule(form, slot) {
+  return {
+    ...form,
+    doctor_id: slot?.doctor_id || form.doctor_id,
+    schedule_id: slot?.id || '',
+    preferred_date: slot?.schedule_date || form.preferred_date,
+    preferred_time: '',
+  }
+}
+
+export function selectAppointmentType(form, appointmentType) {
+  return {
+    ...form,
+    appointment_type: appointmentType,
+    previous_doctor_name: appointmentType === 'follow_up' ? form.previous_doctor_name : '',
+  }
+}
+
+export function selectPaymentType(form, paymentType) {
+  return {
+    ...form,
+    payment_type: paymentType,
+    hmo_provider: paymentType === 'hmo' ? form.hmo_provider : '',
+    hmo_card_number: paymentType === 'hmo' ? form.hmo_card_number : '',
+  }
+}
+
+export function buildAppointmentPayload(form) {
+  return {
+    ...form,
+    preferred_time: form.preferred_time?.length === 5
+      ? `${form.preferred_time}:00`
+      : form.preferred_time,
   }
 }
 

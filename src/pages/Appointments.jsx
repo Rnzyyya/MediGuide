@@ -38,9 +38,17 @@ import {
 } from '../services/appointmentService'
 import { normalizeAppointmentPrefill } from '../services/chatBookingHandoff'
 import {
+  availableTimesForShift,
   bookingStepError,
+  buildAppointmentPayload,
   createAppointmentDraft,
-  restoreAppointmentDraft,
+  createInitialAppointmentForm,
+  filterAvailableSchedules,
+  selectAppointmentDate,
+  selectAppointmentDoctor,
+  selectAppointmentSchedule,
+  selectAppointmentType,
+  selectPaymentType,
 } from '../services/appointmentForm'
 import './appointments.css'
 
@@ -76,55 +84,6 @@ function todayValue() {
   const month = String(today.getMonth() + 1).padStart(2, '0')
   const day = String(today.getDate()).padStart(2, '0')
   return `${year}-${month}-${day}`
-}
-
-function timeToMinutes(value) {
-  const [hours = '0', minutes = '0'] = String(value || '').split(':')
-  return Number(hours) * 60 + Number(minutes)
-}
-
-function minutesToTime(totalMinutes) {
-  const hours = String(Math.floor(totalMinutes / 60)).padStart(2, '0')
-  const minutes = String(totalMinutes % 60).padStart(2, '0')
-  return `${hours}:${minutes}`
-}
-
-function bookedTimesForShift(shift) {
-  if (Array.isArray(shift?.booked_times)) return shift.booked_times
-  if (!shift?.booked_times) return []
-  if (typeof shift.booked_times === 'string') {
-    try {
-      const parsed = JSON.parse(shift.booked_times.replaceAll("'", '"'))
-      return Array.isArray(parsed) ? parsed : []
-    } catch {
-      return shift.booked_times
-        .replace(/^\[|\]$/g, '')
-        .split(',')
-        .map((value) => value.trim().replace(/^"|"$/g, ''))
-        .filter(Boolean)
-    }
-  }
-  return typeof shift.booked_times === 'object' ? Object.values(shift.booked_times) : []
-}
-
-function availableTimesForShift(shift, includeTime = '') {
-  if (!shift?.start_time || !shift?.end_time) return []
-  const start = timeToMinutes(shift.start_time)
-  const end = timeToMinutes(shift.end_time)
-  const booked = new Set(bookedTimesForShift(shift).map((value) => String(value).slice(0, 5)))
-  const now = new Date()
-  const currentMinutes = now.getHours() * 60 + now.getMinutes()
-  const isToday = shift.schedule_date === todayValue()
-  const times = []
-
-  for (let minutes = start; minutes + 30 <= end; minutes += 30) {
-    const value = minutesToTime(minutes)
-    const isPast = isToday && minutes <= currentMinutes
-    if ((!booked.has(value) || value === includeTime) && !isPast) {
-      times.push(value)
-    }
-  }
-  return times
 }
 
 function timeLabel(value) {
@@ -187,29 +146,10 @@ function DocumentUploadField({ inputKey, label, file, onChange }) {
 
 function initialForm() {
   const storedContact = window.localStorage.getItem(CONTACT_STORAGE_KEY) || ''
-  return {
-    schedule_id: '',
-    doctor_id: '',
-    patient_name: '',
-    date_of_birth: '',
-    gender: '',
-    complete_address: '',
-    contact_number: storedContact,
-    email: '',
-    company_name: '',
-    payment_type: 'self_pay',
-    hmo_provider: '',
-    hmo_card_number: '',
-    consultation_mode: 'face_to_face',
-    appointment_type: 'new',
-    previous_doctor_name: '',
-    concern: '',
-    symptom_description: '',
-    attachment_url: '',
-    preferred_date: todayValue(),
-    preferred_time: '',
-    consent_to_data_processing: false,
-  }
+  return createInitialAppointmentForm({
+    today: todayValue(),
+    contactNumber: storedContact,
+  })
 }
 
 function storedPatientAccess() {
@@ -243,17 +183,12 @@ function Appointments() {
   const [documentsByAppointment, setDocumentsByAppointment] = useState({})
   const [documentFiles, setDocumentFiles] = useState({})
   const [fileInputVersion, setFileInputVersion] = useState(0)
-  const [form, setForm] = useState(() => {
-    const restored = restoreAppointmentDraft(
-      window.sessionStorage.getItem(BOOKING_DRAFT_KEY),
-      todayValue(),
-    )
-    return {
-      ...initialForm(),
-      ...(restored || {}),
-      ...(chatPrefill || {}),
-    }
-  })
+  const [form, setForm] = useState(() => createInitialAppointmentForm({
+    today: todayValue(),
+    contactNumber: window.localStorage.getItem(CONTACT_STORAGE_KEY) || '',
+    storedDraft: window.sessionStorage.getItem(BOOKING_DRAFT_KEY),
+    chatPrefill,
+  }))
   const [activeView, setActiveView] = useState('book')
   const [bookingStep, setBookingStep] = useState(0)
   const storedAccess = storedPatientAccess()
@@ -300,11 +235,9 @@ function Appointments() {
   }, [])
 
   const filteredSlots = useMemo(() => {
-    return schedules.filter((slot) => {
-      if (!slot.is_available) return false
-      if (form.doctor_id && slot.doctor_id !== form.doctor_id) return false
-      if (form.preferred_date && slot.schedule_date !== form.preferred_date) return false
-      return true
+    return filterAvailableSchedules(schedules, {
+      doctorId: form.doctor_id,
+      date: form.preferred_date,
     })
   }, [form.doctor_id, form.preferred_date, schedules])
   const selectedShift = useMemo(
@@ -315,10 +248,13 @@ function Appointments() {
     () => doctors.find((doctor) => doctor.id === form.doctor_id),
     [doctors, form.doctor_id],
   )
-  const availablePreferredTimes = useMemo(
-    () => availableTimesForShift(selectedShift),
-    [selectedShift],
-  )
+  const availablePreferredTimes = useMemo(() => {
+    const now = new Date()
+    return availableTimesForShift(selectedShift, {
+      today: todayValue(),
+      currentMinutes: now.getHours() * 60 + now.getMinutes(),
+    })
+  }, [selectedShift])
   const editingAppointment = useMemo(
     () => appointments.find((appointment) => appointment.id === editingAppointmentId),
     [appointments, editingAppointmentId],
@@ -327,12 +263,16 @@ function Appointments() {
     () => schedules.find((shift) => shift.id === rescheduleForm.schedule_id),
     [rescheduleForm.schedule_id, schedules],
   )
-  const reschedulePreferredTimes = useMemo(() => availableTimesForShift(
-    selectedRescheduleShift,
-    selectedRescheduleShift?.id === editingAppointment?.schedule_id
-      ? editingAppointment?.preferred_time?.slice(0, 5)
-      : '',
-  ), [editingAppointment, selectedRescheduleShift])
+  const reschedulePreferredTimes = useMemo(() => {
+    const now = new Date()
+    return availableTimesForShift(selectedRescheduleShift, {
+      includeTime: selectedRescheduleShift?.id === editingAppointment?.schedule_id
+        ? editingAppointment?.preferred_time?.slice(0, 5)
+        : '',
+      today: todayValue(),
+      currentMinutes: now.getHours() * 60 + now.getMinutes(),
+    })
+  }, [editingAppointment, selectedRescheduleShift])
 
   async function loadStartupData({ autoRetry = false } = {}) {
     window.clearTimeout(scheduleRetryTimerRef.current)
@@ -481,13 +421,7 @@ function Appointments() {
   }
 
   function chooseSlot(slot) {
-    setForm((current) => ({
-      ...current,
-      doctor_id: slot.doctor_id || current.doctor_id,
-      schedule_id: slot.id,
-      preferred_date: slot.schedule_date,
-      preferred_time: '',
-    }))
+    setForm((current) => selectAppointmentSchedule(current, slot))
   }
 
   async function handleSubmit(event) {
@@ -506,10 +440,7 @@ function Appointments() {
           throw new Error(validationError)
         }
       }
-      const payload = {
-        ...form,
-        preferred_time: form.preferred_time.length === 5 ? `${form.preferred_time}:00` : form.preferred_time,
-      }
+      const payload = buildAppointmentPayload(form)
       const data = await createAppointment(payload)
       const accessCode = data.access_code
       setNewAccessCode(accessCode)
@@ -794,12 +725,9 @@ function Appointments() {
               <span>Doctor *</span>
               <select
                 value={form.doctor_id}
-                onChange={(event) => setForm((current) => ({
-                  ...current,
-                  doctor_id: event.target.value,
-                  schedule_id: '',
-                  preferred_time: '',
-                }))}
+                onChange={(event) => setForm((current) => (
+                  selectAppointmentDoctor(current, event.target.value)
+                ))}
                 required={doctors.length > 0}
               >
                 <option value="">Orthopedic specialist</option>
@@ -818,12 +746,9 @@ function Appointments() {
                   type="date"
                   min={todayValue()}
                   value={form.preferred_date}
-                  onChange={(event) => setForm((current) => ({
-                    ...current,
-                    preferred_date: event.target.value,
-                    schedule_id: '',
-                    preferred_time: '',
-                  }))}
+                  onChange={(event) => setForm((current) => (
+                    selectAppointmentDate(current, event.target.value)
+                  ))}
                   required
                 />
               </label>
@@ -884,13 +809,9 @@ function Appointments() {
                 <span>Appointment type *</span>
                 <select
                   value={form.appointment_type}
-                  onChange={(event) => setForm((current) => ({
-                    ...current,
-                    appointment_type: event.target.value,
-                    previous_doctor_name: event.target.value === 'follow_up'
-                      ? current.previous_doctor_name
-                      : '',
-                  }))}
+                  onChange={(event) => setForm((current) => (
+                    selectAppointmentType(current, event.target.value)
+                  ))}
                   required
                 >
                   <option value="new">New patient consultation</option>
@@ -1014,12 +935,9 @@ function Appointments() {
                 <span>Payment or HMO</span>
                 <select
                   value={form.payment_type}
-                  onChange={(event) => setForm((current) => ({
-                    ...current,
-                    payment_type: event.target.value,
-                    hmo_provider: event.target.value === 'hmo' ? current.hmo_provider : '',
-                    hmo_card_number: event.target.value === 'hmo' ? current.hmo_card_number : '',
-                  }))}
+                  onChange={(event) => setForm((current) => (
+                    selectPaymentType(current, event.target.value)
+                  ))}
                 >
                   <option value="self_pay">I will pay personally</option>
                   <option value="hmo">I have an HMO</option>

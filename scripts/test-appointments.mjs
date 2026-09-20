@@ -2,10 +2,24 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import {
+  availableTimesForShift,
   bookingStepError,
+  buildAppointmentPayload,
   createAppointmentDraft,
+  createInitialAppointmentForm,
+  filterAvailableSchedules,
   restoreAppointmentDraft,
+  selectAppointmentDate,
+  selectAppointmentDoctor,
+  selectAppointmentSchedule,
+  selectAppointmentType,
+  selectPaymentType,
 } from '../src/services/appointmentForm.js'
+import {
+  createAppointmentPrefill,
+  createChatBookingDraft,
+  normalizeAppointmentPrefill,
+} from '../src/services/chatBookingHandoff.js'
 
 function completeForm() {
   return {
@@ -83,4 +97,124 @@ test('review step requires fresh privacy consent', () => {
   form.consent_to_data_processing = false
   assert.match(bookingStepError(2, form), /provide consent/)
   assert.equal(bookingStepError(2, completeForm()), '')
+})
+
+test('chat summary starts a booking without replacing restored patient details', () => {
+  const savedForm = completeForm()
+  savedForm.concern = 'Old concern'
+  savedForm.symptom_description = 'Old symptom notes'
+  const chatPrefill = normalizeAppointmentPrefill(createAppointmentPrefill(createChatBookingDraft({
+    affected_body_parts: ['knee'],
+    side: 'right',
+    symptoms: ['pain', 'swelling'],
+    severity: 'moderate',
+    duration: 'days',
+    original_message: 'Masakit at namamaga ang kanan kong tuhod.',
+    care_category: 'joint',
+  })))
+
+  const initialized = createInitialAppointmentForm({
+    today: '2026-09-20',
+    contactNumber: '09999999999',
+    storedDraft: JSON.stringify(createAppointmentDraft(savedForm)),
+    chatPrefill,
+  })
+
+  assert.equal(initialized.patient_name, 'Jamie Santos')
+  assert.equal(initialized.contact_number, '09171234567')
+  assert.equal(initialized.concern, 'Right knee concern')
+  assert.match(initialized.symptom_description, /Reported symptoms: pain, swelling/)
+  assert.equal(initialized.consent_to_data_processing, false)
+})
+
+test('selected schedule and time survive a refresh through the safe draft', () => {
+  const slot = {
+    id: 'shift-2',
+    doctor_id: 'doctor-2',
+    schedule_date: '2026-09-24',
+  }
+  let form = createInitialAppointmentForm({
+    today: '2026-09-20',
+    contactNumber: '09170000000',
+  })
+  form = selectAppointmentSchedule(form, slot)
+  form.preferred_time = '10:30'
+  form.concern = 'Knee pain'
+
+  const restored = createInitialAppointmentForm({
+    today: '2026-09-20',
+    storedDraft: JSON.stringify(createAppointmentDraft(form)),
+  })
+
+  assert.equal(restored.doctor_id, 'doctor-2')
+  assert.equal(restored.schedule_id, 'shift-2')
+  assert.equal(restored.preferred_date, '2026-09-24')
+  assert.equal(restored.preferred_time, '10:30')
+  assert.equal(restored.concern, 'Knee pain')
+})
+
+test('schedule filtering respects availability, doctor, and date', () => {
+  const schedules = [
+    { id: 'one', doctor_id: 'doctor-1', schedule_date: '2026-09-24', is_available: true },
+    { id: 'two', doctor_id: 'doctor-2', schedule_date: '2026-09-24', is_available: true },
+    { id: 'three', doctor_id: 'doctor-1', schedule_date: '2026-09-25', is_available: true },
+    { id: 'four', doctor_id: 'doctor-1', schedule_date: '2026-09-24', is_available: false },
+  ]
+  assert.deepEqual(
+    filterAvailableSchedules(schedules, { doctorId: 'doctor-1', date: '2026-09-24' })
+      .map((slot) => slot.id),
+    ['one'],
+  )
+})
+
+test('time selection excludes booked and elapsed times but keeps an edited time', () => {
+  const shift = {
+    schedule_date: '2026-09-20',
+    start_time: '09:00',
+    end_time: '11:00',
+    booked_times: ['09:30', '10:00:00'],
+  }
+  assert.deepEqual(availableTimesForShift(shift, {
+    today: '2026-09-20',
+    currentMinutes: 9 * 60,
+  }), ['10:30'])
+  assert.deepEqual(availableTimesForShift(shift, {
+    includeTime: '10:00',
+    today: '2026-09-20',
+    currentMinutes: 9 * 60,
+  }), ['10:00', '10:30'])
+})
+
+test('doctor and date changes clear an incompatible shift and time', () => {
+  const form = completeForm()
+  const changedDoctor = selectAppointmentDoctor(form, 'doctor-2')
+  assert.equal(changedDoctor.schedule_id, '')
+  assert.equal(changedDoctor.preferred_time, '')
+  const changedDate = selectAppointmentDate(form, '2026-09-25')
+  assert.equal(changedDate.schedule_id, '')
+  assert.equal(changedDate.preferred_time, '')
+})
+
+test('conditional HMO and follow-up data is cleared when no longer applicable', () => {
+  const form = {
+    ...completeForm(),
+    payment_type: 'hmo',
+    hmo_provider: 'Health Plan',
+    hmo_card_number: 'HMO-123',
+    appointment_type: 'follow_up',
+    previous_doctor_name: 'Dr. Santos',
+  }
+  const selfPay = selectPaymentType(form, 'self_pay')
+  assert.equal(selfPay.hmo_provider, '')
+  assert.equal(selfPay.hmo_card_number, '')
+  const newPatient = selectAppointmentType(form, 'new')
+  assert.equal(newPatient.previous_doctor_name, '')
+})
+
+test('complete booking flow validates and formats the API payload', () => {
+  const form = completeForm()
+  for (const step of [0, 1, 2]) assert.equal(bookingStepError(step, form), '')
+  const payload = buildAppointmentPayload(form)
+  assert.equal(payload.preferred_time, '09:00:00')
+  assert.equal(payload.concern, 'Right knee concern')
 })
