@@ -40,6 +40,31 @@ Messages remain in React state, not persistent chat-history storage. Normal
 messages can be sent to the configured backend after consent. Avoid identifiable
 patient information in development fixtures or logs.
 
+## Current Evidence
+
+As of September 20, 2026, the researcher-authored development suites report:
+
+- 144/144 unique single-turn routing, scope, warning, severity, and duration
+  checks passing.
+- 141/141 conversations and 225/225 turns passing in the multi-turn benchmark.
+- 160/160 browser fallback tests and 168/168 backend tests passing.
+
+These are regression results, not diagnostic or clinical accuracy. The
+model-only baseline performs materially worse than the rule-only and deployed
+hybrid paths, so broad routing and warning results must not be attributed to the
+disease classifier alone.
+
+Two frozen specialist-review artifacts are ready but remain unlabeled:
+
+- `backend/data/clinician_holdout_review_packet.csv`: 40 conversations and 55
+  turns for two independent blinded reviewers.
+- `backend/data/chatbot_guidance_review_packet.csv`: 42 English and Filipino
+  guidance, safety-question, and escalation items.
+
+Do not report real-world effectiveness until qualified reviewers complete and
+adjudicate these packets. See `NLP_EVALUATION.md` for the precise scope and
+limitations of each result.
+
 ## Verification
 
 From the repository root:

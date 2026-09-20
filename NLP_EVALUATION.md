@@ -54,23 +54,37 @@ cd backend
 .\venv\Scripts\python.exe -m unittest discover -p "test_*.py" -v
 ```
 
-The current 138-case bilingual regression benchmark (138 unique inputs), verified
-on September 5, 2026, reports:
+The current 144-case bilingual regression benchmark (144 unique inputs), verified
+on September 20, 2026, reports:
 
 | Measure | Result |
 | --- | ---: |
-| Broad orthopedic routing | 100% |
-| Out-of-scope rejection | 100% |
-| Emergency phrase recall | 100% |
-| Urgent warning phrase recall | 100% |
-| Severity interpretation | 100% |
-| Duration interpretation | 100% |
+| Broad orthopedic routing | 48/48 (100%) |
+| Out-of-scope rejection | 25/25 (100%) |
+| Emergency phrase recall | 24/24 (100%) |
+| Urgent warning phrase recall | 6/6 (100%) |
+| Severity interpretation | 23/23 (100%) |
+| Duration interpretation | 18/18 (100%) |
 
 These figures describe only the committed regression cases. They are not
 clinical accuracy, diagnostic sensitivity, or proof that all real-world
 phrasing is covered.
 
 ## Multi-Turn Regression
+
+The latest strict multi-turn run, verified on September 20, 2026, passes
+141/141 conversations and 225/225 turns. It checks exact retained body parts,
+conversation stage, laterality, severity, duration, broad category, language,
+uncertainty flags, emergency routing, and selected reply concepts. The frozen
+case-set SHA-256 is
+`965dd6bc7ffb7f5d20a5e4ae1c8da32b6e4e00135daa32b81df302855948d9`.
+
+Among turns with an explicit language expectation, 102/102 English and 69/69
+Filipino turns pass. Emergency expectations contain 24 true positives and 109
+true negatives with no failures in this development set. The Wilson 95%
+interval is 97.35-100.00% for conversation pass rate and 98.32-100.00% for turn
+pass rate. These cases were used during implementation and therefore measure
+regression stability, not independent clinical performance.
 
 ## Baseline Ablation
 
@@ -85,7 +99,7 @@ The comparison uses the 103 routing, rejection, emergency, and urgent-warning
 cases from the researcher-authored development benchmark. It reports the exact
 benchmark fingerprint and failures for each baseline.
 
-The September 13, 2026 run used benchmark SHA-256
+The September 20, 2026 verification used benchmark SHA-256
 `59cec666cdb0f13bbb07d3d34db6bbd8edf29fbda0318530319b691611b7fb61`:
 
 | Baseline | Routing | Out-of-scope rejection | Emergency recall | Urgent recall | Combined checks |
@@ -208,15 +222,16 @@ the proposed and approved category-language matrices. Its training loader fails
 closed until all 144 rows are specialist-approved with notes and the corrected
 labels remain balanced.
 
-### September 12 Bilingual Evaluation Validation
+### Historical: September 12 Bilingual Evaluation Expansion
 
-The default conversation evaluator now loads four regression files: original
+At that point, the default conversation evaluator loaded four regression files: original
 conversations, corrections, symptom retractions, and bilingual conversations.
 The current combined result is 38/38 conversations and 74/74 turns passing,
 with case-set SHA-256 fingerprint
 `0b0f6902855168e3008a7cb392031aa884cb634323d42de3ee1b5b0811b4344d`.
-This supersedes the earlier 30-conversation result; it remains development
-regression evidence, not independent or clinical validation.
+This superseded the earlier 30-conversation result but is itself superseded by
+the 141-conversation strict benchmark above. It remains useful as development
+history, not independent or clinical validation.
 
 Empty datasets, empty conversations, duplicate names, unsupported expectation
 fields, missing expectations, and invalid expectation types are rejected before
@@ -256,9 +271,9 @@ supported expectation. Unknown keys fail validation rather than being ignored.
 
 `backend/data/chat_conversation_cases.json` contains 24 researcher-authored
 conversations with 41 turns. All 41 turns pass the expected context, routing,
-language, warning, and clarification assertions in both engines. Node also tests
-backend-to-browser state handoff and warnings that bypass network waiting (26
-tests total). The complete Python unit suite passes 58 tests.
+language, warning, and clarification assertions in both engines. This is retained
+as the earliest reproducible conversation baseline. The current verified totals
+are 160 browser chatbot tests and 168 backend tests as of September 20, 2026.
 
 Coverage includes Tagalog knee pain, partial details, severity and duration
 already provided, side and duration corrections, new complaints, common typos,
@@ -318,7 +333,7 @@ categories, at least 10 checks per category, at least 15 emergency-positive
 expectations, and at least 50 emergency-negative expectations.
 
 The same 141 conversations also run against the browser's offline fallback.
-The September 14 parity run passed all 152 JavaScript chatbot tests. Expanding
+The current parity suite passes all 160 JavaScript chatbot tests. Expanding
 the shared suite first exposed 15 fallback-only parsing gaps involving Filipino
 body terms, injury vocabulary, soreness and aching, and lower-back
 canonicalization. The adversarial extension then exposed five failures caused
