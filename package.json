@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test:chat": "node --test scripts/test-chat.mjs",
+    "test:appointments": "node --test scripts/test-appointments.mjs",
     "test:insights": "node --test scripts/test-insights.mjs"
   },
   "dependencies": {

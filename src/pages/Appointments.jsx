@@ -2,9 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   AlertCircle,
+  ArrowLeft,
+  ArrowRight,
   CalendarCheck,
   CalendarDays,
   CheckCircle2,
+  ClipboardCheck,
   Clock3,
   Copy,
   FileText,
@@ -34,10 +37,16 @@ import {
   uploadAppointmentDocument,
 } from '../services/appointmentService'
 import { normalizeAppointmentPrefill } from '../services/chatBookingHandoff'
+import {
+  bookingStepError,
+  createAppointmentDraft,
+  restoreAppointmentDraft,
+} from '../services/appointmentForm'
 import './appointments.css'
 
 const CONTACT_STORAGE_KEY = 'mediguide_contact_number'
 const PATIENT_SESSION_KEY = 'orthoguide_patient_appointment_access'
+const BOOKING_DRAFT_KEY = 'orthoguide_appointment_draft_v1'
 const SCHEDULE_CACHE_KEY = 'orthoguide_public_schedule_cache_v1'
 const SCHEDULE_CACHE_MAX_AGE = 5 * 60 * 1000
 const SCHEDULE_RETRY_DELAY = 4000
@@ -58,6 +67,8 @@ const STATUS_LABELS = {
   cancelled: 'Cancelled',
   completed: 'Completed',
 }
+
+const BOOKING_STEPS = ['Visit details', 'Patient information', 'Review']
 
 function todayValue() {
   const today = new Date()
@@ -232,16 +243,26 @@ function Appointments() {
   const [documentsByAppointment, setDocumentsByAppointment] = useState({})
   const [documentFiles, setDocumentFiles] = useState({})
   const [fileInputVersion, setFileInputVersion] = useState(0)
-  const [form, setForm] = useState(() => ({
-    ...initialForm(),
-    ...(chatPrefill || {}),
-  }))
+  const [form, setForm] = useState(() => {
+    const restored = restoreAppointmentDraft(
+      window.sessionStorage.getItem(BOOKING_DRAFT_KEY),
+      todayValue(),
+    )
+    return {
+      ...initialForm(),
+      ...(restored || {}),
+      ...(chatPrefill || {}),
+    }
+  })
+  const [activeView, setActiveView] = useState('book')
+  const [bookingStep, setBookingStep] = useState(0)
   const storedAccess = storedPatientAccess()
   const [lookupContact, setLookupContact] = useState(storedAccess.contactNumber || form.contact_number)
   const [lookupAccessCode, setLookupAccessCode] = useState(storedAccess.accessCode || '')
   const [newAccessCode, setNewAccessCode] = useState('')
   const [messageDrafts, setMessageDrafts] = useState({})
   const messageThreadRefs = useRef({})
+  const bookingStepHeadingRef = useRef(null)
   const [editingAppointmentId, setEditingAppointmentId] = useState('')
   const [rescheduleForm, setRescheduleForm] = useState({
     schedule_id: '',
@@ -260,6 +281,13 @@ function Appointments() {
   useEffect(() => {
     if (chatPrefill) navigate('/appointments', { replace: true, state: null })
   }, [chatPrefill, navigate])
+
+  useEffect(() => {
+    window.sessionStorage.setItem(
+      BOOKING_DRAFT_KEY,
+      JSON.stringify(createAppointmentDraft(form)),
+    )
+  }, [form])
 
   useEffect(() => {
     loadStartupData({ autoRetry: true })
@@ -282,6 +310,10 @@ function Appointments() {
   const selectedShift = useMemo(
     () => schedules.find((shift) => shift.id === form.schedule_id),
     [form.schedule_id, schedules],
+  )
+  const selectedDoctor = useMemo(
+    () => doctors.find((doctor) => doctor.id === form.doctor_id),
+    [doctors, form.doctor_id],
   )
   const availablePreferredTimes = useMemo(
     () => availableTimesForShift(selectedShift),
@@ -403,6 +435,21 @@ function Appointments() {
     setForm((current) => ({ ...current, [field]: value }))
   }
 
+  function moveToBookingStep(nextStep) {
+    if (nextStep > bookingStep) {
+      const validationError = bookingStepError(bookingStep, form, {
+        doctorRequired: doctors.length > 0,
+      })
+      if (validationError) {
+        setError(validationError)
+        return
+      }
+    }
+    setError('')
+    setBookingStep(nextStep)
+    window.requestAnimationFrame(() => bookingStepHeadingRef.current?.focus())
+  }
+
   function clearChatPrefill() {
     setForm((current) => ({
       ...current,
@@ -450,14 +497,14 @@ function Appointments() {
     setStatusMessage('')
 
     try {
-      if (form.patient_name.trim().split(/\s+/).length < 2) {
-        throw new Error('Enter your full name, including at least a first and last name.')
-      }
-      if (!form.schedule_id) {
-        throw new Error("Choose one of the doctor's available shifts.")
-      }
-      if (!form.preferred_time) {
-        throw new Error('Choose your preferred appointment time.')
+      for (const step of [0, 1, 2]) {
+        const validationError = bookingStepError(step, form, {
+          doctorRequired: doctors.length > 0,
+        })
+        if (validationError) {
+          setBookingStep(step)
+          throw new Error(validationError)
+        }
       }
       const payload = {
         ...form,
@@ -495,6 +542,7 @@ function Appointments() {
       }
       setDocumentFiles({})
       setFileInputVersion((current) => current + 1)
+      window.sessionStorage.removeItem(BOOKING_DRAFT_KEY)
       setForm({
         ...initialForm(),
         contact_number: payload.contact_number,
@@ -510,6 +558,8 @@ function Appointments() {
         doctor_id: payload.doctor_id,
       })
       setShowChatPrefillNotice(false)
+      setBookingStep(0)
+      setActiveView('appointments')
       const scheduleData = await listSchedules({ availableOnly: true })
       setSchedules(scheduleData.schedules || [])
       await refreshAppointments(payload.contact_number, accessCode)
@@ -670,7 +720,29 @@ function Appointments() {
           </section>
         )}
 
-        <section className="appointment-section">
+        <nav className="appointment-view-tabs" aria-label="Appointment views">
+          <button
+            className={activeView === 'book' ? 'active' : ''}
+            type="button"
+            onClick={() => setActiveView('book')}
+            aria-current={activeView === 'book' ? 'page' : undefined}
+          >
+            <CalendarCheck size={18} />
+            Book a Visit
+          </button>
+          <button
+            className={activeView === 'appointments' ? 'active' : ''}
+            type="button"
+            onClick={() => setActiveView('appointments')}
+            aria-current={activeView === 'appointments' ? 'page' : undefined}
+          >
+            <ClipboardCheck size={18} />
+            My Appointments
+          </button>
+        </nav>
+
+        {activeView === 'book' && (
+        <section className="appointment-section booking-section">
           <div className="appointment-section__title">
             <Stethoscope size={18} />
             <h2>Book a Visit</h2>
@@ -682,7 +754,29 @@ function Appointments() {
               <span>AIC Health Hub San Pablo City</span>
             </div>
 
-            {showChatPrefillNotice && (
+            <ol className="booking-stepper" aria-label="Booking progress">
+              {BOOKING_STEPS.map((step, index) => (
+                <li
+                  className={`${index === bookingStep ? 'current' : ''} ${index < bookingStep ? 'complete' : ''}`.trim()}
+                  key={step}
+                  aria-current={index === bookingStep ? 'step' : undefined}
+                >
+                  <span>{index < bookingStep ? <CheckCircle2 size={16} /> : index + 1}</span>
+                  <strong>{step}</strong>
+                </li>
+              ))}
+            </ol>
+
+            <div
+              className="booking-step-heading"
+              ref={bookingStepHeadingRef}
+              tabIndex={-1}
+            >
+              <span>Step {bookingStep + 1} of {BOOKING_STEPS.length}</span>
+              <h3>{BOOKING_STEPS[bookingStep]}</h3>
+            </div>
+
+            {bookingStep === 0 && showChatPrefillNotice && (
               <div className="appointment-prefill-notice" role="status">
                 <div>
                   <strong>Patient-reviewed chat summary added</strong>
@@ -694,6 +788,8 @@ function Appointments() {
               </div>
             )}
 
+            {bookingStep === 0 && (
+            <div className="booking-step-panel">
             <label className="appointment-field">
               <span>Doctor *</span>
               <select
@@ -771,6 +867,72 @@ function Appointments() {
               <p className="appointment-empty">No available doctor shifts match this date.</p>
             )}
 
+            <div className="appointment-grid">
+              <label className="appointment-field">
+                <span>Consultation type *</span>
+                <select
+                  value={form.consultation_mode}
+                  onChange={(event) => updateForm('consultation_mode', event.target.value)}
+                  required
+                >
+                  <option value="face_to_face">Face-to-face</option>
+                  <option value="online">Online consultation</option>
+                </select>
+              </label>
+
+              <label className="appointment-field">
+                <span>Appointment type *</span>
+                <select
+                  value={form.appointment_type}
+                  onChange={(event) => setForm((current) => ({
+                    ...current,
+                    appointment_type: event.target.value,
+                    previous_doctor_name: event.target.value === 'follow_up'
+                      ? current.previous_doctor_name
+                      : '',
+                  }))}
+                  required
+                >
+                  <option value="new">New patient consultation</option>
+                  <option value="follow_up">Follow-up appointment</option>
+                </select>
+              </label>
+            </div>
+
+            {form.appointment_type === 'follow_up' && (
+              <label className="appointment-field">
+                <span>Previous attending doctor</span>
+                <input
+                  type="text"
+                  value={form.previous_doctor_name}
+                  onChange={(event) => updateForm('previous_doctor_name', event.target.value)}
+                />
+              </label>
+            )}
+
+            <label className="appointment-field">
+              <span>Chief complaint or reason for visit *</span>
+              <input
+                type="text"
+                value={form.concern}
+                onChange={(event) => updateForm('concern', event.target.value)}
+                required
+              />
+            </label>
+
+            <label className="appointment-field">
+              <span>Symptoms before visit</span>
+              <textarea
+                value={form.symptom_description}
+                onChange={(event) => updateForm('symptom_description', event.target.value)}
+                rows={4}
+              />
+            </label>
+            </div>
+            )}
+
+            {bookingStep === 1 && (
+            <div className="booking-step-panel">
             <label className="appointment-field">
               <span>Full name *</span>
               <div className="appointment-input-icon">
@@ -918,49 +1080,6 @@ function Appointments() {
               />
             </div>
 
-            <div className="appointment-grid">
-              <label className="appointment-field">
-                <span>Consultation type *</span>
-                <select
-                  value={form.consultation_mode}
-                  onChange={(event) => updateForm('consultation_mode', event.target.value)}
-                  required
-                >
-                  <option value="face_to_face">Face-to-face</option>
-                  <option value="online">Online consultation</option>
-                </select>
-              </label>
-
-              <label className="appointment-field">
-                <span>Appointment type *</span>
-                <select
-                  value={form.appointment_type}
-                  onChange={(event) => setForm((current) => ({
-                    ...current,
-                    appointment_type: event.target.value,
-                    previous_doctor_name: event.target.value === 'follow_up'
-                      ? current.previous_doctor_name
-                      : '',
-                  }))}
-                  required
-                >
-                  <option value="new">New patient consultation</option>
-                  <option value="follow_up">Follow-up appointment</option>
-                </select>
-              </label>
-            </div>
-
-            {form.appointment_type === 'follow_up' && (
-              <label className="appointment-field">
-                <span>Previous attending doctor</span>
-                <input
-                  type="text"
-                  value={form.previous_doctor_name}
-                  onChange={(event) => updateForm('previous_doctor_name', event.target.value)}
-                />
-              </label>
-            )}
-
             <label className="appointment-field">
               <span>Email</span>
               <div className="appointment-input-icon">
@@ -972,25 +1091,57 @@ function Appointments() {
                 />
               </div>
             </label>
+            </div>
+            )}
 
-            <label className="appointment-field">
-              <span>Chief complaint or reason for visit *</span>
-              <input
-                type="text"
-                value={form.concern}
-                onChange={(event) => updateForm('concern', event.target.value)}
-                required
-              />
-            </label>
+            {bookingStep === 2 && (
+            <div className="booking-step-panel">
+            <div className="booking-review" aria-label="Appointment review">
+              <section className="booking-review-section">
+                <div className="booking-review-section__heading">
+                  <CalendarCheck size={17} />
+                  <h4>Visit</h4>
+                  <button type="button" onClick={() => moveToBookingStep(0)}>Edit</button>
+                </div>
+                <dl>
+                  <div><dt>Doctor</dt><dd>{selectedDoctor?.name || 'Orthopedic specialist'}</dd></div>
+                  <div><dt>Schedule</dt><dd>{dateLabel(form.preferred_date)} at {timeLabel(form.preferred_time)}</dd></div>
+                  <div><dt>Consultation</dt><dd>{form.consultation_mode === 'online' ? 'Online consultation' : 'Face-to-face'}</dd></div>
+                  <div><dt>Appointment</dt><dd>{form.appointment_type === 'follow_up' ? 'Follow-up appointment' : 'New patient consultation'}</dd></div>
+                  {form.previous_doctor_name && (
+                    <div><dt>Previous doctor</dt><dd>{form.previous_doctor_name}</dd></div>
+                  )}
+                  <div className="booking-review-wide"><dt>Reason for visit</dt><dd>{form.concern}</dd></div>
+                  {form.symptom_description && (
+                    <div className="booking-review-wide"><dt>Symptoms</dt><dd>{form.symptom_description}</dd></div>
+                  )}
+                </dl>
+              </section>
 
-            <label className="appointment-field">
-              <span>Symptoms before visit</span>
-              <textarea
-                value={form.symptom_description}
-                onChange={(event) => updateForm('symptom_description', event.target.value)}
-                rows={4}
-              />
-            </label>
+              <section className="booking-review-section">
+                <div className="booking-review-section__heading">
+                  <User size={17} />
+                  <h4>Patient</h4>
+                  <button type="button" onClick={() => moveToBookingStep(1)}>Edit</button>
+                </div>
+                <dl>
+                  <div><dt>Full name</dt><dd>{form.patient_name}</dd></div>
+                  <div><dt>Date of birth</dt><dd>{dateLabel(form.date_of_birth)}</dd></div>
+                  <div><dt>Mobile</dt><dd>{form.contact_number}</dd></div>
+                  <div><dt>Email</dt><dd>{form.email || 'Not provided'}</dd></div>
+                  <div><dt>Payment</dt><dd>{form.payment_type === 'hmo' ? 'HMO' : 'Personal payment'}</dd></div>
+                  {form.payment_type === 'hmo' && (
+                    <div><dt>HMO provider</dt><dd>{form.hmo_provider || 'Not provided'}</dd></div>
+                  )}
+                  {Object.values(documentFiles).filter(Boolean).length > 0 && (
+                    <div className="booking-review-wide">
+                      <dt>Files</dt>
+                      <dd>{Object.values(documentFiles).filter(Boolean).map((file) => file.name).join(', ')}</dd>
+                    </div>
+                  )}
+                </dl>
+              </section>
+            </div>
 
             <div className="privacy-notice">
               <strong>Appointment privacy notice</strong>
@@ -1020,15 +1171,43 @@ function Appointments() {
                 <span>I have read this notice and consent to processing my data for this appointment.</span>
               </label>
             </div>
+            </div>
+            )}
 
-            <button className="appointment-primary-btn" type="submit" disabled={isSaving}>
-              {isSaving ? <Loader2 size={18} className="spinning" /> : <CalendarCheck size={18} />}
-              Send Request
-            </button>
+            <div className="booking-step-actions">
+              {bookingStep > 0 && (
+                <button
+                  className="booking-secondary-btn"
+                  type="button"
+                  onClick={() => moveToBookingStep(bookingStep - 1)}
+                  disabled={isSaving}
+                >
+                  <ArrowLeft size={17} />
+                  Back
+                </button>
+              )}
+              {bookingStep < BOOKING_STEPS.length - 1 ? (
+                <button
+                  className="appointment-primary-btn"
+                  type="button"
+                  onClick={() => moveToBookingStep(bookingStep + 1)}
+                >
+                  Continue
+                  <ArrowRight size={17} />
+                </button>
+              ) : (
+                <button className="appointment-primary-btn" type="submit" disabled={isSaving}>
+                  {isSaving ? <Loader2 size={18} className="spinning" /> : <CalendarCheck size={18} />}
+                  Send Request
+                </button>
+              )}
+            </div>
           </form>
         </section>
+        )}
 
-        <section className="appointment-section">
+        {activeView === 'appointments' && (
+        <section className="appointment-section status-section">
           <div className="appointment-section__title">
             <RefreshCw size={18} />
             <h2>Status Updates</h2>
@@ -1259,6 +1438,7 @@ function Appointments() {
             )}
           </div>
         </section>
+        )}
       </div>
     </div>
   )

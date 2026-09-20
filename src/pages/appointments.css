@@ -95,6 +95,215 @@
   color: var(--color-neutral-900);
 }
 
+.appointment-view-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-2);
+  width: 100%;
+  padding: 4px;
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-primary);
+}
+
+.appointment-view-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-2);
+  min-height: 44px;
+  padding: 0 var(--spacing-3);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-neutral-600);
+  font-size: var(--font-size-sm);
+  font-weight: 800;
+}
+
+.appointment-view-tabs button:hover {
+  background: #eff6ff;
+  color: var(--color-primary-dark);
+}
+
+.appointment-view-tabs button.active {
+  background: var(--color-primary);
+  color: white;
+}
+
+.booking-stepper {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.booking-stepper li {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-width: 0;
+  padding: var(--spacing-2);
+  border-bottom: 2px solid var(--color-neutral-200);
+  color: var(--color-neutral-500);
+}
+
+.booking-stepper li > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--color-neutral-100);
+  color: var(--color-neutral-600);
+  font-size: var(--font-size-xs);
+  font-weight: 800;
+  flex: 0 0 auto;
+}
+
+.booking-stepper li strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.booking-stepper li.current,
+.booking-stepper li.complete {
+  border-color: var(--color-primary);
+  color: var(--color-primary-dark);
+}
+
+.booking-stepper li.current > span,
+.booking-stepper li.complete > span {
+  background: var(--color-primary);
+  color: white;
+}
+
+.booking-step-heading {
+  outline: none;
+}
+
+.booking-step-heading > span {
+  color: var(--color-primary);
+  font-size: var(--font-size-xs);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.booking-step-heading h3 {
+  margin: var(--spacing-1) 0 0;
+  color: var(--color-neutral-900);
+  font-size: var(--font-size-lg);
+}
+
+.booking-step-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.booking-step-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-2);
+  padding-top: var(--spacing-3);
+  border-top: 1px solid var(--color-neutral-200);
+}
+
+.booking-step-actions > button {
+  min-width: 150px;
+  padding: 0 var(--spacing-4);
+}
+
+.booking-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-2);
+  min-height: 42px;
+  border: 1px solid var(--color-neutral-300);
+  border-radius: var(--radius-md);
+  background: white;
+  color: var(--color-neutral-700);
+  font-size: var(--font-size-sm);
+  font-weight: 800;
+}
+
+.booking-secondary-btn:hover:not(:disabled) {
+  background: var(--color-neutral-100);
+}
+
+.booking-review {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-3);
+}
+
+.booking-review-section {
+  min-width: 0;
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-md);
+  background: #f8fafc;
+}
+
+.booking-review-section__heading {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--spacing-2);
+  margin-bottom: var(--spacing-3);
+  color: var(--color-primary);
+}
+
+.booking-review-section__heading h4 {
+  margin: 0;
+  color: var(--color-neutral-900);
+  font-size: var(--font-size-base);
+}
+
+.booking-review-section__heading button {
+  min-height: 32px;
+  padding: 0 var(--spacing-2);
+  border-radius: var(--radius-md);
+  background: #dbeafe;
+  color: #1e40af;
+  font-size: var(--font-size-xs);
+  font-weight: 800;
+}
+
+.booking-review-section dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-3);
+  margin: 0;
+}
+
+.booking-review-section dl > div {
+  min-width: 0;
+}
+
+.booking-review-section dt {
+  color: var(--color-neutral-500);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+}
+
+.booking-review-section dd {
+  margin: 2px 0 0;
+  color: var(--color-neutral-900);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.booking-review-section .booking-review-wide {
+  grid-column: 1 / -1;
+}
+
 .appointment-prefill-notice {
   display: flex;
   align-items: center;
@@ -1702,6 +1911,34 @@
 }
 
 @media (max-width: 640px) {
+  .booking-stepper li {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .booking-stepper li strong {
+    width: 100%;
+    white-space: normal;
+  }
+
+  .booking-review,
+  .booking-review-section dl {
+    grid-template-columns: 1fr;
+  }
+
+  .booking-review-section .booking-review-wide {
+    grid-column: auto;
+  }
+
+  .booking-step-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .booking-step-actions > button:only-child {
+    grid-column: 1 / -1;
+  }
+
   .booking-scope {
     align-items: flex-start;
     flex-direction: column;
@@ -1874,16 +2111,7 @@
 
 @media (min-width: 1100px) {
   .patient-appointment-page .appointment-content {
-    display: grid;
-    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-    align-items: start;
-    column-gap: clamp(24px, 2.5vw, 40px);
-    row-gap: clamp(20px, 2vw, 32px);
-  }
-
-  .patient-appointment-page .appointment-content > .appointment-alert,
-  .patient-appointment-page .appointment-content > .patient-access-panel {
-    grid-column: 1 / -1;
+    max-width: 1180px;
   }
 
   .patient-appointment-page .appointment-section {
