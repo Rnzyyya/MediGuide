@@ -84,6 +84,34 @@ CORS(app, resources={
 })
 
 logging.basicConfig(level=logging.INFO)
+
+
+def enforce_production_schema_preflight():
+    if os.getenv("FLASK_ENV") != "production":
+        return
+
+    from schema_preflight import REQUIRED_COLUMNS, inspect_schema
+
+    try:
+        issues = inspect_schema()
+    except Exception:
+        logging.critical(
+            "Database schema preflight could not connect; application startup stopped."
+        )
+        raise RuntimeError("Production database schema preflight failed.") from None
+
+    if issues:
+        logging.critical("Database schema preflight failed: %s", "; ".join(issues))
+        raise RuntimeError("Production database schema preflight failed.")
+
+    logging.info(
+        "Database schema preflight passed: %s required tables are ready with RLS enabled.",
+        len(REQUIRED_COLUMNS),
+    )
+
+
+enforce_production_schema_preflight()
+
 RATE_LIMIT_KEY = (
     os.getenv("RATE_LIMIT_SECRET") or os.getenv("PATIENT_ACCESS_PEPPER") or ""
 ).encode("utf-8") or secrets.token_bytes(32)

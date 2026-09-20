@@ -1,7 +1,9 @@
+import os
 import unittest
 from contextlib import contextmanager
 from unittest.mock import patch
 
+import app as app_module
 import schema_preflight
 
 
@@ -114,6 +116,31 @@ class SchemaPreflightTests(unittest.TestCase):
         output = " ".join(str(call.args[0]) for call in print_mock.call_args_list)
         self.assertNotIn("secret", output)
         self.assertIn("could not connect", output)
+
+    def test_app_startup_skips_preflight_outside_production(self):
+        with patch.dict(os.environ, {"FLASK_ENV": "development"}), patch.object(
+            schema_preflight,
+            "inspect_schema",
+            side_effect=AssertionError("preflight should not run"),
+        ):
+            app_module.enforce_production_schema_preflight()
+
+    def test_app_startup_stops_when_production_schema_is_incomplete(self):
+        with patch.dict(os.environ, {"FLASK_ENV": "production"}), patch.object(
+            schema_preflight,
+            "inspect_schema",
+            return_value=["missing table: public.chatbot_feedback"],
+        ):
+            with self.assertRaisesRegex(RuntimeError, "schema preflight failed"):
+                app_module.enforce_production_schema_preflight()
+
+    def test_app_startup_accepts_complete_production_schema(self):
+        with patch.dict(os.environ, {"FLASK_ENV": "production"}), patch.object(
+            schema_preflight,
+            "inspect_schema",
+            return_value=[],
+        ):
+            app_module.enforce_production_schema_preflight()
 
 
 if __name__ == "__main__":
