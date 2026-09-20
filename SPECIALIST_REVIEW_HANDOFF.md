@@ -1,0 +1,63 @@
+# Specialist Review Handoff
+
+This checklist is for the research coordinator. It keeps behavioral labeling
+blinded from the chatbot output and separates that work from clinical content
+approval.
+
+## Phase 1: Independent Blinded Labeling
+
+1. Give Reviewer A only the contents of
+   `phase-1-blinded-holdout/reviewer-a`.
+2. Give Reviewer B only the contents of
+   `phase-1-blinded-holdout/reviewer-b`.
+3. Do not provide the chatbot, source code, Phase 2 folder, manifest, or the
+   other reviewer's file during Phase 1.
+4. Ask both reviewers to work independently and return every required field.
+5. Lock read-only copies of both returned CSV files before comparing them.
+6. Validate both files and calculate agreement with
+   `backend/clinician_holdout_agreement.py`.
+7. Have the clinicians adjudicate disagreements into a separate file. Never
+   overwrite either independent review.
+
+Do not start Phase 2 until both Phase 1 files are returned and locked.
+
+## Phase 2: Guidance And Escalation Review
+
+1. Give the qualified specialist the contents of
+   `phase-2-guidance-review` only after Phase 1 is closed.
+2. Review every English and Filipino self-care message, safety question, and
+   escalation message.
+3. Preserve all source and hash columns. Record a decision and the required
+   review metadata on every row.
+4. Save each completed review under a new filename. Keep the blank source
+   packet unchanged.
+5. If wording needs revision, update the runtime, add regression tests, and
+   generate a new versioned packet. Old approval does not transfer to changed
+   content.
+
+## Coordinator Archive
+
+Keep these items in protected study records outside the public repository:
+
+- Reviewer identity, qualifications, consent, and signatures
+- Both independent Phase 1 files and their hashes
+- Agreement report and disagreement file
+- Clinician-adjudicated holdout labels
+- Completed Phase 2 review and any requested revisions
+- Bundle manifest, application commit, and final evaluation reports
+
+Use synthetic scenarios only. Do not enter patient identifiers or medical
+records in any review file. Report the final result as clinician-adjudicated
+conversational performance, not diagnostic accuracy.
+
+## Create A Fresh Bundle
+
+From the repository root:
+
+```powershell
+python -B backend/prepare_specialist_review.py --output-dir output/specialist-review-round-1
+```
+
+The command refuses to overwrite an existing directory and fails if either
+source packet is stale, already labeled, incomplete, or inconsistent with the
+current runtime content.

@@ -65,6 +65,16 @@ Do not report real-world effectiveness until qualified reviewers complete and
 adjudicate these packets. See `NLP_EVALUATION.md` for the precise scope and
 limitations of each result.
 
+Create the ordered, two-phase handoff without exposing chatbot output during
+blinded labeling:
+
+```powershell
+python -B backend/prepare_specialist_review.py --output-dir output/specialist-review-round-1
+```
+
+The generated coordinator checklist keeps the holdout and content-review phases
+separate and records SHA-256 fingerprints for every distributed artifact.
+
 ## Verification
 
 From the repository root:
