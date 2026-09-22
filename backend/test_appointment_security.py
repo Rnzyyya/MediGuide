@@ -220,6 +220,75 @@ class AppointmentSecurityTests(unittest.TestCase):
         self.assertEqual(response.status_code, 401)
         self.assertEqual(response.get_json()["code"], "admin_auth_required")
 
+    def test_retention_cleanup_requires_super_admin_role(self):
+        for role in ["doctor", "secretary", "clinic_admin"]:
+            with self.subTest(role=role):
+                authenticated_user = ({"clinic_role": role}, None)
+                with patch.object(
+                    app_module,
+                    "authenticate_admin_request",
+                    return_value=authenticated_user,
+                ):
+                    response = self.client.post("/api/privacy/retention-cleanup", json={})
+                self.assertEqual(response.status_code, 403)
+                self.assertEqual(response.get_json()["code"], "super_admin_required")
+
+    def test_non_managers_cannot_manage_doctors_or_availability(self):
+        protected_requests = [
+            ("get", "/api/doctors/candidates", None),
+            ("post", "/api/doctors", {}),
+            ("patch", "/api/doctors/test-id", {}),
+            ("post", "/api/doctors/test-id/archive", {}),
+            ("post", "/api/doctors/test-id/restore", {}),
+            ("post", "/api/schedules", {}),
+            ("patch", "/api/schedules/test-id", {}),
+            ("post", "/api/schedules/test-id/archive", {}),
+            ("post", "/api/schedules/test-id/restore", {}),
+        ]
+        for role in ["doctor", "secretary"]:
+            for method, path, payload in protected_requests:
+                with self.subTest(role=role, method=method, path=path):
+                    authenticated_user = ({"clinic_role": role}, None)
+                    with patch.object(
+                        app_module,
+                        "authenticate_admin_request",
+                        return_value=authenticated_user,
+                    ):
+                        response = getattr(self.client, method)(path, json=payload)
+                    self.assertEqual(response.status_code, 403)
+                    self.assertEqual(response.get_json()["code"], "clinic_manager_required")
+
+    def test_non_managers_cannot_read_archived_doctors_or_availability(self):
+        for role in ["doctor", "secretary"]:
+            for path in [
+                "/api/doctors?archived=true",
+                "/api/schedules?archived=true",
+            ]:
+                with self.subTest(role=role, path=path):
+                    authenticated_user = ({"clinic_role": role}, None)
+                    with patch.object(
+                        app_module,
+                        "authenticate_admin_request",
+                        return_value=authenticated_user,
+                    ):
+                        response = self.client.get(path)
+                    self.assertEqual(response.status_code, 403)
+                    self.assertEqual(response.get_json()["code"], "clinic_manager_required")
+
+    def test_clinic_admin_reaches_management_input_validation(self):
+        authenticated_user = ({"clinic_role": "clinic_admin"}, None)
+        with patch.object(
+            app_module,
+            "authenticate_admin_request",
+            return_value=authenticated_user,
+        ):
+            doctor_response = self.client.post("/api/doctors", json={})
+            schedule_response = self.client.post("/api/schedules", json={})
+        self.assertEqual(doctor_response.status_code, 400)
+        self.assertIn("approved doctor account", doctor_response.get_json()["error"])
+        self.assertEqual(schedule_response.status_code, 400)
+        self.assertIn("Missing required fields", schedule_response.get_json()["error"])
+
     def test_archive_operations_require_admin_authentication(self):
         protected_paths = [
             "/api/appointments/test-id/archive",

@@ -461,6 +461,29 @@ def require_admin(handler):
     return protected_handler
 
 
+def clinic_manager_error_response(user):
+    role = (user or {}).get("clinic_role") or (
+        ((user or {}).get("app_metadata") or {}).get("role")
+    )
+    if role not in {"super_admin", "clinic_admin", "admin"}:
+        return jsonify({
+            "error": "Clinic-management access is required",
+            "code": "clinic_manager_required",
+        }), 403
+    return None
+
+
+def require_clinic_manager(handler):
+    @wraps(handler)
+    def protected_handler(*args, **kwargs):
+        error_response = clinic_manager_error_response(g.admin_user)
+        if error_response:
+            return error_response
+        return handler(*args, **kwargs)
+
+    return protected_handler
+
+
 def require_super_admin(handler):
     @wraps(handler)
     def protected_handler(*args, **kwargs):
@@ -2556,7 +2579,10 @@ def appointment_select_sql(where_clause=""):
 def list_doctors():
     archived = request.args.get("archived", "false").lower() == "true"
     if archived:
-        _, error_response = authenticate_admin_request()
+        user, error_response = authenticate_admin_request()
+        if error_response:
+            return error_response
+        error_response = clinic_manager_error_response(user)
         if error_response:
             return error_response
 
@@ -2600,6 +2626,7 @@ def list_doctors():
 
 @app.route("/api/doctors/candidates", methods=["GET"])
 @require_admin
+@require_clinic_manager
 def list_doctor_candidates():
     try:
         with get_connection() as connection:
@@ -2628,6 +2655,7 @@ def list_doctor_candidates():
 
 @app.route("/api/doctors", methods=["POST"])
 @require_admin
+@require_clinic_manager
 def create_doctor():
     data = request.get_json() or {}
     staff_user_id = clean_field(data, "staff_user_id")
@@ -2693,6 +2721,7 @@ def create_doctor():
 
 @app.route("/api/doctors/<doctor_id>", methods=["PATCH"])
 @require_admin
+@require_clinic_manager
 def update_doctor(doctor_id):
     data = request.get_json() or {}
     allowed_fields = {"name", "specialty", "phone", "is_active"}
@@ -2739,6 +2768,7 @@ def update_doctor(doctor_id):
 
 @app.route("/api/doctors/<doctor_id>/archive", methods=["POST"])
 @require_admin
+@require_clinic_manager
 def archive_doctor(doctor_id):
     data = request.get_json() or {}
     try:
@@ -2795,6 +2825,7 @@ def archive_doctor(doctor_id):
 
 @app.route("/api/doctors/<doctor_id>/restore", methods=["POST"])
 @require_admin
+@require_clinic_manager
 def restore_doctor(doctor_id):
     try:
         with get_connection() as connection:
@@ -2890,7 +2921,10 @@ def list_schedules():
     archived = request.args.get("archived", "false").lower() == "true"
 
     if archived:
-        _, error_response = authenticate_admin_request()
+        user, error_response = authenticate_admin_request()
+        if error_response:
+            return error_response
+        error_response = clinic_manager_error_response(user)
         if error_response:
             return error_response
 
@@ -2948,6 +2982,7 @@ def list_schedules():
 
 @app.route("/api/schedules", methods=["POST"])
 @require_admin
+@require_clinic_manager
 def create_schedule():
     data = request.get_json() or {}
     required = ["doctor_id", "schedule_date", "start_time", "end_time"]
@@ -3005,6 +3040,7 @@ def create_schedule():
 
 @app.route("/api/schedules/<schedule_id>", methods=["PATCH"])
 @require_admin
+@require_clinic_manager
 def update_schedule(schedule_id):
     data = request.get_json() or {}
     allowed_fields = {
@@ -3070,6 +3106,7 @@ def update_schedule(schedule_id):
 
 @app.route("/api/schedules/<schedule_id>/archive", methods=["POST"])
 @require_admin
+@require_clinic_manager
 def archive_schedule(schedule_id):
     data = request.get_json() or {}
     try:
@@ -3118,6 +3155,7 @@ def archive_schedule(schedule_id):
 
 @app.route("/api/schedules/<schedule_id>/restore", methods=["POST"])
 @require_admin
+@require_clinic_manager
 def restore_schedule(schedule_id):
     try:
         with get_connection() as connection:
@@ -3772,7 +3810,7 @@ def delete_appointment(appointment_id):
 
 
 @app.route("/api/privacy/retention-cleanup", methods=["POST"])
-@require_admin
+@require_super_admin
 def cleanup_expired_retention_records():
     try:
         with get_connection() as connection:
