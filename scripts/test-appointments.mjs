@@ -48,9 +48,14 @@ function completeForm() {
   }
 }
 
-test('appointment draft persists only allowlisted form fields', () => {
+test('appointment draft persists scheduling choices without personal or health data', () => {
   const draft = createAppointmentDraft(completeForm())
-  assert.equal(draft.form.patient_name, 'Jamie Santos')
+  assert.equal(draft.form.doctor_id, 'doctor-1')
+  assert.equal(draft.form.preferred_time, '09:00')
+  assert.equal(draft.form.patient_name, undefined)
+  assert.equal(draft.form.contact_number, undefined)
+  assert.equal(draft.form.concern, undefined)
+  assert.equal(draft.form.symptom_description, undefined)
   assert.equal(draft.form.consent_to_data_processing, undefined)
   assert.equal(draft.form.ignored_internal_value, undefined)
 })
@@ -60,7 +65,8 @@ test('restored draft never restores consent', () => {
     JSON.stringify(createAppointmentDraft(completeForm())),
     '2026-09-20',
   )
-  assert.equal(restored.concern, 'Right knee concern')
+  assert.equal(restored.concern, undefined)
+  assert.equal(restored.patient_name, undefined)
   assert.equal(restored.consent_to_data_processing, false)
 })
 
@@ -99,7 +105,7 @@ test('review step requires fresh privacy consent', () => {
   assert.equal(bookingStepError(2, completeForm()), '')
 })
 
-test('chat summary starts a booking without replacing restored patient details', () => {
+test('chat summary starts a booking without restoring stored patient details', () => {
   const savedForm = completeForm()
   savedForm.concern = 'Old concern'
   savedForm.symptom_description = 'Old symptom notes'
@@ -120,8 +126,8 @@ test('chat summary starts a booking without replacing restored patient details',
     chatPrefill,
   })
 
-  assert.equal(initialized.patient_name, 'Jamie Santos')
-  assert.equal(initialized.contact_number, '09171234567')
+  assert.equal(initialized.patient_name, '')
+  assert.equal(initialized.contact_number, '09999999999')
   assert.equal(initialized.concern, 'Right knee concern')
   assert.match(initialized.symptom_description, /Reported symptoms: pain, swelling/)
   assert.equal(initialized.consent_to_data_processing, false)
@@ -150,7 +156,7 @@ test('selected schedule and time survive a refresh through the safe draft', () =
   assert.equal(restored.schedule_id, 'shift-2')
   assert.equal(restored.preferred_date, '2026-09-24')
   assert.equal(restored.preferred_time, '10:30')
-  assert.equal(restored.concern, 'Knee pain')
+  assert.equal(restored.concern, '')
 })
 
 test('schedule filtering respects availability, doctor, and date', () => {

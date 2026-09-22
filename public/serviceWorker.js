@@ -4,7 +4,7 @@
  * Handles offline functionality and PWA features
  */
 
-const CACHE_NAME = 'orthoguide-v3'
+const CACHE_NAME = 'orthoguide-v4'
 const NETWORK_TIMEOUT = 10000 // 10 seconds
 
 // Assets to cache on install

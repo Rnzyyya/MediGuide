@@ -52,7 +52,7 @@ import {
 } from '../services/appointmentForm'
 import './appointments.css'
 
-const CONTACT_STORAGE_KEY = 'mediguide_contact_number'
+const LEGACY_CONTACT_STORAGE_KEY = 'mediguide_contact_number'
 const PATIENT_SESSION_KEY = 'orthoguide_patient_appointment_access'
 const BOOKING_DRAFT_KEY = 'orthoguide_appointment_draft_v1'
 const SCHEDULE_CACHE_KEY = 'orthoguide_public_schedule_cache_v1'
@@ -145,7 +145,7 @@ function DocumentUploadField({ inputKey, label, file, onChange }) {
 }
 
 function initialForm() {
-  const storedContact = window.localStorage.getItem(CONTACT_STORAGE_KEY) || ''
+  const storedContact = storedPatientAccess().contactNumber || ''
   return createInitialAppointmentForm({
     today: todayValue(),
     contactNumber: storedContact,
@@ -185,7 +185,7 @@ function Appointments() {
   const [fileInputVersion, setFileInputVersion] = useState(0)
   const [form, setForm] = useState(() => createInitialAppointmentForm({
     today: todayValue(),
-    contactNumber: window.localStorage.getItem(CONTACT_STORAGE_KEY) || '',
+    contactNumber: storedPatientAccess().contactNumber || '',
     storedDraft: window.sessionStorage.getItem(BOOKING_DRAFT_KEY),
     chatPrefill,
   }))
@@ -225,6 +225,7 @@ function Appointments() {
   }, [form])
 
   useEffect(() => {
+    window.localStorage.removeItem(LEGACY_CONTACT_STORAGE_KEY)
     loadStartupData({ autoRetry: true })
     if (storedAccess.contactNumber && storedAccess.accessCode) {
       refreshAppointments(storedAccess.contactNumber, storedAccess.accessCode)
@@ -339,7 +340,6 @@ function Appointments() {
     setAppointments(nextAppointments)
     setLookupContact(trimmedContact)
     setLookupAccessCode(trimmedAccessCode)
-    window.localStorage.setItem(CONTACT_STORAGE_KEY, trimmedContact)
     window.sessionStorage.setItem(PATIENT_SESSION_KEY, JSON.stringify({
       contactNumber: trimmedContact,
       accessCode: trimmedAccessCode,
@@ -445,7 +445,6 @@ function Appointments() {
       const accessCode = data.access_code
       setNewAccessCode(accessCode)
       setStatusMessage('Appointment request sent. Keep the access code below.')
-      window.localStorage.setItem(CONTACT_STORAGE_KEY, payload.contact_number)
       setLookupContact(payload.contact_number)
       setLookupAccessCode(accessCode)
       window.sessionStorage.setItem(PATIENT_SESSION_KEY, JSON.stringify({

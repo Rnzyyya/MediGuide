@@ -9,6 +9,13 @@ async function productionHeaders() {
   return Object.fromEntries(route.headers.map(({ key, value }) => [key.toLowerCase(), value]))
 }
 
+async function headersFor(source) {
+  const raw = await readFile(new URL('../vercel.json', import.meta.url), 'utf8')
+  const config = JSON.parse(raw)
+  const route = config.headers.find(({ source: pattern }) => pattern === source)
+  return Object.fromEntries(route.headers.map(({ key, value }) => [key.toLowerCase(), value]))
+}
+
 test('production app shell restricts cross-origin reads', async () => {
   const headers = await productionHeaders()
 
@@ -36,4 +43,27 @@ test('production headers retain core browser protections', async () => {
   assert.match(headers['content-security-policy'], /frame-ancestors 'none'/)
   assert.match(headers['content-security-policy'], /object-src 'none'/)
   assert.match(headers['content-security-policy'], /form-action 'self'/)
+})
+
+test('application shells are not retained by browser or intermediary caches', async () => {
+  const appShellRoutes = [
+    '/',
+    '/index.html',
+    '/chat',
+    '/appointments',
+    '/map',
+    '/clinic-admin',
+    '/staff-access',
+    '/super-admin',
+  ]
+
+  for (const route of appShellRoutes) {
+    const headers = await headersFor(route)
+    assert.equal(headers['cache-control'], 'no-store', route)
+  }
+})
+
+test('hashed assets keep long-lived immutable caching', async () => {
+  const headers = await headersFor('/assets/(.*)')
+  assert.equal(headers['cache-control'], 'public, max-age=31536000, immutable')
 })

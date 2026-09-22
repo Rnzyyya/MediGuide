@@ -1,24 +1,12 @@
-export const APPOINTMENT_DRAFT_VERSION = 1
+export const APPOINTMENT_DRAFT_VERSION = 2
 
+// Keep refresh recovery useful without writing identity, contact, or health data to storage.
 const DRAFT_FIELDS = [
   'schedule_id',
   'doctor_id',
-  'patient_name',
-  'date_of_birth',
-  'gender',
-  'complete_address',
-  'contact_number',
-  'email',
-  'company_name',
   'payment_type',
-  'hmo_provider',
-  'hmo_card_number',
   'consultation_mode',
   'appointment_type',
-  'previous_doctor_name',
-  'concern',
-  'symptom_description',
-  'attachment_url',
   'preferred_date',
   'preferred_time',
 ]
