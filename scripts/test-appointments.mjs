@@ -14,6 +14,7 @@ import {
   selectAppointmentSchedule,
   selectAppointmentType,
   selectPaymentType,
+  selectedAppointmentDocuments,
 } from '../src/services/appointmentForm.js'
 import {
   createAppointmentPrefill,
@@ -128,7 +129,7 @@ test('chat summary starts a booking without restoring stored patient details', (
 
   assert.equal(initialized.patient_name, '')
   assert.equal(initialized.contact_number, '09999999999')
-  assert.equal(initialized.concern, 'Right knee concern')
+  assert.equal(initialized.concern, 'Right knee pain')
   assert.match(initialized.symptom_description, /Reported symptoms: pain, swelling/)
   assert.equal(initialized.consent_to_data_processing, false)
 })
@@ -215,6 +216,20 @@ test('conditional HMO and follow-up data is cleared when no longer applicable', 
   assert.equal(selfPay.hmo_card_number, '')
   const newPatient = selectAppointmentType(form, 'new')
   assert.equal(newPatient.previous_doctor_name, '')
+})
+
+test('self-pay booking cannot submit previously selected HMO card files', () => {
+  const files = {
+    hmo_card_front: { name: 'front.jpg' },
+    hmo_card_back: { name: 'back.jpg' },
+    company_id: { name: 'company.pdf' },
+    doctor_referral: { name: 'referral.pdf' },
+  }
+  assert.deepEqual(
+    selectedAppointmentDocuments(files, 'self_pay').map(([type]) => type),
+    ['company_id', 'doctor_referral'],
+  )
+  assert.equal(selectedAppointmentDocuments(files, 'hmo').length, 4)
 })
 
 test('complete booking flow validates and formats the API payload', () => {

@@ -46,6 +46,21 @@ the current doctor specialties.
   alone does not establish a clinic API vulnerability.
 - The booking flow and chat-to-booking path received recent improvements, but
   the remaining UX and concurrency items below have not been marked complete.
+- On 2026-09-26, the patient-reviewed chat-to-booking flow gained a
+  symptom-specific complaint, centered review dialog, narrow-screen upload
+  progress, and a saved-request confirmation that survives a later schedule or
+  appointment-list refresh failure. Both chat engines now recognize common
+  spoken English day counts. Local checks passed: 161 chat tests, 14 appointment
+  tests, 194 backend tests, production frontend build, and synthetic browser
+  flows at 320/390 px mobile and 1280 px desktop. Browser APIs were mocked;
+  this is not a live booking or clinical-accuracy result.
+- The next local booking audit cleared queued HMO card files when payment
+  changes to self-pay, excludes hidden HMO files from review/submission, and
+  rejects HMO-card uploads to self-pay appointments in the backend. Lost-code
+  guidance now routes patients to clinic contact information; the private code
+  is not recoverable from its server-side hash. Local checks passed: 15
+  appointment tests, 195 backend tests, production frontend build, and mocked
+  booking flows at 320/390/1280 px. These changes are not yet live-verified.
 
 ## Next work, in priority order
 
@@ -67,11 +82,11 @@ the current doctor specialties.
    false negatives, disagreement, and rule-only / model-only / hybrid results.
    Improve training data without tuning on the frozen holdout. Update thesis
    claims to match the actual evidence.
-4. Finish the chat and booking UX audit: concise guidance with one useful
-   question at a time, patient-reviewed symptom handoff to booking, conditional
-   HMO/follow-up fields, upload progress, access recovery, mobile layout,
-   keyboard focus, contrast, and clear status feedback. Verify what is already
-   implemented before changing it.
+4. Finish the remaining chat and booking UX audit: concise guidance with one
+   useful question at a time, mobile layout, keyboard focus, contrast, and clear
+   status feedback. Conditional HMO/follow-up cleanup and lost-code guidance
+   were improved locally on 2026-09-26, but there is no self-service code reset;
+   verify live behavior before marking the workflow complete.
 5. Verify calendar and booking reliability: actual shift-derived timeline,
    doctor/day views, concurrent booking protection, rescheduling rules,
    reminders, and pagination for growing records. Update user and thesis docs

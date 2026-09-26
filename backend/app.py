@@ -865,7 +865,7 @@ def detect_duration(text):
     lower = text.lower()
     patterns = (
         ("chronic", r"\b(?:\d+\s*)?(?:weeks?|months?|years?)\b|\b(?:chronic|long time|matagal|linggo|buwan|taon|paulit ulit|paulit-ulit)\b"),
-        ("days", r"\b(?:\d+\s*days?|few days|couple days|ilang araw|mga araw|araw)\b"),
+        ("days", r"\b(?:\d+\s*days?|(?:a|one|two|three|four|five|six|seven|several)\s+days?|few days|couple days|ilang araw|mga araw|araw)\b"),
         ("acute", r"\b(?:today|yesterday|just now|hours?|kanina(?:ng)?|ngayon(?:g)?|kahapon|oras)\b"),
     )
     candidates = [
@@ -4186,6 +4186,18 @@ def upload_appointment_document(appointment_id):
                 )
                 if error_response:
                     return error_response
+                if document_type in {"hmo_card_front", "hmo_card_back"}:
+                    cursor.execute("""
+                        select payment_type from appointments
+                        where id = %s and archived_at is null
+                    """, (appointment_id,))
+                    appointment = cursor.fetchone()
+                    if not appointment:
+                        return jsonify({"error": "Appointment not found"}), 404
+                    if appointment["payment_type"] != "hmo":
+                        return jsonify({
+                            "error": "HMO card documents require an HMO appointment"
+                        }), 400
                 cursor.execute("""
                     select 1 from appointment_documents
                     where appointment_id = %s and document_type = %s

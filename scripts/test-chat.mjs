@@ -17,6 +17,7 @@ import {
   createChatFeedbackContext,
 } from '../src/services/chatFeedback.js'
 import { laterality, requestedLanguage, retractSymptoms } from '../src/services/chatText.js'
+import { classifyDuration } from '../src/services/orthopedicKnowledge.js'
 
 test('language request is explicit and bounded', () => {
   assert.equal(requestedLanguage('English please'), 'english')
@@ -168,7 +169,7 @@ test('chat assessment becomes an editable booking draft', () => {
 
   assert.deepEqual(draft, {
     version: 1,
-    concern: 'Right knee concern',
+    concern: 'Right knee: knee pain',
     affectedArea: 'Right knee',
     symptoms: 'knee pain',
     severity: 'moderate',
@@ -205,8 +206,16 @@ test('book action preserves the completed assessment for patient review', () => 
   assert.equal(assessment.newState.stage, 'GUIDANCE')
   assert.equal(booking.navigateTo, '/appointments')
   assert.equal(draft.affectedArea, 'Right knee')
+  assert.equal(draft.concern, 'Right knee pain')
   assert.equal(draft.severity, 'moderate')
   assert.equal(draft.duration, 'days')
+})
+
+test('spoken English day counts carry into the reviewed booking summary', () => {
+  assert.equal(classifyDuration('Knee pain for three days'), 'days')
+  const assessment = fallbackOrthopedicReply('My right knee hurts, 5/10 for three days.')
+  assert.equal(assessment.newState.duration, 'days')
+  assert.equal(createChatBookingDraft(assessment.newState).duration, 'days')
 })
 
 test('booking handoff rejects empty, forged, and oversized values', () => {

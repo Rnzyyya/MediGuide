@@ -80,16 +80,22 @@ export function createChatBookingDraft(state) {
     ? state.affected_body_parts.filter((part) => typeof part === 'string').slice(0, 6)
     : []
   const affectedArea = affectedAreaLabel(parts, state.side)
-  const symptoms = Array.isArray(state.symptoms)
-    ? [...new Set(state.symptoms.map((item) => cleanText(item, 80)).filter(Boolean))].slice(0, 8).join(', ')
-    : ''
+  const symptomItems = Array.isArray(state.symptoms)
+    ? [...new Set(state.symptoms.map((item) => cleanText(item, 80)).filter(Boolean))].slice(0, 8)
+    : []
+  const symptoms = symptomItems.join(', ')
   const description = cleanText(state.original_message || state.originalMessage, 1000)
   const category = CATEGORY_LABELS[state.care_category] || ''
 
   if (!affectedArea && !symptoms && !description && !category) return null
 
+  const leadingSymptom = symptomItems[0] || ''
   const concern = cleanText(
-    affectedArea ? `${affectedArea} concern` : category || symptoms || 'Orthopedic concern',
+    affectedArea && leadingSymptom
+      ? /^(pain|swelling|stiffness|numbness|weakness)$/i.test(leadingSymptom)
+        ? `${affectedArea} ${leadingSymptom}`
+        : `${affectedArea}: ${leadingSymptom}`
+      : affectedArea ? `${affectedArea} concern` : leadingSymptom || category || 'Orthopedic concern',
     200,
   )
 

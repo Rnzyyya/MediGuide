@@ -214,6 +214,13 @@
   border-top: 1px solid var(--color-neutral-200);
 }
 
+.booking-submit-progress {
+  margin: 0;
+  color: var(--color-primary-dark);
+  font-size: var(--font-size-sm);
+  text-align: right;
+}
+
 .booking-step-actions > button {
   min-width: 150px;
   padding: 0 var(--spacing-4);
@@ -583,6 +590,20 @@
   display: grid;
   grid-template-columns: 1fr 1fr auto;
   gap: var(--spacing-2);
+}
+
+.appointment-recovery-help {
+  margin: var(--spacing-2) 0 var(--spacing-4);
+  color: var(--color-neutral-700);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-relaxed);
+}
+
+.appointment-recovery-help a {
+  color: var(--color-primary);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .lookup-fields > input,

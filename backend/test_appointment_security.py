@@ -215,6 +215,48 @@ class AppointmentSecurityTests(unittest.TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.get_json()["code"], "document_storage_unavailable")
 
+    def test_self_pay_appointment_rejects_hmo_card_upload(self):
+        class PaymentCursor:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def execute(self, query, _params):
+                self.query = query
+
+            def fetchone(self):
+                return {"payment_type": "self_pay"}
+
+        class PaymentConnection:
+            def cursor(self):
+                return PaymentCursor()
+
+        @contextmanager
+        def payment_connection():
+            yield PaymentConnection()
+
+        with patch.dict(os.environ, {
+            "SUPABASE_URL": "https://example.supabase.co",
+            "SUPABASE_SERVICE_ROLE_KEY": "test-only-key",
+        }), patch.object(app_module, "get_connection", payment_connection), patch.object(
+            app_module, "authorize_appointment_document_access",
+            return_value=(None, None),
+        ), patch.object(app_module.requests, "post") as storage_post:
+            response = self.client.post(
+                "/api/appointments/appointment-id/documents",
+                data={
+                    "document_type": "hmo_card_front",
+                    "file": (BytesIO(b"not-a-real-image"), "front.jpg", "image/jpeg"),
+                },
+                content_type="multipart/form-data",
+            )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("HMO appointment", response.get_json()["error"])
+        storage_post.assert_not_called()
+
     def test_retention_cleanup_requires_admin_authentication(self):
         response = self.client.post("/api/privacy/retention-cleanup", json={})
         self.assertEqual(response.status_code, 401)

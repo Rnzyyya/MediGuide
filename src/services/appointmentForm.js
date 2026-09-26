@@ -193,6 +193,12 @@ export function selectPaymentType(form, paymentType) {
   }
 }
 
+export function selectedAppointmentDocuments(files, paymentType) {
+  return Object.entries(files).filter(([documentType, file]) => (
+    file && (paymentType === 'hmo' || !documentType.startsWith('hmo_card_'))
+  ))
+}
+
 export function buildAppointmentPayload(form) {
   return {
     ...form,

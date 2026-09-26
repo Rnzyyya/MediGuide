@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   AlertCircle,
   ArrowLeft,
@@ -49,6 +49,7 @@ import {
   selectAppointmentSchedule,
   selectAppointmentType,
   selectPaymentType,
+  selectedAppointmentDocuments,
 } from '../services/appointmentForm'
 import './appointments.css'
 
@@ -198,6 +199,7 @@ function Appointments() {
   const [messageDrafts, setMessageDrafts] = useState({})
   const messageThreadRefs = useRef({})
   const bookingStepHeadingRef = useRef(null)
+  const appointmentContentRef = useRef(null)
   const [editingAppointmentId, setEditingAppointmentId] = useState('')
   const [rescheduleForm, setRescheduleForm] = useState({
     schedule_id: '',
@@ -207,6 +209,7 @@ function Appointments() {
   })
   const [isLoading, setIsLoading] = useState(!startupCache)
   const [isSaving, setIsSaving] = useState(false)
+  const [submissionStatus, setSubmissionStatus] = useState('')
   const [statusMessage, setStatusMessage] = useState('')
   const [error, setError] = useState('')
   const [scheduleNotice, setScheduleNotice] = useState('')
@@ -420,16 +423,32 @@ function Appointments() {
     setDocumentFiles((current) => ({ ...current, [documentType]: file }))
   }
 
+  function changePaymentType(paymentType) {
+    setForm((current) => selectPaymentType(current, paymentType))
+    if (paymentType !== 'hmo') {
+      setDocumentFiles((current) => {
+        const next = { ...current }
+        delete next.hmo_card_front
+        delete next.hmo_card_back
+        return next
+      })
+    }
+  }
+
   function chooseSlot(slot) {
     setForm((current) => selectAppointmentSchedule(current, slot))
   }
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (isSaving) return
     setIsSaving(true)
+    setSubmissionStatus('Sending request...')
     setError('')
     setStatusMessage('')
 
+    let payload
+    let data
     try {
       for (const step of [0, 1, 2]) {
         const validationError = bookingStepError(step, form, {
@@ -440,8 +459,23 @@ function Appointments() {
           throw new Error(validationError)
         }
       }
-      const payload = buildAppointmentPayload(form)
-      const data = await createAppointment(payload)
+      payload = buildAppointmentPayload(form)
+      data = await createAppointment(payload)
+    } catch (err) {
+      setError(err.message)
+      setIsSaving(false)
+      setSubmissionStatus('')
+      return
+    }
+
+    if (!data?.appointment?.id || !data.access_code) {
+      setError('The clinic response was incomplete. Your request may have been saved; contact the clinic before trying again.')
+      setIsSaving(false)
+      setSubmissionStatus('')
+      return
+    }
+
+    try {
       const accessCode = data.access_code
       setNewAccessCode(accessCode)
       setStatusMessage('Appointment request sent. Keep the access code below.')
@@ -453,7 +487,9 @@ function Appointments() {
       }))
       setAppointments((current) => [data.appointment, ...current])
       const failedDocuments = []
-      for (const [documentType, file] of Object.entries(documentFiles)) {
+      const files = selectedAppointmentDocuments(documentFiles, payload.payment_type)
+      for (const [index, [documentType, file]] of files.entries()) {
+        setSubmissionStatus(`Uploading document ${index + 1} of ${files.length}...`)
         try {
           await uploadAppointmentDocument(
             data.appointment.id,
@@ -490,13 +526,25 @@ function Appointments() {
       setShowChatPrefillNotice(false)
       setBookingStep(0)
       setActiveView('appointments')
-      const scheduleData = await listSchedules({ availableOnly: true })
-      setSchedules(scheduleData.schedules || [])
-      await refreshAppointments(payload.contact_number, accessCode)
+      window.requestAnimationFrame(() => appointmentContentRef.current?.scrollTo({ top: 0, behavior: 'smooth' }))
+      setSubmissionStatus('Refreshing appointment status...')
+      const [scheduleResult, appointmentResult] = await Promise.allSettled([
+        listSchedules({ availableOnly: true }),
+        refreshAppointments(payload.contact_number, accessCode),
+      ])
+      if (scheduleResult.status === 'fulfilled') {
+        setSchedules(scheduleResult.value.schedules || [])
+      } else {
+        setScheduleNotice('Your request was saved, but the latest clinic schedule could not be loaded. Retry from Book a Visit later.')
+      }
+      if (appointmentResult.status === 'rejected') {
+        setStatusMessage((current) => `${current} The appointment list could not refresh, but your request is saved. Use your access code to load it again.`)
+      }
     } catch (err) {
-      setError(err.message)
+      setStatusMessage('Appointment request sent. Keep your access code below. Some follow-up details could not load; use My Appointments to retry.')
     } finally {
       setIsSaving(false)
+      setSubmissionStatus('')
     }
   }
 
@@ -583,8 +631,12 @@ function Appointments() {
   }
 
   async function copyAccessCode() {
-    await navigator.clipboard.writeText(newAccessCode)
-    setStatusMessage('Access code copied.')
+    try {
+      await navigator.clipboard.writeText(newAccessCode)
+      setStatusMessage('Access code copied.')
+    } catch {
+      setError('Could not copy the access code automatically. Select the code above and copy it manually.')
+    }
   }
 
   return (
@@ -599,11 +651,18 @@ function Appointments() {
         </div>
       </header>
 
-      <div className="appointment-content">
+      <div className="appointment-content" ref={appointmentContentRef}>
         {isLoading && (
           <div className="appointment-alert appointment-alert--info">
             <Loader2 size={16} className="spinning" />
             Loading clinic schedule.
+          </div>
+        )}
+
+        {isSaving && activeView !== 'book' && (
+          <div className="appointment-alert appointment-alert--info" role="status">
+            <Loader2 size={16} className="spinning" />
+            {submissionStatus}
           </div>
         )}
 
@@ -642,7 +701,7 @@ function Appointments() {
             </div>
             <div className="patient-access-code">
               <code>{newAccessCode}</code>
-              <button type="button" onClick={copyAccessCode} title="Copy access code">
+              <button type="button" onClick={copyAccessCode} title="Copy access code" aria-label="Copy access code">
                 <Copy size={17} />
               </button>
             </div>
@@ -934,9 +993,7 @@ function Appointments() {
                 <span>Payment or HMO</span>
                 <select
                   value={form.payment_type}
-                  onChange={(event) => setForm((current) => (
-                    selectPaymentType(current, event.target.value)
-                  ))}
+                  onChange={(event) => changePaymentType(event.target.value)}
                 >
                   <option value="self_pay">I will pay personally</option>
                   <option value="hmo">I have an HMO</option>
@@ -1050,10 +1107,10 @@ function Appointments() {
                   {form.payment_type === 'hmo' && (
                     <div><dt>HMO provider</dt><dd>{form.hmo_provider || 'Not provided'}</dd></div>
                   )}
-                  {Object.values(documentFiles).filter(Boolean).length > 0 && (
+                  {selectedAppointmentDocuments(documentFiles, form.payment_type).length > 0 && (
                     <div className="booking-review-wide">
                       <dt>Files</dt>
-                      <dd>{Object.values(documentFiles).filter(Boolean).map((file) => file.name).join(', ')}</dd>
+                      <dd>{selectedAppointmentDocuments(documentFiles, form.payment_type).map(([, file]) => file.name).join(', ')}</dd>
                     </div>
                   )}
                 </dl>
@@ -1091,6 +1148,7 @@ function Appointments() {
             </div>
             )}
 
+            {isSaving && <p className="booking-submit-progress" role="status">{submissionStatus}</p>}
             <div className="booking-step-actions">
               {bookingStep > 0 && (
                 <button
@@ -1115,7 +1173,7 @@ function Appointments() {
               ) : (
                 <button className="appointment-primary-btn" type="submit" disabled={isSaving}>
                   {isSaving ? <Loader2 size={18} className="spinning" /> : <CalendarCheck size={18} />}
-                  Send Request
+                  {isSaving ? submissionStatus.startsWith('Uploading') ? 'Uploading...' : 'Sending...' : 'Send Request'}
                 </button>
               )}
             </div>
@@ -1152,6 +1210,9 @@ function Appointments() {
               <span>Load appointment</span>
             </button>
           </div>
+          <p className="appointment-recovery-help">
+            Lost your access code? It cannot be shown again here. <Link to="/map">Contact the clinic</Link> for help with your appointment after identity verification.
+          </p>
 
           <div className="appointment-list">
             {appointments.length === 0 ? (

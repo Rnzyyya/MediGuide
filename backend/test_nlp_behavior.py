@@ -75,6 +75,9 @@ class NlpBehaviorTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(detect_duration(text), expected)
 
+    def test_spoken_english_day_count(self):
+        self.assertEqual(detect_duration("My knee hurts for three days"), "days")
+
     def test_unknown_severity_is_not_defaulted_to_mild(self):
         state = {
             "stage": "ASK_SEVERITY",
