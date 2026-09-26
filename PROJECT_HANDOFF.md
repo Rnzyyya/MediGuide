@@ -14,8 +14,8 @@ the current doctor specialties.
 
 ## Confirmed progress
 
-- The last checked branch was clean `master` at commit `0d54888a`, pushed to
-  `origin/master` on 2026-09-22.
+- The booking and chatbot checkpoint `29a57bf7` was pushed to `origin/master`
+  on 2026-09-26. Check the current branch and remote before new work.
 - The chatbot now extracts supplied context, handles corrections and bounded
   negation, asks for missing details, and shares a conversation schema between
   backend and browser fallback. See `CHATBOT.md`.
@@ -61,6 +61,13 @@ the current doctor specialties.
   is not recoverable from its server-side hash. Local checks passed: 15
   appointment tests, 195 backend tests, production frontend build, and mocked
   booking flows at 320/390/1280 px. These changes are not yet live-verified.
+- The next booking/chat accessibility pass strengthened keyboard focus rings,
+  moved booking validation errors into view, restored focus to the chat booking
+  trigger after its dialog closes, and darkened chat/header text backgrounds.
+  Browser checks passed at 320/390/1280 px for error focus and user-message
+  contrast (5.77:1), and at 390/1280 px for dialog focus return. The frontend
+  build, 161 chat tests, and 15 appointment tests passed. APIs were mocked;
+  live behavior and a full accessibility audit remain open.
 
 ## Next work, in priority order
 
@@ -83,10 +90,11 @@ the current doctor specialties.
    Improve training data without tuning on the frozen holdout. Update thesis
    claims to match the actual evidence.
 4. Finish the remaining chat and booking UX audit: concise guidance with one
-   useful question at a time, mobile layout, keyboard focus, contrast, and clear
-   status feedback. Conditional HMO/follow-up cleanup and lost-code guidance
-   were improved locally on 2026-09-26, but there is no self-service code reset;
-   verify live behavior before marking the workflow complete.
+   useful question at a time, broader mobile and assistive-technology testing,
+   and clear status feedback across all flows. HMO/follow-up cleanup,
+   lost-code guidance, keyboard focus, and contrast were improved in code on
+   2026-09-26, but there is no self-service code reset; verify live behavior
+   before marking the workflow complete.
 5. Verify calendar and booking reliability: actual shift-derived timeline,
    doctor/day views, concurrent booking protection, rescheduling rules,
    reminders, and pagination for growing records. Update user and thesis docs

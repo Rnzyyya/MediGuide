@@ -390,7 +390,6 @@ function Chat() {
               borderRadius: '20px',
               border: '1.5px solid #e5e7eb',
               fontSize: '14px',
-              outline: 'none',
               resize: 'none',
               fontFamily: 'inherit',
               lineHeight: '1.4',

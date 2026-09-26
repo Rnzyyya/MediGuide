@@ -8,7 +8,7 @@
   align-items: center;
   gap: var(--spacing-3);
   padding: var(--spacing-4);
-  background: linear-gradient(135deg, var(--color-primary-light), var(--color-primary));
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
   color: white;
   flex-shrink: 0;
 }
@@ -33,7 +33,7 @@
 .appointment-header p,
 .admin-header p {
   margin: var(--spacing-1) 0 0;
-  color: rgba(255, 255, 255, 0.9);
+  color: white;
   font-size: var(--font-size-xs);
   line-height: var(--line-height-snug);
 }
@@ -185,6 +185,22 @@
 
 .booking-step-heading {
   outline: none;
+}
+
+.booking-step-heading:focus {
+  outline: 2px solid var(--color-primary-dark);
+  outline-offset: 4px;
+}
+
+.patient-appointment-page :is(input, textarea, select):focus-visible {
+  outline: 2px solid var(--color-primary-dark);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.patient-appointment-page .appointment-alert--error:focus {
+  outline: 2px solid var(--color-primary-dark);
+  outline-offset: 2px;
 }
 
 .booking-step-heading > span {

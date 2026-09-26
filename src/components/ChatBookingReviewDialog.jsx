@@ -3,12 +3,23 @@ import { ArrowRight, ClipboardCheck, X } from 'lucide-react'
 
 function ChatBookingReviewDialog({ draft, onChange, onCancel, onContinue }) {
   const dialogRef = useRef(null)
+  const initialFocusRef = useRef(null)
+  const isOpen = Boolean(draft)
 
   useEffect(() => {
     const dialog = dialogRef.current
-    if (!dialog || !draft) return
+    if (!dialog || !isOpen) return
+    const previousFocus = document.activeElement
     if (!dialog.open) dialog.showModal()
-  }, [draft])
+    initialFocusRef.current?.focus()
+
+    return () => {
+      if (dialog.open) dialog.close()
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+        previousFocus.focus()
+      }
+    }
+  }, [isOpen])
 
   if (!draft) return null
 
@@ -42,7 +53,7 @@ function ChatBookingReviewDialog({ draft, onChange, onCancel, onContinue }) {
           <label className="chat-booking-field chat-booking-field--wide">
             <span>Chief complaint or reason for visit *</span>
             <input
-              autoFocus
+              ref={initialFocusRef}
               type="text"
               value={draft.concern}
               onChange={(event) => onChange('concern', event.target.value)}

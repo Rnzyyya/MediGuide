@@ -203,7 +203,7 @@
   gap: var(--spacing-4);
   padding: var(--spacing-4);
   border-bottom: 1px solid var(--color-neutral-200);
-  background: linear-gradient(135deg, var(--color-primary-light), var(--color-primary));
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
   color: white;
   flex-shrink: 0;
 }
@@ -463,7 +463,11 @@
 .chat-chip-btn:focus-visible {
   background: var(--color-primary);
   color: white;
-  outline: none;
+}
+
+.chat-chip-btn:focus-visible {
+  outline: 2px solid var(--color-primary-dark);
+  outline-offset: 2px;
 }
 
 .chat-input-area {
@@ -488,9 +492,14 @@
 }
 
 .chat-input:focus {
-  outline: none;
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px rgba(23, 105, 170, 0.14);
+}
+
+.chat-input:focus-visible {
+  outline: 2px solid var(--color-primary-dark);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 
 .chat-input:disabled {
@@ -683,6 +692,12 @@
   border-color: var(--color-primary);
   outline: 2px solid rgb(37 99 235 / 18%);
   outline-offset: 1px;
+}
+
+.chat-booking-field :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--color-primary-dark);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 
 .chat-booking-dialog__actions {

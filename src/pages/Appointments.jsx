@@ -200,6 +200,7 @@ function Appointments() {
   const messageThreadRefs = useRef({})
   const bookingStepHeadingRef = useRef(null)
   const appointmentContentRef = useRef(null)
+  const errorRef = useRef(null)
   const [editingAppointmentId, setEditingAppointmentId] = useState('')
   const [rescheduleForm, setRescheduleForm] = useState({
     schedule_id: '',
@@ -226,6 +227,10 @@ function Appointments() {
       JSON.stringify(createAppointmentDraft(form)),
     )
   }, [form])
+
+  useEffect(() => {
+    if (error) errorRef.current?.focus()
+  }, [error])
 
   useEffect(() => {
     window.localStorage.removeItem(LEGACY_CONTACT_STORAGE_KEY)
@@ -667,7 +672,7 @@ function Appointments() {
         )}
 
         {!isLoading && scheduleNotice && (
-          <div className="appointment-alert appointment-alert--info appointment-alert--retry">
+          <div className="appointment-alert appointment-alert--info appointment-alert--retry" role="status">
             <span className="appointment-alert__message">
               <Loader2 size={16} className="spinning" />
               {scheduleNotice}
@@ -680,14 +685,14 @@ function Appointments() {
         )}
 
         {error && (
-          <div className="appointment-alert appointment-alert--error">
+          <div className="appointment-alert appointment-alert--error" role="alert" ref={errorRef} tabIndex={-1}>
             <AlertCircle size={16} />
             {error}
           </div>
         )}
 
         {statusMessage && (
-          <div className="appointment-alert appointment-alert--success">
+          <div className="appointment-alert appointment-alert--success" role="status">
             <CheckCircle2 size={16} />
             {statusMessage}
           </div>
