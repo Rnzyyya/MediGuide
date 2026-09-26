@@ -1,6 +1,6 @@
 # MediGuide handoff
 
-Updated: 2026-09-23. This document preserves the working plan for Codex tasks
+Updated: 2026-09-26. This document preserves the working plan for Codex tasks
 started on another computer. Verify the repository state and any claims below
 before continuing.
 
@@ -33,6 +33,12 @@ the current doctor specialties.
   recent change limits doctor and schedule management to clinic managers and
   retention cleanup to super admins. All 184 backend tests passed on
   2026-09-22, including the new role regression tests.
+- A 2026-09-26 synthetic bearer-token API matrix now checks doctor A/B,
+  secretary, and clinic-admin roles across direct object IDs, bulk listings,
+  management URLs, and forged Auth metadata. See `AUTH_SECURITY_TEST_REPORT.md`.
+  The full backend suite passed 193 tests. Live staging role/RLS verification
+  remains open because the approved staging project was unreachable; the user
+  chose automated tests for now.
 - The latest appointment privacy change removed contact details from browser
   persistence and set app-shell routes to `no-store`. The September 22 ZAP scan
   exercised login and chatbot, not every authenticated role workflow. Its
