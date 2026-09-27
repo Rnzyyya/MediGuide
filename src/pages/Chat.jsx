@@ -240,7 +240,7 @@ function Chat() {
       {/* Chat Header */}
       <div className="chat-header" style={{ flexShrink: 0 }}>
         <div className="chat-header__icon">
-          <MessageCircle size={24} />
+          <MessageCircle size={24} aria-hidden="true" />
         </div>
         <h1 className="chat-header__title">Orthopedic Chatbot</h1>
         <select className="chat-language" aria-label="Reply language" value={language} onChange={(event) => setLanguage(event.target.value)}>
@@ -254,7 +254,7 @@ function Chat() {
           aria-label="Reset conversation"
           title="Start new conversation"
         >
-          <RotateCcw size={20} />
+          <RotateCcw size={20} aria-hidden="true" />
         </button>
       </div>
 
@@ -277,7 +277,7 @@ function Chat() {
         {!hasChatConsent ? (
           <section className="chat-consent-panel">
             <div className="chat-consent-panel__icon">
-              <ShieldCheck size={26} />
+              <ShieldCheck size={26} aria-hidden="true" />
             </div>
             <h2>Privacy consent before chat</h2>
             <p>
@@ -296,7 +296,7 @@ function Chat() {
           </section>
         ) : messageList.length === 0 ? (
           <div className="chat-empty-state">
-            <MessageCircle size={48} />
+            <MessageCircle size={48} aria-hidden="true" />
             <p>Start a conversation about orthopedic symptoms</p>
           </div>
         ) : (
@@ -404,7 +404,7 @@ function Chat() {
             aria-label="Send message"
             disabled={!input.trim() || isLoading || !hasChatConsent}
           >
-            <Send size={20} />
+            <Send size={20} aria-hidden="true" />
           </button>
         </div>
       </div>

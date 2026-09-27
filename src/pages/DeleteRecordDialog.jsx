@@ -48,7 +48,7 @@ export default function DeleteRecordDialog({ target, onCancel, onConfirm }) {
         <div className="delete-record-dialog__actions">
           <button type="button" className="admin-action-btn" onClick={onCancel} disabled={busy}>Cancel</button>
           <button type="submit" className="admin-action-btn admin-action-btn--danger" disabled={confirmation !== 'DELETE' || busy}>
-            {busy ? <Loader2 size={16} className="spinning" /> : <Trash2 size={16} />}
+            {busy ? <Loader2 size={16} className="spinning" aria-hidden="true" /> : <Trash2 size={16} aria-hidden="true" />}
             {busy ? 'Deleting...' : 'Permanently delete'}
           </button>
         </div>

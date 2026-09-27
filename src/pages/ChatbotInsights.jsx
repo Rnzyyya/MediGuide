@@ -103,7 +103,7 @@ export default function ChatbotInsights({ onSessionExpired }) {
     <section className="appointment-section chat-insights">
       <div className="chat-insights__header">
         <div className="appointment-section__title">
-          <BarChart3 size={18} />
+          <BarChart3 size={18} aria-hidden="true" />
           <h2>Chatbot Insights</h2>
         </div>
         <button
@@ -114,7 +114,7 @@ export default function ChatbotInsights({ onSessionExpired }) {
           title="Refresh chatbot insights"
           aria-label="Refresh chatbot insights"
         >
-          <RefreshCw size={17} />
+          <RefreshCw size={17} aria-hidden="true" />
         </button>
       </div>
 
@@ -132,8 +132,8 @@ export default function ChatbotInsights({ onSessionExpired }) {
         ))}
       </div>
 
-      {loading && <p className="chat-insights__state" role="status"><Loader2 size={17} className="spinning" /> Loading feedback...</p>}
-      {error && <p className="chat-insights__state chat-insights__state--error" role="alert"><AlertCircle size={17} /> {error}</p>}
+      {loading && <p className="chat-insights__state" role="status"><Loader2 size={17} className="spinning" aria-hidden="true" /> Loading feedback...</p>}
+      {error && <p className="chat-insights__state chat-insights__state--error" role="alert"><AlertCircle size={17} aria-hidden="true" /> {error}</p>}
       {!loading && !error && summary?.total === 0 && (
         <p className="chat-insights__state">No assessment feedback has been submitted yet.</p>
       )}

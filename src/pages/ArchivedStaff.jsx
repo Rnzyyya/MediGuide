@@ -69,16 +69,16 @@ export default function ArchivedStaff({ setStatusMessage }) {
             <small>{member.role.replaceAll('_', ' ')} | Access disabled</small>
           </div>
           <button type="button" className="admin-action-btn" disabled={Boolean(busyId) || loading} onClick={() => restore(member)} aria-label={`Restore ${member.full_name || member.email} as inactive`}>
-            {busyId === member.user_id ? <Loader2 size={15} className="spinning" /> : <RotateCcw size={15} />}
+            {busyId === member.user_id ? <Loader2 size={15} className="spinning" aria-hidden="true" /> : <RotateCcw size={15} aria-hidden="true" />}
             Restore as inactive
           </button>
         </article>
       ))}
       {(page > 1 || hasMore) && (
         <nav className="admin-pagination" aria-label="Staff archive pages">
-          <button className="admin-action-btn" type="button" disabled={loading || Boolean(busyId) || page === 1} onClick={() => load(page - 1)}><ChevronLeft size={16} /> Previous</button>
+          <button className="admin-action-btn" type="button" disabled={loading || Boolean(busyId) || page === 1} onClick={() => load(page - 1)}><ChevronLeft size={16} aria-hidden="true" /> Previous</button>
           <span aria-live="polite">Page {page}</span>
-          <button className="admin-action-btn" type="button" disabled={loading || Boolean(busyId) || !hasMore} onClick={() => load(page + 1)}>Next <ChevronRight size={16} /></button>
+          <button className="admin-action-btn" type="button" disabled={loading || Boolean(busyId) || !hasMore} onClick={() => load(page + 1)}>Next <ChevronRight size={16} aria-hidden="true" /></button>
         </nav>
       )}
     </div>

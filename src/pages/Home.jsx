@@ -10,14 +10,14 @@ function Home() {
       <div className="page__content">
         <section className="hero">
           <div className="hero__icon">
-            <Bone size={64} className="hero__main-icon" />
+            <Bone size={64} className="hero__main-icon" aria-hidden="true" />
           </div>
           <h1 className="hero__title">OrthoGuide</h1>
           <p className="hero__subtitle">
             Orthopedic symptom guidance, clinic schedules, and navigation in one accessible app.
           </p>
           <a className="hero__partner" href="/map">
-            <Building2 size={17} />
+            <Building2 size={17} aria-hidden="true" />
             Partnered with AIC Health Hub San Pablo City
           </a>
         </section>
@@ -28,7 +28,7 @@ function Home() {
           <div className="feature-cards">
             <a href="/chat" className="feature-card">
               <div className="feature-card__icon">
-                <MessageCircle size={40} />
+                <MessageCircle size={40} aria-hidden="true" />
               </div>
               <h3 className="feature-card__title">Orthopedic Chatbot</h3>
               <p className="feature-card__description">
@@ -39,7 +39,7 @@ function Home() {
 
             <a href="/map" className="feature-card">
               <div className="feature-card__icon">
-                <CalendarDays size={40} />
+                <CalendarDays size={40} aria-hidden="true" />
               </div>
               <h3 className="feature-card__title">Clinic Access</h3>
               <p className="feature-card__description">
@@ -51,7 +51,7 @@ function Home() {
             {!isAdmin && (
               <a href="/appointments" className="feature-card">
                 <div className="feature-card__icon">
-                  <CalendarCheck size={40} />
+                  <CalendarCheck size={40} aria-hidden="true" />
                 </div>
                 <h3 className="feature-card__title">Appointment Booking</h3>
                 <p className="feature-card__description">
@@ -64,7 +64,7 @@ function Home() {
             {isAdmin && (
               <a href="/staff-access" className="feature-card">
                 <div className="feature-card__icon">
-                  <ClipboardList size={40} />
+                  <ClipboardList size={40} aria-hidden="true" />
                 </div>
                 <h3 className="feature-card__title">AIC Clinic Admin</h3>
                 <p className="feature-card__description">

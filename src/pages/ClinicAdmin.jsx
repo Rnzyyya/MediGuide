@@ -101,11 +101,11 @@ function ArchivePagination({ label, page, hasMore, loading, onPageChange }) {
   return (
     <nav className="admin-pagination" aria-label={`${label} archive pages`}>
       <button className="admin-action-btn" type="button" disabled={loading || page === 1} onClick={() => onPageChange(page - 1)}>
-        <ChevronLeft size={16} /> Previous
+        <ChevronLeft size={16} aria-hidden="true" /> Previous
       </button>
       <span aria-live="polite">Page {page}</span>
       <button className="admin-action-btn" type="button" disabled={loading || !hasMore} onClick={() => onPageChange(page + 1)}>
-        Next <ChevronRight size={16} />
+        Next <ChevronRight size={16} aria-hidden="true" />
       </button>
     </nav>
   )
@@ -185,7 +185,7 @@ function PasswordInput({ value, onChange, visible, onToggle, autoComplete }) {
         aria-label={visible ? 'Hide password' : 'Show password'}
         title={visible ? 'Hide password' : 'Show password'}
       >
-        {visible ? <EyeOff size={17} /> : <Eye size={17} />}
+        {visible ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
       </button>
     </div>
   )
@@ -991,7 +991,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
   const adminHeader = (
     <header className="admin-header">
       <div className="appointment-header__icon">
-        <ClipboardList size={24} />
+        <ClipboardList size={24} aria-hidden="true" />
       </div>
       <div>
         <h1>AIC Clinic Workspace</h1>
@@ -1006,7 +1006,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
           onClick={handleAdminLogout}
           aria-label="Sign out of clinic administration"
         >
-          <LogOut size={17} />
+          <LogOut size={17} aria-hidden="true" />
           <span>Sign out</span>
         </button>
       )}
@@ -1023,7 +1023,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
           <section className="appointment-section admin-login-panel">
             <div className="admin-login-heading">
               <span className="admin-login-icon">
-                {pendingProfile ? <Hourglass size={24} /> : <LockKeyhole size={24} />}
+                {pendingProfile ? <Hourglass size={24} aria-hidden="true" /> : <LockKeyhole size={24} aria-hidden="true" />}
               </span>
               <div>
                 <h2>{pendingProfile
@@ -1053,28 +1053,28 @@ function ClinicAdmin({ portalMode = 'staff' }) {
 
             {!authConfigured && (
               <div className="appointment-alert appointment-alert--info">
-                <AlertCircle size={16} />
+                <AlertCircle size={16} aria-hidden="true" />
                 Clinic authentication has not been configured for this environment.
               </div>
             )}
 
             {error && (
               <div className="appointment-alert appointment-alert--error">
-                <AlertCircle size={16} />
+                <AlertCircle size={16} aria-hidden="true" />
                 {error}
               </div>
             )}
 
             {statusMessage && (
               <div className="appointment-alert appointment-alert--success">
-                <CheckCircle2 size={16} />
+                <CheckCircle2 size={16} aria-hidden="true" />
                 {statusMessage}
               </div>
             )}
 
             {pendingProfile ? (
               <div className="staff-pending-panel" role="status">
-                <Hourglass size={28} />
+                <Hourglass size={28} aria-hidden="true" />
                 <strong>Wait for super-admin confirmation</strong>
                 <p>Your clinic access request is pending. You can sign in after a super admin assigns your role.</p>
                 {pendingProfile.email && <small>{pendingProfile.email}</small>}
@@ -1115,7 +1115,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                   />
                 </label>
                 <button className="appointment-primary-btn" type="submit" disabled={isAuthenticating}>
-                  {isAuthenticating ? <Loader2 size={18} className="spinning" /> : <CheckCircle2 size={18} />}
+                  {isAuthenticating ? <Loader2 size={18} className="spinning" aria-hidden="true" /> : <CheckCircle2 size={18} aria-hidden="true" />}
                   Complete account
                 </button>
               </form>
@@ -1153,8 +1153,8 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                   disabled={isAuthenticating}
                 >
                   {isAuthenticating
-                    ? <Loader2 size={18} className="spinning" />
-                    : <LockKeyhole size={18} />}
+                    ? <Loader2 size={18} className="spinning" aria-hidden="true" />
+                    : <LockKeyhole size={18} aria-hidden="true" />}
                   Update password
                 </button>
               </form>
@@ -1203,7 +1203,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                   />
                 </label>
                 <button className="appointment-primary-btn" type="submit" disabled={!authConfigured || isAuthenticating}>
-                  {isAuthenticating ? <Loader2 size={18} className="spinning" /> : <UserPlus size={18} />}
+                  {isAuthenticating ? <Loader2 size={18} className="spinning" aria-hidden="true" /> : <UserPlus size={18} aria-hidden="true" />}
                   Create account
                 </button>
                 <button className="admin-recovery-btn" type="button" onClick={(event) => {
@@ -1247,8 +1247,8 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                   disabled={!authConfigured || isAuthenticating}
                 >
                   {isAuthenticating
-                    ? <Loader2 size={18} className="spinning" />
-                    : <LogIn size={18} />}
+                    ? <Loader2 size={18} className="spinning" aria-hidden="true" />
+                    : <LogIn size={18} aria-hidden="true" />}
                   Sign in
                 </button>
                 <button
@@ -1291,21 +1291,21 @@ function ClinicAdmin({ portalMode = 'staff' }) {
       <div className="appointment-content">
         {isLoading && (
           <div className="appointment-alert appointment-alert--info">
-            <Loader2 size={16} className="spinning" />
+            <Loader2 size={16} className="spinning" aria-hidden="true" />
             Loading clinic records.
           </div>
         )}
 
         {error && (
           <div className="appointment-alert appointment-alert--error">
-            <AlertCircle size={16} />
+            <AlertCircle size={16} aria-hidden="true" />
             {error}
           </div>
         )}
 
         {statusMessage && (
           <div className="appointment-alert appointment-alert--success">
-            <CheckCircle2 size={16} />
+            <CheckCircle2 size={16} aria-hidden="true" />
             {statusMessage}
           </div>
         )}
@@ -1313,7 +1313,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
         {['requests', 'appointments'].includes(activeTab) && (
           <section className="appointment-section">
             <div className="appointment-section__title">
-              <Stethoscope size={18} />
+              <Stethoscope size={18} aria-hidden="true" />
               <h2>{activeTab === 'requests' ? 'Pending Requests' : 'Appointments'}</h2>
             </div>
 
@@ -1332,7 +1332,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                 </select>
               ) : <p className="archive-intro">Pending, declined, and cancelled appointment submissions.</p>}
               <button className="admin-action-btn" type="button" onClick={loadAdminData}>
-                <RefreshCw size={17} />
+                <RefreshCw size={17} aria-hidden="true" />
               </button>
             </div>
 
@@ -1347,7 +1347,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                 onClick={handleRetentionCleanup}
                 disabled={isCleaningRetention}
               >
-                {isCleaningRetention ? <Loader2 size={16} className="spinning" /> : <Trash2 size={16} />}
+                {isCleaningRetention ? <Loader2 size={16} className="spinning" aria-hidden="true" /> : <Trash2 size={16} aria-hidden="true" />}
                 Run cleanup
               </button>
             </div>}
@@ -1368,7 +1368,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                   const statusActionContent = (status, icon, label) => (
                     appointmentAction?.appointmentId === appointment.id
                       && appointmentAction.status === status
-                      ? <><Loader2 size={16} className="spinning" /> Updating</>
+                      ? <><Loader2 size={16} className="spinning" aria-hidden="true" /> Updating</>
                       : <>{icon}{label}</>
                   )
 
@@ -1385,9 +1385,9 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                       </div>
 
                       <div className="appointment-meta">
-                        <span><CalendarDays size={15} /> {dateLabel(appointment.preferred_date)}</span>
-                        <span><Clock3 size={15} /> {timeLabel(appointment.preferred_time)}</span>
-                        <span><MessageSquare size={15} /> {appointment.contact_number}</span>
+                        <span><CalendarDays size={15} aria-hidden="true" /> {dateLabel(appointment.preferred_date)}</span>
+                        <span><Clock3 size={15} aria-hidden="true" /> {timeLabel(appointment.preferred_time)}</span>
+                        <span><MessageSquare size={15} aria-hidden="true" /> {appointment.contact_number}</span>
                       </div>
 
                       <div className="appointment-facts">
@@ -1411,7 +1411,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                               target="_blank"
                               rel="noreferrer"
                             >
-                              <FileText size={15} />
+                              <FileText size={15} aria-hidden="true" />
                               {document.label}
                             </a>
                           ))}
@@ -1446,7 +1446,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                           type="button"
                           onClick={() => saveAppointmentSchedule(appointment)}
                         >
-                          <CalendarCheck size={16} />
+                          <CalendarCheck size={16} aria-hidden="true" />
                           Save
                         </button>
                       </div>}
@@ -1459,7 +1459,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                           disabled={activeAppointmentAction || ['approved', 'confirmed'].includes(appointment.status)}
                           aria-pressed={['approved', 'confirmed'].includes(appointment.status)}
                         >
-                          {statusActionContent('approved', <CheckCircle2 size={16} />, 'Approve')}
+                          {statusActionContent('approved', <CheckCircle2 size={16} aria-hidden="true" />, 'Approve')}
                         </button>
                         <button
                           className={`admin-action-btn${appointment.status === 'declined' ? ' admin-action-btn--selected-danger' : ''}`}
@@ -1468,7 +1468,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                           disabled={activeAppointmentAction || appointment.status === 'declined'}
                           aria-pressed={appointment.status === 'declined'}
                         >
-                          {statusActionContent('declined', <XCircle size={16} />, 'Decline')}
+                          {statusActionContent('declined', <XCircle size={16} aria-hidden="true" />, 'Decline')}
                         </button>
                         <button
                           className={`admin-action-btn${appointment.status === 'completed' ? ' admin-action-btn--selected-success' : ''}`}
@@ -1477,7 +1477,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                           disabled={activeAppointmentAction || appointment.status === 'completed'}
                           aria-pressed={appointment.status === 'completed'}
                         >
-                          {statusActionContent('completed', <CheckCircle2 size={16} />, 'Complete')}
+                          {statusActionContent('completed', <CheckCircle2 size={16} aria-hidden="true" />, 'Complete')}
                         </button>
                         <button
                           className={`admin-action-btn${appointment.status === 'cancelled' ? ' admin-action-btn--selected-danger' : ''}`}
@@ -1486,7 +1486,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                           disabled={activeAppointmentAction || appointment.status === 'cancelled'}
                           aria-pressed={appointment.status === 'cancelled'}
                         >
-                          {statusActionContent('cancelled', <XCircle size={16} />, 'Cancel')}
+                          {statusActionContent('cancelled', <XCircle size={16} aria-hidden="true" />, 'Cancel')}
                         </button>
                         {['completed', 'declined', 'cancelled'].includes(appointment.status) && (
                           <button
@@ -1494,7 +1494,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                             type="button"
                             onClick={() => handleAppointmentArchive(appointment)}
                           >
-                            <Archive size={16} />
+                            <Archive size={16} aria-hidden="true" />
                             Archive
                           </button>
                         )}
@@ -1503,7 +1503,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                       <div className="admin-conversation">
                         <div className="admin-conversation__header">
                           <div>
-                            <MessageSquare size={16} />
+                            <MessageSquare size={16} aria-hidden="true" />
                             <strong>Conversation</strong>
                             <span>{threadMessages.length}</span>
                           </div>
@@ -1516,7 +1516,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                               }))}
                               aria-expanded={isThreadExpanded}
                             >
-                              {isThreadExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                              {isThreadExpanded ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
                               {isThreadExpanded ? 'Show latest' : 'Show all'}
                             </button>
                           )}
@@ -1562,7 +1562,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                           type="button"
                           onClick={() => sendReply(appointment)}
                         >
-                          <Send size={16} />
+                          <Send size={16} aria-hidden="true" />
                           Reply
                         </button>
                       </div>
@@ -1578,7 +1578,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                 disabled={isLoading || listPage === 1}
                 onClick={() => changeListPage(listPage - 1)}
               >
-                <ChevronLeft size={16} /> Previous
+                <ChevronLeft size={16} aria-hidden="true" /> Previous
               </button>
               <span aria-live="polite">Page {listPage}</span>
               <button
@@ -1587,7 +1587,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                 disabled={isLoading || !hasMoreAppointments}
                 onClick={() => changeListPage(listPage + 1)}
               >
-                Next <ChevronRight size={16} />
+                Next <ChevronRight size={16} aria-hidden="true" />
               </button>
             </nav>
           </section>
@@ -1627,7 +1627,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
         {activeTab === 'doctors' && (
           <section className="appointment-section doctor-availability-section">
             <div className="appointment-section__title">
-              <CalendarPlus size={18} />
+              <CalendarPlus size={18} aria-hidden="true" />
               <h2>Doctor Availability</h2>
             </div>
 
@@ -1703,7 +1703,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
               </div>
 
               <button className="appointment-primary-btn" type="submit" disabled={isSaving}>
-                {isSaving ? <Loader2 size={18} className="spinning" /> : <CalendarPlus size={18} />}
+                {isSaving ? <Loader2 size={18} className="spinning" aria-hidden="true" /> : <CalendarPlus size={18} aria-hidden="true" />}
                 Save Shift
               </button>
             </form>
@@ -1731,7 +1731,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                       type="button"
                       onClick={() => toggleAvailability(schedule)}
                     >
-                      <RefreshCw size={16} />
+                      <RefreshCw size={16} aria-hidden="true" />
                       Toggle
                     </button>
                     <button
@@ -1739,7 +1739,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                       type="button"
                       onClick={() => handleScheduleArchive(schedule)}
                     >
-                      <Archive size={16} />
+                      <Archive size={16} aria-hidden="true" />
                       Archive
                     </button>
                   </article>
@@ -1752,7 +1752,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
         {activeTab === 'doctors' && (
           <section className="appointment-section doctor-directory-section">
             <div className="appointment-section__title">
-              <Users size={18} />
+              <Users size={18} aria-hidden="true" />
               <h2>Doctors</h2>
             </div>
 
@@ -1802,7 +1802,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                 </label>
               </div>
               <button className="appointment-primary-btn" type="submit" disabled={isSaving}>
-                {isSaving ? <Loader2 size={18} className="spinning" /> : <UserPlus size={18} />}
+                {isSaving ? <Loader2 size={18} className="spinning" aria-hidden="true" /> : <UserPlus size={18} aria-hidden="true" />}
                 Add Doctor
               </button>
             </form>
@@ -1821,7 +1821,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                           {isLoading ? 'Checking account...' : account.label}
                         </span>
                         <button type="button" className="admin-action-btn" onClick={() => setSearchParams({ section: 'staff' })}>
-                          <Users size={16} /> Staff Access
+                          <Users size={16} aria-hidden="true" /> Staff Access
                         </button>
                       </div>
                     )}
@@ -1846,10 +1846,10 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                     </div>
                     <div className="admin-card-actions admin-card-actions--compact">
                       <button className="admin-action-btn admin-action-btn--primary" type="button" onClick={() => saveDoctor(doctor)}>
-                        <Save size={16} /> Save
+                        <Save size={16} aria-hidden="true" /> Save
                       </button>
                       <button className="admin-action-btn" type="button" onClick={() => handleDoctorArchive(doctor)}>
-                        <Archive size={16} /> Archive
+                        <Archive size={16} aria-hidden="true" /> Archive
                       </button>
                     </div>
                   </article>
@@ -1862,7 +1862,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
         {activeTab === 'archive' && (
           <section className="appointment-section">
             <div className="appointment-section__title">
-              <Archive size={18} />
+              <Archive size={18} aria-hidden="true" />
               <h2>Archived Records</h2>
             </div>
             <p className="archive-intro">
@@ -1884,10 +1884,10 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                   </div>
                   <div className="archive-row__actions">
                     <button className="admin-action-btn" type="button" onClick={() => handleRestore('patient', patient.id)}>
-                      <RotateCcw size={16} /> Restore
+                      <RotateCcw size={16} aria-hidden="true" /> Restore
                     </button>
                     {adminRole === 'super_admin' && <button className="admin-action-btn admin-action-btn--danger" type="button" onClick={() => handlePermanentDelete('patient', patient)}>
-                      <Trash2 size={16} /> Delete
+                      <Trash2 size={16} aria-hidden="true" /> Delete
                     </button>}
                   </div>
                 </article>
@@ -1908,10 +1908,10 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                   </div>
                   <div className="archive-row__actions">
                     <button className="admin-action-btn" type="button" onClick={() => handleRestore('appointment', appointment.id)}>
-                      <RotateCcw size={16} /> Restore
+                      <RotateCcw size={16} aria-hidden="true" /> Restore
                     </button>
                     {adminRole === 'super_admin' && <button className="admin-action-btn admin-action-btn--danger" type="button" onClick={() => handlePermanentDelete('appointment', appointment)}>
-                      <Trash2 size={16} /> Delete
+                      <Trash2 size={16} aria-hidden="true" /> Delete
                     </button>}
                   </div>
                 </article>
@@ -1932,10 +1932,10 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                   </div>
                   <div className="archive-row__actions">
                     <button className="admin-action-btn" type="button" onClick={() => handleRestore('doctor', doctor.id)}>
-                      <RotateCcw size={16} /> Restore
+                      <RotateCcw size={16} aria-hidden="true" /> Restore
                     </button>
                     {adminRole === 'super_admin' && <button className="admin-action-btn admin-action-btn--danger" type="button" onClick={() => handlePermanentDelete('doctor', doctor)}>
-                      <Trash2 size={16} /> Delete
+                      <Trash2 size={16} aria-hidden="true" /> Delete
                     </button>}
                   </div>
                 </article>
@@ -1956,10 +1956,10 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                   </div>
                   <div className="archive-row__actions">
                     <button className="admin-action-btn" type="button" onClick={() => handleRestore('schedule', schedule.id)}>
-                      <RotateCcw size={16} /> Restore
+                      <RotateCcw size={16} aria-hidden="true" /> Restore
                     </button>
                     {adminRole === 'super_admin' && <button className="admin-action-btn admin-action-btn--danger" type="button" onClick={() => handlePermanentDelete('schedule', schedule)}>
-                      <Trash2 size={16} /> Delete
+                      <Trash2 size={16} aria-hidden="true" /> Delete
                     </button>}
                   </div>
                 </article>

@@ -47,7 +47,7 @@ function ChatAssessmentFeedback({ context }) {
   if (mode === 'submitted') {
     return (
       <div className="chat-feedback chat-feedback--complete" role="status">
-        <CheckCircle2 size={16} /> {copy.thanks}
+        <CheckCircle2 size={16} aria-hidden="true" /> {copy.thanks}
       </div>
     )
   }
@@ -60,10 +60,10 @@ function ChatAssessmentFeedback({ context }) {
         <span>{copy.question}</span>
         <div className="chat-feedback__choices">
           <button type="button" disabled={isSubmitting} onClick={() => { setReason(''); submit('helpful') }}>
-            <ThumbsUp size={15} /> {copy.helpful}
+            <ThumbsUp size={15} aria-hidden="true" /> {copy.helpful}
           </button>
           <button type="button" disabled={isSubmitting} onClick={() => { setMode('reason'); setError('') }}>
-            <ThumbsDown size={15} /> {copy.improve}
+            <ThumbsDown size={15} aria-hidden="true" /> {copy.improve}
           </button>
         </div>
       </div>
@@ -81,7 +81,7 @@ function ChatAssessmentFeedback({ context }) {
             </select>
           </label>
           <button type="button" disabled={!reason || isSubmitting} onClick={() => submit('needs_improvement', reason)}>
-            {isSubmitting ? <Loader2 size={15} className="spinning" /> : <Send size={15} />}
+            {isSubmitting ? <Loader2 size={15} className="spinning" aria-hidden="true" /> : <Send size={15} aria-hidden="true" />}
             {copy.send}
           </button>
         </div>

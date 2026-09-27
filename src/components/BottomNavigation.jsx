@@ -79,7 +79,7 @@ function BottomNavigation() {
   return (
     <nav className={`bottom-nav${isAdmin ? ' bottom-nav--admin' : ''}`} role="navigation" aria-label={isAdmin ? 'Clinic workspace navigation' : 'Main navigation'}>
       <Link className="bottom-nav__brand" to={brandPath} aria-label={isAdmin ? 'Open clinic workspace' : 'Open OrthoGuide home'}>
-        <span className="bottom-nav__brand-icon"><Bone size={24} /></span>
+        <span className="bottom-nav__brand-icon"><Bone size={24} aria-hidden="true" /></span>
         <span>
           <strong>OrthoGuide</strong>
           <small>AIC San Pablo partner</small>

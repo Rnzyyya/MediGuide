@@ -37,11 +37,11 @@ function ChatBookingReviewDialog({ draft, onChange, onCancel, onContinue }) {
       <form onSubmit={(event) => { event.preventDefault(); onContinue() }}>
         <header className="chat-booking-dialog__header">
           <div>
-            <ClipboardCheck size={20} />
+            <ClipboardCheck size={20} aria-hidden="true" />
             <h2 id="chat-booking-review-title">Review your symptom summary</h2>
           </div>
           <button type="button" onClick={onCancel} aria-label="Close review">
-            <X size={20} />
+            <X size={20} aria-hidden="true" />
           </button>
         </header>
 
@@ -118,7 +118,7 @@ function ChatBookingReviewDialog({ draft, onChange, onCancel, onContinue }) {
         <footer className="chat-booking-dialog__actions">
           <button className="chat-booking-dialog__cancel" type="button" onClick={onCancel}>Cancel</button>
           <button className="chat-booking-dialog__continue" type="submit">
-            Continue to booking <ArrowRight size={17} />
+            Continue to booking <ArrowRight size={17} aria-hidden="true" />
           </button>
         </footer>
       </form>

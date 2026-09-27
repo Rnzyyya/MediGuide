@@ -211,6 +211,25 @@ the current doctor specialties.
   the authenticated session and expected heading, with no page-level overflow,
   failed request, console error, runtime exception, or app error boundary. No
   state-changing control was used and no record or account was changed.
+- A fresh private browser context then exercised Home, Chat, Appointments, Map,
+  and Staff Access at 390x844 with the browser cache disabled, the service
+  worker bypassed, and a simulated cellular 3G profile (400 ms latency, 500
+  Kbit/s download, 250 Kbit/s upload). Expected route content appeared in about
+  3.5-5.8 seconds. All five routes had no page-level overflow, failed request,
+  console error, runtime exception, or app error boundary. This is a measured
+  navigation smoke test under one throttling profile, not a general guarantee
+  for every device or network.
+- A follow-up accessibility-tree audit found decorative Lucide SVGs exposed as
+  unnamed images even though buttons, links, and form controls were named. The
+  frontend now marks those icons `aria-hidden` while preserving the surrounding
+  accessible names. A new source regression rejects future Lucide icons without
+  `aria-hidden` or an explicit `aria-label`. The local production preview passed
+  Home, Chat, Appointments, Map, and Staff Access at 390x844 with zero unnamed
+  interactive controls, zero exposed unnamed SVG images, no page-level
+  overflow, and no app error boundary. All 161 chat tests, 23 appointment tests,
+  6 insights tests, 5 admin-session tests, 5 security-config tests, the new
+  accessibility test, the production build, and `git diff --check` pass. This
+  icon-semantics change still needs deployment and a post-deploy smoke test.
 
 ## Next work, in priority order
 
@@ -238,8 +257,11 @@ the current doctor specialties.
    show/hide access-code control and duplicate-submit feedback on 2026-09-27.
    There is no self-service code reset; verify keyboard, screen-reader,
    slow-network, and live behavior before marking the workflow complete.
-   Route-level loading now reduces the initial production bundle, but a real
-   low-bandwidth navigation check remains open.
+   Route-level loading reduces the initial production bundle, and the deployed
+   public routes pass one fresh, cache-disabled cellular-3G navigation check.
+   The five public routes pass a local accessibility-tree check for control
+   names and decorative icons. Manual keyboard and real screen-reader
+   verification remains open.
 5. Verify calendar and booking reliability: actual shift-derived timeline,
    doctor/day views, concurrent booking protection, rescheduling rules,
    reminders, and pagination for any other growing operational lists. Request,

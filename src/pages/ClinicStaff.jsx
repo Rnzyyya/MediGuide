@@ -105,7 +105,7 @@ export default function ClinicStaff({ doctors, setError, setStatusMessage }) {
 
   return (
     <section className="appointment-section">
-      <div className="appointment-section__title"><ShieldCheck size={18} /><h2>Staff Access</h2></div>
+      <div className="appointment-section__title"><ShieldCheck size={18} aria-hidden="true" /><h2>Staff Access</h2></div>
       <div className="staff-request-list">
         <div className="clinic-section-heading">
           <div className="staff-request-heading-copy"><strong>Pending approval</strong><span>Assign a role before granting clinic access.</span></div>
@@ -125,10 +125,10 @@ export default function ClinicStaff({ doctors, setError, setStatusMessage }) {
               </select>
               <div className="staff-request-actions">
                 <button type="button" className="admin-action-btn admin-action-btn--primary" onClick={() => reviewRequest(request, 'approve')} disabled={Boolean(savingId)}>
-                  {savingId === request.user_id ? <Loader2 size={15} className="spinning" /> : <CheckCircle2 size={15} />} Approve
+                  {savingId === request.user_id ? <Loader2 size={15} className="spinning" aria-hidden="true" /> : <CheckCircle2 size={15} aria-hidden="true" />} Approve
                 </button>
                 <button type="button" className="admin-action-btn" onClick={() => reviewRequest(request, 'decline')} disabled={Boolean(savingId)}>
-                  <XCircle size={15} /> Decline
+                  <XCircle size={15} aria-hidden="true" /> Decline
                 </button>
               </div>
             </article>
@@ -157,11 +157,11 @@ export default function ClinicStaff({ doctors, setError, setStatusMessage }) {
                 </td>
                 <td><span className={`status-pill ${member.is_active ? 'status-pill--approved' : 'status-pill--cancelled'}`}>{member.is_active ? 'Active' : 'Inactive'}</span></td>
                 <td className="staff-row-actions">
-                  <button type="button" className="admin-action-btn" aria-label={`Save access for ${member.full_name || member.email}`} title="Save staff access" onClick={() => saveStaff(member, { role: member.role, doctor_id: member.doctor_id || null })} disabled={Boolean(savingId)}>{savingId === member.user_id ? <Loader2 size={15} className="spinning" /> : <Save size={15} />}</button>
-                  <button type="button" className="admin-action-btn" disabled={Boolean(savingId)} onClick={() => saveStaff(member, { is_active: !member.is_active })}><CheckCircle2 size={15} /> {member.is_active ? 'Deactivate' : 'Activate'}</button>
+                  <button type="button" className="admin-action-btn" aria-label={`Save access for ${member.full_name || member.email}`} title="Save staff access" onClick={() => saveStaff(member, { role: member.role, doctor_id: member.doctor_id || null })} disabled={Boolean(savingId)}>{savingId === member.user_id ? <Loader2 size={15} className="spinning" aria-hidden="true" /> : <Save size={15} aria-hidden="true" />}</button>
+                  <button type="button" className="admin-action-btn" disabled={Boolean(savingId)} onClick={() => saveStaff(member, { is_active: !member.is_active })}><CheckCircle2 size={15} aria-hidden="true" /> {member.is_active ? 'Deactivate' : 'Activate'}</button>
                   {member.role === 'doctor' && (
                     <button type="button" className="admin-action-btn admin-action-btn--danger" onClick={() => archiveDoctorStaff(member)} disabled={Boolean(savingId)}>
-                      <Archive size={15} /> Archive
+                      <Archive size={15} aria-hidden="true" /> Archive
                     </button>
                   )}
                 </td>

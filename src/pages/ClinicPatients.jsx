@@ -290,12 +290,12 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
   return (
     <section className="appointment-section patient-records-section">
       <div className="clinic-section-heading">
-        <div className="appointment-section__title"><User size={18} /><h2>Patient Records</h2></div>
-        {!isDoctor && <button className="admin-action-btn admin-action-btn--primary" type="button" onClick={() => { detailLoadId.current += 1; setDetailLoading(false); setSelectedId(''); setRecord(null); setProfileForm(EMPTY_PATIENT); setShowNewPatient(true); setDetailTab('profile') }}><Plus size={16} /> Register patient</button>}
+        <div className="appointment-section__title"><User size={18} aria-hidden="true" /><h2>Patient Records</h2></div>
+        {!isDoctor && <button className="admin-action-btn admin-action-btn--primary" type="button" onClick={() => { detailLoadId.current += 1; setDetailLoading(false); setSelectedId(''); setRecord(null); setProfileForm(EMPTY_PATIENT); setShowNewPatient(true); setDetailTab('profile') }}><Plus size={16} aria-hidden="true" /> Register patient</button>}
       </div>
 
       <form className="patient-search" onSubmit={submitSearch}>
-        <Search size={17} />
+        <Search size={17} aria-hidden="true" />
         <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name, contact number, or email" />
         <button className="admin-action-btn" type="submit">Search</button>
       </form>
@@ -315,9 +315,9 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
             {!loading && patients.length === 0 && <p className="appointment-empty">No matching patient records.</p>}
           </div>
           <nav className="patient-pagination" aria-label="Patient record pages">
-            <button type="button" aria-label="Previous patient page" disabled={loading || pagination.page <= 1} onClick={() => loadPatients(pagination.page - 1)}><ChevronLeft size={16} /></button>
+            <button type="button" aria-label="Previous patient page" disabled={loading || pagination.page <= 1} onClick={() => loadPatients(pagination.page - 1)}><ChevronLeft size={16} aria-hidden="true" /></button>
             <span aria-live="polite">{pagination.page} / {pagination.pages}</span>
-            <button type="button" aria-label="Next patient page" disabled={loading || pagination.page >= pagination.pages} onClick={() => loadPatients(pagination.page + 1)}><ChevronRight size={16} /></button>
+            <button type="button" aria-label="Next patient page" disabled={loading || pagination.page >= pagination.pages} onClick={() => loadPatients(pagination.page + 1)}><ChevronRight size={16} aria-hidden="true" /></button>
           </nav>
         </div>
 
@@ -326,7 +326,7 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
             <>
               <div className="patient-detail__header">
                 <div><strong>{showNewPatient ? 'New patient' : record?.patient?.full_name}</strong><span>{showNewPatient ? 'Create a clinic patient profile' : `Patient no. ${selectedId.slice(0, 8).toUpperCase()}`}</span></div>
-                {!showNewPatient && !isDoctor && <button type="button" className="admin-action-btn" onClick={() => archiveRecord('patient record', selectedId)}><Archive size={15} /> Archive</button>}
+                {!showNewPatient && !isDoctor && <button type="button" className="admin-action-btn" onClick={() => archiveRecord('patient record', selectedId)}><Archive size={15} aria-hidden="true" /> Archive</button>}
               </div>
               {!showNewPatient && (
                 <div className="patient-detail-tabs">
@@ -348,7 +348,7 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
                   <label><span>Height (cm)</span><input type="number" min="1" step="0.1" value={activeProfile.height_cm || ''} onChange={(event) => setProfileForm({ ...activeProfile, height_cm: event.target.value })} /></label>
                   <label><span>Weight (kg)</span><input type="number" min="1" step="0.1" value={activeProfile.weight_kg || ''} onChange={(event) => setProfileForm({ ...activeProfile, weight_kg: event.target.value })} /></label>
                   {canEditSharedClinicalNotes && <label className="span-2"><span>Clinical notes</span><textarea value={activeProfile.clinical_notes || ''} onChange={(event) => setProfileForm({ ...activeProfile, clinical_notes: event.target.value })} /></label>}
-                  <div className="patient-form-actions span-2">{showNewPatient && <button type="button" className="admin-action-btn" onClick={() => setShowNewPatient(false)}><X size={15} /> Cancel</button>}<button className="appointment-primary-btn" disabled={saving}>{saving ? <Loader2 size={16} className="spinning" /> : <Save size={16} />} Save profile</button></div>
+                  <div className="patient-form-actions span-2">{showNewPatient && <button type="button" className="admin-action-btn" onClick={() => setShowNewPatient(false)}><X size={15} aria-hidden="true" /> Cancel</button>}<button className="appointment-primary-btn" disabled={saving}>{saving ? <Loader2 size={16} className="spinning" aria-hidden="true" /> : <Save size={16} aria-hidden="true" />} Save profile</button></div>
                 </form>
               )}
 
@@ -361,7 +361,7 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
                     <textarea placeholder="Diagnosis (completed by physician)" value={encounterForm.diagnosis} onChange={(event) => setEncounterForm({ ...encounterForm, diagnosis: event.target.value })} />
                     <textarea placeholder="Treatment plan" value={encounterForm.treatment_plan} onChange={(event) => setEncounterForm({ ...encounterForm, treatment_plan: event.target.value })} />
                     <select value={encounterForm.status} onChange={(event) => setEncounterForm({ ...encounterForm, status: event.target.value })}><option value="draft">Draft</option><option value="completed">Completed</option></select>
-                    <button className="appointment-primary-btn" disabled={saving}><Stethoscope size={16} /> {editingEncounterId ? 'Update encounter' : 'Add encounter'}</button>
+                    <button className="appointment-primary-btn" disabled={saving}><Stethoscope size={16} aria-hidden="true" /> {editingEncounterId ? 'Update encounter' : 'Add encounter'}</button>
                   </form>}
                   {canWriteClinical && amendingEncounterId && (
                     <form className="clinical-amendment-form" onSubmit={submitAmendment}>
@@ -385,8 +385,8 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
                         onChange={(event) => setAmendmentForm({ ...amendmentForm, amendment: event.target.value })}
                       />
                       <div className="patient-form-actions">
-                        <button type="button" className="admin-action-btn" onClick={() => { setAmendingEncounterId(''); setAmendmentForm(EMPTY_AMENDMENT) }}><X size={15} /> Cancel</button>
-                        <button className="appointment-primary-btn" disabled={saving}>{saving ? <Loader2 size={16} className="spinning" /> : <Plus size={16} />} Add amendment</button>
+                        <button type="button" className="admin-action-btn" onClick={() => { setAmendingEncounterId(''); setAmendmentForm(EMPTY_AMENDMENT) }}><X size={15} aria-hidden="true" /> Cancel</button>
+                        <button className="appointment-primary-btn" disabled={saving}>{saving ? <Loader2 size={16} className="spinning" aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />} Add amendment</button>
                       </div>
                     </form>
                   )}
@@ -427,18 +427,18 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
                     <select value={documentForm.document_type} onChange={(event) => setDocumentForm({ ...documentForm, document_type: event.target.value })}><option value="diagnostic_result">Diagnostic result</option><option value="doctor_request">Doctor request</option><option value="hmo_card">HMO card</option><option value="company_id">Company ID</option><option value="other">Other</option></select>
                     <input required type="url" placeholder="Secure file or image link" value={documentForm.file_url} onChange={(event) => setDocumentForm({ ...documentForm, file_url: event.target.value })} />
                     <input placeholder="Notes" value={documentForm.notes} onChange={(event) => setDocumentForm({ ...documentForm, notes: event.target.value })} />
-                    <button className="appointment-primary-btn" disabled={saving}><FilePlus2 size={16} /> {editingDocumentId ? 'Update document' : 'Add document'}</button>
+                    <button className="appointment-primary-btn" disabled={saving}><FilePlus2 size={16} aria-hidden="true" /> {editingDocumentId ? 'Update document' : 'Add document'}</button>
                   </form>
                   <div className="document-record-list">
-                    {(record?.documents || []).map((document) => <div className="document-record-row" key={document.id}><ClipboardList size={18} /><div><strong>{document.title}</strong><span>{document.document_type.replaceAll('_', ' ')} · {dateLabel(document.created_at?.slice(0, 10))}</span></div><button type="button" onClick={() => startDocumentEdit(document)}>Edit</button><a href={document.file_url} target="_blank" rel="noreferrer" aria-label={`Open ${document.title}`}><ExternalLink size={16} /></a><button type="button" onClick={() => archiveRecord('document', document.id)}><Archive size={15} /></button></div>)}
+                    {(record?.documents || []).map((document) => <div className="document-record-row" key={document.id}><ClipboardList size={18} aria-hidden="true" /><div><strong>{document.title}</strong><span>{document.document_type.replaceAll('_', ' ')} · {dateLabel(document.created_at?.slice(0, 10))}</span></div><button type="button" onClick={() => startDocumentEdit(document)}>Edit</button><a href={document.file_url} target="_blank" rel="noreferrer" aria-label={`Open ${document.title}`}><ExternalLink size={16} aria-hidden="true" /></a><button type="button" onClick={() => archiveRecord('document', document.id)}><Archive size={15} aria-hidden="true" /></button></div>)}
                     {(record?.documents || []).length === 0 && <p className="appointment-empty">No patient documents recorded.</p>}
                     {(record?.archived_documents || []).length > 0 && <strong className="archived-subheading">Archived documents</strong>}
-                    {(record?.archived_documents || []).map((document) => <div className="document-record-row document-record-row--archived" key={document.id}><Archive size={17} /><div><strong>{document.title}</strong><span>{document.archive_reason || 'Archived'}</span></div><button type="button" onClick={() => restoreRecord('document', document.id)}>Restore</button></div>)}
+                    {(record?.archived_documents || []).map((document) => <div className="document-record-row document-record-row--archived" key={document.id}><Archive size={17} aria-hidden="true" /><div><strong>{document.title}</strong><span>{document.archive_reason || 'Archived'}</span></div><button type="button" onClick={() => restoreRecord('document', document.id)}>Restore</button></div>)}
                   </div>
                 </div>
               )}
             </>
-          ) : <div className="patient-detail-empty" role={detailLoading ? 'status' : undefined}><User size={28} /><strong>{detailLoading ? 'Loading patient...' : 'Select a patient'}</strong>{!detailLoading && <span>Open a profile to review visits and documents.</span>}</div>}
+          ) : <div className="patient-detail-empty" role={detailLoading ? 'status' : undefined}><User size={28} aria-hidden="true" /><strong>{detailLoading ? 'Loading patient...' : 'Select a patient'}</strong>{!detailLoading && <span>Open a profile to review visits and documents.</span>}</div>}
         </div>
       </div>
     </section>

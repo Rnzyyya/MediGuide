@@ -141,7 +141,7 @@ function AppointmentReminder({ appointment }) {
   if (!reminder) return null
   return (
     <div className="appointment-reminder" role="status">
-      <CalendarCheck size={18} />
+      <CalendarCheck size={18} aria-hidden="true" />
       <div>
         <strong>{reminder.label}</strong>
         <span>{dateLabel(appointment.preferred_date)} at {timeLabel(appointment.preferred_time)}. Please confirm any schedule changes with the clinic.</span>
@@ -163,7 +163,7 @@ function DocumentUploadField({ inputKey, label, file, onChange }) {
     <label className="appointment-field document-upload-field">
       <span>{label}</span>
       <div className="document-upload-control">
-        <Upload size={17} />
+        <Upload size={17} aria-hidden="true" />
         <input
           key={inputKey}
           type="file"
@@ -718,7 +718,7 @@ function Appointments() {
     <div className="page appointment-page patient-appointment-page">
       <header className="appointment-header">
         <div className="appointment-header__icon">
-          <CalendarCheck size={24} />
+          <CalendarCheck size={24} aria-hidden="true" />
         </div>
         <div>
           <h1>Appointments</h1>
@@ -729,14 +729,14 @@ function Appointments() {
       <div className="appointment-content" ref={appointmentContentRef}>
         {isLoading && (
           <div className="appointment-alert appointment-alert--info">
-            <Loader2 size={16} className="spinning" />
+            <Loader2 size={16} className="spinning" aria-hidden="true" />
             Loading clinic schedule.
           </div>
         )}
 
         {isSaving && activeView !== 'book' && (
           <div className="appointment-alert appointment-alert--info" role="status">
-            <Loader2 size={16} className="spinning" />
+            <Loader2 size={16} className="spinning" aria-hidden="true" />
             {submissionStatus}
           </div>
         )}
@@ -744,11 +744,11 @@ function Appointments() {
         {!isLoading && scheduleNotice && (
           <div className="appointment-alert appointment-alert--info appointment-alert--retry" role="status">
             <span className="appointment-alert__message">
-              <Loader2 size={16} className="spinning" />
+              <Loader2 size={16} className="spinning" aria-hidden="true" />
               {scheduleNotice}
             </span>
             <button type="button" onClick={retryScheduleNow}>
-              <RefreshCw size={15} />
+              <RefreshCw size={15} aria-hidden="true" />
               Retry now
             </button>
           </div>
@@ -756,14 +756,14 @@ function Appointments() {
 
         {error && (
           <div className="appointment-alert appointment-alert--error" role="alert" ref={errorRef} tabIndex={-1}>
-            <AlertCircle size={16} />
+            <AlertCircle size={16} aria-hidden="true" />
             {error}
           </div>
         )}
 
         {statusMessage && (
           <div className="appointment-alert appointment-alert--success" role="status">
-            <CheckCircle2 size={16} />
+            <CheckCircle2 size={16} aria-hidden="true" />
             {statusMessage}
           </div>
         )}
@@ -777,7 +777,7 @@ function Appointments() {
             <div className="patient-access-code">
               <code>{newAccessCode}</code>
               <button type="button" onClick={copyAccessCode} title="Copy access code" aria-label="Copy access code">
-                <Copy size={17} />
+                <Copy size={17} aria-hidden="true" />
               </button>
             </div>
             <p>Store it somewhere private. For security, the clinic cannot display this code again.</p>
@@ -791,7 +791,7 @@ function Appointments() {
             onClick={() => setActiveView('book')}
             aria-current={activeView === 'book' ? 'page' : undefined}
           >
-            <CalendarCheck size={18} />
+            <CalendarCheck size={18} aria-hidden="true" />
             Book a Visit
           </button>
           <button
@@ -800,7 +800,7 @@ function Appointments() {
             onClick={() => setActiveView('appointments')}
             aria-current={activeView === 'appointments' ? 'page' : undefined}
           >
-            <ClipboardCheck size={18} />
+            <ClipboardCheck size={18} aria-hidden="true" />
             My Appointments
           </button>
         </nav>
@@ -808,7 +808,7 @@ function Appointments() {
         {activeView === 'book' && (
         <section className="appointment-section booking-section">
           <div className="appointment-section__title">
-            <Stethoscope size={18} />
+            <Stethoscope size={18} aria-hidden="true" />
             <h2>Book a Visit</h2>
           </div>
 
@@ -825,7 +825,7 @@ function Appointments() {
                   key={step}
                   aria-current={index === bookingStep ? 'step' : undefined}
                 >
-                  <span>{index < bookingStep ? <CheckCircle2 size={16} /> : index + 1}</span>
+                  <span>{index < bookingStep ? <CheckCircle2 size={16} aria-hidden="true" /> : index + 1}</span>
                   <strong>{step}</strong>
                 </li>
               ))}
@@ -847,7 +847,7 @@ function Appointments() {
                   <span>Review and edit the chief complaint and symptoms below before submitting.</span>
                 </div>
                 <button type="button" onClick={clearChatPrefill}>
-                  <XCircle size={16} /> Clear summary
+                  <XCircle size={16} aria-hidden="true" /> Clear summary
                 </button>
               </div>
             )}
@@ -912,7 +912,7 @@ function Appointments() {
                     key={slot.id}
                     onClick={() => chooseSlot(slot)}
                   >
-                    <Clock3 size={16} />
+                    <Clock3 size={16} aria-hidden="true" />
                     {dateLabel(slot.schedule_date)} | {timeLabel(slot.start_time)} - {timeLabel(slot.end_time)}
                   </button>
                 ))}
@@ -990,7 +990,7 @@ function Appointments() {
             <label className="appointment-field">
               <span>Full name *</span>
               <div className="appointment-input-icon">
-                <User size={16} />
+                <User size={16} aria-hidden="true" />
                 <input
                   type="text"
                   value={form.patient_name}
@@ -1043,7 +1043,7 @@ function Appointments() {
             <label className="appointment-field">
               <span>Mobile phone number *</span>
               <div className="appointment-input-icon">
-                <Phone size={16} />
+                <Phone size={16} aria-hidden="true" />
                 <input
                   type="tel"
                   value={form.contact_number}
@@ -1132,7 +1132,7 @@ function Appointments() {
             <label className="appointment-field">
               <span>Email</span>
               <div className="appointment-input-icon">
-                <Mail size={16} />
+                <Mail size={16} aria-hidden="true" />
                 <input
                   type="email"
                   value={form.email}
@@ -1148,7 +1148,7 @@ function Appointments() {
             <div className="booking-review" aria-label="Appointment review">
               <section className="booking-review-section">
                 <div className="booking-review-section__heading">
-                  <CalendarCheck size={17} />
+                  <CalendarCheck size={17} aria-hidden="true" />
                   <h4>Visit</h4>
                   <button type="button" onClick={() => moveToBookingStep(0)}>Edit</button>
                 </div>
@@ -1169,7 +1169,7 @@ function Appointments() {
 
               <section className="booking-review-section">
                 <div className="booking-review-section__heading">
-                  <User size={17} />
+                  <User size={17} aria-hidden="true" />
                   <h4>Patient</h4>
                   <button type="button" onClick={() => moveToBookingStep(1)}>Edit</button>
                 </div>
@@ -1232,7 +1232,7 @@ function Appointments() {
                   onClick={() => moveToBookingStep(bookingStep - 1)}
                   disabled={isSaving}
                 >
-                  <ArrowLeft size={17} />
+                  <ArrowLeft size={17} aria-hidden="true" />
                   Back
                 </button>
               )}
@@ -1243,11 +1243,11 @@ function Appointments() {
                   onClick={() => moveToBookingStep(bookingStep + 1)}
                 >
                   Continue
-                  <ArrowRight size={17} />
+                  <ArrowRight size={17} aria-hidden="true" />
                 </button>
               ) : (
                 <button className="appointment-primary-btn" type="submit" disabled={isSaving}>
-                  {isSaving ? <Loader2 size={18} className="spinning" /> : <CalendarCheck size={18} />}
+                  {isSaving ? <Loader2 size={18} className="spinning" aria-hidden="true" /> : <CalendarCheck size={18} aria-hidden="true" />}
                   {isSaving ? submissionStatus.startsWith('Uploading') ? 'Uploading...' : 'Sending...' : 'Send Request'}
                 </button>
               )}
@@ -1259,7 +1259,7 @@ function Appointments() {
         {activeView === 'appointments' && (
         <section className="appointment-section status-section">
           <div className="appointment-section__title">
-            <RefreshCw size={18} />
+            <RefreshCw size={18} aria-hidden="true" />
             <h2>Status Updates</h2>
           </div>
 
@@ -1273,7 +1273,7 @@ function Appointments() {
               autoComplete="tel"
             />
             <div className="access-code-input">
-              <KeyRound className="access-code-leading-icon" size={16} />
+              <KeyRound className="access-code-leading-icon" size={16} aria-hidden="true" />
               <input
                 type={showLookupAccessCode ? 'text' : 'password'}
                 value={lookupAccessCode}
@@ -1290,7 +1290,7 @@ function Appointments() {
                 aria-pressed={showLookupAccessCode}
                 onClick={() => setShowLookupAccessCode((current) => !current)}
               >
-                {showLookupAccessCode ? <EyeOff size={17} /> : <Eye size={17} />}
+                {showLookupAccessCode ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
               </button>
             </div>
             <button
@@ -1300,8 +1300,8 @@ function Appointments() {
               onClick={handleAppointmentLookup}
             >
               {isLookupLoading
-                ? <Loader2 size={17} className="spinning" />
-                : <RefreshCw size={17} />}
+                ? <Loader2 size={17} className="spinning" aria-hidden="true" />
+                : <RefreshCw size={17} aria-hidden="true" />}
               <span>{isLookupLoading ? 'Loading...' : 'Load appointment'}</span>
             </button>
           </div>
@@ -1326,9 +1326,9 @@ function Appointments() {
                   </div>
 
                   <div className="appointment-meta">
-                    <span><CalendarDays size={15} /> {dateLabel(appointment.preferred_date)}</span>
-                    <span><Clock3 size={15} /> {timeLabel(appointment.preferred_time)}</span>
-                    <span><Phone size={15} /> {appointment.contact_number}</span>
+                    <span><CalendarDays size={15} aria-hidden="true" /> {dateLabel(appointment.preferred_date)}</span>
+                    <span><Clock3 size={15} aria-hidden="true" /> {timeLabel(appointment.preferred_time)}</span>
+                    <span><Phone size={15} aria-hidden="true" /> {appointment.contact_number}</span>
                   </div>
 
                   <AppointmentReminder appointment={appointment} />
@@ -1339,7 +1339,7 @@ function Appointments() {
 
                   {appointment.attachment_url && (
                     <a className="appointment-link" href={appointment.attachment_url} target="_blank" rel="noreferrer">
-                      <LinkIcon size={15} />
+                      <LinkIcon size={15} aria-hidden="true" />
                       Attached reference
                     </a>
                   )}
@@ -1355,7 +1355,7 @@ function Appointments() {
                           target="_blank"
                           rel="noreferrer"
                         >
-                          <FileText size={15} />
+                          <FileText size={15} aria-hidden="true" />
                           {document.label}
                         </a>
                       ))}
@@ -1421,7 +1421,7 @@ function Appointments() {
                                 preferred_time: '',
                               }))}
                             >
-                              <Clock3 size={16} />
+                              <Clock3 size={16} aria-hidden="true" />
                               {timeLabel(slot.start_time)} - {timeLabel(slot.end_time)}
                             </button>
                           ))}
@@ -1444,11 +1444,11 @@ function Appointments() {
                       </label>
                       <div className="appointment-actions">
                         <button type="button" onClick={() => saveReschedule(appointment.id)}>
-                          <CalendarCheck size={16} />
+                          <CalendarCheck size={16} aria-hidden="true" />
                           Save
                         </button>
                         <button type="button" onClick={() => setEditingAppointmentId('')}>
-                          <XCircle size={16} />
+                          <XCircle size={16} aria-hidden="true" />
                           Close
                         </button>
                       </div>
@@ -1460,24 +1460,24 @@ function Appointments() {
                           downloadCalendarReminder(appointment)
                           setStatusMessage('Calendar reminder downloaded. Open the file to add it to your device calendar.')
                         }}>
-                          <CalendarPlus size={16} />
+                          <CalendarPlus size={16} aria-hidden="true" />
                           Add to calendar
                         </button>
                       )}
                       {appointment.status === 'approved' && (
                         <button type="button" onClick={() => changeStatus(appointment.id, 'confirmed')}>
-                          <CheckCircle2 size={16} />
+                          <CheckCircle2 size={16} aria-hidden="true" />
                           Confirm
                         </button>
                       )}
                       {!['cancelled', 'completed', 'declined'].includes(appointment.status) && (
                         <>
                           <button type="button" onClick={() => startReschedule(appointment)}>
-                            <CalendarDays size={16} />
+                            <CalendarDays size={16} aria-hidden="true" />
                             Reschedule
                           </button>
                           <button type="button" onClick={() => handleCancel(appointment.id)}>
-                            <XCircle size={16} />
+                            <XCircle size={16} aria-hidden="true" />
                             Cancel
                           </button>
                         </>
@@ -1510,7 +1510,7 @@ function Appointments() {
                   </div>
 
                   <div className="message-compose">
-                    <MessageSquare size={17} />
+                    <MessageSquare size={17} aria-hidden="true" />
                     <input
                       type="text"
                       value={messageDrafts[appointment.id] || ''}
@@ -1529,8 +1529,8 @@ function Appointments() {
                       onClick={() => handleMessageSubmit(appointment)}
                     >
                       {sendingMessageId === appointment.id
-                        ? <Loader2 size={16} className="spinning" />
-                        : <Send size={16} />}
+                        ? <Loader2 size={16} className="spinning" aria-hidden="true" />
+                        : <Send size={16} aria-hidden="true" />}
                     </button>
                   </div>
                 </article>

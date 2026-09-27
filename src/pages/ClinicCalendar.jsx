@@ -86,13 +86,13 @@ export default function ClinicCalendar({ appointments, schedules = [], monthKey,
     <section className="appointment-section clinic-calendar-section">
       <div className="clinic-section-heading">
         <div className="appointment-section__title">
-          <CalendarDays size={18} />
+          <CalendarDays size={18} aria-hidden="true" />
           <h2>Approved Appointment Calendar</h2>
         </div>
         <div className="calendar-navigation">
-          <button type="button" onClick={() => moveMonth(-1)} aria-label="Previous month"><ChevronLeft size={18} /></button>
+          <button type="button" onClick={() => moveMonth(-1)} aria-label="Previous month"><ChevronLeft size={18} aria-hidden="true" /></button>
           <strong>{monthLabel}</strong>
-          <button type="button" onClick={() => moveMonth(1)} aria-label="Next month"><ChevronRight size={18} /></button>
+          <button type="button" onClick={() => moveMonth(1)} aria-label="Next month"><ChevronRight size={18} aria-hidden="true" /></button>
         </div>
       </div>
 
@@ -153,12 +153,12 @@ export default function ClinicCalendar({ appointments, schedules = [], monthKey,
               )))]
               return (
                 <div className={`calendar-agenda-row${slotAppointments.length ? ' calendar-agenda-row--booked' : ''}`} key={slot}>
-                  <div className="calendar-agenda-time"><Clock3 size={15} /> {timeLabel(slot)}</div>
+                  <div className="calendar-agenda-time"><Clock3 size={15} aria-hidden="true" /> {timeLabel(slot)}</div>
                   <div className="calendar-agenda-details">
                     {slotAppointments.length === 0 ? <span className="calendar-agenda-empty">{shiftNames.join(', ') || 'No appointment'}</span> : slotAppointments.map((appointment) => (
                       <div className="calendar-patient-slot" key={appointment.id}>
                         <strong>{appointment.patient_name}</strong>
-                        <span><Stethoscope size={14} /> {appointment.doctor_name || 'Orthopedic specialist'}</span>
+                        <span><Stethoscope size={14} aria-hidden="true" /> {appointment.doctor_name || 'Orthopedic specialist'}</span>
                         <small>{appointment.concern}</small>
                       </div>
                     ))}

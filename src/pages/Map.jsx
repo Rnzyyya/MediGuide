@@ -169,7 +169,7 @@ function Map() {
   return (
     <div className="page page--map page--clinic">
       <div className="map-header">
-        <div className="map-header__icon"><MapPin size={24} /></div>
+        <div className="map-header__icon"><MapPin size={24} aria-hidden="true" /></div>
         <div>
           <p className="map-header__eyebrow">OrthoGuide partner clinic</p>
           <h1 className="map-header__title">AIC Health Hub San Pablo</h1>
@@ -210,8 +210,8 @@ function Map() {
           <div>
             <p className="clinic-card__eyebrow">Official partner clinic</p>
             <h2>{clinic.name}</h2>
-            <p className="clinic-card__address"><MapPin size={15} /> {clinic.address}</p>
-            <p className="clinic-card__contact"><Phone size={15} /> {clinic.phoneDisplay}</p>
+            <p className="clinic-card__address"><MapPin size={15} aria-hidden="true" /> {clinic.address}</p>
+            <p className="clinic-card__contact"><Phone size={15} aria-hidden="true" /> {clinic.phoneDisplay}</p>
           </div>
 
           <div className="clinic-actions">
@@ -222,17 +222,17 @@ function Map() {
               disabled={routeState === 'loading'}
             >
               {routeState === 'loading'
-                ? <Loader2 size={18} className="spinning" />
-                : <Navigation size={18} />}
+                ? <Loader2 size={18} className="spinning" aria-hidden="true" />
+                : <Navigation size={18} aria-hidden="true" />}
               {routeState === 'loading' ? 'Calculating' : 'Get directions'}
             </button>
             <a className="clinic-action clinic-action--secondary" href={`tel:${clinic.phone}`}>
-              <Phone size={18} />
+              <Phone size={18} aria-hidden="true" />
               Call
             </a>
             {!isAdmin && (
               <Link className="clinic-action clinic-action--secondary" to="/appointments">
-                <CalendarCheck size={18} />
+                <CalendarCheck size={18} aria-hidden="true" />
                 Book
               </Link>
             )}
@@ -240,13 +240,13 @@ function Map() {
 
           {route && (
             <div className="clinic-stats">
-              <span><MapPin size={16} /> {formatDistance(route.distance_m)}</span>
-              <span><Clock3 size={16} /> {formatDuration(route.duration_s)}</span>
+              <span><MapPin size={16} aria-hidden="true" /> {formatDistance(route.distance_m)}</span>
+              <span><Clock3 size={16} aria-hidden="true" /> {formatDuration(route.duration_s)}</span>
             </div>
           )}
 
           <a className="clinic-website-link" href={clinic.website} target="_blank" rel="noopener noreferrer">
-            View official clinic information <ExternalLink size={15} />
+            View official clinic information <ExternalLink size={15} aria-hidden="true" />
           </a>
         </section>
 
@@ -258,7 +258,7 @@ function Map() {
 
         <section className="clinic-card clinic-directions">
           <div className="clinic-section-title">
-            <Route size={18} />
+            <Route size={18} aria-hidden="true" />
             <h2>Directions</h2>
           </div>
 
@@ -270,7 +270,7 @@ function Map() {
               onClick={() => changeRouteMode('driving')}
               disabled={routeState === 'loading'}
             >
-              <Car size={17} /> Driving
+              <Car size={17} aria-hidden="true" /> Driving
             </button>
             <button
               type="button"
@@ -279,7 +279,7 @@ function Map() {
               onClick={() => changeRouteMode('walking')}
               disabled={routeState === 'loading'}
             >
-              <Footprints size={17} /> Walking
+              <Footprints size={17} aria-hidden="true" /> Walking
             </button>
           </div>
 
@@ -288,7 +288,7 @@ function Map() {
           )}
           {routeState === 'loading' && (
             <div className="schedule-loading">
-              <Loader2 size={16} className="spinning" /> Calculating the best route...
+              <Loader2 size={16} className="spinning" aria-hidden="true" /> Calculating the best route...
             </div>
           )}
           {routeState === 'ready' && route && (
@@ -308,7 +308,7 @@ function Map() {
 
         <section className="clinic-card">
           <div className="clinic-section-title">
-            <Stethoscope size={18} />
+            <Stethoscope size={18} aria-hidden="true" />
             <div>
               <h2>Orthopedic Availability</h2>
               <p>{clinic.doctor}</p>
@@ -316,7 +316,7 @@ function Map() {
           </div>
           <div className="schedule-list">
             {scheduleState === 'loading' && (
-              <div className="schedule-loading"><Loader2 size={16} className="spinning" /> Loading clinic slots...</div>
+              <div className="schedule-loading"><Loader2 size={16} className="spinning" aria-hidden="true" /> Loading clinic slots...</div>
             )}
             {scheduleState === 'ready' && liveSchedules.length > 0
               ? liveSchedules.map((slot) => (
@@ -341,7 +341,7 @@ function Map() {
 
         <section className="clinic-card clinic-card--compact">
           <div className="clinic-section-title">
-            <Building2 size={18} />
+            <Building2 size={18} aria-hidden="true" />
             <h2>Clinic Hours</h2>
           </div>
           <div className="clinic-hours-list">
@@ -356,7 +356,7 @@ function Map() {
 
         <section className="clinic-card">
           <div className="clinic-section-title">
-            <CalendarDays size={18} />
+            <CalendarDays size={18} aria-hidden="true" />
             <h2>Orthopedic Support Services</h2>
           </div>
           <ul className="service-list">
