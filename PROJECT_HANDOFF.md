@@ -241,7 +241,9 @@ the current doctor specialties.
   clinic/user markers. The rebuilt preview exposes `AIC Health Hub San Pablo
   location map` and `AIC Health Hub San Pablo City location` in Chrome's
   accessibility tree. Both accessibility source tests and the production build
-  pass. The map-name follow-up still needs deployment and a production check.
+  pass. Commit `6df4dd30` deployed to production; a fresh cache-disabled check
+  confirmed both names on the live map with no failed request, runtime error,
+  app error boundary, or page-level overflow.
 
 ## Next work, in priority order
 
