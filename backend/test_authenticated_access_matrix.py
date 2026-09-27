@@ -12,6 +12,7 @@ IDENTITIES = {
     "doctor-b-token": ("staff-b", "doctor", "doctor-b"),
     "secretary-token": ("staff-s", "secretary", None),
     "clinic-admin-token": ("staff-c", "clinic_admin", None),
+    "super-admin-token": ("staff-root", "super_admin", None),
 }
 
 
@@ -113,11 +114,12 @@ class AuthenticatedAccessMatrixTests(unittest.TestCase):
             (None, 401, "admin_auth_required"),
             ("invalid-token", 401, "admin_auth_invalid"),
         ]:
-            with self.subTest(token=token):
-                response, calls = self.call(token, "GET", "/api/staff")
-                self.assertEqual(response.status_code, status, response.get_json())
-                self.assertEqual(response.get_json()["code"], code)
-                self.assertEqual(calls, [])
+            for path in ("/api/staff", "/api/staff?archived=true&page=2"):
+                with self.subTest(token=token, path=path):
+                    response, calls = self.call(token, "GET", path)
+                    self.assertEqual(response.status_code, status, response.get_json())
+                    self.assertEqual(response.get_json()["code"], code)
+                    self.assertEqual(calls, [])
 
     def test_valid_auth_user_without_staff_approval_cannot_use_claimed_role(self):
         response, calls = self.call("unregistered-token", "GET", "/api/staff")
@@ -129,11 +131,13 @@ class AuthenticatedAccessMatrixTests(unittest.TestCase):
         routes = [
             ("GET", "/api/doctors/candidates", None),
             ("GET", "/api/doctors?archived=true", None),
+            ("GET", "/api/doctors?archived=true&page=2", None),
             ("POST", "/api/doctors", {}),
             ("PATCH", "/api/doctors/doctor-b", {}),
             ("POST", "/api/doctors/doctor-b/archive", {}),
             ("POST", "/api/doctors/doctor-b/restore", {}),
             ("GET", "/api/schedules?archived=true", None),
+            ("GET", "/api/schedules?archived=true&page=2", None),
             ("POST", "/api/schedules", {}),
             ("PATCH", "/api/schedules/schedule-b", {}),
             ("POST", "/api/schedules/schedule-b/archive", {}),
@@ -150,6 +154,7 @@ class AuthenticatedAccessMatrixTests(unittest.TestCase):
     def test_only_super_admin_can_call_staff_audit_delete_and_cleanup_apis(self):
         routes = [
             ("GET", "/api/staff", None),
+            ("GET", "/api/staff?archived=true&page=2", None),
             ("GET", "/api/staff/requests", None),
             ("POST", "/api/staff/requests/staff-b/approve", {"role": "doctor"}),
             ("PATCH", "/api/staff/staff-b", {"role": "doctor"}),
@@ -161,7 +166,7 @@ class AuthenticatedAccessMatrixTests(unittest.TestCase):
             ("DELETE", "/api/patients/patient-b", None),
             ("DELETE", "/api/appointments/appointment-b", None),
         ]
-        for token in IDENTITIES:
+        for token in (token for token in IDENTITIES if token != "super-admin-token"):
             for method, path, data in routes:
                 with self.subTest(token=token, method=method, path=path):
                     response, calls = self.call(token, method, path, data)
@@ -220,11 +225,32 @@ class AuthenticatedAccessMatrixTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400, response.get_json())
         self.assertEqual(len(calls), 1)
 
+    def test_super_admin_can_page_each_archived_collection(self):
+        for path, key in (
+            ("/api/staff?archived=true&page=2", "staff"),
+            ("/api/doctors?archived=true&page=2", "doctors"),
+            ("/api/schedules?archived=true&page=2", "schedules"),
+            ("/api/appointments?archived=true&page=2", "appointments"),
+            ("/api/patients?archived=true&page=2", "patients"),
+        ):
+            with self.subTest(path=path):
+                response, calls = self.call("super-admin-token", "GET", path, allow_lists=True)
+                self.assertEqual(response.status_code, 200, response.get_json())
+                self.assertIn(key, response.get_json())
+                self.assertGreaterEqual(len(calls), 2)
+
     def test_bulk_views_bind_doctor_id_to_every_data_query(self):
         routes = [
             ("/api/appointments", "a.doctor_id = %s"),
+            ("/api/appointments?month=2026-09&page=2", "a.doctor_id = %s"),
             ("/api/appointments?archived=true", "a.doctor_id = %s"),
+            ("/api/appointments?archived=true&page=2", "a.doctor_id = %s"),
+            ("/api/appointments?view=requests&page=2", "a.doctor_id = %s"),
+            ("/api/appointments?view=appointments&page=2", "a.doctor_id = %s"),
+            ("/api/schedules?month=2026-09&page=2", "s.doctor_id = %s"),
+            ("/api/schedules?month=2026-09&doctor_id=doctor-b&page=2", "s.doctor_id = %s"),
             ("/api/patients?search=synthetic", "owned.doctor_id = %s"),
+            ("/api/patients?archived=true&page=2", "owned.doctor_id = %s"),
             ("/api/clinic-messages", "a.doctor_id = %s"),
             ("/api/appointment-documents", "a.doctor_id = %s"),
         ]
@@ -236,6 +262,19 @@ class AuthenticatedAccessMatrixTests(unittest.TestCase):
                     for sql, params in calls[1:]:
                         self.assertIn(filter_sql, sql)
                         self.assertIn(f"doctor-{doctor}", params)
+
+    def test_doctor_cannot_replace_own_calendar_scope_with_query_filter(self):
+        response, calls = self.call(
+            "doctor-a-token", "GET",
+            "/api/schedules?month=2026-09&doctor_id=doctor-b&page=2",
+            allow_lists=True,
+        )
+        self.assertEqual(response.status_code, 200, response.get_json())
+        sql, params = calls[1]
+        self.assertEqual(sql.count("s.doctor_id = %s"), 2)
+        self.assertIn(" and s.doctor_id = %s", sql)
+        self.assertEqual(params.count("doctor-a"), 1)
+        self.assertEqual(params.count("doctor-b"), 1)
 
 
 if __name__ == "__main__":

@@ -32,9 +32,16 @@ deployment.
 
 The approved staging Supabase project `vgbekaotdlxndmupujyd` did not respond
 to its API hostname and the database preflight could not connect on this date.
-The user chose automated tests for now. Therefore authenticated staging tests
-with real separate accounts, PostgreSQL RLS, and storage policies remain open.
-When staging is available, run the existing `staging_record_integration.py` and
-`staging_auth_storage_integration.py` against synthetic fixtures only, then
-repeat the doctor/secretary/clinic-admin matrix with real bearer tokens. Do not
-use production patient data or destructive production scans.
+The user chose automated tests for now. Therefore authenticated tests with
+real separate accounts, PostgreSQL RLS, and storage policies remain open.
+
+On 2026-09-27, the user confirmed staging is paused and chose not to use it.
+The synthetic matrix was extended to paged request, appointment, archive,
+patient, doctor, schedule, and staff endpoints. It passes 10 tests; the full
+backend suite passes 256. The staging preflight still could not connect, and
+the local backend has no database URL, so neither live RLS nor the deployment
+index was verified. This is not a live security test. Before release, check
+the booking index with the read-only SQL in `DEPLOYMENT.md`. Do not run the
+fixture-creating integration scripts or destructive security scans against
+production data. An isolated test environment is optional for development,
+but without one, live role/RLS assurance remains limited.

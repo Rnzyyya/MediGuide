@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Archive,
   ChevronLeft,
@@ -63,6 +63,7 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
   const [patients, setPatients] = useState([])
   const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 })
   const [search, setSearch] = useState('')
+  const [appliedSearch, setAppliedSearch] = useState('')
   const [selectedId, setSelectedId] = useState('')
   const [record, setRecord] = useState(null)
   const [profileForm, setProfileForm] = useState(EMPTY_PATIENT)
@@ -75,23 +76,34 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
   const [detailTab, setDetailTab] = useState('profile')
   const [showNewPatient, setShowNewPatient] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [detailLoading, setDetailLoading] = useState(false)
   const [saving, setSaving] = useState(false)
+  const listLoadId = useRef(0)
+  const detailLoadId = useRef(0)
 
-  async function loadPatients(page = pagination.page, query = search) {
+  async function loadPatients(page = pagination.page, query = appliedSearch) {
+    const requestId = ++listLoadId.current
     setLoading(true)
+    setPatients([])
     try {
       const data = await listPatients({ search: query, page })
+      if (requestId !== listLoadId.current) return
+      if (page > 1 && data.pagination?.pages < page) {
+        await loadPatients(data.pagination.pages, query)
+        return
+      }
       setPatients(data.patients || [])
       setPagination(data.pagination || { page: 1, pages: 1, total: 0 })
     } catch (error) {
-      setError(error.message)
+      if (requestId === listLoadId.current) setError(error.message)
     } finally {
-      setLoading(false)
+      if (requestId === listLoadId.current) setLoading(false)
     }
   }
 
   async function loadPatient(patientId) {
-    setLoading(true)
+    const requestId = ++detailLoadId.current
+    setDetailLoading(true)
     setRecord(null)
     setSelectedId('')
     setProfileForm(EMPTY_PATIENT)
@@ -103,21 +115,30 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
     setEditingDocumentId('')
     try {
       const data = await getPatient(patientId)
+      if (requestId !== detailLoadId.current) return
       setSelectedId(patientId)
       setRecord(data)
       setProfileForm({ ...EMPTY_PATIENT, ...data.patient })
     } catch (error) {
-      setError(error.message)
+      if (requestId === detailLoadId.current) setError(error.message)
     } finally {
-      setLoading(false)
+      if (requestId === detailLoadId.current) setDetailLoading(false)
     }
   }
 
-  useEffect(() => { loadPatients(1, '') }, [])
+  useEffect(() => {
+    loadPatients(1, '')
+    return () => {
+      listLoadId.current += 1
+      detailLoadId.current += 1
+    }
+  }, [])
 
   async function submitSearch(event) {
     event.preventDefault()
-    await loadPatients(1, search.trim())
+    const query = search.trim()
+    setAppliedSearch(query)
+    await loadPatients(1, query)
   }
 
   async function saveProfile(event) {
@@ -135,7 +156,7 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
         const data = await createPatient(payload)
         setStatusMessage('Patient profile created.')
         setShowNewPatient(false)
-        await loadPatients(1, search)
+        await loadPatients(1, appliedSearch)
         await loadPatient(data.patient.id)
       }
     } catch (error) {
@@ -215,7 +236,7 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
         await archivePatient(id, 'Archived by clinic staff')
         setSelectedId('')
         setRecord(null)
-        await loadPatients(1, search)
+        await loadPatients(1, appliedSearch)
       } else if (type === 'encounter') {
         await archivePatientEncounter(id, 'Archived by clinic staff')
         await loadPatient(selectedId)
@@ -270,7 +291,7 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
     <section className="appointment-section patient-records-section">
       <div className="clinic-section-heading">
         <div className="appointment-section__title"><User size={18} /><h2>Patient Records</h2></div>
-        {!isDoctor && <button className="admin-action-btn admin-action-btn--primary" type="button" onClick={() => { setSelectedId(''); setRecord(null); setProfileForm(EMPTY_PATIENT); setShowNewPatient(true); setDetailTab('profile') }}><Plus size={16} /> Register patient</button>}
+        {!isDoctor && <button className="admin-action-btn admin-action-btn--primary" type="button" onClick={() => { detailLoadId.current += 1; setDetailLoading(false); setSelectedId(''); setRecord(null); setProfileForm(EMPTY_PATIENT); setShowNewPatient(true); setDetailTab('profile') }}><Plus size={16} /> Register patient</button>}
       </div>
 
       <form className="patient-search" onSubmit={submitSearch}>
@@ -283,6 +304,7 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
         <div className="patient-directory">
           <div className="patient-directory__summary"><strong>{pagination.total}</strong><span>patient records</span></div>
           <div className="patient-directory__list">
+            {loading && <p role="status">Loading patient records...</p>}
             {patients.map((patient) => (
               <button className={selectedId === patient.id ? 'active' : ''} type="button" key={patient.id} onClick={() => { setShowNewPatient(false); loadPatient(patient.id) }}>
                 <strong>{patient.full_name}</strong>
@@ -292,11 +314,11 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
             ))}
             {!loading && patients.length === 0 && <p className="appointment-empty">No matching patient records.</p>}
           </div>
-          <div className="patient-pagination">
-            <button type="button" disabled={pagination.page <= 1} onClick={() => loadPatients(pagination.page - 1)}><ChevronLeft size={16} /></button>
-            <span>{pagination.page} / {pagination.pages}</span>
-            <button type="button" disabled={pagination.page >= pagination.pages} onClick={() => loadPatients(pagination.page + 1)}><ChevronRight size={16} /></button>
-          </div>
+          <nav className="patient-pagination" aria-label="Patient record pages">
+            <button type="button" aria-label="Previous patient page" disabled={loading || pagination.page <= 1} onClick={() => loadPatients(pagination.page - 1)}><ChevronLeft size={16} /></button>
+            <span aria-live="polite">{pagination.page} / {pagination.pages}</span>
+            <button type="button" aria-label="Next patient page" disabled={loading || pagination.page >= pagination.pages} onClick={() => loadPatients(pagination.page + 1)}><ChevronRight size={16} /></button>
+          </nav>
         </div>
 
         <div className="patient-detail">
@@ -416,7 +438,7 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
                 </div>
               )}
             </>
-          ) : <div className="patient-detail-empty"><User size={28} /><strong>Select a patient</strong><span>Open a profile to review visits and documents.</span></div>}
+          ) : <div className="patient-detail-empty" role={detailLoading ? 'status' : undefined}><User size={28} /><strong>{detailLoading ? 'Loading patient...' : 'Select a patient'}</strong>{!detailLoading && <span>Open a profile to review visits and documents.</span>}</div>}
         </div>
       </div>
     </section>

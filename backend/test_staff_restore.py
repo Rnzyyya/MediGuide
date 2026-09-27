@@ -18,7 +18,7 @@ class StaffRestoreTests(unittest.TestCase):
             response = self.call('GET', '/api/staff' + ('?archived=true' if archived else ''),
                                  cursor, {'clinic_role': 'super_admin'})
             self.assertEqual(response.status_code, 200)
-            self.assertEqual(cursor.calls[0][1], (archived,))
+            self.assertEqual(cursor.calls[0][1], (archived, 21, 0) if archived else (archived,))
 
     def test_restore_requires_super_admin(self):
         for role in ('doctor', 'secretary', 'clinic_admin'):

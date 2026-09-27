@@ -65,8 +65,49 @@ appointment access codes.
 
 Before Gunicorn starts, the deployment runs `backend/schema_preflight.py` in
 read-only mode. It verifies the required public tables, critical columns, and
-row-level security settings. If it fails, apply the pending SQL migrations in
-Supabase and redeploy; the check never creates or alters production data.
+row-level security settings, plus the unique index protecting active doctor/date/time
+bookings. Before deploying a release with a stricter preflight, check the index
+in the target Supabase SQL editor:
+
+```sql
+select indexes.indisunique as is_unique,
+       indexes.indisvalid as is_valid,
+       indexes.indisready as is_ready,
+       array(
+         select pg_get_indexdef(indexes.indexrelid, key_number, true)
+         from generate_series(1, indexes.indnkeyatts) key_number
+         order by key_number
+       ) as key_columns,
+       pg_get_expr(indexes.indpred, indexes.indrelid) as predicate
+from pg_catalog.pg_index indexes
+join pg_catalog.pg_class index_class on index_class.oid = indexes.indexrelid
+join pg_catalog.pg_class table_class on table_class.oid = indexes.indrelid
+join pg_catalog.pg_namespace namespaces on namespaces.oid = table_class.relnamespace
+where namespaces.nspname = 'public'
+  and table_class.relname = 'appointments'
+  and index_class.relname = 'uq_active_appointment_slot';
+```
+
+Confirm one row with all three flags true, key columns in the order
+`doctor_id`, `preferred_date`, `preferred_time`, and a predicate covering
+only `pending`, `approved`, and `confirmed`. An absent row or different
+definition will fail the new startup preflight. If it is missing, review
+active duplicate doctor/date/time bookings before applying the index
+definition in `backend/supabase_schema.sql`. This read-only query lists any
+conflicting active slots without exposing patient details:
+
+```sql
+select doctor_id, preferred_date, preferred_time, count(*) as active_count
+from public.appointments
+where status in ('pending', 'approved', 'confirmed')
+group by doctor_id, preferred_date, preferred_time
+having count(*) > 1
+order by preferred_date, preferred_time;
+```
+
+Do not remove patient bookings automatically. If preflight fails, resolve the
+schema issue and redeploy; the
+check never creates or alters production data.
 
 After deployment, record the API URL:
 

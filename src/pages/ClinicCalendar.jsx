@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Stethoscope } from 'lucide-react'
+import { buildTimelineSlots, calendarDoctorOptions, filterCalendarByDoctor, shiftsAtTime } from '../services/calendarTimeline'
 
 const CALENDAR_STATUSES = new Set(['approved', 'confirmed', 'completed'])
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-const CLINIC_DAY_START = 8 * 60
-const CLINIC_DAY_END = 18 * 60
 
 function dateKey(date) {
   const year = date.getFullYear()
@@ -20,29 +19,36 @@ function timeLabel(value) {
   return `${hour % 12 || 12}:${minute} ${hour >= 12 ? 'PM' : 'AM'}`
 }
 
-function minuteValue(value) {
-  const [hours = '0', minutes = '0'] = String(value || '').split(':')
-  return Number(hours) * 60 + Number(minutes)
-}
-
-function timeValue(totalMinutes) {
-  const hours = String(Math.floor(totalMinutes / 60)).padStart(2, '0')
-  const minutes = String(totalMinutes % 60).padStart(2, '0')
-  return `${hours}:${minutes}`
-}
-
-export default function ClinicCalendar({ appointments }) {
-  const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1))
+export default function ClinicCalendar({ appointments, schedules = [], monthKey, onMonthChange, isLoading = false }) {
+  const month = useMemo(() => {
+    const [year, monthNumber] = monthKey.split('-').map(Number)
+    return new Date(year, monthNumber - 1, 1)
+  }, [monthKey])
   const [selectedDate, setSelectedDate] = useState(() => dateKey(new Date()))
+  const [selectedDoctor, setSelectedDoctor] = useState(null)
+  const doctorOptions = useMemo(() => {
+    const options = calendarDoctorOptions(appointments, schedules)
+    if (selectedDoctor && !options.some((doctor) => doctor.id === selectedDoctor.id)) {
+      options.push(selectedDoctor)
+      options.sort((first, second) => first.name.localeCompare(second.name))
+    }
+    return options
+  }, [appointments, schedules, selectedDoctor])
+  const visibleAppointments = useMemo(() => filterCalendarByDoctor(
+    appointments, selectedDoctor?.id,
+  ), [appointments, selectedDoctor])
+  const visibleSchedules = useMemo(() => filterCalendarByDoctor(
+    schedules, selectedDoctor?.id,
+  ), [schedules, selectedDoctor])
   const appointmentsByDate = useMemo(() => {
     const grouped = {}
-    appointments.filter((appointment) => CALENDAR_STATUSES.has(appointment.status)).forEach((appointment) => {
+    visibleAppointments.filter((appointment) => CALENDAR_STATUSES.has(appointment.status)).forEach((appointment) => {
       grouped[appointment.preferred_date] ||= []
       grouped[appointment.preferred_date].push(appointment)
     })
     Object.values(grouped).forEach((items) => items.sort((a, b) => a.preferred_time.localeCompare(b.preferred_time)))
     return grouped
-  }, [appointments])
+  }, [visibleAppointments])
 
   const cells = useMemo(() => {
     const firstDay = month.getDay()
@@ -56,23 +62,24 @@ export default function ClinicCalendar({ appointments }) {
   }, [month])
 
   const selectedAppointments = appointmentsByDate[selectedDate] || []
-  const timelineSlots = useMemo(() => {
-    const values = []
-    for (let minutes = CLINIC_DAY_START; minutes < CLINIC_DAY_END; minutes += 30) {
-      values.push(timeValue(minutes))
-    }
-    selectedAppointments.forEach((appointment) => {
-      const value = String(appointment.preferred_time || '').slice(0, 5)
-      if (value && !values.includes(value)) values.push(value)
-    })
-    return values.sort((first, second) => minuteValue(first) - minuteValue(second))
-  }, [selectedAppointments])
+  const selectedSchedules = useMemo(() => visibleSchedules.filter(
+    (schedule) => schedule.schedule_date === selectedDate,
+  ), [visibleSchedules, selectedDate])
+  const timelineSlots = useMemo(() => buildTimelineSlots(
+    selectedSchedules, selectedAppointments,
+  ), [selectedSchedules, selectedAppointments])
   const monthLabel = new Intl.DateTimeFormat('en-PH', { month: 'long', year: 'numeric' }).format(month)
 
   function moveMonth(offset) {
     const next = new Date(month.getFullYear(), month.getMonth() + offset, 1)
-    setMonth(next)
+    onMonthChange(dateKey(next).slice(0, 7))
     setSelectedDate(dateKey(next))
+  }
+
+  function chooseDate(value) {
+    if (!value) return
+    setSelectedDate(value)
+    if (value.slice(0, 7) !== monthKey) onMonthChange(value.slice(0, 7))
   }
 
   return (
@@ -89,6 +96,25 @@ export default function ClinicCalendar({ appointments }) {
         </div>
       </div>
 
+      <div className="calendar-filters">
+        <label>
+          <span>Doctor</span>
+          <select
+            value={selectedDoctor?.id || ''}
+            onChange={(event) => setSelectedDoctor(
+              doctorOptions.find((doctor) => doctor.id === event.target.value) || null,
+            )}
+          >
+            <option value="">All doctors</option>
+            {doctorOptions.map((doctor) => <option key={doctor.id} value={doctor.id}>{doctor.name}</option>)}
+          </select>
+        </label>
+        <label>
+          <span>Date</span>
+          <input type="date" value={selectedDate} onChange={(event) => chooseDate(event.target.value)} />
+        </label>
+      </div>
+
       <div className="calendar-layout">
         <div className="calendar-grid" aria-label={monthLabel}>
           {WEEKDAYS.map((weekday) => <div className="calendar-weekday" key={weekday}>{weekday}</div>)}
@@ -101,7 +127,9 @@ export default function ClinicCalendar({ appointments }) {
                 type="button"
                 className={`calendar-day${selectedDate === key ? ' calendar-day--selected' : ''}`}
                 key={key}
-                onClick={() => setSelectedDate(key)}
+                onClick={() => chooseDate(key)}
+                aria-label={`${new Intl.DateTimeFormat('en-PH', { month: 'long', day: 'numeric', year: 'numeric' }).format(date)}, ${count} appointments`}
+                aria-pressed={selectedDate === key}
               >
                 <span>{date.getDate()}</span>
                 {count > 0 && <small>{count}</small>}
@@ -113,15 +141,21 @@ export default function ClinicCalendar({ appointments }) {
         <aside className="calendar-agenda">
           <h3>{new Intl.DateTimeFormat('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date(`${selectedDate}T00:00:00`))}</h3>
           <div className="calendar-timeline">
-            {timelineSlots.map((slot) => {
+            {isLoading ? <p className="appointment-empty" role="status">Loading calendar for this month...</p> : timelineSlots.length === 0 ? (
+              <p className="appointment-empty">{selectedDoctor ? 'No shifts or appointments for this doctor on this date.' : 'No shifts or appointments on this date.'}</p>
+            ) : timelineSlots.map((slot) => {
               const slotAppointments = selectedAppointments.filter(
                 (appointment) => String(appointment.preferred_time || '').slice(0, 5) === slot,
               )
+              const slotShifts = shiftsAtTime(selectedSchedules, slot)
+              const shiftNames = [...new Set(slotShifts.map((schedule) => (
+                `${schedule.doctor_name || 'Orthopedic specialist'}${schedule.is_available ? '' : ' (unavailable)'}`
+              )))]
               return (
                 <div className={`calendar-agenda-row${slotAppointments.length ? ' calendar-agenda-row--booked' : ''}`} key={slot}>
                   <div className="calendar-agenda-time"><Clock3 size={15} /> {timeLabel(slot)}</div>
                   <div className="calendar-agenda-details">
-                    {slotAppointments.length === 0 ? <span className="calendar-agenda-empty">No appointment</span> : slotAppointments.map((appointment) => (
+                    {slotAppointments.length === 0 ? <span className="calendar-agenda-empty">{shiftNames.join(', ') || 'No appointment'}</span> : slotAppointments.map((appointment) => (
                       <div className="calendar-patient-slot" key={appointment.id}>
                         <strong>{appointment.patient_name}</strong>
                         <span><Stethoscope size={14} /> {appointment.doctor_name || 'Orthopedic specialist'}</span>

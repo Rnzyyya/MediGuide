@@ -1,6 +1,6 @@
 # MediGuide handoff
 
-Updated: 2026-09-26. This document preserves the working plan for Codex tasks
+Updated: 2026-09-27. This document preserves the working plan for Codex tasks
 started on another computer. Verify the repository state and any claims below
 before continuing.
 
@@ -68,18 +68,142 @@ the current doctor specialties.
   contrast (5.77:1), and at 390/1280 px for dialog focus return. The frontend
   build, 161 chat tests, and 15 appointment tests passed. APIs were mocked;
   live behavior and a full accessibility audit remain open.
+- Schedule edits and archival now lock the shift before checking active bookings.
+  A booked shift cannot change doctor, date, or hours; saving a duplicate shift
+  cannot shorten its booked hours. Availability and label changes remain allowed.
+  Ten focused synthetic tests and the full 205-test backend suite passed. The
+  database's active-slot unique index and concurrent live bookings still need
+  verification in a non-production environment.
+- The read-only schema preflight now checks that `uq_active_appointment_slot` is
+  unique on doctor/date/time and covers all three active statuses. All 208
+  backend tests passed. The approved staging project's public hostname still
+  does not resolve, so no live index or two-client booking test was completed.
+  Verify the index in the deployment database before pushing this stricter
+  startup check; a missing index will prevent the API from starting.
+- Rescheduling now preserves the existing time when an update names only its
+  current shift. An unavailable shift cannot be used to move the appointment
+  to another time or reopen a closed request; unchanged active bookings remain
+  valid. A no-op patient update no longer resets an approved request to pending.
+  Eight synthetic route tests pass, and the full backend suite passes 216 tests.
+  Staging connectivity remains unavailable, so live race behavior is unverified.
+- The clinic calendar now requests its selected month from the API and follows
+  paged results instead of showing only the first 100 appointments globally.
+  The month query remains staff-only and doctor-scoped. Five synthetic API
+  tests passed. Staging still fails its connection preflight; the calendar has
+  not been verified against live clinic data.
+- Requests and Appointments now load 20 records per page from the API, with
+  messages and signed documents restricted to that page. The staff views remain
+  role-scoped, and page changes and sign-out invalidate stale loads. Five
+  synthetic pagination tests, 17 appointment frontend tests, the production
+  frontend build, and the full 226-test backend suite passed. This is a local
+  verification only; live data, concurrent changes, and the deployment schema
+  preflight still need checking before release.
+- Archive now pages patients, appointments, doctors, availability, and staff
+  independently, retaining the existing clinic-manager and super-admin role
+  boundaries. Patient Records already had 20-row paging; its name ordering is
+  now stable, and newer search/profile requests supersede older responses.
+  Synthetic archive tests and the full 255-test backend suite, 17 appointment
+  frontend tests, and production frontend build pass locally. The archive UI
+  has not been exercised against a live clinic database. These changes are not
+  pushed; verify the active-slot index required by schema preflight first.
+- On 2026-09-27, the user confirmed the approved staging project is paused and
+  chose not to use staging. The local backend has no database URL. The direct-
+  API role matrix now includes paged archive and appointment routes; all 10
+  matrix tests and the full 256-test backend suite pass. No live RLS, role, or
+  booking-index check was performed. `DEPLOYMENT.md` has the read-only SQL to
+  inspect the deployment index before pushing the stricter startup preflight.
+- The clinic calendar now builds its day timeline from selected-month doctor
+  shifts instead of fixed 8 AM-6 PM hours. It keeps booked appointments visible
+  outside current shifts, and its month-schedule API is staff-only and scoped
+  to the assigned doctor. Eight focused calendar API tests, 20 appointment
+  frontend tests, a production frontend build, and the full 259-test backend
+  suite passed locally. A live clinic-data/UI check is still outstanding.
+- The calendar now has a doctor filter and direct date picker. Filtering uses
+  only the role-scoped month data already returned by the API, and applies to
+  both month appointment counts and the selected-day shift timeline. A chosen
+  doctor stays selected across month changes. All 21 appointment frontend tests
+  and the production frontend build passed locally. Authenticated live UI and
+  actual clinic-data behavior remain unverified; nothing was pushed.
+- The release-gate follow-up added a read-only duplicate-slot query to
+  `DEPLOYMENT.md` and synthetic direct-API checks for forged doctor calendar
+  filters and unlinked doctors. All 261 backend tests passed locally. The
+  active-slot predicate check now also rejects indexes that include any status
+  outside `pending`, `approved`, and `confirmed`. All 21 appointment frontend
+  tests and the production frontend build pass after this review. The
+  production index was initially not inspectable from the checkout because it
+  has no configured database URL or SQL client.
+- On 2026-09-27, the production index was verified through the signed-in
+  Supabase SQL editor using the documented read-only query. It returned one row
+  with `is_unique`, `is_valid`, and `is_ready` all true; key columns exactly
+  `doctor_id`, `preferred_date`, `preferred_time`; and a predicate containing
+  only `pending`, `approved`, and `confirmed`. The stricter startup-preflight
+  release gate is therefore cleared. Supabase also reported informational
+  missing foreign-key indexes on several relations; treat those as measured
+  performance follow-ups, not blockers, and review them before any database
+  migration.
+- Patient appointment cards now show an in-app reminder for approved or
+  confirmed visits occurring within seven days. Patients can download a
+  privacy-conscious calendar event with 24-hour and 1-hour device alerts; the
+  event includes clinic logistics and doctor name but excludes the complaint
+  and symptom details. All 23 appointment frontend tests and the production
+  build pass. This is not server-sent email or SMS and should not be described
+  as an automatic clinic notification.
+- The patient appointment lookup now gives its contact number and private
+  access-code inputs accessible names, provides a show/hide code button that
+  remains masked by default, and labels rescheduling, conversation, and
+  icon-only send controls for assistive technology. The conversation is exposed
+  as a polite live log, and schedule choices report their selected state. All
+  23 appointment frontend tests, the production build, and `git diff --check`
+  pass. Browser automation could not start on this machine, so keyboard and
+  screen-reader behavior still needs a real-browser check before release.
+- Appointment lookup and patient messaging now expose an immediate busy state
+  and disable duplicate submissions while a request is running. Lookup commits
+  only the newest response, so an older slow request cannot replace a newer
+  appointment list. Message drafts are cleared only when unchanged after send,
+  and a successful send is reported separately if the follow-up conversation
+  refresh fails. All 23 appointment frontend tests, the production build, and
+  `git diff --check` pass; slow-network behavior still needs a real-browser and
+  live-API check.
+- Patient and staff pages now load as route-level chunks while the shared app
+  shell and navigation stay visible behind an accessible loading state. The
+  production entry JavaScript fell from about 565 kB to 190 kB before gzip;
+  the largest deferred route is Map at about 163 kB. All 161 chat tests, 23
+  appointment tests, 5 admin-session tests, 5 security-config tests, the
+  production build, and `git diff --check` pass. The service worker caches a
+  route chunk after first use; a route never opened on that installation still
+  requires network access the first time.
+- The React crash fallback no longer relies on inline style attributes that the
+  production CSP blocks. It now uses app stylesheet classes, an alert landmark,
+  readable diagnostic overflow, visible keyboard focus, and a clear reload
+  action. All 5 security-config tests, the production build, and
+  `git diff --check` pass.
+- A 2026-09-27 isolated Brave/CDP smoke test exercised the deployed public
+  site at 1440x900 and 390x844. Home, Chat, Appointments, Map, and Staff Access
+  rendered without app errors, console errors, failed requests, or page-level
+  overflow. The staff-login password eye switched text/password correctly. A
+  consented, non-identifying live Chat UI turn (`Masakit ang kanang tuhod ko.`)
+  recognized the right knee, retained Filipino, and asked for severity without
+  diagnosing. Anonymous patient, staff, staff-request, and archived-appointment
+  API reads were rejected. This was a public smoke test, not authenticated role
+  or clinical-accuracy evidence.
+- The same live check found no future available schedules as of 2026-09-27, so
+  the deployed booking form cannot offer a time until authorized staff create
+  a future shift. The live deployment still has the older public schedule
+  behavior; the pending local month-calendar endpoint is staff-only but is not
+  deployed. The pending local UI rendered all five routes at desktop/mobile
+  without overflow or React errors, and its appointment access-code eye toggled
+  correctly. Local API calls were unavailable because no local backend/database
+  is configured.
 
 ## Next work, in priority order
 
-1. Verify authenticated access with separate synthetic doctor, secretary, and
-   clinic-admin accounts in a non-production test environment. Exercise direct
-   API access and cross-doctor IDs for appointments, conversations, patient
-   records, documents, staff, doctors, schedules, archives, and cleanup. Record
-   the expected and actual status for each role. The code-level role suite
-   passed; live role-specific verification remains. Avoid destructive tests
-   against production data. If accounts are unavailable, improve the automated
-   test matrix and record the live-test dependency, then continue with other
-   independent work.
+1. The production booking index now passes the documented read-only check, so
+   the pending release can be committed, pushed, and deployed. After deployment,
+   verify backend health and run non-destructive super-admin smoke tests. The
+   user chose not to use the paused staging project. Do not substitute
+   destructive production fixtures for staging; real separate-account/RLS
+   testing remains unverified. Preserve Test Doctor, super-admin, and all other
+   accounts until the user explicitly requests otherwise.
 2. Arrange two independent blinded clinician reviews of the frozen 40-case
    conversation packet, then adjudication. After Phase 1 is locked, obtain
    qualified review of the 42 guidance and escalation items. These are human
@@ -93,12 +217,21 @@ the current doctor specialties.
    useful question at a time, broader mobile and assistive-technology testing,
    and clear status feedback across all flows. HMO/follow-up cleanup,
    lost-code guidance, keyboard focus, and contrast were improved in code on
-   2026-09-26, but there is no self-service code reset; verify live behavior
-   before marking the workflow complete.
+   2026-09-26, and the appointment lookup gained accessible control names and a
+   show/hide access-code control and duplicate-submit feedback on 2026-09-27.
+   There is no self-service code reset; verify keyboard, screen-reader,
+   slow-network, and live behavior before marking the workflow complete.
+   Route-level loading now reduces the initial production bundle, but a real
+   low-bandwidth navigation check remains open.
 5. Verify calendar and booking reliability: actual shift-derived timeline,
    doctor/day views, concurrent booking protection, rescheduling rules,
-   reminders, and pagination for growing records. Update user and thesis docs
-   after the behavior is verified.
+   reminders, and pagination for any other growing operational lists. Request,
+   appointment, archive, patient, and month-calendar pagination pass synthetic
+   tests but are not live-verified. The shift-derived timeline and doctor/day
+   filtering and patient device-calendar reminders pass local tests; concurrent
+   live booking and server-sent email/SMS reminders remain. Authorized staff
+   must also add a future production shift before patient booking can be tested
+   end to end. Update user and thesis docs after the behavior is verified.
 
 ## Start on another computer
 

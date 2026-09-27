@@ -7,6 +7,8 @@ import {
   CalendarDays,
   CalendarPlus,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ChevronDown,
   ChevronUp,
   ClipboardList,
@@ -42,8 +44,6 @@ import {
   deletePatient,
   deleteSchedule,
   listAppointments,
-  listAppointmentDocuments,
-  listClinicMessages,
   listClinicStaff,
   listDoctorCandidates,
   listDoctors,
@@ -75,6 +75,7 @@ import {
   updateClinicAdminPassword,
 } from '../services/adminAuth'
 import ClinicCalendar from './ClinicCalendar'
+import { collectCalendarAppointments, collectCalendarSchedules } from '../services/calendarPaging'
 import ClinicPatients from './ClinicPatients'
 import ClinicStaff from './ClinicStaff'
 import ChatbotInsights from './ChatbotInsights'
@@ -93,6 +94,22 @@ const APPOINTMENT_STATUS_OPTIONS = [
 
 const APPOINTMENT_RECORD_STATUSES = new Set(['approved', 'confirmed', 'completed'])
 const DOCTOR_SPECIALTIES = ['Physician', 'Orthopedic Specialist']
+const INITIAL_ARCHIVE_PAGES = { patients: 1, appointments: 1, doctors: 1, schedules: 1 }
+
+function ArchivePagination({ label, page, hasMore, loading, onPageChange }) {
+  if (page === 1 && !hasMore) return null
+  return (
+    <nav className="admin-pagination" aria-label={`${label} archive pages`}>
+      <button className="admin-action-btn" type="button" disabled={loading || page === 1} onClick={() => onPageChange(page - 1)}>
+        <ChevronLeft size={16} /> Previous
+      </button>
+      <span aria-live="polite">Page {page}</span>
+      <button className="admin-action-btn" type="button" disabled={loading || !hasMore} onClick={() => onPageChange(page + 1)}>
+        Next <ChevronRight size={16} />
+      </button>
+    </nav>
+  )
+}
 
 const STATUS_LABELS = {
   pending: 'Pending',
@@ -194,14 +211,21 @@ function ClinicAdmin({ portalMode = 'staff' }) {
   const [doctorStaff, setDoctorStaff] = useState(null)
   const [appointments, setAppointments] = useState([])
   const [schedules, setSchedules] = useState([])
+  const [calendarSchedules, setCalendarSchedules] = useState([])
   const [archivedAppointments, setArchivedAppointments] = useState([])
   const [archivedPatients, setArchivedPatients] = useState([])
   const [archivedDoctors, setArchivedDoctors] = useState([])
   const [archivedSchedules, setArchivedSchedules] = useState([])
+  const [archivePages, setArchivePages] = useState(INITIAL_ARCHIVE_PAGES)
+  const [archiveHasMore, setArchiveHasMore] = useState({})
   const [messagesByAppointment, setMessagesByAppointment] = useState({})
   const [documentsByAppointment, setDocumentsByAppointment] = useState({})
   const [expandedThreads, setExpandedThreads] = useState({})
   const [statusFilter, setStatusFilter] = useState('')
+  const [listPageState, setListPageState] = useState({ section: '', status: '', page: 1 })
+  const [hasMoreAppointments, setHasMoreAppointments] = useState(false)
+  const [calendarMonth, setCalendarMonth] = useState(() => todayValue().slice(0, 7))
+  const loadGeneration = useRef(0)
   const [replyDrafts, setReplyDrafts] = useState({})
   const [appointmentEdits, setAppointmentEdits] = useState({})
   const [appointmentAction, setAppointmentAction] = useState(null)
@@ -232,6 +256,36 @@ function ClinicAdmin({ portalMode = 'staff' }) {
   const activeTab = allowedSections.some((section) => section.id === requestedSection)
     ? requestedSection
     : allowedSections[0]?.id || 'appointments'
+  const listPage = listPageState.section === activeTab && listPageState.status === statusFilter
+    ? listPageState.page
+    : 1
+
+  function changeCalendarMonth(nextMonth) {
+    loadGeneration.current += 1
+    setAppointments([])
+    setCalendarSchedules([])
+    setIsLoading(true)
+    setCalendarMonth(nextMonth)
+  }
+
+  function changeListPage(nextPage, nextStatus = statusFilter) {
+    loadGeneration.current += 1
+    setAppointments([])
+    setMessagesByAppointment({})
+    setDocumentsByAppointment({})
+    setIsLoading(true)
+    setListPageState({ section: activeTab, status: nextStatus, page: nextPage })
+  }
+
+  function changeArchivePage(group, nextPage) {
+    loadGeneration.current += 1
+    setIsLoading(true)
+    if (group === 'patients') setArchivedPatients([])
+    if (group === 'appointments') setArchivedAppointments([])
+    if (group === 'doctors') setArchivedDoctors([])
+    if (group === 'schedules') setArchivedSchedules([])
+    setArchivePages((current) => ({ ...current, [group]: nextPage }))
+  }
 
   useEffect(() => {
     if (!adminSession) return
@@ -282,15 +336,17 @@ function ClinicAdmin({ portalMode = 'staff' }) {
     } else {
       setIsLoading(false)
     }
-  }, [statusFilter, activeTab, adminSession])
+  }, [statusFilter, activeTab, adminSession, calendarMonth, listPage, archivePages])
 
   useEffect(() => {
     if (adminSession && !adminSession.admin) {
+      let cancelled = false
       refreshAdminIdentity()
         .then((session) => {
-          if (session) setAdminSession(session)
+          if (!cancelled && session) setAdminSession(session)
         })
         .catch(() => {})
+      return () => { cancelled = true }
     }
   }, [adminSession])
 
@@ -466,56 +522,122 @@ function ClinicAdmin({ portalMode = 'staff' }) {
     setVisiblePasswords((current) => ({ ...current, [field]: !current[field] }))
   }
 
-  async function handleAdminLogout() {
-    await signOutClinicAdmin()
-    setAdminSession(null)
+  function clearClinicWorkspaceData() {
+    loadGeneration.current += 1
     setAppointments([])
+    setArchivedAppointments([])
+    setArchivedPatients([])
+    setArchivedDoctors([])
+    setArchivedSchedules([])
+    setArchivePages(INITIAL_ARCHIVE_PAGES)
+    setArchiveHasMore({})
+    setDoctors([])
+    setDoctorCandidates([])
+    setDoctorStaff(null)
     setSchedules([])
+    setCalendarSchedules([])
     setMessagesByAppointment({})
+    setDocumentsByAppointment({})
+    setReplyDrafts({})
+    setExpandedThreads({})
+    setAppointmentEdits({})
+    setHasMoreAppointments(false)
+  }
+
+  async function handleAdminLogout() {
+    clearClinicWorkspaceData()
+    setAdminSession(null)
     setStatusMessage('')
     setError('')
+    await signOutClinicAdmin()
   }
 
   async function loadAdminData() {
+    const generation = ++loadGeneration.current
     setIsLoading(true)
     setError('')
     try {
       if (activeTab === 'archive') {
         const [appointmentData, doctorData, scheduleData, patientData] = await Promise.all([
-          listAppointments({ admin: true, archived: true }),
-          listDoctors({ admin: true, archived: true }),
-          listSchedules({ admin: true, archived: true }),
-          listPatients({ archived: true }),
+          listAppointments({ admin: true, archived: true, page: archivePages.appointments }),
+          listDoctors({ admin: true, archived: true, page: archivePages.doctors }),
+          listSchedules({ admin: true, archived: true, page: archivePages.schedules }),
+          listPatients({ archived: true, page: archivePages.patients }),
         ])
+        if (generation !== loadGeneration.current) return
+        if (
+          !Array.isArray(appointmentData.appointments) || typeof appointmentData.has_more !== 'boolean'
+          || !Array.isArray(doctorData.doctors) || typeof doctorData.has_more !== 'boolean'
+          || !Array.isArray(scheduleData.schedules) || typeof scheduleData.has_more !== 'boolean'
+          || !Array.isArray(patientData.patients) || !patientData.pagination
+        ) {
+          throw new Error('The clinic service needs an update before it can show all archived records.')
+        }
+        const emptyGroups = {
+          patients: patientData.patients,
+          appointments: appointmentData.appointments,
+          doctors: doctorData.doctors,
+          schedules: scheduleData.schedules,
+        }
+        const previousPages = Object.fromEntries(Object.entries(emptyGroups)
+          .filter(([group, records]) => archivePages[group] > 1 && records.length === 0)
+          .map(([group]) => [group, archivePages[group] - 1]))
+        if (Object.keys(previousPages).length) {
+          loadGeneration.current += 1
+          setArchivedAppointments([])
+          setArchivedDoctors([])
+          setArchivedSchedules([])
+          setArchivedPatients([])
+          setArchivePages((current) => ({ ...current, ...previousPages }))
+          return
+        }
         setArchivedAppointments(appointmentData.appointments || [])
         setArchivedDoctors(doctorData.doctors || [])
         setArchivedSchedules(scheduleData.schedules || [])
         setArchivedPatients(patientData.patients || [])
+        setArchiveHasMore({
+          patients: patientData.pagination.page < patientData.pagination.pages,
+          appointments: appointmentData.has_more,
+          doctors: doctorData.has_more,
+          schedules: scheduleData.has_more,
+        })
         return
       }
 
       if (['requests', 'appointments'].includes(activeTab)) {
-        const [doctorData, appointmentData, messageData, documentData] = await Promise.all([
+        setAppointments([])
+        const [doctorData, appointmentData] = await Promise.all([
           listDoctors({ admin: true }),
-          listAppointments({ admin: true }),
-          listClinicMessages('', { admin: true }),
-          listAppointmentDocuments('', { admin: true }),
+          listAppointments({
+            admin: true,
+            view: activeTab,
+            page: listPage,
+            status: activeTab === 'appointments' ? statusFilter : '',
+          }),
         ])
-        const allAppointments = appointmentData.appointments || []
-        const nextAppointments = allAppointments.filter((appointment) => (
-          activeTab === 'requests'
-            ? !APPOINTMENT_RECORD_STATUSES.has(appointment.status)
-            : APPOINTMENT_RECORD_STATUSES.has(appointment.status)
-              && (!statusFilter || appointment.status === statusFilter)
-        ))
+        if (generation !== loadGeneration.current) return
+        if (
+          !Array.isArray(appointmentData.appointments)
+          || !Array.isArray(appointmentData.messages)
+          || !Array.isArray(appointmentData.documents)
+          || typeof appointmentData.has_more !== 'boolean'
+        ) {
+          throw new Error('The clinic service needs an update before it can show all records.')
+        }
+        const nextAppointments = appointmentData.appointments
+        if (listPage > 1 && nextAppointments.length === 0) {
+          changeListPage(listPage - 1)
+          return
+        }
         setDoctors(doctorData.doctors || [])
         setAppointments(nextAppointments)
+        setHasMoreAppointments(appointmentData.has_more)
 
         const nextMessages = {}
         nextAppointments.forEach((appointment) => {
           nextMessages[appointment.id] = []
         })
-        const clinicMessages = messageData.messages || []
+        const clinicMessages = appointmentData.messages
         clinicMessages.forEach((message) => {
           if (message.appointment_id && nextMessages[message.appointment_id]) {
             nextMessages[message.appointment_id].push(message)
@@ -529,7 +651,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
         nextAppointments.forEach((appointment) => {
           nextDocuments[appointment.id] = []
         })
-        ;(documentData.documents || []).forEach((document) => {
+        appointmentData.documents.forEach((document) => {
           if (nextDocuments[document.appointment_id]) {
             nextDocuments[document.appointment_id].push(document)
           }
@@ -539,8 +661,16 @@ function ClinicAdmin({ portalMode = 'staff' }) {
       }
 
       if (activeTab === 'calendar') {
-        const appointmentData = await listAppointments({ admin: true })
-        setAppointments(appointmentData.appointments || [])
+        setAppointments([])
+        setCalendarSchedules([])
+        const [monthAppointments, monthSchedules] = await Promise.all([
+          collectCalendarAppointments((page) => listAppointments({ admin: true, month: calendarMonth, page })),
+          collectCalendarSchedules((page) => listSchedules({ admin: true, month: calendarMonth, page })),
+        ])
+        if (generation === loadGeneration.current) {
+          setAppointments(monthAppointments)
+          setCalendarSchedules(monthSchedules)
+        }
         return
       }
 
@@ -552,6 +682,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
           listDoctorCandidates(),
           adminRole === 'super_admin' ? listClinicStaff().catch(() => null) : Promise.resolve(null),
         ])
+        if (generation !== loadGeneration.current) return
         setDoctors(doctorData.doctors || [])
         setSchedules(scheduleData.schedules || [])
         setDoctorCandidates(candidateData.candidates || [])
@@ -561,17 +692,20 @@ function ClinicAdmin({ portalMode = 'staff' }) {
 
       if (['patients', 'staff'].includes(activeTab)) {
         const doctorData = await listDoctors({ admin: true })
+        if (generation !== loadGeneration.current) return
         setDoctors(doctorData.doctors || [])
         return
       }
     } catch (err) {
+      if (generation !== loadGeneration.current) return
       if (err.status === 401) {
         clearAdminSession()
+        clearClinicWorkspaceData()
         setAdminSession(null)
       }
       setError(err.message)
     } finally {
-      setIsLoading(false)
+      if (generation === loadGeneration.current) setIsLoading(false)
     }
   }
 
@@ -609,12 +743,14 @@ function ClinicAdmin({ portalMode = 'staff' }) {
       await updateAppointment(appointmentId, { status }, { admin: true })
       setStatusMessage(`Appointment marked as ${STATUS_LABELS[status].toLowerCase()}.`)
 
-      if (
+      const movedOffPage = (
         (activeTab === 'requests' && APPOINTMENT_RECORD_STATUSES.has(status))
         || (activeTab === 'appointments' && !APPOINTMENT_RECORD_STATUSES.has(status))
         || (statusFilter && statusFilter !== status)
-      ) {
+      )
+      if (movedOffPage) {
         setAppointments((current) => current.filter((appointment) => appointment.id !== appointmentId))
+        await loadAdminData()
       }
     } catch (err) {
       setAppointments((current) => current.map((appointment) => (
@@ -1183,7 +1319,11 @@ function ClinicAdmin({ portalMode = 'staff' }) {
 
             <div className="admin-toolbar">
               {activeTab === 'appointments' ? (
-                <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+                <select value={statusFilter} onChange={(event) => {
+                  const nextStatus = event.target.value
+                  setStatusFilter(nextStatus)
+                  changeListPage(1, nextStatus)
+                }}>
                   {APPOINTMENT_STATUS_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}
@@ -1431,10 +1571,37 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                 })
               )}
             </div>
+            <nav className="admin-pagination" aria-label={`${activeTab === 'requests' ? 'Request' : 'Appointment'} pages`}>
+              <button
+                className="admin-action-btn"
+                type="button"
+                disabled={isLoading || listPage === 1}
+                onClick={() => changeListPage(listPage - 1)}
+              >
+                <ChevronLeft size={16} /> Previous
+              </button>
+              <span aria-live="polite">Page {listPage}</span>
+              <button
+                className="admin-action-btn"
+                type="button"
+                disabled={isLoading || !hasMoreAppointments}
+                onClick={() => changeListPage(listPage + 1)}
+              >
+                Next <ChevronRight size={16} />
+              </button>
+            </nav>
           </section>
         )}
 
-        {activeTab === 'calendar' && <ClinicCalendar appointments={appointments} />}
+        {activeTab === 'calendar' && (
+          <ClinicCalendar
+            appointments={appointments}
+            schedules={calendarSchedules}
+            monthKey={calendarMonth}
+            onMonthChange={changeCalendarMonth}
+            isLoading={isLoading}
+          />
+        )}
 
         {activeTab === 'patients' && (
           <ClinicPatients
@@ -1701,11 +1868,12 @@ function ClinicAdmin({ portalMode = 'staff' }) {
             <p className="archive-intro">
               Archived records are hidden from active clinic workflows. Restoring an appointment does not reopen it. Only a super admin can permanently delete archived data.
             </p>
+            {isLoading && <p role="status">Loading archived records...</p>}
 
             {adminRole === 'super_admin' && <ArchivedStaff setStatusMessage={setStatusMessage} />}
             <div className="archive-group">
               <h3>Patients</h3>
-              {archivedPatients.length === 0 ? (
+              {!isLoading && archivedPatients.length === 0 ? (
                 <p className="appointment-empty">No archived patient records.</p>
               ) : archivedPatients.map((patient) => (
                 <article className="archive-row" key={patient.id}>
@@ -1724,11 +1892,12 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                   </div>
                 </article>
               ))}
+              <ArchivePagination label="Patient" page={archivePages.patients} hasMore={archiveHasMore.patients} loading={isLoading} onPageChange={(page) => changeArchivePage('patients', page)} />
             </div>
 
             <div className="archive-group">
               <h3>Appointments</h3>
-              {archivedAppointments.length === 0 ? (
+              {!isLoading && archivedAppointments.length === 0 ? (
                 <p className="appointment-empty">No archived appointments.</p>
               ) : archivedAppointments.map((appointment) => (
                 <article className="archive-row" key={appointment.id}>
@@ -1747,11 +1916,12 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                   </div>
                 </article>
               ))}
+              <ArchivePagination label="Appointment" page={archivePages.appointments} hasMore={archiveHasMore.appointments} loading={isLoading} onPageChange={(page) => changeArchivePage('appointments', page)} />
             </div>
 
             <div className="archive-group">
               <h3>Doctors</h3>
-              {archivedDoctors.length === 0 ? (
+              {!isLoading && archivedDoctors.length === 0 ? (
                 <p className="appointment-empty">No archived doctors.</p>
               ) : archivedDoctors.map((doctor) => (
                 <article className="archive-row" key={doctor.id}>
@@ -1770,11 +1940,12 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                   </div>
                 </article>
               ))}
+              <ArchivePagination label="Doctor" page={archivePages.doctors} hasMore={archiveHasMore.doctors} loading={isLoading} onPageChange={(page) => changeArchivePage('doctors', page)} />
             </div>
 
             <div className="archive-group">
               <h3>Availability</h3>
-              {archivedSchedules.length === 0 ? (
+              {!isLoading && archivedSchedules.length === 0 ? (
                 <p className="appointment-empty">No archived availability records.</p>
               ) : archivedSchedules.map((schedule) => (
                 <article className="archive-row" key={schedule.id}>
@@ -1793,6 +1964,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                   </div>
                 </article>
               ))}
+              <ArchivePagination label="Availability" page={archivePages.schedules} hasMore={archiveHasMore.schedules} loading={isLoading} onPageChange={(page) => changeArchivePage('schedules', page)} />
             </div>
           </section>
         )}

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Loader2, RotateCcw } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight, Loader2, RotateCcw } from 'lucide-react'
 import { listClinicStaff, restoreClinicStaff } from '../services/appointmentService'
 
 export default function ArchivedStaff({ setStatusMessage }) {
@@ -7,29 +7,47 @@ export default function ArchivedStaff({ setStatusMessage }) {
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState('')
   const [error, setError] = useState('')
+  const [page, setPage] = useState(1)
+  const [hasMore, setHasMore] = useState(false)
+  const loadId = useRef(0)
 
-  async function load() {
+  async function load(nextPage = page) {
+    const requestId = ++loadId.current
     setLoading(true)
+    setMembers([])
     setError('')
     try {
-      const data = await listClinicStaff({ archived: true })
-      setMembers(data.staff || [])
+      const data = await listClinicStaff({ archived: true, page: nextPage })
+      if (requestId !== loadId.current) return
+      if (!Array.isArray(data.staff) || typeof data.has_more !== 'boolean') {
+        throw new Error('The clinic service needs an update before it can show all archived staff.')
+      }
+      if (nextPage > 1 && data.staff.length === 0) {
+        await load(nextPage - 1)
+        return
+      }
+      setPage(nextPage)
+      setMembers(data.staff)
+      setHasMore(data.has_more)
     } catch (err) {
-      setError(err.message)
+      if (requestId === loadId.current) setError(err.message)
     } finally {
-      setLoading(false)
+      if (requestId === loadId.current) setLoading(false)
     }
   }
 
-  useEffect(() => { load() }, [])
+  useEffect(() => {
+    load()
+    return () => { loadId.current += 1 }
+  }, [])
 
   async function restore(member) {
     setBusyId(member.user_id)
     setError('')
     try {
       await restoreClinicStaff(member.user_id)
-      setMembers((current) => current.filter((item) => item.user_id !== member.user_id))
       setStatusMessage(`${member.full_name || member.email} restored to Staff as inactive. Clinic access remains disabled.`)
+      await load(page)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -41,7 +59,7 @@ export default function ArchivedStaff({ setStatusMessage }) {
     <div className="archive-group">
       <h3>Staff</h3>
       {loading && <p role="status">Loading archived staff...</p>}
-      {error && <div role="alert"><p>{error}</p><button type="button" className="admin-action-btn" onClick={load} disabled={loading || Boolean(busyId)}>Retry</button></div>}
+      {error && <div role="alert"><p>{error}</p><button type="button" className="admin-action-btn" onClick={() => load(page)} disabled={loading || Boolean(busyId)}>Retry</button></div>}
       {!loading && !error && members.length === 0 && <p className="appointment-empty">No archived staff accounts.</p>}
       {members.map((member) => (
         <article className="archive-row" key={member.user_id}>
@@ -56,6 +74,13 @@ export default function ArchivedStaff({ setStatusMessage }) {
           </button>
         </article>
       ))}
+      {(page > 1 || hasMore) && (
+        <nav className="admin-pagination" aria-label="Staff archive pages">
+          <button className="admin-action-btn" type="button" disabled={loading || Boolean(busyId) || page === 1} onClick={() => load(page - 1)}><ChevronLeft size={16} /> Previous</button>
+          <span aria-live="polite">Page {page}</span>
+          <button className="admin-action-btn" type="button" disabled={loading || Boolean(busyId) || !hasMore} onClick={() => load(page + 1)}>Next <ChevronRight size={16} /></button>
+        </nav>
+      )}
     </div>
   )
 }

@@ -21,6 +21,9 @@ import {
   createChatBookingDraft,
   normalizeAppointmentPrefill,
 } from '../src/services/chatBookingHandoff.js'
+import { collectCalendarAppointments, collectCalendarSchedules } from '../src/services/calendarPaging.js'
+import { buildTimelineSlots, calendarDoctorOptions, filterCalendarByDoctor, shiftsAtTime } from '../src/services/calendarTimeline.js'
+import { appointmentReminderWindow, buildAppointmentCalendar } from '../src/services/appointmentReminder.js'
 
 function completeForm() {
   return {
@@ -238,4 +241,112 @@ test('complete booking flow validates and formats the API payload', () => {
   const payload = buildAppointmentPayload(form)
   assert.equal(payload.preferred_time, '09:00:00')
   assert.equal(payload.concern, 'Right knee concern')
+})
+
+test('calendar loads every appointment page without repeating records', async () => {
+  const pages = []
+  const appointments = await collectCalendarAppointments(async (page) => {
+    pages.push(page)
+    return page === 1
+      ? { appointments: [{ id: 'one' }, { id: 'two' }], has_more: true }
+      : { appointments: [{ id: 'two' }, { id: 'three' }], has_more: false }
+  })
+  assert.deepEqual(pages, [1, 2])
+  assert.deepEqual(appointments.map((item) => item.id), ['one', 'two', 'three'])
+})
+
+test('calendar rejects incomplete or unbounded paging responses', async () => {
+  await assert.rejects(
+    collectCalendarAppointments(async () => ({ appointments: [], has_more: true }), { maxPages: 2 }),
+    /too many appointments/,
+  )
+  await assert.rejects(
+    collectCalendarAppointments(async () => ({ appointments: [] })),
+    /needs an update/,
+  )
+})
+
+test('calendar loads each shift page without repeating records', async () => {
+  const pages = []
+  const schedules = await collectCalendarSchedules(async (page) => {
+    pages.push(page)
+    return page === 1
+      ? { schedules: [{ id: 'first' }, { id: 'second' }], has_more: true }
+      : { schedules: [{ id: 'second' }, { id: 'third' }], has_more: false }
+  })
+  assert.deepEqual(pages, [1, 2])
+  assert.deepEqual(schedules.map((item) => item.id), ['first', 'second', 'third'])
+  await assert.rejects(collectCalendarSchedules(async () => ({ schedules: [] })), /needs an update/)
+})
+
+test('calendar hours follow shifts and retain out-of-shift bookings', () => {
+  const schedules = [
+    { start_time: '07:30:00', end_time: '08:30:00', doctor_id: 'a' },
+    { start_time: '08:00:00', end_time: '09:00:00', doctor_id: 'b' },
+  ]
+  const slots = buildTimelineSlots(schedules, [{ preferred_time: '10:15:00' }])
+  assert.deepEqual(slots, ['07:30', '08:00', '08:30', '10:15'])
+  assert.deepEqual(shiftsAtTime(schedules, '08:00').map((item) => item.doctor_id), ['a', 'b'])
+  assert.deepEqual(shiftsAtTime(schedules, '09:00'), [])
+})
+
+test('calendar ignores invalid shift hours and has no artificial clinic-day grid', () => {
+  assert.deepEqual(buildTimelineSlots([], []), [])
+  assert.deepEqual(buildTimelineSlots([
+    { start_time: '18:00', end_time: '09:00' },
+    { start_time: 'not-time', end_time: '10:00' },
+  ], []), [])
+})
+
+test('calendar doctor filter scopes appointment counts and shift timeline together', () => {
+  const appointments = [
+    { id: 'one', doctor_id: 'a', doctor_name: 'Dr. Alba', preferred_time: '09:00' },
+    { id: 'two', doctor_id: 'b', doctor_name: 'Dr. Cruz', preferred_time: '10:00' },
+  ]
+  const schedules = [
+    { doctor_id: 'a', doctor_name: 'Dr. Alba', start_time: '08:00', end_time: '09:00' },
+    { doctor_id: 'b', doctor_name: 'Dr. Cruz', start_time: '10:00', end_time: '11:00' },
+  ]
+  assert.deepEqual(calendarDoctorOptions(appointments, schedules), [
+    { id: 'a', name: 'Dr. Alba' },
+    { id: 'b', name: 'Dr. Cruz' },
+  ])
+  const filteredAppointments = filterCalendarByDoctor(appointments, 'a')
+  const filteredSchedules = filterCalendarByDoctor(schedules, 'a')
+  assert.deepEqual(filteredAppointments.map((item) => item.id), ['one'])
+  assert.deepEqual(buildTimelineSlots(filteredSchedules, filteredAppointments), ['08:00', '08:30', '09:00'])
+  assert.equal(filterCalendarByDoctor(appointments, '').length, 2)
+  assert.deepEqual(filterCalendarByDoctor(appointments, 'missing'), [])
+})
+
+test('appointment reminders appear only for approved or confirmed visits within seven days', () => {
+  const appointment = { status: 'approved', preferred_date: '2026-09-28' }
+  assert.deepEqual(appointmentReminderWindow(appointment, '2026-09-27'), {
+    daysUntil: 1,
+    label: 'Appointment tomorrow',
+  })
+  assert.equal(appointmentReminderWindow({ ...appointment, status: 'pending' }, '2026-09-27'), null)
+  assert.equal(appointmentReminderWindow({ ...appointment, preferred_date: '2026-10-06' }, '2026-09-27'), null)
+  assert.equal(appointmentReminderWindow({ ...appointment, preferred_date: '2026-09-26' }, '2026-09-27'), null)
+})
+
+test('calendar download includes private device alarms without symptom details', () => {
+  const appointment = {
+    id: 'appointment-1',
+    status: 'confirmed',
+    preferred_date: '2026-09-28',
+    preferred_time: '09:00:00',
+    doctor_name: 'Dr. Cruz',
+    concern: 'Private knee complaint',
+  }
+  const content = buildAppointmentCalendar(appointment, {
+    name: 'AIC Health Hub San Pablo City',
+    address: 'Clinic address, San Pablo City',
+  }, new Date('2026-09-27T00:00:00Z'))
+  assert.match(content, /DTSTART;TZID=Asia\/Manila:20260928T090000/)
+  assert.match(content, /DTEND;TZID=Asia\/Manila:20260928T093000/)
+  assert.match(content, /TRIGGER:-P1D/)
+  assert.match(content, /TRIGGER:-PT1H/)
+  assert.ok(content.includes('LOCATION:AIC Health Hub San Pablo City\\, Clinic address\\, San Pablo City'))
+  assert.doesNotMatch(content, /Private knee complaint/)
 })

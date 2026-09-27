@@ -85,8 +85,8 @@ async function request(endpoint, options = {}) {
   }
 }
 
-export function listDoctors({ archived = false, admin = false } = {}) {
-  const query = archived ? '?archived=true' : ''
+export function listDoctors({ archived = false, admin = false, page = 1 } = {}) {
+  const query = archived ? `?archived=true&page=${page}` : ''
   return request(`/api/doctors${query}`, {
     admin,
     timeoutMs: admin ? API_TIMEOUT : PUBLIC_SCHEDULE_TIMEOUT,
@@ -141,11 +141,20 @@ export function listSchedules({
   availableOnly = false,
   archived = false,
   admin = false,
+  month = '',
+  page = 1,
 } = {}) {
   const params = new URLSearchParams()
   if (doctorId) params.set('doctor_id', doctorId)
   if (availableOnly) params.set('available', 'true')
-  if (archived) params.set('archived', 'true')
+  if (archived) {
+    params.set('archived', 'true')
+    params.set('page', String(page))
+  }
+  if (month) {
+    params.set('month', month)
+    params.set('page', String(page))
+  }
   const query = params.toString()
   return request(`/api/schedules${query ? `?${query}` : ''}`, {
     admin,
@@ -201,11 +210,19 @@ export function listAppointments({
   accessCode = '',
   admin = false,
   archived = false,
+  month = '',
+  view = '',
+  page = 1,
 } = {}) {
   const params = new URLSearchParams()
   if (status) params.set('status', status)
   if (contactNumber) params.set('contact_number', contactNumber)
   if (archived) params.set('archived', 'true')
+  if (month || view || archived) {
+    if (month) params.set('month', month)
+    if (view) params.set('view', view)
+    params.set('page', String(page))
+  }
   const query = params.toString()
   return request(`/api/appointments${query ? `?${query}` : ''}`, { admin, accessCode })
 }
@@ -427,8 +444,8 @@ export function restorePatientDocument(documentId) {
   })
 }
 
-export function listClinicStaff({ archived = false } = {}) {
-  return request(`/api/staff${archived ? '?archived=true' : ''}`, { admin: true })
+export function listClinicStaff({ archived = false, page = 1 } = {}) {
+  return request(`/api/staff${archived ? `?archived=true&page=${page}` : ''}`, { admin: true })
 }
 
 export function restoreClinicStaff(userId) {

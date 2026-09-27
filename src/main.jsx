@@ -25,38 +25,22 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div style={{
-          padding: '24px',
-          fontFamily: 'sans-serif',
-          color: 'red'
-        }}>
-          <h2>App Error</h2>
-          <pre style={{
-            background: '#fee',
-            padding: '12px',
-            borderRadius: '8px',
-            whiteSpace: 'pre-wrap',
-            fontSize: '13px'
-          }}>
+        <main className="app-error-boundary" role="alert">
+          <h1>OrthoGuide could not load</h1>
+          <p>Reload the page to try again. If the problem continues, contact the clinic or system administrator.</p>
+          <pre className="app-error-boundary__details">
             {this.state.error?.toString()}
             {'\n'}
             {this.state.error?.stack}
           </pre>
           <button
+            className="app-error-boundary__reload"
+            type="button"
             onClick={() => window.location.reload()}
-            style={{
-              marginTop: '16px',
-              padding: '8px 16px',
-              background: '#1769aa',
-              color: 'white',
-              border: 'none',
-              borderRadius: '8px',
-              cursor: 'pointer'
-            }}
           >
-            Reload App
+            Reload OrthoGuide
           </button>
-        </div>
+        </main>
       )
     }
     return this.props.children

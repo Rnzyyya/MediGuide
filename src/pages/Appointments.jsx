@@ -6,10 +6,13 @@ import {
   ArrowRight,
   CalendarCheck,
   CalendarDays,
+  CalendarPlus,
   CheckCircle2,
   ClipboardCheck,
   Clock3,
   Copy,
+  Eye,
+  EyeOff,
   FileText,
   KeyRound,
   Link as LinkIcon,
@@ -37,6 +40,8 @@ import {
   uploadAppointmentDocument,
 } from '../services/appointmentService'
 import { normalizeAppointmentPrefill } from '../services/chatBookingHandoff'
+import { appointmentReminderWindow, buildAppointmentCalendar } from '../services/appointmentReminder'
+import { PARTNER_CLINIC } from '../services/facilityService'
 import {
   availableTimesForShift,
   bookingStepError,
@@ -119,6 +124,32 @@ function messageTimeLabel(value) {
   }).format(date)
 }
 
+function downloadCalendarReminder(appointment) {
+  const content = buildAppointmentCalendar(appointment, PARTNER_CLINIC)
+  const url = URL.createObjectURL(new Blob([content], { type: 'text/calendar;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `orthoguide-appointment-${appointment.preferred_date}.ics`
+  document.body.append(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 0)
+}
+
+function AppointmentReminder({ appointment }) {
+  const reminder = appointmentReminderWindow(appointment, todayValue())
+  if (!reminder) return null
+  return (
+    <div className="appointment-reminder" role="status">
+      <CalendarCheck size={18} />
+      <div>
+        <strong>{reminder.label}</strong>
+        <span>{dateLabel(appointment.preferred_date)} at {timeLabel(appointment.preferred_time)}. Please confirm any schedule changes with the clinic.</span>
+      </div>
+    </div>
+  )
+}
+
 function sortMessages(messages) {
   return [...messages].sort((first, second) => {
     const firstTime = new Date(first.created_at || 0).getTime()
@@ -195,9 +226,13 @@ function Appointments() {
   const storedAccess = storedPatientAccess()
   const [lookupContact, setLookupContact] = useState(storedAccess.contactNumber || form.contact_number)
   const [lookupAccessCode, setLookupAccessCode] = useState(storedAccess.accessCode || '')
+  const [showLookupAccessCode, setShowLookupAccessCode] = useState(false)
   const [newAccessCode, setNewAccessCode] = useState('')
   const [messageDrafts, setMessageDrafts] = useState({})
+  const [isLookupLoading, setIsLookupLoading] = useState(false)
+  const [sendingMessageId, setSendingMessageId] = useState('')
   const messageThreadRefs = useRef({})
+  const appointmentRefreshSequenceRef = useRef(0)
   const bookingStepHeadingRef = useRef(null)
   const appointmentContentRef = useRef(null)
   const errorRef = useRef(null)
@@ -336,41 +371,64 @@ function Appointments() {
     const trimmedContact = contact.trim()
     const trimmedAccessCode = accessCode.trim().toUpperCase()
     if (!trimmedContact || !trimmedAccessCode) {
-      setError('Enter both your contact number and appointment access code.')
-      return
+      throw new Error('Enter both your contact number and appointment access code.')
     }
 
-    const data = await listAppointments({
-      contactNumber: trimmedContact,
-      accessCode: trimmedAccessCode,
-    })
-    const nextAppointments = data.appointments || []
-    setAppointments(nextAppointments)
-    setLookupContact(trimmedContact)
-    setLookupAccessCode(trimmedAccessCode)
-    window.sessionStorage.setItem(PATIENT_SESSION_KEY, JSON.stringify({
-      contactNumber: trimmedContact,
-      accessCode: trimmedAccessCode,
-    }))
+    const requestSequence = appointmentRefreshSequenceRef.current + 1
+    appointmentRefreshSequenceRef.current = requestSequence
+    setIsLookupLoading(true)
 
-    const appointmentDetails = await Promise.all(
-      nextAppointments.map((appointment) => (
-        Promise.all([
-          listClinicMessages(appointment.id, { accessCode: trimmedAccessCode })
-            .catch(() => ({ messages: [] })),
-          listAppointmentDocuments(appointment.id, { accessCode: trimmedAccessCode })
-            .catch(() => ({ documents: [] })),
-        ])
-      )),
-    )
-    const nextMessages = {}
-    const nextDocuments = {}
-    nextAppointments.forEach((appointment, index) => {
-      nextMessages[appointment.id] = sortMessages(appointmentDetails[index][0].messages || [])
-      nextDocuments[appointment.id] = appointmentDetails[index][1].documents || []
-    })
-    setMessagesByAppointment(nextMessages)
-    setDocumentsByAppointment(nextDocuments)
+    try {
+      const data = await listAppointments({
+        contactNumber: trimmedContact,
+        accessCode: trimmedAccessCode,
+      })
+      const nextAppointments = data.appointments || []
+      const appointmentDetails = await Promise.all(
+        nextAppointments.map((appointment) => (
+          Promise.all([
+            listClinicMessages(appointment.id, { accessCode: trimmedAccessCode })
+              .catch(() => ({ messages: [] })),
+            listAppointmentDocuments(appointment.id, { accessCode: trimmedAccessCode })
+              .catch(() => ({ documents: [] })),
+          ])
+        )),
+      )
+
+      if (requestSequence !== appointmentRefreshSequenceRef.current) return
+
+      const nextMessages = {}
+      const nextDocuments = {}
+      nextAppointments.forEach((appointment, index) => {
+        nextMessages[appointment.id] = sortMessages(appointmentDetails[index][0].messages || [])
+        nextDocuments[appointment.id] = appointmentDetails[index][1].documents || []
+      })
+      setAppointments(nextAppointments)
+      setLookupContact(trimmedContact)
+      setLookupAccessCode(trimmedAccessCode)
+      setMessagesByAppointment(nextMessages)
+      setDocumentsByAppointment(nextDocuments)
+      window.sessionStorage.setItem(PATIENT_SESSION_KEY, JSON.stringify({
+        contactNumber: trimmedContact,
+        accessCode: trimmedAccessCode,
+      }))
+    } finally {
+      if (requestSequence === appointmentRefreshSequenceRef.current) {
+        setIsLookupLoading(false)
+      }
+    }
+  }
+
+  async function handleAppointmentLookup() {
+    if (isLookupLoading) return
+    setError('')
+    setStatusMessage('')
+    try {
+      await refreshAppointments()
+      setStatusMessage('Appointment records loaded.')
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   useEffect(() => {
@@ -617,9 +675,11 @@ function Appointments() {
 
   async function handleMessageSubmit(appointment) {
     const draft = (messageDrafts[appointment.id] || '').trim()
-    if (!draft) return
+    if (!draft || sendingMessageId) return
 
     setError('')
+    setStatusMessage('')
+    setSendingMessageId(appointment.id)
     try {
       await sendClinicMessage({
         appointment_id: appointment.id,
@@ -628,10 +688,20 @@ function Appointments() {
         contact_number: appointment.contact_number,
         message: draft,
       }, { accessCode: lookupAccessCode })
-      setMessageDrafts((current) => ({ ...current, [appointment.id]: '' }))
-      await refreshAppointments(appointment.contact_number)
+      setMessageDrafts((current) => ({
+        ...current,
+        [appointment.id]: current[appointment.id]?.trim() === draft ? '' : current[appointment.id],
+      }))
+      setStatusMessage('Message sent to the clinic.')
+      try {
+        await refreshAppointments(appointment.contact_number)
+      } catch {
+        setStatusMessage('Message sent to the clinic. The conversation could not refresh; load the appointment again to see the latest messages.')
+      }
     } catch (err) {
       setError(err.message)
+    } finally {
+      setSendingMessageId('')
     }
   }
 
@@ -1199,23 +1269,43 @@ function Appointments() {
               value={lookupContact}
               onChange={(event) => setLookupContact(event.target.value)}
               placeholder="Contact number"
+              aria-label="Contact number"
+              autoComplete="tel"
             />
             <div className="access-code-input">
-              <KeyRound size={16} />
+              <KeyRound className="access-code-leading-icon" size={16} />
               <input
-                type="password"
+                type={showLookupAccessCode ? 'text' : 'password'}
                 value={lookupAccessCode}
                 onChange={(event) => setLookupAccessCode(event.target.value.toUpperCase())}
                 placeholder="Appointment access code"
+                aria-label="Appointment access code"
+                aria-describedby="appointment-access-help"
                 autoComplete="off"
               />
+              <button
+                className="access-code-toggle"
+                type="button"
+                aria-label={showLookupAccessCode ? 'Hide appointment access code' : 'Show appointment access code'}
+                aria-pressed={showLookupAccessCode}
+                onClick={() => setShowLookupAccessCode((current) => !current)}
+              >
+                {showLookupAccessCode ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
             </div>
-            <button type="button" onClick={() => refreshAppointments()}>
-              <RefreshCw size={17} />
-              <span>Load appointment</span>
+            <button
+              type="button"
+              aria-busy={isLookupLoading}
+              disabled={isLookupLoading}
+              onClick={handleAppointmentLookup}
+            >
+              {isLookupLoading
+                ? <Loader2 size={17} className="spinning" />
+                : <RefreshCw size={17} />}
+              <span>{isLookupLoading ? 'Loading...' : 'Load appointment'}</span>
             </button>
           </div>
-          <p className="appointment-recovery-help">
+          <p className="appointment-recovery-help" id="appointment-access-help">
             Lost your access code? It cannot be shown again here. <Link to="/map">Contact the clinic</Link> for help with your appointment after identity verification.
           </p>
 
@@ -1240,6 +1330,8 @@ function Appointments() {
                     <span><Clock3 size={15} /> {timeLabel(appointment.preferred_time)}</span>
                     <span><Phone size={15} /> {appointment.contact_number}</span>
                   </div>
+
+                  <AppointmentReminder appointment={appointment} />
 
                   {appointment.symptom_description && (
                     <p className="appointment-note">{appointment.symptom_description}</p>
@@ -1280,6 +1372,7 @@ function Appointments() {
                   {editingAppointmentId === appointment.id ? (
                     <div className="reschedule-box">
                       <select
+                        aria-label="Doctor"
                         value={rescheduleForm.doctor_id}
                         onChange={(event) => setRescheduleForm((current) => ({
                           ...current,
@@ -1297,6 +1390,7 @@ function Appointments() {
                       </select>
                       <input
                         type="date"
+                        aria-label="Appointment date"
                         min={todayValue()}
                         value={rescheduleForm.preferred_date}
                         onChange={(event) => setRescheduleForm((current) => ({
@@ -1318,6 +1412,7 @@ function Appointments() {
                               className={rescheduleForm.schedule_id === slot.id ? 'selected' : ''}
                               type="button"
                               key={slot.id}
+                              aria-pressed={rescheduleForm.schedule_id === slot.id}
                               onClick={() => setRescheduleForm((current) => ({
                                 ...current,
                                 schedule_id: slot.id,
@@ -1360,6 +1455,15 @@ function Appointments() {
                     </div>
                   ) : (
                     <div className="appointment-actions">
+                      {['approved', 'confirmed'].includes(appointment.status) && (
+                        <button type="button" onClick={() => {
+                          downloadCalendarReminder(appointment)
+                          setStatusMessage('Calendar reminder downloaded. Open the file to add it to your device calendar.')
+                        }}>
+                          <CalendarPlus size={16} />
+                          Add to calendar
+                        </button>
+                      )}
                       {appointment.status === 'approved' && (
                         <button type="button" onClick={() => changeStatus(appointment.id, 'confirmed')}>
                           <CheckCircle2 size={16} />
@@ -1383,6 +1487,10 @@ function Appointments() {
 
                   <div
                     className="message-thread"
+                    role="log"
+                    aria-label="Appointment conversation"
+                    aria-live="polite"
+                    aria-relevant="additions text"
                     ref={(element) => {
                       messageThreadRefs.current[appointment.id] = element
                     }}
@@ -1411,9 +1519,18 @@ function Appointments() {
                         [appointment.id]: event.target.value,
                       }))}
                       placeholder="Message the clinic"
+                      aria-label="Message the clinic"
                     />
-                    <button type="button" onClick={() => handleMessageSubmit(appointment)}>
-                      <Send size={16} />
+                    <button
+                      type="button"
+                      aria-label="Send message to clinic"
+                      aria-busy={sendingMessageId === appointment.id}
+                      disabled={Boolean(sendingMessageId) || !(messageDrafts[appointment.id] || '').trim()}
+                      onClick={() => handleMessageSubmit(appointment)}
+                    >
+                      {sendingMessageId === appointment.id
+                        ? <Loader2 size={16} className="spinning" />
+                        : <Send size={16} />}
                     </button>
                   </div>
                 </article>

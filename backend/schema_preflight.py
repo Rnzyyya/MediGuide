@@ -1,4 +1,5 @@
 """Fail startup safely when the production database schema is incomplete."""
+import re
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -84,6 +85,28 @@ SCHEMA_QUERY = """
     order by columns.table_name, columns.ordinal_position
 """
 
+ACTIVE_SLOT_INDEX = "uq_active_appointment_slot"
+ACTIVE_SLOT_COLUMNS = ["doctor_id", "preferred_date", "preferred_time"]
+ACTIVE_SLOT_STATUSES = ("pending", "approved", "confirmed")
+ACTIVE_SLOT_INDEX_QUERY = """
+    select indexes.indisunique as is_unique,
+           indexes.indisvalid as is_valid,
+           indexes.indisready as is_ready,
+           array(
+               select pg_get_indexdef(indexes.indexrelid, key_number, true)
+               from generate_series(1, indexes.indnkeyatts) key_number
+               order by key_number
+           ) as key_columns,
+           pg_get_expr(indexes.indpred, indexes.indrelid) as predicate
+    from pg_catalog.pg_index indexes
+    join pg_catalog.pg_class index_class on index_class.oid = indexes.indexrelid
+    join pg_catalog.pg_class table_class on table_class.oid = indexes.indrelid
+    join pg_catalog.pg_namespace namespaces on namespaces.oid = table_class.relnamespace
+    where namespaces.nspname = 'public'
+      and table_class.relname = 'appointments'
+      and index_class.relname = %s
+"""
+
 
 def schema_issues(rows):
     observed_columns = {}
@@ -109,12 +132,37 @@ def schema_issues(rows):
     return issues
 
 
+def active_slot_index_issues(row):
+    label = f"public.{ACTIVE_SLOT_INDEX}"
+    if row is None:
+        return [f"missing active appointment slot index: {label}"]
+    if (
+        not row["is_unique"]
+        or not row["is_valid"]
+        or not row["is_ready"]
+        or list(row["key_columns"]) != ACTIVE_SLOT_COLUMNS
+    ):
+        return [f"invalid active appointment slot index: {label}"]
+    predicate = (row["predicate"] or "").lower()
+    predicate_statuses = set(re.findall(r"'([^']+)'", predicate))
+    if (
+        not re.search(r'\b"?status"?\s*=\s*any\s*\(', predicate)
+        or predicate_statuses != set(ACTIVE_SLOT_STATUSES)
+        or re.search(r"\b(and|or|not)\b", predicate)
+    ):
+        return [f"invalid active appointment slot predicate: {label}"]
+    return []
+
+
 def inspect_schema(connection_factory=get_connection):
     with connection_factory() as connection:
         connection.set_session(readonly=True)
         with connection.cursor() as cursor:
             cursor.execute(SCHEMA_QUERY, (sorted(REQUIRED_COLUMNS),))
-            return schema_issues(cursor.fetchall())
+            issues = schema_issues(cursor.fetchall())
+            cursor.execute(ACTIVE_SLOT_INDEX_QUERY, (ACTIVE_SLOT_INDEX,))
+            issues.extend(active_slot_index_issues(cursor.fetchone()))
+            return issues
 
 
 def main():
@@ -137,7 +185,7 @@ def main():
 
     print(
         "Database schema preflight passed: "
-        f"{len(REQUIRED_COLUMNS)} required tables are ready with RLS enabled."
+        f"{len(REQUIRED_COLUMNS)} required tables have RLS and the active-slot index is ready."
     )
     return 0
 

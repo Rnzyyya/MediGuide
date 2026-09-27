@@ -105,7 +105,7 @@ def enforce_production_schema_preflight():
         raise RuntimeError("Production database schema preflight failed.")
 
     logging.info(
-        "Database schema preflight passed: %s required tables are ready with RLS enabled.",
+        "Database schema preflight passed: %s required tables have RLS and the active-slot index is ready.",
         len(REQUIRED_COLUMNS),
     )
 
@@ -1340,13 +1340,20 @@ def patient_profile_values(data, require_identity=False):
     return values
 
 
+def bounded_page_number(max_page=1000):
+    page = int(request.args.get("page", "1"))
+    if not 1 <= page <= max_page:
+        raise ValueError("Invalid page")
+    return page
+
+
 @app.route("/api/patients", methods=["GET"])
 @require_admin
 def list_patients():
     search = (request.args.get("search") or "").strip()
     archived = request.args.get("archived", "false").lower() == "true"
     try:
-        page = max(1, int(request.args.get("page", "1")))
+        page = bounded_page_number()
         page_size = min(50, max(5, int(request.args.get("page_size", "20"))))
     except ValueError:
         return jsonify({"error": "Invalid pagination values"}), 400
@@ -1382,7 +1389,7 @@ def list_patients():
                       and (%s::uuid is null or a.doctor_id = %s::uuid)
                     where {where_sql}
                     group by p.id
-                    order by p.full_name asc
+                    order by p.full_name asc, p.id asc
                     limit %s offset %s
                 """, tuple([doctor_id, doctor_id] + params + [page_size, (page - 1) * page_size]))
                 patients = [visible_patient_profile(patient) for patient in rows_to_json(cursor.fetchall())]
@@ -2160,18 +2167,28 @@ def decline_staff_request(user_id):
 @require_super_admin
 def list_clinic_staff():
     archived = request.args.get("archived", "false").lower() == "true"
+    if archived:
+        try:
+            page = bounded_page_number()
+        except ValueError:
+            return jsonify({"error": "Choose a valid archive page"}), 400
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
-                cursor.execute("""
+                cursor.execute(f"""
                     select s.*, d.name as doctor_name
                     from clinic_staff s
                     left join doctors d on d.id = s.doctor_id
                     where (s.archived_at is not null) = %s
-                    order by s.full_name nulls last, s.email
-                """, (archived,))
-                staff = rows_to_json(cursor.fetchall())
-        return jsonify({"staff": staff})
+                    order by s.full_name nulls last, s.email, s.user_id
+                    {"limit %s offset %s" if archived else ""}
+                """, (archived, 21, (page - 1) * 20) if archived else (archived,))
+                rows = cursor.fetchall()
+                staff = rows_to_json(rows[:20] if archived else rows)
+        result = {"staff": staff}
+        if archived:
+            result["has_more"] = len(rows) > 20
+        return jsonify(result)
     except Exception as exc:
         logging.exception("List clinic staff failed: %s", exc)
         return jsonify({"error": "Unable to load clinic staff"}), 500
@@ -2446,6 +2463,17 @@ def validate_shift_bounds(start_time_value, end_time_value):
         raise ValueError("Shift end time must be at least 30 minutes after its start time")
 
 
+def schedule_has_active_appointments(cursor, schedule_id):
+    cursor.execute("""
+        select 1 from appointments
+        where schedule_id = %s
+          and archived_at is null
+          and status in ('pending', 'approved', 'confirmed')
+        limit 1
+    """, (schedule_id,))
+    return cursor.fetchone() is not None
+
+
 def validate_optional_url(value):
     if not value:
         return None
@@ -2585,6 +2613,10 @@ def list_doctors():
         error_response = clinic_manager_error_response(user)
         if error_response:
             return error_response
+        try:
+            page = bounded_page_number()
+        except ValueError:
+            return jsonify({"error": "Choose a valid archive page"}), 400
 
     try:
         with get_connection() as connection:
@@ -2606,8 +2638,8 @@ def list_doctors():
                         where d.archived_at is not null
                            or s.archived_at is not null
                         order by d.id, d.name asc
-                        limit 200
-                    """)
+                        limit %s offset %s
+                    """, (21, (page - 1) * 20))
                 else:
                     cursor.execute("""
                         select id, name, specialty, phone, is_active, created_at,
@@ -2617,8 +2649,12 @@ def list_doctors():
                         order by name asc
                         limit 200
                     """)
-                doctors = rows_to_json(cursor.fetchall())
-        return jsonify({"doctors": doctors})
+                rows = cursor.fetchall()
+                doctors = rows_to_json(rows[:20] if archived else rows)
+        result = {"doctors": doctors}
+        if archived:
+            result["has_more"] = len(rows) > 20
+        return jsonify(result)
     except Exception as exc:
         logging.exception("List doctors failed: %s", exc)
         return jsonify({"error": "Unable to load doctors"}), 500
@@ -2919,6 +2955,10 @@ def list_schedules():
     doctor_id = request.args.get("doctor_id")
     only_available = request.args.get("available", "false").lower() == "true"
     archived = request.args.get("archived", "false").lower() == "true"
+    calendar_month = request.args.get("month")
+
+    if calendar_month and archived:
+        return jsonify({"error": "Calendar month cannot be combined with archive"}), 400
 
     if archived:
         user, error_response = authenticate_admin_request()
@@ -2927,6 +2967,30 @@ def list_schedules():
         error_response = clinic_manager_error_response(user)
         if error_response:
             return error_response
+        try:
+            page = bounded_page_number()
+        except ValueError:
+            return jsonify({"error": "Choose a valid archive page"}), 400
+    if calendar_month:
+        user, error_response = authenticate_admin_request()
+        if error_response:
+            return error_response
+        try:
+            if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", calendar_month):
+                raise ValueError
+            year, month = map(int, calendar_month.split("-"))
+            month_start = date(year, month, 1)
+            month_end = date(year + (month == 12), month % 12 + 1, 1)
+            page = bounded_page_number(100)
+        except ValueError:
+            return jsonify({"error": "Choose a valid calendar month and page"}), 400
+        if user.get("clinic_role") == "doctor":
+            assigned_id = assigned_doctor_id(user)
+            if not assigned_id:
+                return jsonify({
+                    "error": "Your staff account is not linked to a doctor profile",
+                    "code": "doctor_profile_required",
+                }), 403
 
     filters = ["s.archived_at is not null" if archived else "s.archived_at is null"]
     if not archived:
@@ -2939,8 +3003,20 @@ def list_schedules():
         filters.append("s.is_available = true")
         filters.append("s.schedule_date >= %s")
         params.append(clinic_today())
+    if calendar_month:
+        filters.extend(["s.schedule_date >= %s", "s.schedule_date < %s"])
+        params.extend([month_start, month_end])
+        if user.get("clinic_role") == "doctor":
+            filters.append("s.doctor_id = %s")
+            params.append(assigned_id)
 
     where_sql = f"where {' and '.join(filters)}" if filters else ""
+    order_sql = "s.archived_at desc, s.id desc" if archived else "s.schedule_date asc, s.start_time asc, s.id asc"
+    limit_sql = "limit %s offset %s" if archived or calendar_month else "limit 120"
+    if archived:
+        params.extend([21, (page - 1) * 20])
+    elif calendar_month:
+        params.extend([101, (page - 1) * 100])
 
     try:
         with get_connection() as connection:
@@ -2970,11 +3046,17 @@ def list_schedules():
                     from clinic_schedules s
                     left join doctors d on d.id = s.doctor_id
                     {where_sql}
-                    order by s.schedule_date asc, s.start_time asc
-                    limit 120
+                    order by {order_sql}
+                    {limit_sql}
                 """, tuple(params))
-                schedules = rows_to_json(cursor.fetchall())
-        return jsonify({"schedules": schedules})
+                rows = cursor.fetchall()
+                schedules = rows_to_json(rows[:20] if archived else rows[:100] if calendar_month else rows)
+        result = {"schedules": schedules}
+        if archived:
+            result["has_more"] = len(rows) > 20
+        elif calendar_month:
+            result["has_more"] = len(rows) > 100
+        return jsonify(result)
     except Exception as exc:
         logging.exception("List schedules failed: %s", exc)
         return jsonify({"error": "Unable to load schedules"}), 500
@@ -3008,14 +3090,7 @@ def create_schedule():
                         doctor_id, schedule_date, start_time, end_time, slot_label, is_available
                     )
                     values (%s, %s, %s, %s, %s, %s)
-                    on conflict (doctor_id, schedule_date, start_time)
-                    do update set
-                        end_time = excluded.end_time,
-                        slot_label = excluded.slot_label,
-                        is_available = excluded.is_available,
-                        archived_at = null,
-                        archived_by = null,
-                        archive_reason = null
+                    on conflict (doctor_id, schedule_date, start_time) do nothing
                     returning id, doctor_id, schedule_date, start_time, end_time,
                               slot_label, is_available, created_at,
                               archived_at, archived_by, archive_reason
@@ -3027,12 +3102,50 @@ def create_schedule():
                     clean_field(data, "slot_label"),
                     bool(data.get("is_available", True)),
                 ))
-                schedule = row_to_json(cursor.fetchone())
-                write_audit_log(cursor, "create", "schedule", schedule["id"], {
+                row = cursor.fetchone()
+                created = row is not None
+                if not created:
+                    cursor.execute("""
+                        select id, end_time from clinic_schedules
+                        where doctor_id = %s and schedule_date = %s and start_time = %s
+                        for update
+                    """, (
+                        clean_field(data, "doctor_id"),
+                        clean_field(data, "schedule_date"),
+                        clean_field(data, "start_time"),
+                    ))
+                    existing = cursor.fetchone()
+                    if not existing:
+                        return jsonify({"error": "Shift changed; please try again"}), 409
+                    if (
+                        str(existing["end_time"])[:5] != str(data["end_time"])[:5]
+                        and schedule_has_active_appointments(cursor, existing["id"])
+                    ):
+                        return jsonify({
+                            "error": "A booked shift cannot change its hours. Reassign or close its appointments first.",
+                            "code": "schedule_has_active_appointment",
+                        }), 409
+                    cursor.execute("""
+                        update clinic_schedules
+                        set end_time = %s, slot_label = %s, is_available = %s,
+                            archived_at = null, archived_by = null, archive_reason = null
+                        where id = %s
+                        returning id, doctor_id, schedule_date, start_time, end_time,
+                                  slot_label, is_available, created_at,
+                                  archived_at, archived_by, archive_reason
+                    """, (
+                        clean_field(data, "end_time"),
+                        clean_field(data, "slot_label"),
+                        bool(data.get("is_available", True)),
+                        existing["id"],
+                    ))
+                    row = cursor.fetchone()
+                schedule = row_to_json(row)
+                write_audit_log(cursor, "create" if created else "update", "schedule", schedule["id"], {
                     "doctor_id": schedule["doctor_id"],
                     "schedule_date": schedule["schedule_date"],
                 })
-        return jsonify({"schedule": schedule}), 201
+        return jsonify({"schedule": schedule}), 201 if created else 200
     except Exception as exc:
         logging.exception("Create schedule failed: %s", exc)
         return jsonify({"error": "Unable to save schedule"}), 500
@@ -3067,15 +3180,27 @@ def update_schedule(schedule_id):
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
+                cursor.execute("""
+                    select doctor_id, schedule_date, start_time, end_time
+                    from clinic_schedules
+                    where id = %s and archived_at is null
+                    for update
+                """, (schedule_id,))
+                current_schedule = cursor.fetchone()
+                if not current_schedule:
+                    return jsonify({"error": "Schedule not found"}), 404
+                structural_fields = {"doctor_id", "schedule_date", "start_time", "end_time"}
+                changed_fields = [
+                    field for field in structural_fields.intersection(data)
+                    if str(current_schedule[field])[:5 if field.endswith("_time") else None]
+                    != str(data[field])[:5 if field.endswith("_time") else None]
+                ]
+                if changed_fields and schedule_has_active_appointments(cursor, schedule_id):
+                    return jsonify({
+                        "error": "A booked shift cannot change doctor, date, or hours. Reassign or close its appointments first.",
+                        "code": "schedule_has_active_appointment",
+                    }), 409
                 if "start_time" in data or "end_time" in data:
-                    cursor.execute("""
-                        select start_time, end_time
-                        from clinic_schedules
-                        where id = %s and archived_at is null
-                    """, (schedule_id,))
-                    current_schedule = cursor.fetchone()
-                    if not current_schedule:
-                        return jsonify({"error": "Schedule not found"}), 404
                     try:
                         validate_shift_bounds(
                             data.get("start_time", current_schedule["start_time"]),
@@ -3113,13 +3238,13 @@ def archive_schedule(schedule_id):
         with get_connection() as connection:
             with connection.cursor() as cursor:
                 cursor.execute("""
-                    select 1 from appointments
-                    where schedule_id = %s
-                      and archived_at is null
-                      and status in ('pending', 'approved', 'confirmed')
-                    limit 1
+                    select id from clinic_schedules
+                    where id = %s and archived_at is null
+                    for update
                 """, (schedule_id,))
-                if cursor.fetchone():
+                if not cursor.fetchone():
+                    return jsonify({"error": "Active schedule not found"}), 404
+                if schedule_has_active_appointments(cursor, schedule_id):
                     return jsonify({
                         "error": "A booked schedule cannot be archived until its appointment is closed",
                         "code": "schedule_has_active_appointment",
@@ -3221,8 +3346,33 @@ def list_appointments():
     status = request.args.get("status")
     contact_number = request.args.get("contact_number")
     archived = request.args.get("archived", "false").lower() == "true"
+    calendar_month = request.args.get("month")
+    staff_view = request.args.get("view")
+    list_page = 1
     if status and status not in ALLOWED_APPOINTMENT_STATUSES:
         return jsonify({"error": "Invalid appointment status"}), 400
+    if staff_view and staff_view not in {"requests", "appointments"}:
+        return jsonify({"error": "Invalid appointment view"}), 400
+    if staff_view and (calendar_month or archived):
+        return jsonify({"error": "Appointment view cannot be combined with month or archive"}), 400
+    if calendar_month:
+        try:
+            if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", calendar_month):
+                raise ValueError
+            year, month = map(int, calendar_month.split("-"))
+            month_start = date(year, month, 1)
+            month_end = date(year + (month == 12), month % 12 + 1, 1)
+        except ValueError:
+            return jsonify({"error": "Choose a valid calendar month"}), 400
+    if calendar_month or staff_view or archived:
+        try:
+            list_page = int(request.args.get("page", "1"))
+            if not 1 <= list_page <= (100 if calendar_month else 1000):
+                raise ValueError
+        except ValueError:
+            return jsonify({"error": "Choose a valid appointment page"}), 400
+    elif request.args.get("page"):
+        return jsonify({"error": "Calendar page requires a month"}), 400
 
     is_admin = request.headers.get("Authorization", "").startswith("Bearer ")
     if not is_admin:
@@ -3234,6 +3384,8 @@ def list_appointments():
             "error": "Clinic admin authentication required",
             "code": "admin_auth_required",
         }), 401
+    if (calendar_month or staff_view) and not is_admin:
+        return jsonify({"error": "Clinic staff authentication required"}), 401
     if is_admin:
         admin_user, error_response = authenticate_admin_request()
         if error_response:
@@ -3250,6 +3402,17 @@ def list_appointments():
                 if status:
                     filters.append("a.status = %s")
                     params.append(status)
+                if calendar_month:
+                    filters.extend([
+                        "a.preferred_date >= %s",
+                        "a.preferred_date < %s",
+                        "a.status in ('approved', 'confirmed', 'completed')",
+                    ])
+                    params.extend([month_start, month_end])
+                if staff_view == "requests":
+                    filters.append("a.status in ('pending', 'declined', 'cancelled')")
+                elif staff_view == "appointments":
+                    filters.append("a.status in ('approved', 'confirmed', 'completed')")
                 if is_admin and g.admin_user.get("clinic_role") == "doctor":
                     doctor_id = assigned_doctor_id(g.admin_user)
                     if not doctor_id:
@@ -3270,13 +3433,70 @@ def list_appointments():
                     params.append(appointment["id"])
 
                 where_sql = f"where {' and '.join(filters)}" if filters else ""
-                cursor.execute(
-                    appointment_select_sql(where_sql) +
-                    " order by a.preferred_date asc, a.preferred_time asc, a.created_at desc limit 100",
-                    tuple(params),
+                if calendar_month:
+                    order_sql = " order by a.preferred_date asc, a.preferred_time asc, a.id asc"
+                elif archived:
+                    order_sql = " order by a.archived_at desc, a.id desc"
+                elif staff_view == "requests":
+                    order_sql = " order by a.created_at desc, a.id desc"
+                elif staff_view == "appointments":
+                    order_sql = """
+                        order by (a.preferred_date < %s) asc,
+                                 case when a.preferred_date >= %s then a.preferred_date end asc,
+                                 case when a.preferred_date < %s then a.preferred_date end desc,
+                                 a.preferred_time asc, a.id asc
+                    """
+                    params.extend([clinic_today()] * 3)
+                else:
+                    order_sql = " order by a.preferred_date asc, a.preferred_time asc, a.created_at desc"
+                paged = bool(calendar_month or staff_view or archived)
+                page_size = 100 if calendar_month or not paged else 20
+                query = appointment_select_sql(where_sql) + order_sql + (
+                    " limit %s offset %s" if paged else " limit 100"
                 )
-                appointments = rows_to_json(cursor.fetchall())
-        return jsonify({"appointments": appointments})
+                if paged:
+                    params.extend([page_size + 1, (list_page - 1) * page_size])
+                cursor.execute(query, tuple(params))
+                rows = cursor.fetchall()
+                visible_rows = rows[:page_size] if paged else rows
+                appointments = rows_to_json(visible_rows)
+                messages = []
+                documents = []
+                if staff_view and visible_rows:
+                    appointment_ids = [row["id"] for row in visible_rows]
+                    cursor.execute("""
+                        select id, appointment_id, sender, message, created_at
+                        from clinic_messages
+                        where appointment_id = any(%s::uuid[])
+                        order by created_at asc, id asc
+                    """, (appointment_ids,))
+                    messages = rows_to_json(cursor.fetchall())
+                    cursor.execute("""
+                        select id, appointment_id, document_type, original_name,
+                               mime_type, file_size, storage_path, created_at
+                        from appointment_documents
+                        where appointment_id = any(%s::uuid[])
+                        order by created_at asc, id asc
+                    """, (appointment_ids,))
+                    documents = rows_to_json(cursor.fetchall())
+        try:
+            for document in documents:
+                document["label"] = APPOINTMENT_DOCUMENT_TYPES.get(
+                    document["document_type"], "Supporting document"
+                )
+                document["signed_url"] = signed_document_url(document.pop("storage_path"))
+        except RuntimeError:
+            return jsonify({
+                "error": "Document storage is unavailable",
+                "code": "document_storage_unavailable",
+            }), 503
+        result = {
+            "appointments": appointments,
+            "has_more": bool(paged and len(rows) > page_size),
+        }
+        if staff_view:
+            result.update({"messages": messages, "documents": documents})
+        return jsonify(result)
     except Exception as exc:
         logging.exception("List appointments failed: %s", exc)
         return jsonify({"error": "Unable to load appointments"}), 500
@@ -3474,7 +3694,7 @@ def update_appointment(appointment_id):
                     if doctor_error:
                         return doctor_error
                     cursor.execute("""
-                        select id, status, schedule_id, doctor_id
+                        select id, status, schedule_id, doctor_id, preferred_time
                         from appointments
                         where id = %s and archived_at is null
                         for update
@@ -3490,7 +3710,7 @@ def update_appointment(appointment_id):
                     if error_response:
                         return error_response
                     cursor.execute(
-                        "select id, status, schedule_id from appointments where id = %s and archived_at is null for update",
+                        "select id, status, schedule_id, preferred_time from appointments where id = %s and archived_at is null for update",
                         (appointment_id,),
                     )
                     current = cursor.fetchone()
@@ -3568,20 +3788,24 @@ def update_appointment(appointment_id):
                     new_schedule = cursor.fetchone()
                     if not new_schedule:
                         return jsonify({"error": "Choose a valid clinic schedule"}), 400
-                    if (
-                        not new_schedule["is_available"]
-                        and new_schedule["id"] != current["schedule_id"]
+                    if new_schedule["schedule_date"] < clinic_today():
+                        return jsonify({"error": "Appointment date cannot be in the past"}), 400
+                    requested_time = clean_field(data, "preferred_time")
+                    if not requested_time and new_schedule["id"] == current["schedule_id"]:
+                        requested_time = current["preferred_time"]
+                    preferred_time = validate_shift_preferred_time(
+                        new_schedule,
+                        requested_time or new_schedule["start_time"],
+                    )
+                    if not new_schedule["is_available"] and (
+                        new_schedule["id"] != current["schedule_id"]
+                        or preferred_time != current["preferred_time"]
+                        or current["status"] not in ACTIVE_APPOINTMENT_STATUSES
                     ):
                         return jsonify({
                             "error": "That appointment slot is no longer available",
                             "code": "slot_unavailable",
                         }), 409
-                    if new_schedule["schedule_date"] < clinic_today():
-                        return jsonify({"error": "Appointment date cannot be in the past"}), 400
-                    preferred_time = validate_shift_preferred_time(
-                        new_schedule,
-                        clean_field(data, "preferred_time") or new_schedule["start_time"],
-                    )
                     updates.extend([
                         "schedule_id = %s",
                         "doctor_id = %s",
@@ -3594,7 +3818,10 @@ def update_appointment(appointment_id):
                         new_schedule["schedule_date"],
                         preferred_time,
                     ])
-                    if not is_admin:
+                    if not is_admin and (
+                        new_schedule["id"] != current["schedule_id"]
+                        or preferred_time != current["preferred_time"]
+                    ):
                         requested_status = "pending"
 
                 if "clinic_reply" in data:

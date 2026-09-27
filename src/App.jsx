@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import {
   BrowserRouter as Router,
   Routes,
@@ -8,17 +8,27 @@ import {
   useLocation,
   useNavigate,
 } from 'react-router-dom'
-import { WifiOff } from 'lucide-react'
+import { Loader2, WifiOff } from 'lucide-react'
 import BottomNavigation from './components/BottomNavigation'
 import { useAdminSession, useOnlineStatus } from './hooks/useCustomHooks'
-import Home from './pages/Home'
-import Chat from './pages/Chat'
-import Map from './pages/Map'
-import Appointments from './pages/Appointments'
-import ClinicAdmin from './pages/ClinicAdmin'
 import config from './config'
 import { getAdminWorkspacePath } from './services/adminAccess'
 import './App.css'
+
+const Home = lazy(() => import('./pages/Home'))
+const Chat = lazy(() => import('./pages/Chat'))
+const Map = lazy(() => import('./pages/Map'))
+const Appointments = lazy(() => import('./pages/Appointments'))
+const ClinicAdmin = lazy(() => import('./pages/ClinicAdmin'))
+
+function RouteLoading() {
+  return (
+    <div className="route-loading" role="status" aria-live="polite">
+      <Loader2 size={22} aria-hidden="true" />
+      <span>Loading page...</span>
+    </div>
+  )
+}
 
 /**
  * Layout component that wraps all pages with the bottom navigation
@@ -47,7 +57,9 @@ function Layout() {
         </div>
       )}
       <main className="app-main">
-        <Outlet />
+        <Suspense fallback={<RouteLoading />}>
+          <Outlet />
+        </Suspense>
       </main>
       <BottomNavigation />
     </div>

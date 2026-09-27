@@ -19,11 +19,25 @@ def complete_schema_rows():
     ]
 
 
+def active_slot_index_row():
+    return {
+        "is_unique": True,
+        "is_valid": True,
+        "is_ready": True,
+        "key_columns": ["doctor_id", "preferred_date", "preferred_time"],
+        "predicate": "(status = ANY (ARRAY['pending'::text, 'approved'::text, 'confirmed'::text]))",
+    }
+
+
+_DEFAULT_INDEX = object()
+
+
 class FakeCursor:
-    def __init__(self, rows):
+    def __init__(self, rows, index_row):
         self.rows = rows
-        self.query = None
-        self.params = None
+        self.index_row = index_row
+        self.calls = []
+        self.current_query = None
 
     def __enter__(self):
         return self
@@ -32,16 +46,21 @@ class FakeCursor:
         return False
 
     def execute(self, query, params=None):
-        self.query = query
-        self.params = params
+        self.current_query = query
+        self.calls.append((query, params))
 
     def fetchall(self):
         return self.rows
 
+    def fetchone(self):
+        return self.index_row
+
 
 class FakeConnection:
-    def __init__(self, rows):
-        self.schema_cursor = FakeCursor(rows)
+    def __init__(self, rows, index_row=_DEFAULT_INDEX):
+        self.schema_cursor = FakeCursor(
+            rows, active_slot_index_row() if index_row is _DEFAULT_INDEX else index_row
+        )
         self.readonly = False
 
     def set_session(self, readonly=False):
@@ -87,6 +106,33 @@ class SchemaPreflightTests(unittest.TestCase):
         )
         self.assertIn("RLS is disabled: public.doctors", issues)
 
+    def test_active_slot_index_must_be_unique_and_cover_exact_keys(self):
+        row = active_slot_index_row()
+        self.assertEqual(schema_preflight.active_slot_index_issues(row), [])
+        self.assertIn("missing active appointment slot index", schema_preflight.active_slot_index_issues(None)[0])
+        row["is_unique"] = False
+        self.assertIn("invalid active appointment slot index", schema_preflight.active_slot_index_issues(row)[0])
+        row["is_unique"] = True
+        row["is_valid"] = False
+        self.assertIn("invalid active appointment slot index", schema_preflight.active_slot_index_issues(row)[0])
+        row["is_valid"] = True
+        row["is_ready"] = False
+        self.assertIn("invalid active appointment slot index", schema_preflight.active_slot_index_issues(row)[0])
+        row["is_ready"] = True
+        row["key_columns"] = ["schedule_id", "preferred_time"]
+        self.assertIn("invalid active appointment slot index", schema_preflight.active_slot_index_issues(row)[0])
+
+    def test_active_slot_index_predicate_must_include_every_active_status(self):
+        row = active_slot_index_row()
+        row["predicate"] = "(status = ANY (ARRAY['pending'::text, 'approved'::text]))"
+        self.assertIn("invalid active appointment slot predicate", schema_preflight.active_slot_index_issues(row)[0])
+        row["predicate"] = "(status = ANY (ARRAY['pending'::text, 'approved'::text, 'confirmed'::text, 'completed'::text]))"
+        self.assertIn("invalid active appointment slot predicate", schema_preflight.active_slot_index_issues(row)[0])
+        row["predicate"] = None
+        self.assertIn("invalid active appointment slot predicate", schema_preflight.active_slot_index_issues(row)[0])
+        row["predicate"] = active_slot_index_row()["predicate"] + " AND archived_at IS NULL"
+        self.assertIn("invalid active appointment slot predicate", schema_preflight.active_slot_index_issues(row)[0])
+
     def test_database_inspection_is_read_only_and_parameterized(self):
         connection = FakeConnection(complete_schema_rows())
 
@@ -98,10 +144,24 @@ class SchemaPreflightTests(unittest.TestCase):
 
         self.assertEqual(issues, [])
         self.assertTrue(connection.readonly)
-        self.assertIn("columns.table_name = any(%s)", connection.schema_cursor.query)
+        self.assertIn("columns.table_name = any(%s)", connection.schema_cursor.calls[0][0])
         self.assertEqual(
-            connection.schema_cursor.params,
+            connection.schema_cursor.calls[0][1],
             (sorted(schema_preflight.REQUIRED_COLUMNS),),
+        )
+        self.assertIn("pg_catalog.pg_index", connection.schema_cursor.calls[1][0])
+        self.assertEqual(connection.schema_cursor.calls[1][1], (schema_preflight.ACTIVE_SLOT_INDEX,))
+
+    def test_database_inspection_fails_when_booking_index_is_missing(self):
+        connection = FakeConnection(complete_schema_rows(), index_row=None)
+
+        @contextmanager
+        def connection_factory():
+            yield connection
+
+        self.assertIn(
+            "missing active appointment slot index: public.uq_active_appointment_slot",
+            schema_preflight.inspect_schema(connection_factory),
         )
 
     def test_main_hides_database_exception_details(self):
