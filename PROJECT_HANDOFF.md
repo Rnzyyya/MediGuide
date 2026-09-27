@@ -194,16 +194,31 @@ the current doctor specialties.
   without overflow or React errors, and its appointment access-code eye toggled
   correctly. Local API calls were unavailable because no local backend/database
   is configured.
+- Release commit `426365b1` was pushed to `origin/master` and deployed on
+  2026-09-27 after the production index check passed. Render remained healthy
+  and the new startup preflight completed; anonymous month-calendar access now
+  returns 401. A signed-in super-admin read-only sweep returned 200 for paged
+  requests, appointments, month appointments, month schedules, patients, and
+  every archive category. No records or accounts were changed.
+- A fresh post-deploy frontend tab loaded entry asset `index-BBlZZ86Y.js` and
+  passed Home, Chat, Appointments, Map, and Staff Access at 1440x900 and 390x844
+  with correct headings, no app error boundary, and no document overflow. The
+  new appointment access-code eye switched password/text/password with matching
+  accessible labels. The authenticated endpoint sweep used the already signed-
+  in super-admin session; a refreshed new-frontend authenticated UI walkthrough
+  remains a follow-up because clinic credentials are intentionally memory-only.
 
 ## Next work, in priority order
 
-1. The production booking index now passes the documented read-only check, so
-   the pending release can be committed, pushed, and deployed. After deployment,
-   verify backend health and run non-destructive super-admin smoke tests. The
-   user chose not to use the paused staging project. Do not substitute
-   destructive production fixtures for staging; real separate-account/RLS
-   testing remains unverified. Preserve Test Doctor, super-admin, and all other
-   accounts until the user explicitly requests otherwise.
+1. Release `426365b1` is deployed and its public and read-only super-admin smoke
+   checks pass. Next, refresh and sign in to the newly deployed frontend for a
+   non-destructive authenticated UI walkthrough. Authorized clinic staff must
+   add a real future shift before patient booking can be tested end to end; do
+   not invent clinic hours. The user chose not to use the paused staging
+   project. Do not substitute destructive production fixtures for staging;
+   real separate-account/RLS testing remains unverified. Preserve Test Doctor,
+   super-admin, and all other accounts until the user explicitly requests
+   otherwise.
 2. Arrange two independent blinded clinician reviews of the frozen 40-case
    conversation packet, then adjudication. After Phase 1 is locked, obtain
    qualified review of the 42 guidance and escalation items. These are human
