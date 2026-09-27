@@ -46,3 +46,12 @@ test('Lucide icons are decorative or have an accessible name', () => {
 
   assert.deepEqual(violations, [])
 })
+
+test('keyboard-focusable map targets have useful accessible names', () => {
+  const source = fs.readFileSync(path.join(sourceRoot, 'pages', 'Map.jsx'), 'utf8')
+  const markers = [...source.matchAll(/<Marker\b((?:(?!>).)*)>/gs)]
+
+  assert.ok(markers.length >= 2)
+  for (const marker of markers) assert.match(marker[1], /\balt=/)
+  assert.match(source, /aria-label', 'AIC Health Hub San Pablo location map'/)
+})

@@ -74,6 +74,23 @@ function RouteViewport({ positions }) {
   return null
 }
 
+function AccessibleMapSemantics() {
+  const map = useMap()
+
+  useEffect(() => {
+    const container = map.getContainer()
+    container.setAttribute('role', 'region')
+    container.setAttribute('aria-label', 'AIC Health Hub San Pablo location map')
+
+    return () => {
+      container.removeAttribute('role')
+      container.removeAttribute('aria-label')
+    }
+  }, [map])
+
+  return null
+}
+
 function Map() {
   const isAdmin = useAdminSessionStatus()
   const [userLocation, setUserLocation] = useState(null)
@@ -178,18 +195,19 @@ function Map() {
 
       <div className="clinic-map">
         <MapContainer center={center} zoom={17} style={{ height: '100%', width: '100%' }}>
+          <AccessibleMapSemantics />
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
-          <Marker position={center} icon={clinicIcon}>
+          <Marker position={center} icon={clinicIcon} alt={`${clinic.name} location`}>
             <Popup>
               <strong>{clinic.name}</strong><br />
               {clinic.address}
             </Popup>
           </Marker>
           {userLocation && (
-            <Marker position={[userLocation.lat, userLocation.lon]} icon={userIcon}>
+            <Marker position={[userLocation.lat, userLocation.lon]} icon={userIcon} alt="Your current location">
               <Popup>You are here</Popup>
             </Marker>
           )}

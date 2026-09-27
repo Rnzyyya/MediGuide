@@ -228,8 +228,20 @@ the current doctor specialties.
   interactive controls, zero exposed unnamed SVG images, no page-level
   overflow, and no app error boundary. All 161 chat tests, 23 appointment tests,
   6 insights tests, 5 admin-session tests, 5 security-config tests, the new
-  accessibility test, the production build, and `git diff --check` pass. This
-  icon-semantics change still needs deployment and a post-deploy smoke test.
+  accessibility test, the production build, and `git diff --check` pass. Commit
+  `31e51edd` deployed to production, and a fresh cache-disabled production
+  accessibility-tree check repeated the five routes with zero unnamed controls
+  or SVG images, no overflow or app error, and no failed request, console error,
+  or runtime exception.
+- An automated real-Tab traversal then checked 12 focus steps per public route
+  at 390 px. Standard links, buttons, selects, inputs, and textareas retained
+  meaningful accessible names and visible focus styling. Chrome exposed the
+  Leaflet map container with a long inherited name and the clinic marker only
+  as `Marker`, so the local follow-up explicitly names the map region and both
+  clinic/user markers. The rebuilt preview exposes `AIC Health Hub San Pablo
+  location map` and `AIC Health Hub San Pablo City location` in Chrome's
+  accessibility tree. Both accessibility source tests and the production build
+  pass. The map-name follow-up still needs deployment and a production check.
 
 ## Next work, in priority order
 
@@ -259,9 +271,9 @@ the current doctor specialties.
    slow-network, and live behavior before marking the workflow complete.
    Route-level loading reduces the initial production bundle, and the deployed
    public routes pass one fresh, cache-disabled cellular-3G navigation check.
-   The five public routes pass a local accessibility-tree check for control
-   names and decorative icons. Manual keyboard and real screen-reader
-   verification remains open.
+   The five public routes pass deployed accessibility-tree checks for control
+   names and decorative icons plus an automated keyboard-focus traversal. A
+   real screen-reader session and manual keyboard review remain open.
 5. Verify calendar and booking reliability: actual shift-derived timeline,
    doctor/day views, concurrent booking protection, rescheduling rules,
    reminders, and pagination for any other growing operational lists. Request,
