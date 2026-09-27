@@ -204,21 +204,23 @@ the current doctor specialties.
   passed Home, Chat, Appointments, Map, and Staff Access at 1440x900 and 390x844
   with correct headings, no app error boundary, and no document overflow. The
   new appointment access-code eye switched password/text/password with matching
-  accessible labels. The authenticated endpoint sweep used the already signed-
-  in super-admin session; a refreshed new-frontend authenticated UI walkthrough
-  remains a follow-up because clinic credentials are intentionally memory-only.
+  accessible labels. After refreshing to the newest deployed asset
+  `index-CUTlAMBK.js` and signing in again, a read-only super-admin walkthrough
+  passed Calendar, Requests, Appointments, Patient Records, Doctors, Staff,
+  Chatbot Insights, and Archive at 1440x900 and 390x844. Every section retained
+  the authenticated session and expected heading, with no page-level overflow,
+  failed request, console error, runtime exception, or app error boundary. No
+  state-changing control was used and no record or account was changed.
 
 ## Next work, in priority order
 
-1. Release `426365b1` is deployed and its public and read-only super-admin smoke
-   checks pass. Next, refresh and sign in to the newly deployed frontend for a
-   non-destructive authenticated UI walkthrough. Authorized clinic staff must
-   add a real future shift before patient booking can be tested end to end; do
-   not invent clinic hours. The user chose not to use the paused staging
-   project. Do not substitute destructive production fixtures for staging;
-   real separate-account/RLS testing remains unverified. Preserve Test Doctor,
-   super-admin, and all other accounts until the user explicitly requests
-   otherwise.
+1. Release `426365b1` is deployed and its public, read-only API, and responsive
+   super-admin UI smoke checks pass. Authorized clinic staff must add a real
+   future shift before patient booking can be tested end to end; do not invent
+   clinic hours. The user chose not to use the paused staging project. Do not
+   substitute destructive production fixtures for staging; real separate-
+   account/RLS testing remains unverified. Preserve Test Doctor, super-admin,
+   and all other accounts until the user explicitly requests otherwise.
 2. Arrange two independent blinded clinician reviews of the frozen 40-case
    conversation packet, then adjudication. After Phase 1 is locked, obtain
    qualified review of the 42 guidance and escalation items. These are human
