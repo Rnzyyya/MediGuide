@@ -95,6 +95,7 @@ const APPOINTMENT_STATUS_OPTIONS = [
 const APPOINTMENT_RECORD_STATUSES = new Set(['approved', 'confirmed', 'completed'])
 const DOCTOR_SPECIALTIES = ['Physician', 'Orthopedic Specialist']
 const INITIAL_ARCHIVE_PAGES = { patients: 1, appointments: 1, doctors: 1, schedules: 1 }
+const WORKSPACE_STATUS_DISMISS_MS = 5000
 
 function ArchivePagination({ label, page, hasMore, loading, onPageChange }) {
   if (page === 1 && !hasMore) return null
@@ -160,6 +161,14 @@ function messageTimeLabel(value) {
   }).format(date)
 }
 
+function retryTimeLabel(totalSeconds) {
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return minutes > 0
+    ? `${minutes}:${String(seconds).padStart(2, '0')}`
+    : `${seconds}s`
+}
+
 function sortMessages(messages) {
   return [...messages].sort((first, second) => {
     const firstTime = new Date(first.created_at || 0).getTime()
@@ -206,6 +215,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
   const [visiblePasswords, setVisiblePasswords] = useState({})
   const [pendingProfile, setPendingProfile] = useState(null)
   const [isAuthenticating, setIsAuthenticating] = useState(false)
+  const [loginRetrySeconds, setLoginRetrySeconds] = useState(0)
   const [doctors, setDoctors] = useState([])
   const [doctorCandidates, setDoctorCandidates] = useState([])
   const [doctorStaff, setDoctorStaff] = useState(null)
@@ -256,6 +266,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
   const activeTab = allowedSections.some((section) => section.id === requestedSection)
     ? requestedSection
     : allowedSections[0]?.id || 'appointments'
+  const previousActiveTab = useRef(activeTab)
   const listPage = listPageState.section === activeTab && listPageState.status === statusFilter
     ? listPageState.page
     : 1
@@ -328,6 +339,34 @@ function ClinicAdmin({ portalMode = 'staff' }) {
   }, [activeTab, adminSession, requestedSection, setSearchParams])
 
   useEffect(() => {
+    if (!adminSession) {
+      previousActiveTab.current = activeTab
+      return
+    }
+    if (previousActiveTab.current !== activeTab) {
+      previousActiveTab.current = activeTab
+      setStatusMessage('')
+      setError('')
+    }
+  }, [activeTab, adminSession])
+
+  useEffect(() => {
+    if (!adminSession || !statusMessage) return undefined
+    const timeoutId = window.setTimeout(() => {
+      setStatusMessage('')
+    }, WORKSPACE_STATUS_DISMISS_MS)
+    return () => window.clearTimeout(timeoutId)
+  }, [adminSession, statusMessage])
+
+  useEffect(() => {
+    if (loginRetrySeconds <= 0) return undefined
+    const timeoutId = window.setTimeout(() => {
+      setLoginRetrySeconds((current) => Math.max(0, current - 1))
+    }, 1000)
+    return () => window.clearTimeout(timeoutId)
+  }, [loginRetrySeconds])
+
+  useEffect(() => {
     if (adminSession && activeTab === 'insights') {
       setIsLoading(false)
       setError('')
@@ -372,6 +411,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
 
   async function handleAdminLogin(event) {
     event.preventDefault()
+    if (loginRetrySeconds > 0) return
     setIsAuthenticating(true)
     setError('')
     setStatusMessage('')
@@ -388,7 +428,13 @@ function ClinicAdmin({ portalMode = 'staff' }) {
       }
       setAdminSession(session)
     } catch (err) {
-      setError(err.message)
+      if (err.status === 429) {
+        const retrySeconds = Math.max(1, err.retryAfterSeconds || 60)
+        setLoginRetrySeconds(retrySeconds)
+        setError('Too many unsuccessful sign-in attempts. Wait for the countdown before trying again.')
+      } else {
+        setError(err.message)
+      }
     } finally {
       setIsAuthenticating(false)
     }
@@ -1244,12 +1290,14 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                 <button
                   className="appointment-primary-btn"
                   type="submit"
-                  disabled={!authConfigured || isAuthenticating}
+                  disabled={!authConfigured || isAuthenticating || loginRetrySeconds > 0}
                 >
                   {isAuthenticating
                     ? <Loader2 size={18} className="spinning" aria-hidden="true" />
                     : <LogIn size={18} aria-hidden="true" />}
-                  Sign in
+                  {loginRetrySeconds > 0
+                    ? `Try again in ${retryTimeLabel(loginRetrySeconds)}`
+                    : 'Sign in'}
                 </button>
                 <button
                   className="admin-recovery-btn"

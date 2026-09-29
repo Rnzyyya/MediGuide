@@ -145,7 +145,22 @@ export async function signInClinicAdmin(email, password) {
     throw new Error('Clinic admin authentication is not configured')
   }
 
-  const data = await authRequest('/token?grant_type=password', { email, password })
+  const response = await fetch(`${config.API_URL}/api/admin/login`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ email, password }),
+  })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    const error = new Error(data.error || 'Authentication failed')
+    error.code = data.code
+    error.details = data
+    error.status = response.status
+    error.retryAfterSeconds = Number(data.retry_after_seconds || response.headers.get('Retry-After') || 0)
+    throw error
+  }
   const session = normalizeSession(data)
 
   try {

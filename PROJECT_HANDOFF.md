@@ -1,6 +1,6 @@
 # MediGuide handoff
 
-Updated: 2026-09-27. This document preserves the working plan for Codex tasks
+Updated: 2026-09-29. This document preserves the working plan for Codex tasks
 started on another computer. Verify the repository state and any claims below
 before continuing.
 
@@ -244,6 +244,18 @@ the current doctor specialties.
   pass. Commit `6df4dd30` deployed to production; a fresh cache-disabled check
   confirmed both names on the live map with no failed request, runtime error,
   app error boundary, or page-level overflow.
+- Staff password sign-in now goes through a backend endpoint with generic
+  credential errors and supplementary failure throttling: five failed attempts
+  per normalized email/client and 20 failed attempts per client IP in ten
+  minutes. The sixth account attempt returns `429` with `Retry-After`; the UI
+  disables sign-in and displays a countdown, while a successful sign-in clears
+  that account/client bucket. Supabase Auth keeps its own provider-side abuse
+  controls; the app limiter is process-local defense in depth, not a replacement
+  for provider controls. Workspace success notices now clear immediately on
+  section changes and automatically after five seconds. All 267 backend tests,
+  161 chat tests, 23 appointment tests, 6 insights tests, 8 admin-session tests,
+  5 security-config tests, 2 accessibility tests, the production frontend build,
+  and `git diff --check` pass locally. Live deployment verification remains open.
 
 ## Next work, in priority order
 
@@ -254,6 +266,10 @@ the current doctor specialties.
    substitute destructive production fixtures for staging; real separate-
    account/RLS testing remains unverified. Preserve Test Doctor, super-admin,
    and all other accounts until the user explicitly requests otherwise.
+   After deploying the 2026-09-29 auth/notice change, verify the login limiter
+   with a nonexistent email before signing in once with an existing account;
+   do not intentionally lock a real clinic account. Verify notice clearing only
+   during a legitimate staff edit, not by creating production test records.
 2. Arrange two independent blinded clinician reviews of the frozen 40-case
    conversation packet, then adjudication. After Phase 1 is locked, obtain
    qualified review of the 42 guidance and escalation items. These are human

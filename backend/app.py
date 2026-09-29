@@ -142,12 +142,36 @@ class SlidingWindowRateLimiter:
                 self._buckets.popitem(last=False)
             return True, limit - len(timestamps), 0
 
+    def status(self, key, limit, window_seconds, now=None):
+        """Inspect a bucket without counting a new attempt."""
+        current = time.monotonic() if now is None else now
+        cutoff = current - window_seconds
+        with self._lock:
+            timestamps = self._buckets.pop(key, deque())
+            while timestamps and timestamps[0] <= cutoff:
+                timestamps.popleft()
+            if timestamps:
+                self._buckets[key] = timestamps
+            if len(timestamps) >= limit:
+                retry_after = max(1, math.ceil(window_seconds - (current - timestamps[0])))
+                return False, 0, retry_after
+            return True, limit - len(timestamps), 0
+
+    def clear_key(self, key):
+        with self._lock:
+            self._buckets.pop(key, None)
+
     def clear(self):
         with self._lock:
             self._buckets.clear()
 
 
 rate_limiter = SlidingWindowRateLimiter()
+login_failure_limiter = SlidingWindowRateLimiter()
+
+ADMIN_LOGIN_ACCOUNT_LIMIT = 5
+ADMIN_LOGIN_IP_LIMIT = 20
+ADMIN_LOGIN_WINDOW_SECONDS = 10 * 60
 
 
 def rate_limit_identity():
@@ -223,6 +247,30 @@ def supabase_auth_config():
         os.getenv("SUPABASE_URL", "").rstrip("/"),
         os.getenv("SUPABASE_PUBLISHABLE_KEY") or os.getenv("SUPABASE_ANON_KEY", ""),
     )
+
+
+def login_rate_limit_keys(email):
+    client_identity = rate_limit_identity()
+    email_identity = hmac.new(
+        RATE_LIMIT_KEY,
+        f"admin-login:{email}".encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+    return (
+        f"admin_login_account:{client_identity}:{email_identity}",
+        f"admin_login_ip:{client_identity}",
+    )
+
+
+def login_rate_limit_response(retry_after):
+    response = jsonify({
+        "error": "Too many unsuccessful sign-in attempts. Please wait before trying again.",
+        "code": "login_rate_limit_exceeded",
+        "retry_after_seconds": retry_after,
+    })
+    response.status_code = 429
+    response.headers["Retry-After"] = str(retry_after)
+    return response
 
 
 def supabase_storage_config():
@@ -1219,6 +1267,116 @@ def check_password_exposure():
         for candidate, count in [line.split(":", 1)]
     )
     return jsonify({"compromised": compromised})
+
+
+@app.route("/api/admin/login", methods=["POST"])
+def admin_login():
+    if request.content_length and request.content_length > 4096:
+        return jsonify({
+            "error": "Sign-in request is too large.",
+            "code": "login_request_too_large",
+        }), 413
+    payload = request.get_json(silent=True) or {}
+    if not isinstance(payload, dict):
+        payload = {}
+    email = payload.get("email")
+    password = payload.get("password")
+    if (
+        not isinstance(email, str)
+        or not email.strip()
+        or len(email.strip()) > 320
+        or not isinstance(password, str)
+        or not password
+        or len(password) > 128
+    ):
+        return jsonify({
+            "error": "Enter a valid email address and password.",
+            "code": "invalid_login_request",
+        }), 400
+
+    normalized_email = email.strip().lower()
+    account_key, ip_key = login_rate_limit_keys(normalized_email)
+    account_status = login_failure_limiter.status(
+        account_key,
+        ADMIN_LOGIN_ACCOUNT_LIMIT,
+        ADMIN_LOGIN_WINDOW_SECONDS,
+    )
+    ip_status = login_failure_limiter.status(
+        ip_key,
+        ADMIN_LOGIN_IP_LIMIT,
+        ADMIN_LOGIN_WINDOW_SECONDS,
+    )
+    blocked = [status for status in (account_status, ip_status) if not status[0]]
+    if blocked:
+        return login_rate_limit_response(max(status[2] for status in blocked))
+
+    supabase_url, publishable_key = supabase_auth_config()
+    if not supabase_url or not publishable_key:
+        return jsonify({
+            "error": "Clinic staff sign-in is temporarily unavailable.",
+            "code": "admin_auth_unavailable",
+        }), 503
+
+    try:
+        provider_response = requests.post(
+            f"{supabase_url}/auth/v1/token?grant_type=password",
+            headers={
+                "apikey": publishable_key,
+                "Content-Type": "application/json",
+            },
+            json={"email": normalized_email, "password": password},
+            timeout=10,
+        )
+    except requests.RequestException:
+        logging.warning("Supabase staff sign-in is unavailable")
+        return jsonify({
+            "error": "Clinic staff sign-in is temporarily unavailable.",
+            "code": "admin_auth_unavailable",
+        }), 503
+
+    try:
+        provider_data = provider_response.json()
+    except ValueError:
+        provider_data = {}
+
+    if provider_response.status_code != 200:
+        if provider_response.status_code in {400, 401}:
+            login_failure_limiter.check(
+                account_key,
+                ADMIN_LOGIN_ACCOUNT_LIMIT,
+                ADMIN_LOGIN_WINDOW_SECONDS,
+            )
+            login_failure_limiter.check(
+                ip_key,
+                ADMIN_LOGIN_IP_LIMIT,
+                ADMIN_LOGIN_WINDOW_SECONDS,
+            )
+            return jsonify({
+                "error": "The email or password is incorrect.",
+                "code": "invalid_login_credentials",
+            }), 401
+        if provider_response.status_code == 429:
+            try:
+                retry_after = max(
+                    1,
+                    int(provider_response.headers.get("Retry-After", "60") or 60),
+                )
+            except (TypeError, ValueError):
+                retry_after = 60
+            return login_rate_limit_response(retry_after)
+        return jsonify({
+            "error": "Clinic staff sign-in is temporarily unavailable.",
+            "code": "admin_auth_unavailable",
+        }), 503
+
+    if not provider_data.get("access_token"):
+        return jsonify({
+            "error": "Clinic staff sign-in is temporarily unavailable.",
+            "code": "admin_auth_unavailable",
+        }), 503
+
+    login_failure_limiter.clear_key(account_key)
+    return jsonify(provider_data)
 
 
 @app.route("/api/db/health", methods=["GET"])
