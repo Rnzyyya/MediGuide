@@ -1,5 +1,6 @@
 """Direct API authorization matrix with synthetic Auth and staff-directory identities."""
 
+import io
 import unittest
 from contextlib import contextmanager
 from unittest.mock import Mock, patch
@@ -65,7 +66,7 @@ class AuthenticatedAccessMatrixTests(unittest.TestCase):
     def setUp(self):
         self.client = api.app.test_client()
 
-    def call(self, token, method, path, data=None, allow_lists=False):
+    def call(self, token, method, path, data=None, allow_lists=False, multipart=False):
         cursor = SyntheticCursor(allow_lists=allow_lists)
 
         class Connection:
@@ -94,10 +95,16 @@ class AuthenticatedAccessMatrixTests(unittest.TestCase):
 
         headers = {"Authorization": f"Bearer {token}"} if token else {}
         with patch.object(api, "supabase_auth_config", return_value=("https://auth.example.invalid", "synthetic-key")), \
+             patch.object(api, "supabase_storage_config", return_value=("https://storage.example.invalid", "synthetic-service-key")), \
              patch.object(api, "admin_email_allowlist", return_value=set()), \
              patch.object(api.requests, "get", side_effect=auth_response), \
              patch.object(api, "get_connection", connection):
-            response = self.client.open(path, method=method, json=data, headers=headers)
+            request_data = {"method": method, "headers": headers}
+            if multipart:
+                request_data.update(data=data, content_type="multipart/form-data")
+            else:
+                request_data["json"] = data
+            response = self.client.open(path, **request_data)
         return response, cursor.calls
 
     def test_authoritative_staff_role_overrides_forged_metadata(self):
@@ -157,7 +164,10 @@ class AuthenticatedAccessMatrixTests(unittest.TestCase):
             ("GET", "/api/staff?archived=true&page=2", None),
             ("GET", "/api/staff/requests", None),
             ("POST", "/api/staff/requests/staff-b/approve", {"role": "doctor"}),
+            ("POST", "/api/staff/requests/staff-b/decline", {}),
             ("PATCH", "/api/staff/staff-b", {"role": "doctor"}),
+            ("POST", "/api/staff/staff-b/archive", {}),
+            ("POST", "/api/staff/staff-b/restore", {}),
             ("GET", "/api/audit-logs", None),
             ("GET", "/api/chat-feedback/summary", None),
             ("POST", "/api/privacy/retention-cleanup", {}),
@@ -179,9 +189,16 @@ class AuthenticatedAccessMatrixTests(unittest.TestCase):
             ("GET", "/api/patients/patient-{other}", None),
             ("PATCH", "/api/patients/patient-{other}", {"full_name": "Synthetic Patient"}),
             ("POST", "/api/patients/patient-{other}/encounters", {}),
+            ("POST", "/api/patients/patient-{other}/documents", {
+                "title": "Synthetic", "file_url": "https://example.invalid/synthetic.pdf",
+            }),
             ("PATCH", "/api/encounters/encounter-{other}", {"diagnosis": "Synthetic"}),
             ("POST", "/api/encounters/encounter-{other}/amendments", {"reason": "Correction", "amendment": "Synthetic"}),
+            ("POST", "/api/encounters/encounter-{other}/archive", {}),
+            ("POST", "/api/encounters/encounter-{other}/restore", {}),
             ("PATCH", "/api/documents/document-{other}", {"title": "Synthetic"}),
+            ("POST", "/api/documents/document-{other}/archive", {}),
+            ("POST", "/api/documents/document-{other}/restore", {}),
             ("POST", "/api/appointments/appointment-{other}/archive", {}),
             ("POST", "/api/appointments/appointment-{other}/restore", {}),
             ("PATCH", "/api/appointments/appointment-{other}", {"status": "approved"}),
@@ -200,6 +217,24 @@ class AuthenticatedAccessMatrixTests(unittest.TestCase):
                     self.assertEqual(len(calls), 2, calls)
                     self.assertIn(f"doctor-{doctor}", calls[1][1])
                     self.assertTrue(calls[1][0].startswith("select 1"), calls[1][0])
+
+    def test_cross_doctor_private_upload_is_hidden_before_storage_access(self):
+        for doctor, other in (("a", "b"), ("b", "a")):
+            with self.subTest(doctor=doctor):
+                response, calls = self.call(
+                    f"doctor-{doctor}-token",
+                    "POST",
+                    f"/api/appointments/appointment-{other}/documents",
+                    {
+                        "document_type": "doctor_referral",
+                        "file": (io.BytesIO(b"synthetic-image"), "synthetic.png"),
+                    },
+                    multipart=True,
+                )
+                self.assertEqual(response.status_code, 404, response.get_json())
+                self.assertEqual(len(calls), 2, calls)
+                self.assertIn(f"doctor-{doctor}", calls[1][1])
+                self.assertTrue(calls[1][0].startswith("select 1 from appointments"))
 
     def test_secretary_can_register_demographics_but_not_clinical_notes(self):
         denied, calls = self.call("doctor-a-token", "POST", "/api/patients", {})

@@ -261,6 +261,14 @@ the current doctor specialties.
   generic warning and a disabled `Try again in 8:36` countdown. No real account,
   credential, or clinic record was used or changed. Notice clearing remains
   locally tested and should be observed during the next legitimate staff edit.
+- The synthetic direct bearer-token matrix now covers cross-doctor private
+  upload authorization plus staff decline, archive, and restore boundaries.
+  Its 12 matrix tests and five read-only-probe safety tests pass; the complete
+  backend suite passes 273 tests. `backend/live_readonly_access_probe.py`
+  provides an interactive production check that keeps credentials/tokens out
+  of output, calls no application mutation routes, rejects service-role keys,
+  and skips cross-doctor checks instead of creating fixtures when safe target
+  records do not exist. The real multi-role probe has not run yet.
 
 ## Next work, in priority order
 
@@ -273,7 +281,10 @@ the current doctor specialties.
    and all other accounts until the user explicitly requests otherwise.
    The 2026-09-29 login limiter is deployed and verified with a nonexistent
    email. Verify notice clearing only during a legitimate staff edit, not by
-   creating production test records.
+   creating production test records. Run the interactive read-only access probe
+   with the existing doctor A/B, secretary, clinic-admin, and super-admin test
+   accounts; type credentials only into the local terminal and do not share or
+   persist them.
 2. Arrange two independent blinded clinician reviews of the frozen 40-case
    conversation packet, then adjudication. After Phase 1 is locked, obtain
    qualified review of the 42 guidance and escalation items. These are human

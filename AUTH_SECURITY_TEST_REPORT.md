@@ -1,7 +1,8 @@
 # Authenticated API authorization check
 
-Date: 2026-09-26. Environment: local Flask test client, synthetic identities and
-database responses. No production records, real credentials, or network calls.
+Updated: 2026-09-29. Primary environment: local Flask test client, synthetic
+identities and database responses. No production records, real credentials, or
+network calls are used by the automated matrix.
 
 Run from `backend/`:
 
@@ -10,8 +11,8 @@ python -B -m unittest -v test_authenticated_access_matrix
 python -B -m unittest discover -p "test_*.py"
 ```
 
-The direct-request matrix passed 9 tests. The full backend suite passed 193
-tests after this addition. The test harness sends distinct bearer tokens for
+The direct-request matrix now passes 12 tests. The full backend suite passes 273
+tests. The test harness sends distinct bearer tokens for
 doctor A, doctor B, secretary, and clinic admin through the real API routes and
 `authenticate_admin_request`. Supabase Auth responses and the staff directory
 are simulated, so this does not validate real tokens, database RLS, or a live
@@ -25,10 +26,12 @@ deployment.
 | Doctor and secretary calling doctor/schedule management URLs | 403 | 403 |
 | Doctor, secretary, and clinic admin calling staff, audit, permanent-delete, or retention-cleanup URLs | 403 | 403 |
 | Doctor A/B reading or mutating the other doctor's patient, encounter, document, appointment, or conversation by ID | 404 before the data query | 404 before the data query |
+| Doctor A/B uploading a private file to the other doctor's appointment | 404 before Storage is contacted | 404 before Storage is contacted |
 | Doctor A/B bulk lists for patients, appointments, conversations, and appointment documents | Doctor ID bound into every data query | Doctor ID bound into every data query |
 | Doctor registering a shared patient versus secretary submitting demographic-only registration | 403 versus allowed into validation | 403 versus 400 for missing required fields |
 | Secretary submitting clinical notes | 403 | 403 |
 | Clinic admin entering doctor candidate and schedule-management routes | Allowed into route | 200 and 400 for missing required fields |
+| Doctor, secretary, and clinic admin calling staff decline, archive, or restore URLs | 403 before the target query | 403 before the target query |
 
 The approved staging Supabase project `vgbekaotdlxndmupujyd` did not respond
 to its API hostname and the database preflight could not connect on this date.
@@ -45,3 +48,36 @@ the booking index with the read-only SQL in `DEPLOYMENT.md`. Do not run the
 fixture-creating integration scripts or destructive security scans against
 production data. An isolated test environment is optional for development,
 but without one, live role/RLS assurance remains limited.
+
+## Read-only live probe
+
+`live_readonly_access_probe.py` is available for the remaining production
+verification without creating, editing, archiving, or deleting records. Run it
+from `backend/`:
+
+```powershell
+python live_readonly_access_probe.py
+```
+
+The operator types each test account email and password directly into the local
+terminal; password input is hidden and attempted only once per role. Do not put
+passwords, tokens, or service-role keys in chat, command arguments, screenshots,
+or reports. The probe signs in through the deployed application and keeps access
+tokens only in process memory.
+
+For each supplied role it verifies authoritative role resolution, allowed
+read-only clinic routes, clinic-manager boundaries, and super-admin boundaries.
+When both doctor accounts have different assigned appointments, it also verifies
+that cross-doctor patient, conversation, and appointment-document reads return
+404. If no safe target-only production record exists, that portion is explicitly
+skipped rather than creating a fixture.
+
+If the backend `.env` contains `SUPABASE_URL` and a publishable/anon key, the
+probe also checks that direct REST reads of every application table and a
+read-only private Storage listing expose no rows. It refuses to run those checks
+with a service-role key. Output contains only check labels and status codes, not
+patient, staff, message, document, credential, or token data.
+
+This probe is intentionally read-only. It does not validate write-path denial or
+concurrent booking behavior in production; those remain covered synthetically
+until an isolated test environment is available.
