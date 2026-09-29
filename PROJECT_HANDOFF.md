@@ -255,7 +255,12 @@ the current doctor specialties.
   section changes and automatically after five seconds. All 267 backend tests,
   161 chat tests, 23 appointment tests, 6 insights tests, 8 admin-session tests,
   5 security-config tests, 2 accessibility tests, the production frontend build,
-  and `git diff --check` pass locally. Live deployment verification remains open.
+  and `git diff --check` pass locally. Commit `3fffbb03` deployed to production.
+  A reserved nonexistent email returned five generic `401` responses followed
+  by `429` with a 597-second `Retry-After`; the deployed UI then displayed the
+  generic warning and a disabled `Try again in 8:36` countdown. No real account,
+  credential, or clinic record was used or changed. Notice clearing remains
+  locally tested and should be observed during the next legitimate staff edit.
 
 ## Next work, in priority order
 
@@ -266,10 +271,9 @@ the current doctor specialties.
    substitute destructive production fixtures for staging; real separate-
    account/RLS testing remains unverified. Preserve Test Doctor, super-admin,
    and all other accounts until the user explicitly requests otherwise.
-   After deploying the 2026-09-29 auth/notice change, verify the login limiter
-   with a nonexistent email before signing in once with an existing account;
-   do not intentionally lock a real clinic account. Verify notice clearing only
-   during a legitimate staff edit, not by creating production test records.
+   The 2026-09-29 login limiter is deployed and verified with a nonexistent
+   email. Verify notice clearing only during a legitimate staff edit, not by
+   creating production test records.
 2. Arrange two independent blinded clinician reviews of the frozen 40-case
    conversation packet, then adjudication. After Phase 1 is locked, obtain
    qualified review of the 42 guidance and escalation items. These are human
