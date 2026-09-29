@@ -268,7 +268,15 @@ the current doctor specialties.
   provides an interactive production check that keeps credentials/tokens out
   of output, calls no application mutation routes, rejects service-role keys,
   and skips cross-doctor checks instead of creating fixtures when safe target
-  records do not exist. The real multi-role probe has not run yet.
+  records do not exist.
+- On 2026-09-29, that probe ran against two existing production doctor
+  accounts and passed 62 read-only checks with no record changes. Both accounts
+  resolved authoritatively as doctors; application role boundaries passed;
+  cross-doctor conversation, appointment-document, and patient reads returned
+  404 in both directions; and direct Supabase REST/Storage access exposed no
+  rows through either doctor token. The probe was corrected to use `select=*`
+  because staff tables use `user_id` instead of `id`; its five safety tests
+  pass. Live secretary, clinic-admin, and super-admin runs remain open.
 
 ## Next work, in priority order
 
@@ -281,10 +289,11 @@ the current doctor specialties.
    and all other accounts until the user explicitly requests otherwise.
    The 2026-09-29 login limiter is deployed and verified with a nonexistent
    email. Verify notice clearing only during a legitimate staff edit, not by
-   creating production test records. Run the interactive read-only access probe
-   with the existing doctor A/B, secretary, clinic-admin, and super-admin test
-   accounts; type credentials only into the local terminal and do not share or
-   persist them.
+   creating production test records. The doctor A/B application and direct-RLS
+   portions of the interactive probe now pass. Run its remaining read-only
+   checks with existing secretary, clinic-admin, and super-admin accounts when
+   those credentials are available; type credentials only into the local
+   terminal and do not share or persist them.
 2. Arrange two independent blinded clinician reviews of the frozen 40-case
    conversation packet, then adjudication. After Phase 1 is locked, obtain
    qualified review of the 42 guidance and escalation items. These are human

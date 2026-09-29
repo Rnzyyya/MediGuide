@@ -95,6 +95,7 @@ class LiveReadonlyProbeTests(unittest.TestCase):
         storage_call = session.calls[-1]
         self.assertEqual(len(table_calls), len(probe.DIRECT_TABLES))
         self.assertTrue(all(method == "GET" for method, _, _ in table_calls))
+        self.assertTrue(all("?select=*&limit=1" in url for _, url, _ in table_calls))
         self.assertEqual(storage_call[0], "POST")
         self.assertIn("/storage/v1/object/list/", storage_call[1])
         self.assertEqual(storage_call[2]["json"], {"prefix": "", "limit": 1})

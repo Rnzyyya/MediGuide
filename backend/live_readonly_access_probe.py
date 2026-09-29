@@ -213,7 +213,7 @@ def direct_supabase_checks(session, tokens, checks):
             response, payload = request_json(
                 session,
                 "GET",
-                f"{supabase_url}/rest/v1/{table}?select=id&limit=1",
+                f"{supabase_url}/rest/v1/{table}?select=*&limit=1",
                 headers=headers,
             )
             if response.status_code == 200 and payload == []:

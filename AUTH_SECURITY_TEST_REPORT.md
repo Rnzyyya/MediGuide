@@ -33,10 +33,23 @@ deployment.
 | Clinic admin entering doctor candidate and schedule-management routes | Allowed into route | 200 and 400 for missing required fields |
 | Doctor, secretary, and clinic admin calling staff decline, archive, or restore URLs | 403 before the target query | 403 before the target query |
 
-The approved staging Supabase project `vgbekaotdlxndmupujyd` did not respond
-to its API hostname and the database preflight could not connect on this date.
-The user chose automated tests for now. Therefore authenticated tests with
-real separate accounts, PostgreSQL RLS, and storage policies remain open.
+On 2026-09-29, the read-only live probe ran against two existing production
+doctor accounts and passed 62 checks without changing records:
+
+- 28 role-boundary checks confirmed both authoritative roles as `doctor`,
+  allowed the expected clinic reads, and denied manager/super-admin reads.
+- 6 cross-doctor IDOR checks used target-only appointments in both directions.
+  The other doctor's conversation, appointment documents, and patient detail
+  each returned 404.
+- 28 direct Supabase checks used only the browser-safe legacy anon key. For
+  each doctor token, 13 application tables returned no rows or denied access,
+  and the private appointment-document Storage listing was empty or denied.
+
+The probe printed no response records, passwords, access tokens, or API keys.
+Secretary, clinic-admin, and super-admin live accounts were skipped, so their
+production boundaries remain covered by the synthetic matrix rather than this
+live result. The approved staging Supabase project `vgbekaotdlxndmupujyd`
+remains paused by user choice.
 
 On 2026-09-27, the user confirmed staging is paused and chose not to use it.
 The synthetic matrix was extended to paged request, appointment, archive,
@@ -74,9 +87,11 @@ skipped rather than creating a fixture.
 
 If the backend `.env` contains `SUPABASE_URL` and a publishable/anon key, the
 probe also checks that direct REST reads of every application table and a
-read-only private Storage listing expose no rows. It refuses to run those checks
-with a service-role key. Output contains only check labels and status codes, not
-patient, staff, message, document, credential, or token data.
+read-only private Storage listing expose no rows. It selects at most one
+unprinted row with `select=*`, so tables keyed by `user_id` are tested without
+assuming an `id` column. It refuses to run those checks with a service-role key.
+Output contains only check labels and status codes, not patient, staff, message,
+document, credential, or token data.
 
 This probe is intentionally read-only. It does not validate write-path denial or
 concurrent booking behavior in production; those remain covered synthetically
