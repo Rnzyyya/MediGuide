@@ -373,6 +373,18 @@ regression score, not an independent clinical accuracy estimate. The frozen
 clinician packet must remain unseen by developers until independent review and
 adjudication are complete.
 
+### October 3 Priority Copy Regression
+
+October 3 copy-only checkpoint: all 141 development conversations / 225 turns
+still pass with case-set SHA-256
+`965dd6bc7ffb7f5d20a5e4ae1c8da32b6e4e00135daa32fa191a1ae91b1908dc`.
+The week duration label now includes exactly one week, and Filipino fallback
+priority messages match the existing English severity-specific intent. No
+triage thresholds, benchmark cases, or frozen holdout labels changed. The new
+58-row guidance review packet (`2026-10-03-v2`) includes both engines' priority
+wording and remains entirely pending specialist review. Regression results
+cannot establish the clinical correctness of those translations or rules.
+
 ### September 17 Exact Body-Part Regression
 
 The conversation evaluator, backend conversation tests, and offline fallback

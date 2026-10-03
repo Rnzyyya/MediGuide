@@ -42,7 +42,7 @@ const SEVERITY_LABELS = {
 const DURATION_LABELS = {
   acute: 'Today or recent',
   days: 'A few days',
-  chronic: 'More than a week or recurring',
+  chronic: 'A week or longer, or recurring',
   uncertain: 'Not sure',
 }
 

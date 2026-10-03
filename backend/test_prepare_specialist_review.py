@@ -29,7 +29,8 @@ class PrepareSpecialistReviewTests(unittest.TestCase):
             self.assertEqual(manifest["phase_1"]["conversations"], 40)
             self.assertEqual(manifest["phase_1"]["turns"], 55)
             self.assertFalse(manifest["phase_1"]["chatbot_outputs_included"])
-            self.assertEqual(manifest["phase_2"]["rows"], 42)
+            self.assertEqual(manifest["phase_2"]["rows"], 58)
+            self.assertEqual(manifest["phase_2"]["packet_version"], "2026-10-03-v2")
             self.assertTrue(manifest["phase_2"]["chatbot_outputs_included"])
 
             for reviewer in REVIEWER_DIRECTORIES:

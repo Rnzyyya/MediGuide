@@ -1,19 +1,26 @@
 # Chatbot Guidance Clinical Review
 
 Use this workflow to obtain specialist approval for OrthoGuide's self-care,
-safety-screening, and escalation wording. This review is separate from the
+safety-screening, priority, and escalation wording. This review is separate from the
 blinded conversation benchmark: the benchmark measures software behavior,
 while this packet asks whether the patient-facing content is clinically
 appropriate.
 
-The committed packet contains 42 rows:
+The current packet `backend/data/chatbot_guidance_review_packet_v2.csv`
+has version `2026-10-03-v2` and contains 58 rows:
 
 - 22 English and Filipino self-care profiles
 - 8 targeted safety questions
 - 12 same-day, emergency, and crisis escalation messages
+- 16 English and Filipino priority messages across backend and browser fallback
 
-Every row is linked to the current backend runtime content by SHA-256. The
-validator rejects deleted rows, added rows, edited identifiers, stale wording,
+Every row is linked to runtime content by SHA-256. Priority messages come from
+`backend/data/chat_priority_copy.json`, consumed by both engines. Backend
+urgency rules and fallback severity rules are not identical; review each
+engine's wording separately. No triage threshold changed in this version.
+The original 42-row v1 packet is preserved as historical evidence, but cannot
+approve current v2 content. All v2 rows start pending, including unchanged copy.
+The validator rejects deleted rows, added rows, edited identifiers, stale wording,
 or altered hashes. The blank packet deliberately reports
 `ready_for_clinical_use: false`.
 
@@ -25,7 +32,7 @@ clinician-labeled prompts.
 
 ## Reviewer Instructions
 
-1. Give `backend/data/chatbot_guidance_review_packet.csv` to a licensed
+1. Give `backend/data/chatbot_guidance_review_packet_v2.csv` to a licensed
    orthopedic physician who did not write the chatbot rules.
 2. Review both language versions. A qualified Filipino-language reviewer
    should verify the Filipino wording if the physician is not fluent.

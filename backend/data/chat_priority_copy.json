@@ -1,0 +1,38 @@
+{
+  "fallback": {
+    "mild": {
+      "english": {"label": "Mild", "priority": "Monitor", "message": "Monitor symptoms and use basic self-care. Consult the clinic if symptoms persist or worsen."},
+      "filipino": {"label": "Banayad", "priority": "Obserbahan", "message": "Obserbahan ang sintomas at gumamit ng pangkalahatang pangangalaga sa sarili. Kumonsulta sa clinic kung nagpapatuloy o lumalala ang sintomas."}
+    },
+    "moderate": {
+      "english": {"label": "Moderate", "priority": "Clinic visit advised", "message": "Schedule a clinic visit if symptoms continue, swelling is present, or normal activity is affected."},
+      "filipino": {"label": "Katamtaman", "priority": "Mainam na magpa-clinic", "message": "Magpa-schedule ng clinic visit kung nagpapatuloy ang sintomas, may pamamaga, o naaapektuhan ang karaniwang gawain."}
+    },
+    "severe": {
+      "english": {"label": "Severe", "priority": "High priority", "message": "Please seek orthopedic care as soon as possible, especially if movement or walking is limited."},
+      "filipino": {"label": "Malubha", "priority": "Mataas na prayoridad", "message": "Magpatingin para sa orthopedic care sa lalong madaling panahon, lalo na kung hirap gumalaw o maglakad."}
+    },
+    "emergency": {
+      "english": {"label": "Severe", "priority": "Urgent", "message": "Your description includes warning signs that need immediate in-person medical evaluation."},
+      "filipino": {"label": "Malubha", "priority": "Agad na magpatingin", "message": "May babalang palatandaan sa iyong paglalarawan na nangangailangan ng agarang personal na pagsusuri ng healthcare professional."}
+    }
+  },
+  "backend": {
+    "LOW": {
+      "english": {"priority": "Low priority", "message": "Monitor your symptoms. If they persist or worsen, consult a doctor."},
+      "filipino": {"priority": "Banayad na prayoridad", "message": "Obserbahan ang sintomas. Kung nagpapatuloy o lumalala, kumonsulta sa doktor."}
+    },
+    "MEDIUM": {
+      "english": {"priority": "Moderate priority", "message": "Schedule an orthopedic clinic visit within the next few days."},
+      "filipino": {"priority": "Katamtamang prayoridad", "message": "Mainam na magpa-schedule ng clinic visit sa mga susunod na araw."}
+    },
+    "HIGH": {
+      "english": {"priority": "High priority", "message": "Please see a doctor as soon as possible, especially if movement or walking is limited."},
+      "filipino": {"priority": "Mataas na prayoridad", "message": "Magpatingin sa doktor sa lalong madaling panahon, lalo na kung hirap gumalaw o maglakad."}
+    },
+    "EMERGENCY": {
+      "english": {"priority": "Urgent", "message": "Your symptoms include warning signs. Please go to an emergency room or call emergency services."},
+      "filipino": {"priority": "Agad na magpatingin", "message": "May babalang palatandaan sa iyong sintomas. Pumunta sa emergency room o tumawag sa emergency services."}
+    }
+  }
+}

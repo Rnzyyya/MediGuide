@@ -13,6 +13,36 @@ CASES += json.loads((Path(__file__).parent / "data/chat_adversarial_cases.json")
 
 
 class ConversationTests(unittest.TestCase):
+    def test_all_in_one_week_uses_inclusive_duration_wording(self):
+        for message, language, label in (
+            ("my legs hurts and its been a week since it happened and its kinda moderate", "english", "A week or longer, or recurring"),
+            ("Masakit ang binti ko katamtaman isang linggo na", "filipino", "Isang linggo o higit pa, o paulit-ulit"),
+        ):
+            with self.subTest(language=language):
+                result = process_message(message, {"preferred_language": language})
+                self.assertEqual(result["state"]["stage"], "GUIDANCE")
+                self.assertEqual(result["state"]["severity"], "moderate")
+                self.assertEqual(result["state"]["duration"], "chronic")
+                self.assertIn("leg", result["state"]["affected_body_parts"])
+                self.assertIn(label, result["reply"])
+
+    def test_week_duration_chips_use_same_enum(self):
+        from app import detect_duration, duration_chips
+        for language, chip in (("english", "A week or longer"), ("filipino", "Isang linggo o higit pa")):
+            self.assertIn(chip, duration_chips(language))
+            self.assertEqual(detect_duration(chip), "chronic")
+        self.assertEqual(detect_duration("7 days"), "days")
+
+    def test_backend_priority_copy_remains_bound_to_runtime_urgency(self):
+        from unittest.mock import patch
+        from app import CHAT_PRIORITY_COPY, build_guidance_response
+        for urgency, translations in CHAT_PRIORITY_COPY["backend"].items():
+            for language, copy in translations.items():
+                with self.subTest(urgency=urgency, language=language):
+                    with patch("app.mediguide_nlp.determine_urgency", return_value=urgency):
+                        reply = build_guidance_response({"language": language})
+                    self.assertIn(f"<strong>{copy['priority']}:</strong> {copy['message']}", reply)
+
     def test_benchmark_has_balanced_category_and_emergency_coverage(self):
         category_counts = {}
         emergency_counts = {True: 0, False: 0}

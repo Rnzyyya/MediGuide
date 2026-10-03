@@ -1,4 +1,5 @@
 import { affirmedText, orthopedicWarning } from './chatText.js'
+import priorityCopy from '../../backend/data/chat_priority_copy.json' with { type: 'json' }
 
 export const ORTHOPEDIC_CATEGORIES = {
   joint_pain: {
@@ -450,34 +451,8 @@ export function classifyDuration(message) {
   return candidates.sort((left, right) => right[0] - left[0])[0]?.[1] || null
 }
 
-export function getSeverityGuidance(severity, hasRedFlags = false) {
-  if (hasRedFlags) {
-    return {
-      label: 'Severe',
-      priority: 'Urgent',
-      message: 'Your description includes warning signs that need immediate in-person medical evaluation.',
-    }
-  }
-
-  if (severity === 'severe') {
-    return {
-      label: 'Severe',
-      priority: 'High priority',
-      message: 'Please seek orthopedic care as soon as possible, especially if movement or walking is limited.',
-    }
-  }
-
-  if (severity === 'moderate') {
-    return {
-      label: 'Moderate',
-      priority: 'Clinic visit advised',
-      message: 'Schedule a clinic visit if symptoms continue, swelling is present, or normal activity is affected.',
-    }
-  }
-
-  return {
-    label: 'Mild',
-    priority: 'Monitor',
-    message: 'Monitor symptoms and use basic self-care. Consult the clinic if symptoms persist or worsen.',
-  }
+export function getSeverityGuidance(severity, hasRedFlags = false, language = 'english') {
+  const level = hasRedFlags ? 'emergency' : (['moderate', 'severe'].includes(severity) ? severity : 'mild')
+  const translations = priorityCopy.fallback[level]
+  return { ...(translations[language] || translations.english) }
 }

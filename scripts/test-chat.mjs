@@ -17,7 +17,58 @@ import {
   createChatFeedbackContext,
 } from '../src/services/chatFeedback.js'
 import { laterality, requestedLanguage, retractSymptoms } from '../src/services/chatText.js'
-import { classifyDuration } from '../src/services/orthopedicKnowledge.js'
+import { classifyDuration, getSeverityGuidance } from '../src/services/orthopedicKnowledge.js'
+
+test('all-in-one week descriptions keep context and use an inclusive duration label', () => {
+  for (const [message, language, duration] of [
+    ["my legs hurts and its been a week since it happened and its kinda moderate", 'english', 'A week or longer, or recurring'],
+    ['Masakit ang binti ko katamtaman isang linggo na', 'filipino', 'Isang linggo o higit pa, o paulit-ulit'],
+  ]) {
+    const result = fallbackOrthopedicReply(message, { preferred_language: language })
+    assert.equal(result.newState.stage, 'GUIDANCE')
+    assert.equal(result.newState.severity, 'moderate')
+    assert.equal(result.newState.duration, 'chronic')
+    assert.ok(result.newState.affected_body_parts.includes('leg'))
+    assert.ok(result.botReply.includes(duration))
+    const prefill = createAppointmentPrefill(createChatBookingDraft(result.newState))
+    assert.ok(prefill.symptom_description.includes('Duration: A week or longer, or recurring'))
+    assert.ok(!result.botReply.includes('More than a week'))
+    assert.ok(!result.botReply.includes('Mahigit isang linggo'))
+  }
+})
+
+test('Filipino fallback guidance reflects severity and retains emergency precedence', () => {
+  const priorities = new Set()
+  for (const [severity, rating] of [['mild', '3/10'], ['moderate', '5/10'], ['severe', '9/10']]) {
+    const copy = getSeverityGuidance(severity, false, 'filipino')
+    const result = fallbackOrthopedicReply(`Masakit tuhod ko ${rating} ilang araw na`)
+    assert.equal(result.newState.stage, 'GUIDANCE')
+    assert.equal(result.newState.severity, severity)
+    assert.ok(result.botReply.includes(`<strong>${copy.priority}:</strong> ${copy.message}`))
+    priorities.add(copy.message)
+  }
+  assert.equal(priorities.size, 3)
+  assert.equal(getSeverityGuidance('moderate').message, 'Schedule a clinic visit if symptoms continue, swelling is present, or normal activity is affected.')
+  assert.equal(getSeverityGuidance('mild', true, 'filipino').priority, 'Agad na magpatingin')
+  const emergency = fallbackOrthopedicReply('Masakit tuhod ko 3/10 ilang araw na at hindi ako makahinga')
+  assert.equal(emergency.isEmergency, true)
+  assert.ok(!emergency.botReply.includes('chat-guidance-details'))
+})
+
+test('week-inclusive duration chips and uncertain summaries retain the legacy enum', () => {
+  for (const [language, chip, summary] of [
+    ['english', 'A week or longer', 'A week or longer, or recurring'],
+    ['filipino', 'Isang linggo o higit pa', 'Isang linggo o higit pa, o paulit-ulit'],
+  ]) {
+    const pending = fallbackOrthopedicReply('My knee hurts 5/10', { preferred_language: language })
+    assert.ok(pending.showChips.includes(chip))
+    assert.equal(fallbackOrthopedicReply(chip, pending.newState).newState.duration, 'chronic')
+    let uncertain = fallbackOrthopedicReply('My knee hurts for a week', { preferred_language: language })
+    uncertain = fallbackOrthopedicReply("I don't know", uncertain.newState)
+    assert.ok(uncertain.botReply.includes(summary))
+    assert.ok(!uncertain.botReply.includes('chat-guidance-details'))
+  }
+})
 
 test('language request is explicit and bounded', () => {
   assert.equal(requestedLanguage('English please'), 'english')

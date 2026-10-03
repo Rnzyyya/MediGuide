@@ -18,6 +18,8 @@ generative-LLM chatbot. Clinical validation remains pending.
 - `backend/chat_conversation.py`: context extraction and missing-field questions.
 - `backend/data/chat_rules.json`: shared typo aliases, bounded negation rules,
   and warning patterns consumed by Python and JavaScript.
+- `backend/data/chat_priority_copy.json`: version-reviewed priority wording
+  for each engine and language, without changing either engine's triage rules.
 
 ## Conversation Contract
 
@@ -44,6 +46,13 @@ for corrections. Context is bounded; this is not unlimited memory.
 Example: `Masakit tuhod ko, 6/10, ilang araw na` identifies knee pain,
 moderate reported severity, and a duration of days without asking again for
 those details. It does not diagnose the cause of knee pain.
+
+`my legs hurts and its been a week since it happened and its kinda moderate`
+also reaches guidance without asking again for supplied details. Week-based
+and recurring descriptions retain the legacy `chronic` enum but are displayed
+as "A week or longer, or recurring" / "Isang linggo o higit pa, o paulit-ulit".
+This is a coarse software duration bucket, not a clinical chronic-pain label.
+The fallback now displays duration in the assessment and booking summaries.
 
 Messages remain in React state, not persistent chat-history storage. Normal
 messages can be sent to the configured backend after consent. Avoid identifiable
@@ -81,10 +90,18 @@ and DOM checks at 320, 390, and 1280 pixels showed no horizontal page overflow.
 The production frontend build passes. These checks do not establish clinical
 accuracy, a real screen-reader result, or production deployment verification.
 
-The audit also identified a remaining copy discrepancy: the Filipino browser
-fallback uses one generic priority sentence instead of the severity-specific
-English messages. Align that wording and version the clinical-content review
-materials before treating bilingual priority guidance as equivalent.
+The October 3 priority-copy update replaces the generic Filipino fallback
+sentence with severity-specific translations of the existing English advice.
+Backend priority text and both engines' emergency-first routing are unchanged.
+The current guidance packet is `backend/data/chatbot_guidance_review_packet_v2.csv`:
+58 pending rows, including 16 priority messages across both engines and
+languages, version `2026-10-03-v2`. The original v1 and blinded holdout remain
+byte-for-byte unchanged. Automated checks pass: 167 chat tests, 287 backend
+tests, 23 appointment tests, 2 accessibility-source tests, the unchanged
+141-conversation / 225-turn benchmark, and the frontend build. Local browser
+verification covers the all-in-one message, booking duration, and Filipino
+priority responses. Screenshots and DOM checks at 320/390/1280 pixels show no
+horizontal page overflow. This is not clinician approval or a deployed smoke test.
 
 Do not report real-world effectiveness until qualified reviewers complete and
 adjudicate these packets. See `NLP_EVALUATION.md` for the precise scope and
@@ -94,7 +111,7 @@ Create the ordered, two-phase handoff without exposing chatbot output during
 blinded labeling:
 
 ```powershell
-python -B backend/prepare_specialist_review.py --output-dir output/specialist-review-round-1
+python -B backend/prepare_specialist_review.py --output-dir output/specialist-review-2026-10-03-v2
 ```
 
 The generated coordinator checklist keeps the holdout and content-review phases

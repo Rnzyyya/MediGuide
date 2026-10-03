@@ -96,6 +96,13 @@ function affectedPartText(analysis, language) {
     .join(', ')
 }
 
+function durationLabel(duration, language) {
+  const values = language === 'filipino'
+    ? { acute: 'Ngayon o kamakailan', days: 'Ilang araw', chronic: 'Isang linggo o higit pa, o paulit-ulit' }
+    : { acute: 'Today or recent', days: 'A few days', chronic: 'A week or longer, or recurring' }
+  return values[duration] || ''
+}
+
 function knownDetailSummary(state, language) {
   const details = []
   if (state.severity && !state.severity_uncertain) {
@@ -105,10 +112,7 @@ function knownDetailSummary(state, language) {
     details.push(`${language === 'filipino' ? 'Tindi' : 'Severity'}: ${values[state.severity]}`)
   }
   if (state.duration && !state.duration_uncertain) {
-    const values = language === 'filipino'
-      ? { acute: 'Ngayon o kamakailan', days: 'Ilang araw', chronic: 'Mahigit isang linggo o paulit-ulit' }
-      : { acute: 'Today or recent', days: 'A few days', chronic: 'More than a week or recurring' }
-    details.push(`${language === 'filipino' ? 'Tagal' : 'Duration'}: ${values[state.duration]}`)
+    details.push(`${language === 'filipino' ? 'Tagal' : 'Duration'}: ${durationLabel(state.duration, language)}`)
   }
   if (!details.length) return ''
   return `<strong>${language === 'filipino' ? 'Naintindihan ko' : 'What I understood'}:</strong> ${details.join('; ')}. `
@@ -195,9 +199,10 @@ function buildFallbackGuidance(state, durationText) {
   const severity = state.severity
     || classifySeverity(`${state.originalMessage || ''} ${durationText}`)
     || 'moderate'
-  const severityGuidance = getSeverityGuidance(severity, analysis.redFlags.length > 0)
   const category = analysis.primary
   const language = state.language || 'english'
+  const severityGuidance = getSeverityGuidance(severity, analysis.redFlags.length > 0, language)
+  const duration = durationLabel(state.duration, language)
   const affectedPart = affectedPartText(analysis, language)
 
   if (!category) {
@@ -230,6 +235,7 @@ function buildFallbackGuidance(state, durationText) {
         <div><dt>Orthopedic concern</dt><dd>${category.label}</dd></div>
         ${affectedPart ? `<div><dt>Affected body part</dt><dd>${affectedPart}</dd></div>` : ''}
         <div><dt>Symptom severity</dt><dd>${severityGuidance.label}</dd></div>
+        ${duration ? `<div><dt>Duration</dt><dd>${duration}</dd></div>` : ''}
       </dl>
       ${redFlags}
       <details class="chat-guidance-details">
@@ -240,11 +246,12 @@ function buildFallbackGuidance(state, durationText) {
       <p class="chat-assessment-disclaimer"><em>This is not a medical diagnosis and is not a substitute for consultation with a licensed healthcare professional.</em></p>
     `.trim()
   const filipinoReply = `
-      <p class="chat-assessment-priority"><strong>Payo sa prayoridad:</strong> Magpatingin agad kung lumalala o nalilimitahan ang galaw.</p>
+      <p class="chat-assessment-priority"><strong>${severityGuidance.priority}:</strong> ${severityGuidance.message}</p>
       <dl class="chat-assessment-summary">
         <div><dt>Orthopedic concern</dt><dd>${category.labelFil || category.label}</dd></div>
         ${affectedPart ? `<div><dt>Apektadong bahagi</dt><dd>${affectedPart}</dd></div>` : ''}
-        <div><dt>Tindi ng sintomas</dt><dd>${{ mild: 'Banayad', moderate: 'Katamtaman', severe: 'Malubha' }[severity]}</dd></div>
+        <div><dt>Tindi ng sintomas</dt><dd>${severityGuidance.label}</dd></div>
+        ${duration ? `<div><dt>Tagal</dt><dd>${duration}</dd></div>` : ''}
       </dl>
       ${redFlags}
       <details class="chat-guidance-details">
@@ -510,17 +517,17 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
         return {
           botReply: acknowledgment + pickFallback(
             language,
-            "I could not determine when it started. Choose Today or recent, A few days, or More than a week or recurring. Choose I don't know if you are unsure.",
-            'Hindi ko matukoy kung kailan ito nagsimula. Piliin ang Ngayon o kamakailan, Ilang araw, o Mahigit isang linggo o paulit-ulit. Piliin ang Hindi ko alam kung hindi ka sigurado.',
+            "I could not determine when it started. Choose Today or recent, A few days, or A week or longer, or recurring. Choose I don't know if you are unsure.",
+            'Hindi ko matukoy kung kailan ito nagsimula. Piliin ang Ngayon o kamakailan, Ilang araw, o Isang linggo o higit pa, o paulit-ulit. Piliin ang Hindi ko alam kung hindi ka sigurado.',
           ),
           newState: { ...context, stage: 'ASK_DURATION' },
-          showChips: language === 'filipino' ? ['Ngayon lang', 'Ilang araw', 'Mahigit isang linggo', 'Hindi ko alam'] : ['Today', 'A few days', 'More than a week', "I don't know"],
+          showChips: language === 'filipino' ? ['Ngayon lang', 'Ilang araw', 'Isang linggo o higit pa', 'Hindi ko alam'] : ['Today', 'A few days', 'A week or longer', "I don't know"],
           source: 'fallback',
         }
       }
     } else return {
       botReply: acknowledgment + severityTransition + pickFallback(language, 'When did this start?', 'Kailan ito nagsimula?'),
-      newState: { ...context, stage: 'ASK_DURATION' }, showChips: language === 'filipino' ? ['Ngayon lang', 'Ilang araw', 'Mahigit isang linggo', 'Hindi ko alam'] : ['Today', 'A few days', 'More than a week', "I don't know"], source: 'fallback',
+      newState: { ...context, stage: 'ASK_DURATION' }, showChips: language === 'filipino' ? ['Ngayon lang', 'Ilang araw', 'Isang linggo o higit pa', 'Hindi ko alam'] : ['Today', 'A few days', 'A week or longer', "I don't know"], source: 'fallback',
     }
   }
   const safetyScreen = safetyScreenFor(context, analysis)

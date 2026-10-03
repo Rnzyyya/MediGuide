@@ -55,9 +55,14 @@ conversational performance, not diagnostic accuracy.
 From the repository root:
 
 ```powershell
-python -B backend/prepare_specialist_review.py --output-dir output/specialist-review-round-1
+python -B backend/prepare_specialist_review.py --output-dir output/specialist-review-2026-10-03-v2
 ```
 
 The command refuses to overwrite an existing directory and fails if either
 source packet is stale, already labeled, incomplete, or inconsistent with the
 current runtime content.
+
+The current bundle uses the unchanged blinded holdout and the 58-row
+`2026-10-03-v2` guidance packet. The manifest records the guidance version as
+well as both fingerprints. Existing v1 packets and distributed bundles remain
+unchanged; do not transfer their approval to revised content.

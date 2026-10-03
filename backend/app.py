@@ -12,6 +12,7 @@ import time
 from collections import OrderedDict, deque
 from datetime import date, datetime, timedelta, timezone
 from functools import wraps
+from pathlib import Path
 from urllib.parse import quote, urlparse
 
 import requests
@@ -32,6 +33,10 @@ from chat_conversation import prepare_state
 
 
 load_dotenv()
+
+CHAT_PRIORITY_COPY = json.loads(
+    (Path(__file__).resolve().parent / "data" / "chat_priority_copy.json").read_text(encoding="utf-8")
+)
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 11 * 1024 * 1024
@@ -945,13 +950,13 @@ def duration_label(duration, language):
         "english": {
             "acute": "Today or recent",
             "days": "A few days",
-            "chronic": "More than a week or recurring",
+            "chronic": "A week or longer, or recurring",
             "unknown": "Not specified",
         },
         "filipino": {
             "acute": "Ngayon o kamakailan",
             "days": "Ilang araw",
-            "chronic": "Mahigit isang linggo o paulit-ulit",
+            "chronic": "Isang linggo o higit pa, o paulit-ulit",
             "unknown": "Hindi nabanggit",
         },
     }
@@ -969,8 +974,8 @@ def severity_chips(language):
 def duration_chips(language):
     return pick(
         language,
-        ["Just today", "A few days", "More than a week", "I don't know"],
-        ["Ngayon lang", "Ilang araw", "Mahigit isang linggo", "Hindi ko alam"],
+        ["Just today", "A few days", "A week or longer", "I don't know"],
+        ["Ngayon lang", "Ilang araw", "Isang linggo o higit pa", "Hindi ko alam"],
     )
 
 
@@ -1118,25 +1123,13 @@ def build_guidance_response(state):
         severity,
     )
 
+    priority_copy = CHAT_PRIORITY_COPY["backend"][urgency][language]
+    urgency_text = (
+        f"<strong>{html.escape(priority_copy['priority'])}:</strong> "
+        f"{html.escape(priority_copy['message'])}"
+    )
+
     if language == "filipino":
-        urgency_text = {
-            "EMERGENCY": (
-                "<strong>Agad na magpatingin:</strong> May babalang palatandaan sa "
-                "iyong sintomas. Pumunta sa emergency room o tumawag sa emergency services."
-            ),
-            "HIGH": (
-                "<strong>Mataas na prayoridad:</strong> Magpatingin sa doktor sa lalong madaling panahon, "
-                "lalo na kung hirap gumalaw o maglakad."
-            ),
-            "MEDIUM": (
-                "<strong>Katamtamang prayoridad:</strong> Mainam na magpa-schedule ng clinic visit "
-                "sa mga susunod na araw."
-            ),
-            "LOW": (
-                "<strong>Banayad na prayoridad:</strong> Obserbahan ang sintomas. "
-                "Kung nagpapatuloy o lumalala, kumonsulta sa doktor."
-            ),
-        }[urgency]
         symptoms_text = ", ".join(symptoms) if symptoms else "Hindi nabanggit"
         affected_parts = state.get("affected_body_parts", [])
         specific_parts = [
@@ -1167,24 +1160,6 @@ def build_guidance_response(state):
 <p class="chat-assessment-disclaimer"><em>Hindi ito diagnosis at hindi kapalit ng konsultasyon sa lisensyadong healthcare professional.</em></p>
 """.strip()
 
-    urgency_text = {
-        "EMERGENCY": (
-            "<strong>Urgent:</strong> Your symptoms include warning signs. "
-            "Please go to an emergency room or call emergency services."
-        ),
-        "HIGH": (
-            "<strong>High priority:</strong> Please see a doctor as soon as possible, "
-            "especially if movement or walking is limited."
-        ),
-        "MEDIUM": (
-            "<strong>Moderate priority:</strong> Schedule an orthopedic clinic visit "
-            "within the next few days."
-        ),
-        "LOW": (
-            "<strong>Low priority:</strong> Monitor your symptoms. If they persist "
-            "or worsen, consult a doctor."
-        ),
-    }[urgency]
     symptoms_text = ", ".join(symptoms) if symptoms else "Not specified"
     affected_parts = state.get("affected_body_parts", [])
     specific_parts = [
@@ -4796,8 +4771,8 @@ def process_message(message, state):
                 return {
                     "reply": acknowledgment + pick(
                         language,
-                        "I could not determine when it started. Choose Today or recent, A few days, or More than a week or recurring. Choose I don't know if you are unsure.",
-                        "Hindi ko matukoy kung kailan ito nagsimula. Piliin ang Ngayon o kamakailan, Ilang araw, o Mahigit isang linggo o paulit-ulit. Piliin ang Hindi ko alam kung hindi ka sigurado.",
+                        "I could not determine when it started. Choose Today or recent, A few days, or A week or longer, or recurring. Choose I don't know if you are unsure.",
+                        "Hindi ko matukoy kung kailan ito nagsimula. Piliin ang Ngayon o kamakailan, Ilang araw, o Isang linggo o higit pa, o paulit-ulit. Piliin ang Hindi ko alam kung hindi ka sigurado.",
                     ),
                     "state": {**context, "stage": "ASK_DURATION"},
                     "chips": duration_chips(language),

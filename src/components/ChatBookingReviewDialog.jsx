@@ -99,7 +99,7 @@ function ChatBookingReviewDialog({ draft, onChange, onCancel, onContinue }) {
               <option value="">Not recorded</option>
               <option value="acute">Today or recent</option>
               <option value="days">A few days</option>
-              <option value="chronic">More than a week or recurring</option>
+              <option value="chronic">A week or longer, or recurring</option>
               <option value="uncertain">Not sure</option>
             </select>
           </label>

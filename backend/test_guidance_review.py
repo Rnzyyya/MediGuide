@@ -1,6 +1,9 @@
 import csv
 import io
 import unittest
+from pathlib import Path
+
+from app import CHAT_PRIORITY_COPY
 
 from guidance_review import (
     COLUMNS,
@@ -24,18 +27,39 @@ class GuidanceReviewTests(unittest.TestCase):
     def test_committed_packet_covers_runtime_content_and_starts_pending(self):
         rows, report = inspect_review_packet()
 
-        self.assertEqual(len(rows), 42)
+        self.assertEqual(len(rows), 58)
         self.assertEqual(report["review_type_counts"], {
             "escalation-message": 12,
             "guidance": 22,
             "safety-question": 8,
+            "priority-message": 16,
         })
-        self.assertEqual(report["language_counts"], {"english": 21, "filipino": 21})
-        self.assertEqual(report["decision_counts"], {"pending-specialist-review": 42})
+        self.assertEqual(report["language_counts"], {"english": 29, "filipino": 29})
+        self.assertEqual(report["decision_counts"], {"pending-specialist-review": 58})
+        self.assertEqual(report["packet_version"], "2026-10-03-v2")
         self.assertFalse(report["all_rows_reviewed"])
         self.assertFalse(report["ready_for_clinical_use"])
         self.assertEqual(len(report["source_csv_sha256"]), 64)
         self.assertEqual(len(report["content_set_sha256"]), 64)
+
+    def test_priority_review_covers_both_runtime_catalogs(self):
+        rows = {row["item_id"]: row for row in canonical_review_items()}
+        for engine, levels in CHAT_PRIORITY_COPY.items():
+            for level, translations in levels.items():
+                for language, copy in translations.items():
+                    suffix = "EN" if language == "english" else "FIL"
+                    row = rows[f"PRIORITY-{engine.upper()}-{level.upper()}-{suffix}"]
+                    self.assertEqual(row["current_content"], f"{copy['priority']}: {copy['message']}")
+                    self.assertEqual(row["review_type"], "priority-message")
+
+    def test_old_packet_cannot_approve_new_runtime_content(self):
+        frozen = Path(__file__).parent / "data/chatbot_guidance_review_packet.csv"
+        with self.assertRaises(ValueError):
+            inspect_review_packet(frozen)
+        rows = canonical_review_items()
+        rows[0]["packet_version"] = "2026-09-14-v1"
+        with self.assertRaisesRegex(ValueError, "packet_version"):
+            parse_review_rows(reader(rows))
 
     def test_rejects_runtime_content_or_hash_drift(self):
         rows = canonical_review_items()

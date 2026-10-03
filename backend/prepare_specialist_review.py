@@ -12,17 +12,17 @@ from clinician_holdout import (
     source_csv_sha256,
     validate_review_size,
 )
-from guidance_review import inspect_review_packet
+from guidance_review import DEFAULT_PACKET_PATH, inspect_review_packet
 
 
 BACKEND_DIRECTORY = Path(__file__).resolve().parent
 ROOT_DIRECTORY = BACKEND_DIRECTORY.parent
 DEFAULT_HOLDOUT_PACKET = BACKEND_DIRECTORY / "data" / "clinician_holdout_review_packet.csv"
 DEFAULT_HOLDOUT_GUIDE = BACKEND_DIRECTORY / "CLINICIAN_REVIEWER_GUIDE.md"
-DEFAULT_GUIDANCE_PACKET = BACKEND_DIRECTORY / "data" / "chatbot_guidance_review_packet.csv"
+DEFAULT_GUIDANCE_PACKET = DEFAULT_PACKET_PATH
 DEFAULT_GUIDANCE_GUIDE = ROOT_DIRECTORY / "CHATBOT_GUIDANCE_REVIEW.md"
 DEFAULT_COORDINATOR_GUIDE = ROOT_DIRECTORY / "SPECIALIST_REVIEW_HANDOFF.md"
-BUNDLE_VERSION = "2026-09-20-v1"
+BUNDLE_VERSION = "2026-10-03-v2"
 MANIFEST_NAME = "specialist_review_manifest.json"
 
 PHASE_ONE_DIRECTORY = "phase-1-blinded-holdout"
@@ -119,6 +119,7 @@ def prepare_specialist_review_bundle(
             "reviewer_files_sha256": reviewer_hashes,
         },
         "phase_2": {
+            "packet_version": guidance_report["packet_version"],
             "rows": guidance_report["rows"],
             "review_type_counts": guidance_report["review_type_counts"],
             "language_counts": guidance_report["language_counts"],

@@ -9,13 +9,13 @@ from collections import Counter
 from datetime import date
 from pathlib import Path
 
-from app import SAFETY_SCREEN_COPY, process_message, safety_screen_result
+from app import CHAT_PRIORITY_COPY, SAFETY_SCREEN_COPY, process_message, safety_screen_result
 from nlp_engine import mediguide_nlp
 
 
 DATA_DIRECTORY = Path(__file__).resolve().parent / "data"
-DEFAULT_PACKET_PATH = DATA_DIRECTORY / "chatbot_guidance_review_packet.csv"
-PACKET_VERSION = "2026-09-14-v1"
+DEFAULT_PACKET_PATH = DATA_DIRECTORY / "chatbot_guidance_review_packet_v2.csv"
+PACKET_VERSION = "2026-10-03-v2"
 COLUMNS = (
     "packet_version",
     "item_id",
@@ -34,13 +34,16 @@ COLUMNS = (
 )
 LANGUAGES = ("english", "filipino")
 LANGUAGE_CODES = {"english": "EN", "filipino": "FIL"}
-REVIEW_TYPES = {"guidance", "safety-question", "escalation-message"}
+REVIEW_TYPES = {"guidance", "safety-question", "escalation-message", "priority-message"}
 EXPECTED_ACTIONS = {
     "general-guidance",
     "ask-safety",
     "same-day-assessment",
     "emergency-assessment",
     "crisis-support",
+    "monitor",
+    "clinic-assessment",
+    "prompt-assessment",
 }
 DECISIONS = {
     "pending-specialist-review",
@@ -133,6 +136,24 @@ def _direct_escalation_reply(message, language):
 
 def canonical_review_items():
     rows = []
+    priority_actions = {
+        "mild": "monitor", "LOW": "monitor",
+        "moderate": "clinic-assessment", "MEDIUM": "clinic-assessment",
+        "severe": "prompt-assessment", "HIGH": "prompt-assessment",
+        "emergency": "emergency-assessment", "EMERGENCY": "emergency-assessment",
+    }
+    for engine, levels in CHAT_PRIORITY_COPY.items():
+        for level, translations in levels.items():
+            for language in LANGUAGES:
+                copy = translations[language]
+                rows.append(_row(
+                    f"PRIORITY-{engine.upper()}-{level.upper()}",
+                    "priority-message",
+                    language,
+                    f"{engine} guidance priority wording at level {level}; triage rules are unchanged",
+                    priority_actions[level],
+                    f"{copy['priority']}: {copy['message']}",
+                ))
     for profile_id, category, body_parts, symptoms, scenario in GUIDANCE_PROFILES:
         for language in LANGUAGES:
             content = _numbered(

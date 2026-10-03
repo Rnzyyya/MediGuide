@@ -316,11 +316,23 @@ response is pending. That UI flow was verified in the local browser.
 All 164 browser chat tests, 282 backend tests, the
 141-conversation / 225-turn development benchmark, and the frontend build pass.
 The local browser flow and 320/390/1280-pixel layouts were checked without
-horizontal overflow. No frozen clinician packets were changed. Next address
-the generic Filipino fallback priority copy so it reflects the existing
-severity-specific guidance, with a new versioned content-review packet; then
-continue keyboard and assistive-technology UX checks. Neither this checkpoint
+horizontal overflow. No frozen clinician packets were changed. Neither this checkpoint
 nor passing regressions establish clinical accuracy or a deployed smoke test.
+
+The next October 3 checkpoint fixes the week-exclusive duration label in both
+engines, chips, and booking review, and adds duration to fallback guidance.
+Filipino fallback priority advice now reflects severity with translations of
+the existing English copy. Both engines load their priority text from a shared
+catalog; their urgency/routing rules are unchanged. The new guidance packet is
+`chatbot_guidance_review_packet_v2.csv`, version `2026-10-03-v2`, with 58 pending
+rows including 16 backend/fallback priority messages. Frozen v1 and blinded
+holdout files remain byte-for-byte unchanged, with no approvals transferred.
+All 167 chat tests, 287 backend tests, 23 appointment tests, 2 accessibility
+source tests, the unchanged 141-conversation / 225-turn benchmark, and the build
+pass. The all-in-one English example, booking duration, and Filipino priority
+advice were verified in the local fallback UI, with 320/390/1280-pixel layout
+checks showing no horizontal overflow. Next: keyboard and assistive-
+technology chatbot UX checks; real screen-reader and clinical review remain open.
 
 1. Release `426365b1` is deployed and its public, read-only API, and responsive
    super-admin UI smoke checks pass. Authorized clinic staff must add a real
@@ -341,7 +353,8 @@ nor passing regressions establish clinical accuracy or a deployed smoke test.
    clinician review remain unavailable.
 2. Arrange two independent blinded clinician reviews of the frozen 40-case
    conversation packet, then adjudication. After Phase 1 is locked, obtain
-   qualified review of the 42 guidance and escalation items. These are human
+   qualified review of the current 58 v2 guidance, priority, and escalation
+   items (the original 42-row v1 is historical evidence). These are human
    review tasks; do not manufacture approvals or unblind the holdout during
    development. Use `SPECIALIST_REVIEW_HANDOFF.md`.
 3. Once independent labels exist, report language-specific outcomes, dangerous
