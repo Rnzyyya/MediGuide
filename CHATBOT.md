@@ -132,6 +132,49 @@ separate and records SHA-256 fingerprints for every distributed artifact.
 
 ## Verification
 
+### Keyboard and reply announcements (2026-10-03)
+
+The composer remains enabled while waiting, allowing a draft for the next turn.
+The pending-request guard still prevents duplicate submissions. Explicit send
+and reset actions focus the composer; incoming replies never move focus.
+Enter submits, Shift+Enter inserts a newline, and composition input is not
+submitted prematurely. The conversation history supports keyboard scrolling.
+
+Dedicated live regions announce bot replies politely, or urgently for emergency
+responses. Their text comes from the rendered reply using native DOM APIs and
+excludes timestamps, feedback controls, and collapsed self-care content. Sender
+labels, language metadata, and machine-readable timestamps remain in the history.
+These changes follow the status-without-focus principle described by
+[W3C status messages guidance](https://www.w3.org/WAI/WCAG21/Understanding/status-messages).
+Actual assistive-technology testing remains pending; source checks and browser
+accessibility trees do not establish full WCAG conformance.
+
+For a reproducible local delayed-response check, use a development frontend
+configured with `VITE_API_URL=http://127.0.0.1:5000` and run:
+
+```powershell
+node scripts/chat-accessibility-fixture.mjs
+```
+
+This loopback-only fixture delays ordinary replies by three seconds and uses the
+local fallback engine, not hosted Flask, a database, or real patient records.
+Do not use it in deployment. Stop it with Ctrl+C afterward. Verify drafting and
+duplicate blocking while pending, move focus to the history and confirm it stays
+there when the reply arrives, and reset a pending turn to check stale rejection.
+
+Local browser checks passed these scenarios, Enter/Shift+Enter, quick replies,
+booking-dialog Escape/focus return, normal versus urgent announcement separation,
+Filipino language metadata, and the 390 px mobile layout. The warning check found
+a synonym gap; both engines now recognize chest pain/pressure combined with
+"trouble breathing" or "short of breath", consistent with the existing warning
+intent and [NHS chest-pain guidance](https://www.nhs.uk/symptoms/chest-pain/).
+Broader wording, ordering, and negation coverage still needs expansion.
+
+Latest checks: 173 chat tests, 291 backend tests, 23 appointment tests,
+4 accessibility-source tests, 144/144 development conversations and 229/229
+turns, and the frontend build. No clinical validation or deployment smoke test
+is claimed. Frozen clinician-review packets were not edited.
+
 From the repository root:
 
 ```powershell

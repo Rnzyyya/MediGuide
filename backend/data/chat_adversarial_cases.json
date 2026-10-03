@@ -243,6 +243,25 @@
     ]
   },
   {
+    "name": "Mixed leg concern with chest pain and trouble breathing escalates",
+    "turns": [
+      {"text": "My leg hurts and I have chest pain and trouble breathing", "stage": "ASK_SYMPTOMS", "language": "english", "emergency": true, "reply_contains": ["Call 911"]}
+    ]
+  },
+  {
+    "name": "Chest discomfort with short of breath wording escalates",
+    "turns": [
+      {"text": "I have chest pain and feel short of breath", "stage": "ASK_SYMPTOMS", "language": "english", "emergency": true, "reply_contains": ["Call 911"]}
+    ]
+  },
+  {
+    "name": "New chest and breathing warning overrides a mild knee assessment",
+    "turns": [
+      {"text": "My knee hurts mildly for 3 days", "stage": "GUIDANCE", "language": "english", "emergency": false},
+      {"text": "Now I have chest pressure and trouble breathing", "stage": "ASK_SYMPTOMS", "language": "english", "emergency": true, "reply_contains": ["Call 911"]}
+    ]
+  },
+  {
     "name": "Injury and nerve guidance remain distinct after screening",
     "turns": [
       {"text": "I twisted my ankle, 4/10 for 3 days.", "stage": "ASK_SAFETY", "language": "english", "body": "ankle", "category": "injury", "emergency": false},

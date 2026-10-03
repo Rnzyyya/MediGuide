@@ -1,5 +1,20 @@
 # OrthoGuide NLP Evaluation
 
+## Latest Development Checkpoint (2026-10-03)
+
+The keyboard audit exposed a shared chest-pain warning synonym gap. Added
+researcher-authored cases check "trouble breathing", "short of breath", and a
+new warning after a mild knee assessment. Both engines use the updated shared
+rule. The backend conversation evaluator passes 144/144 conversations and
+229/229 turns, with no failures, for case-set SHA-256
+`1e093994527a5f4915f28bebb2da83d485d3053b5f82755481df9d52fae5b1d6`.
+The JavaScript chatbot suite passes 173 tests; the full backend suite passes
+291 tests. Older dated results below describe earlier case sets, not this run.
+
+These new development cases are not independent labels and do not change the
+frozen blinded review packets. Perfect regression performance does not establish
+clinical accuracy, completeness of emergency recognition, or clinician approval.
+
 ## Dataset Profile
 
 The curated orthopedic dataset currently contains:

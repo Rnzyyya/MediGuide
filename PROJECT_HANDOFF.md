@@ -20,8 +20,25 @@ the current doctor specialties.
   negation, asks for missing details, and shares a conversation schema between
   backend and browser fallback. See `CHATBOT.md`.
 - The development regression documented in `CHATBOT.md` passes 144 unique
-  single-turn inputs and 141 conversations / 225 turns. These are researcher-
+  single-turn inputs and 144 conversations / 229 turns. These are researcher-
   authored tests, not clinical accuracy or proof of diagnosis.
+- The 2026-10-03 chatbot keyboard pass keeps the composer enabled during a
+  pending reply, preserves the next draft, restores focus on explicit send/reset
+  actions, and does not move focus when a reply arrives. The history is keyboard
+  scrollable. Separate polite/urgent live regions announce only bot reply text,
+  excluding timestamps, feedback controls, and collapsed self-care tips.
+  Local browser checks cover Enter/Shift+Enter, quick replies, history scrolling,
+  booking-dialog Escape/focus return, Filipino language metadata, emergency
+  announcements, and a 390 px layout without horizontal overflow. A temporary
+  loopback fixture verified draft preservation, duplicate-submit blocking,
+  history focus retention, and discarding a stale reply after Reset; it was
+  stopped afterward. This is not hosted Flask or real screen-reader verification.
+  The audit also found and fixed chest-pain warning synonyms: "trouble breathing"
+  and "short of breath". Shared development cases now pass 144 conversations /
+  229 turns; 173 browser-engine tests, 291 backend tests, 23 appointment tests,
+  4 accessibility-source tests, and the frontend build pass. The frozen clinician
+  packets remain unchanged. Next: broaden warning-phrase ordering and negation
+  tests, then finish the live chat-to-booking and actual screen-reader checks.
 - The disease-classifier holdout result is weak. See `NLP_EVALUATION.md` for
   exact metrics and limits. Do not describe broad routing results as model-only
   performance.

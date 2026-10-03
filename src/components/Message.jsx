@@ -10,11 +10,11 @@ import './Message.css'
  * - isHTML: Whether to render content as HTML (default: false)
  * - isEmergency: Whether this is an emergency message (default: false)
  */
-function Message({ type, content, timestamp, isHTML = false, isEmergency = false }) {
+function Message({ type, content, timestamp, isHTML = false, isEmergency = false, language }) {
   return (
-    <div className={`message message--${type} ${isEmergency ? 'message--emergency' : ''}`}>
+    <div className={`message message--${type} ${isEmergency ? 'message--emergency' : ''}`} role="article" aria-label={type === 'bot' ? 'OrthoGuide reply' : 'Your message'} lang={type === 'bot' ? (language === 'filipino' ? 'fil' : 'en') : undefined}>
       {type === 'bot' && (
-        <div className="message__avatar">
+        <div className="message__avatar" aria-hidden="true">
           <div className="avatar">
             <span className="avatar__icon">OG</span>
           </div>
@@ -30,12 +30,12 @@ function Message({ type, content, timestamp, isHTML = false, isEmergency = false
         ) : (
           <p className="message__text">{content}</p>
         )}
-        <span className="message__time">
+        <time className="message__time" dateTime={timestamp.toISOString()}>
           {timestamp.toLocaleTimeString([], {
             hour: '2-digit',
             minute: '2-digit'
           })}
-        </span>
+        </time>
       </div>
     </div>
   )

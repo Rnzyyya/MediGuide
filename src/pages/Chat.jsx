@@ -41,6 +41,7 @@ function Chat() {
   const [chips, setChips] = useState(null)
   const [conversationState, setConversationState] = useState({ ...INITIAL_STATE })
   const [bookingDraft, setBookingDraft] = useState(null)
+  const [announcement, setAnnouncement] = useState(null)
   const [hasChatConsent, setHasChatConsent] = useState(
     () => window.localStorage.getItem(CHAT_CONSENT_KEY) === 'accepted',
   )
@@ -49,6 +50,8 @@ function Chat() {
   const pendingRef = useRef(false)
   const nearBottomRef = useRef(true)
   const inputRef = useRef(null)
+  const messageListRef = useRef(null)
+  const focusAfterConsentRef = useRef(false)
   const navigate = useNavigate()
 
   // Wake the optional hosted NLP service without blocking the local chat experience.
@@ -60,6 +63,36 @@ function Chat() {
   }, [hasChatConsent])
 
   useEffect(() => () => { requestVersion.current += 1 }, [])
+
+  useEffect(() => {
+    if (hasChatConsent && focusAfterConsentRef.current) {
+      focusAfterConsentRef.current = false
+      inputRef.current?.focus({ preventScroll: true })
+    }
+  }, [hasChatConsent])
+
+  // Announce only the latest reply, excluding timestamps and collapsed guidance.
+  useEffect(() => {
+    const latest = messageList.at(-1)
+    if (isLoading || latest?.type !== 'bot') {
+      setAnnouncement(null)
+      return
+    }
+    const content = messageListRef.current
+      ?.querySelector(`[data-message-id="${latest.id}"] .message__text`)?.cloneNode(true)
+    if (!content) return
+    content.querySelectorAll('details:not([open])').forEach((details) => {
+      details.replaceWith(details.querySelector('summary')?.textContent || '')
+    })
+    content.querySelectorAll('[hidden], [aria-hidden="true"]').forEach((node) => node.remove())
+    content.querySelectorAll('p, dt, dd, li, summary, br').forEach((node) => node.append(' '))
+    setAnnouncement({
+      id: latest.id,
+      text: content.textContent.replace(/\s+/g, ' ').trim(),
+      language: latest.language === 'filipino' ? 'fil' : 'en',
+      emergency: Boolean(latest.isEmergency),
+    })
+  }, [messageList, isLoading])
 
   useEffect(() => {
     if (inputRef.current) {
@@ -104,6 +137,7 @@ function Chat() {
     pendingRef.current = true
     const version = ++requestVersion.current
     nearBottomRef.current = true
+    inputRef.current?.focus({ preventScroll: true })
 
     // Add user message to list
     const userMessage = {
@@ -133,6 +167,7 @@ function Chat() {
         timestamp: new Date(),
         isHTML: true,
         isEmergency: result.isEmergency,
+        language: result.newState.language,
         navigateTo: ['/appointments', '/map'].includes(result.navigateTo) ? result.navigateTo : null,
         bookingDraft: result.navigateTo === '/appointments'
           ? createChatBookingDraft(result.newState)
@@ -205,6 +240,7 @@ function Chat() {
     setInput('')
     setIsLoading(false)
     setBookingDraft(null)
+    inputRef.current?.focus({ preventScroll: true })
   }
 
   const handleDestination = (message) => {
@@ -224,6 +260,7 @@ function Chat() {
 
   const handleAcceptChatConsent = () => {
     window.localStorage.setItem(CHAT_CONSENT_KEY, 'accepted')
+    focusAfterConsentRef.current = true
     setHasChatConsent(true)
   }
 
@@ -260,7 +297,7 @@ function Chat() {
       </div>
 
       {/* Messages Container — fills remaining space, ONLY this scrolls */}
-      <div className="chat-message-list" role="log" aria-label="Conversation" aria-live="polite" onScroll={(event) => {
+      <div ref={messageListRef} className="chat-message-list" role="log" aria-label="Conversation" aria-live="off" tabIndex={0} onScroll={(event) => {
         const area = event.currentTarget
         nearBottomRef.current = area.scrollHeight - area.scrollTop - area.clientHeight < 80
       }} style={{
@@ -302,13 +339,14 @@ function Chat() {
           </div>
         ) : (
           messageList.map((message) => (
-            <div key={message.id} className="chat-message-wrapper">
+            <div key={message.id} data-message-id={message.id} className="chat-message-wrapper">
               <Message
                 type={message.type}
                 content={message.content}
                 timestamp={message.timestamp}
                 isHTML={message.isHTML}
                 isEmergency={message.isEmergency}
+                language={message.language}
               />
               {message.feedbackContext && <ChatAssessmentFeedback context={message.feedbackContext} />}
               {message.navigateTo && <button className="chat-chip-btn" type="button" onClick={() => handleDestination(message)}>
@@ -322,7 +360,7 @@ function Chat() {
 
         {/* Typing Indicator */}
         {isLoading && (
-          <div className="chat-message-wrapper">
+          <div className="chat-message-wrapper" aria-hidden="true">
             <div className="message message--bot">
               <div className="message__avatar">
                 <div className="avatar">
@@ -338,6 +376,15 @@ function Chat() {
 
         {/* Scroll anchor */}
         <div ref={messagesEndRef} />
+      </div>
+
+      <div className="visually-hidden" role="status" aria-live="polite" aria-atomic="true" lang={isLoading ? ((language || conversationState.language) === 'filipino' ? 'fil' : 'en') : announcement?.language}>
+        {isLoading
+          ? ((language || conversationState.language) === 'filipino' ? 'Sumasagot ang OrthoGuide.' : 'OrthoGuide is replying.')
+          : announcement && !announcement.emergency && <span key={announcement.id}>{announcement.text}</span>}
+      </div>
+      <div className="visually-hidden" role="alert" aria-atomic="true" lang={announcement?.language}>
+        {announcement?.emergency && <span key={announcement.id}>{announcement.text}</span>}
       </div>
 
       {/* Bottom section — chips + input — NEVER covered by nav */}
@@ -384,7 +431,7 @@ function Chat() {
             rows={1}
             maxLength={1000}
             aria-label="Message input"
-            disabled={isLoading || !hasChatConsent}
+            disabled={!hasChatConsent}
             style={{
               flex: 1,
               padding: '10px 14px',
