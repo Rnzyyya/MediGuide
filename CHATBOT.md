@@ -27,6 +27,15 @@ Both engines accept schema version 1 with `original_message`, `stage`,
 than assumed mild. Legacy `originalMessage`/symptom state is migrated on input.
 The backend and browser can continue each other's conversations.
 
+An explicit language-only request repeats the current severity, duration, or
+safety question in the requested language. It does not append to the symptom
+description, consume a clarification attempt, or manufacture uncertainty.
+Emergency checks still run before language handling. Filipino fallback location
+questions offer Filipino body-part buttons that continue the same assessment.
+Typed language requests also synchronize the visible reply-language selector,
+so the UI does not discard that preference before the next reply. The selector
+is disabled while a reply is pending to prevent conflicting preference changes.
+
 The bot extracts supplied details before asking for missing ones. Vague
 body-part messages receive clarification, corrections update context, and a new
 complaint clears unrelated severity/duration details. Guidance retains context
@@ -60,6 +69,22 @@ Two frozen specialist-review artifacts are ready but remain unlabeled:
   turns for two independent blinded reviewers.
 - `backend/data/chatbot_guidance_review_packet.csv`: 42 English and Filipino
   guidance, safety-question, and escalation items.
+
+On October 3, 2026, the language-switch UX regressions pass alongside all
+164 browser chatbot tests and 282 backend tests. The unchanged development
+conversation set still passes 141 conversations / 225 turns. A local browser
+walkthrough verified Filipino location buttons, repeated language switches
+after an unclear answer, and progression to a completed assessment. It also
+verified that `English please` selects English and a subsequent `ilang araw na`
+still receives English guidance, with Auto selectable again. Screenshots
+and DOM checks at 320, 390, and 1280 pixels showed no horizontal page overflow.
+The production frontend build passes. These checks do not establish clinical
+accuracy, a real screen-reader result, or production deployment verification.
+
+The audit also identified a remaining copy discrepancy: the Filipino browser
+fallback uses one generic priority sentence instead of the severity-specific
+English messages. Align that wording and version the clinical-content review
+materials before treating bilingual priority guidance as equivalent.
 
 Do not report real-world effectiveness until qualified reviewers complete and
 adjudicate these packets. See `NLP_EVALUATION.md` for the precise scope and

@@ -145,6 +145,7 @@ function Chat() {
       }
 
       setConversationState(result.newState)
+      setLanguage(result.newState.preferred_language || '')
       setMessageList((prev) => [...prev, botMessage])
       setChips(result.showChips)
 
@@ -243,7 +244,7 @@ function Chat() {
           <MessageCircle size={24} aria-hidden="true" />
         </div>
         <h1 className="chat-header__title">Orthopedic Chatbot</h1>
-        <select className="chat-language" aria-label="Reply language" value={language} onChange={(event) => setLanguage(event.target.value)}>
+        <select className="chat-language" aria-label="Reply language" value={language} disabled={isLoading} onChange={(event) => setLanguage(event.target.value)}>
           <option value="">Auto</option>
           <option value="english">English</option>
           <option value="filipino">Filipino</option>

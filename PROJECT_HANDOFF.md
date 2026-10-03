@@ -307,6 +307,21 @@ the current doctor specialties.
 
 ## Next work, in priority order
 
+Chatbot UX checkpoint (2026-10-03): explicit English/Filipino language-only
+requests no longer consume severity/duration/safety clarification attempts or
+alter symptom text in either engine. Filipino fallback location buttons are
+localized and usable. Typed language requests synchronize the visible selector
+and persist across mixed-language replies; the selector is locked while a
+response is pending. That UI flow was verified in the local browser.
+All 164 browser chat tests, 282 backend tests, the
+141-conversation / 225-turn development benchmark, and the frontend build pass.
+The local browser flow and 320/390/1280-pixel layouts were checked without
+horizontal overflow. No frozen clinician packets were changed. Next address
+the generic Filipino fallback priority copy so it reflects the existing
+severity-specific guidance, with a new versioned content-review packet; then
+continue keyboard and assistive-technology UX checks. Neither this checkpoint
+nor passing regressions establish clinical accuracy or a deployed smoke test.
+
 1. Release `426365b1` is deployed and its public, read-only API, and responsive
    super-admin UI smoke checks pass. Authorized clinic staff must add a real
    future shift before patient booking can be tested end to end; do not invent

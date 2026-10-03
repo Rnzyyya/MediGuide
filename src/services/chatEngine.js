@@ -341,6 +341,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   let safetyCleared = false
   if (source?.stage === 'ASK_SAFETY' && Object.hasOwn(SAFETY_SCREEN_COPY, source.safety_screen)) {
     const screen = source.safety_screen
+    if (preference) return safetyQuestion(screen, language, { ...source, language })
     const answer = safetyAnswer(clean)
     if (answer === 'yes') return safetyScreenResult(screen, language, source)
     if (answer === 'no') {
@@ -396,7 +397,8 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   const sideOnlyCorrection = correction && laterality(message) && !current.primary
     && current.affectedParts.length > 0 && current.affectedParts.length === old.affectedParts.length
     && current.affectedParts.every((part) => old.affectedParts.some((previous) => previous.key === part.key))
-  if (safetyCleared) {
+  // A language-only request preserves the complaint and clarification budget.
+  if (safetyCleared || preference) {
     context.original_message = original
   } else if (newConcern || (correction && current.affectedParts.length && !sideOnlyCorrection)) {
     original = clean
@@ -440,7 +442,9 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   context.affected_body_parts = analysis.affectedParts.map((part) => part.key)
   if (!analysis.affectedParts.length && /\b(pain|swelling|numbness|stiffness|injury|sprain)\b/.test(analysis.normalized)) return {
     botReply: pickFallback(language, 'Which body part is affected? You can also tell me whether it is on the left, right, or both sides.', 'Aling bahagi ng katawan ang apektado? Maaari mong sabihin kung kaliwa, kanan, o magkabilang panig.'),
-    newState: { ...context, stage: 'ASK_SYMPTOMS' }, showChips: ['Knee', 'Shoulder', 'Back', 'Ankle'], source: 'fallback',
+    newState: { ...context, stage: 'ASK_SYMPTOMS' },
+    showChips: language === 'filipino' ? ['Tuhod', 'Balikat', 'Likod', 'Bukong-bukong'] : ['Knee', 'Shoulder', 'Back', 'Ankle'],
+    source: 'fallback',
   }
   if (!analysis.affectedParts.length) return legacyFallbackReply(message, context)
   if (!analysis.primary) {
@@ -461,7 +465,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   const acknowledgment = body ? pickFallback(language, `<strong>Affected body part:</strong> ${body}. `, `<strong>Apektadong bahagi:</strong> ${body}. `) : ''
   let severityTransition = ''
   if (!context.severity && !context.severity_uncertain) {
-    if (source?.stage === 'ASK_SEVERITY') {
+    if (source?.stage === 'ASK_SEVERITY' && !preference) {
       if (!hasAssessmentUpdate) {
         original = originalBeforeMessage
         context.original_message = originalBeforeMessage
@@ -493,7 +497,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
     }
   }
   if (!context.duration && !context.duration_uncertain) {
-    if (source?.stage === 'ASK_DURATION') {
+    if (source?.stage === 'ASK_DURATION' && !preference) {
       if (!hasAssessmentUpdate) {
         original = originalBeforeMessage
         context.original_message = originalBeforeMessage

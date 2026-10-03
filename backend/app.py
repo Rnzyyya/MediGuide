@@ -4678,9 +4678,12 @@ def process_message(message, state):
             and not mediguide_nlp.has_orthopedic_signal(normalized_clean)):
         return _process_message_legacy(message, source)
 
-    state_message = message
+    # A language-only request is not an answer to the pending assessment question.
+    state_message = "" if preference else message
     if source.get("stage") == "ASK_SAFETY" and source.get("safety_screen") in SAFETY_SCREEN_COPY:
         screen = source["safety_screen"]
+        if preference:
+            return safety_question(screen, language, {**source, "language": language})
         answer = safety_answer(clean)
         if answer == "yes":
             return safety_screen_result(screen, language, source)
@@ -4754,7 +4757,7 @@ def process_message(message, state):
                           f"<strong>Apektadong bahagi:</strong> {html.escape(body)}. ") if body else ""
     severity_transition = ""
     if not context.get("severity") and not context.get("severity_uncertain"):
-        if source.get("stage") == "ASK_SEVERITY":
+        if source.get("stage") == "ASK_SEVERITY" and not preference:
             if not has_assessment_update:
                 context["original_message"] = previous
             if source.get("severity_clarifications") == 1:
@@ -4782,7 +4785,7 @@ def process_message(message, state):
                     "Gaano naaapektuhan ang paggalaw o araw-araw na gawain? Maaari kang magbigay ng pain score mula 0 hanggang 10."),
                     "state": {**context, "stage": "ASK_SEVERITY"}, "chips": severity_chips(language)}
     if not context.get("duration") and not context.get("duration_uncertain"):
-        if source.get("stage") == "ASK_DURATION":
+        if source.get("stage") == "ASK_DURATION" and not preference:
             if not has_assessment_update:
                 context["original_message"] = previous
             if source.get("duration_clarifications") == 1:

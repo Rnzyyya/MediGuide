@@ -39,6 +39,33 @@ class ConversationTests(unittest.TestCase):
         self.assertIsNone(requested_language("The doctor mentioned English please"))
         self.assertIsNone(requested_language("I do not want English please"))
 
+    def test_language_switch_does_not_consume_pending_answer_attempts(self):
+        for complaint, stage, answer, next_stage, counter in (
+            ("My knee hurts", "ASK_SEVERITY", "5", "ASK_DURATION", "severity_clarifications"),
+            ("My knee hurts 5/10", "ASK_DURATION", "3 days", "GUIDANCE", "duration_clarifications"),
+            ("My back hurts 5/10 for 3 days", "ASK_SAFETY", "No", "GUIDANCE", "safety_clarifications"),
+        ):
+            with self.subTest(stage=stage):
+                state = process_message(complaint, None)["state"]
+                state = process_message("maybe", state)["state"]
+                self.assertEqual(state[counter], 1)
+                original = state["original_message"]
+                for request, language in (("Tagalog please", "filipino"), ("English please", "english")):
+                    result = process_message(request, state)
+                    state = result["state"]
+                    self.assertEqual(state["stage"], stage)
+                    self.assertEqual(state["language"], language)
+                    self.assertEqual(state["original_message"], original)
+                    self.assertEqual(state[counter], 1)
+                    self.assertFalse(state.get("severity_uncertain", False))
+                    self.assertFalse(state.get("duration_uncertain", False))
+                    self.assertEqual(result["reply"].count("?"), 1)
+                self.assertEqual(process_message(answer, state)["state"]["stage"], next_stage)
+
+    def test_language_request_with_emergency_still_escalates(self):
+        result = process_message("English please. I cannot breathe", None)
+        self.assertTrue(result["is_emergency"])
+
     def test_retraction_is_explicit_and_symptom_specific(self):
         from chat_text import retract_symptoms
         original = 'my knee feels numb and swollen'

@@ -26,6 +26,46 @@ test('language request is explicit and bounded', () => {
   assert.equal(requestedLanguage('I do not want English please'), null)
 })
 
+test('language switches do not consume pending answer attempts', () => {
+  for (const [complaint, stage, answer, nextStage, counter] of [
+    ['My knee hurts', 'ASK_SEVERITY', '5', 'ASK_DURATION', 'severity_clarifications'],
+    ['My knee hurts 5/10', 'ASK_DURATION', '3 days', 'GUIDANCE', 'duration_clarifications'],
+    ['My back hurts 5/10 for 3 days', 'ASK_SAFETY', 'No', 'GUIDANCE', 'safety_clarifications'],
+  ]) {
+    let state = fallbackOrthopedicReply(complaint).newState
+    state = fallbackOrthopedicReply('maybe', state).newState
+    assert.equal(state[counter], 1)
+    const original = state.original_message
+    for (const [request, language] of [['Tagalog please', 'filipino'], ['English please', 'english']]) {
+      const result = fallbackOrthopedicReply(request, state)
+      state = result.newState
+      assert.equal(state.stage, stage)
+      assert.equal(state.language, language)
+      assert.equal(state.original_message, original)
+      assert.equal(state[counter], 1)
+      assert.equal(Boolean(state.severity_uncertain), false)
+      assert.equal(Boolean(state.duration_uncertain), false)
+      assert.equal((result.botReply.match(/\?/g) || []).length, 1)
+    }
+    assert.equal(fallbackOrthopedicReply(answer, state).newState.stage, nextStage)
+  }
+})
+
+test('language request with an emergency still escalates', () => {
+  assert.equal(fallbackOrthopedicReply('English please. I cannot breathe').isEmergency, true)
+})
+
+test('Filipino location clarification offers usable Filipino body-part choices', () => {
+  const result = fallbackOrthopedicReply('masakit')
+  assert.deepEqual(result.showChips, ['Tuhod', 'Balikat', 'Likod', 'Bukong-bukong'])
+  for (const label of result.showChips) {
+    const followup = fallbackOrthopedicReply(label, result.newState)
+    assert.equal(followup.newState.language, 'filipino')
+    assert.equal(followup.newState.stage, 'ASK_SEVERITY')
+    assert.equal(followup.newState.affected_body_parts.length, 1)
+  }
+})
+
 test('retraction requires explicit correction and preserves other symptoms', () => {
   const original = 'my knee feels numb and swollen'
   assert.equal(retractSymptoms(original, 'no numbness today'), original)
