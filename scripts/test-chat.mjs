@@ -19,6 +19,41 @@ import {
 import { affirmedText, generalEmergency, laterality, requestedLanguage, retractSymptoms } from '../src/services/chatText.js'
 import { classifyDuration, getSeverityGuidance } from '../src/services/orthopedicKnowledge.js'
 
+test('warning resets preserve only the explicit language preference and keep it on followups', () => {
+  for (const language of ['english', 'filipino']) {
+    for (const message of [
+      'I cannot breathe', 'My arm is deformed after a fall',
+      'My swollen hot knee has fever', 'I want to die', 'Start over',
+    ]) {
+      const result = fallbackOrthopedicReply(message, {
+        stage: 'GUIDANCE', language, preferred_language: language,
+        original_message: 'My knee hurts 5/10 for 3 days', severity: 'moderate', duration: 'days',
+      })
+      assert.deepEqual(result.newState, {
+        schema_version: 1, stage: 'ASK_SYMPTOMS', language, preferred_language: language,
+      }, message)
+      const greeting = fallbackOrthopedicReply('hello', result.newState)
+      assert.equal(greeting.newState.preferred_language, language, message)
+      const followup = fallbackOrthopedicReply('My elbow hurts 3/10 for 3 days', greeting.newState)
+      assert.equal(followup.newState.language, language, message)
+      assert.equal(followup.newState.preferred_language, language, message)
+      assert.doesNotMatch(followup.newState.original_message, /knee/, message)
+    }
+    for (const screen of ['injury', 'spine', 'nerve']) {
+      const result = fallbackOrthopedicReply('Yes', {
+        stage: 'ASK_SAFETY', language, preferred_language: language,
+        safety_screen: screen, original_message: 'My knee hurts after a fall',
+      })
+      assert.equal(result.isEmergency, true, screen)
+      assert.deepEqual(result.newState, {
+        schema_version: 1, stage: 'ASK_SYMPTOMS', language, preferred_language: language,
+      }, screen)
+    }
+  }
+  const malformed = fallbackOrthopedicReply('I cannot breathe', { preferred_language: 'Spanish' })
+  assert.equal(malformed.newState.preferred_language, undefined)
+})
+
 test('unrelated followups use a short bilingual invitation, not a repeated scope explanation', () => {
   for (const language of ['english', 'filipino']) {
     const first = fallbackOrthopedicReply('What is the capital of France?', { preferred_language: language })

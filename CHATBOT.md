@@ -132,6 +132,38 @@ separate and records SHA-256 fingerprints for every distributed artifact.
 
 ## Verification
 
+### Live handoff and language preference (2026-10-03)
+
+On `medi-guide-opal.vercel.app`, synthetic denied-warning knee input returned
+the hosted-style assessment without a false emergency. Reversed chest/breathing
+wording and a Filipino breathing warning triggered urgent announcements with
+composer focus preserved. These UI checks cover deployed behavior, not every
+hosted Flask warning branch: recognized warnings intentionally bypass the network.
+
+The live review dialog retained edits to complaint, affected area, symptoms,
+severity, duration, and description in the booking form. Escape returned focus
+to the review button. At 390 x 844, the dialog fit without horizontal overflow.
+The booking date was current, no matching shift was available, and Clear summary
+removed both health fields and its banner. No appointment was submitted or
+account changed. Live browser storage was not inspectable; privacy claims here
+remain based on source and automated draft tests, not a live storage inspection.
+
+This check found that warning replies reset the language selector to Auto.
+Both engines now keep only a validated explicit English/Filipino preference
+when clearing an assessment after a warning, positive emergency safety answer,
+or typed restart. Greetings retain that preference too. Prior symptom details
+are not carried into the reset state. The local browser confirms Filipino stays
+selected after an English emergency input and on the next greeting. The new fix
+still needs a post-deployment live check; the earlier handoff checks do not prove
+that this change has deployed.
+
+Checks pass: 182 JavaScript chatbot tests, 294 backend tests, 23 appointment
+tests, 4 accessibility-source tests, the frontend build, and the unchanged
+150 conversations / 250 turns. Frozen clinician packets are unchanged.
+These are development regressions, not clinical accuracy. Next: verify the
+language fix live, then audit booking validation and refresh behavior without
+submitting records. Actual screen-reader and independent clinical review remain.
+
 ### Warning ordering and explicit denials (2026-10-03)
 
 The shared warning patterns now recognize chest pain/pressure and breathing

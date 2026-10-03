@@ -13,6 +13,42 @@ CASES += json.loads((Path(__file__).parent / "data/chat_adversarial_cases.json")
 
 
 class ConversationTests(unittest.TestCase):
+    def test_warning_resets_preserve_only_explicit_language_preference(self):
+        for language in ("english", "filipino"):
+            for message in (
+                "I cannot breathe", "My arm is deformed after a fall",
+                "My swollen hot knee has fever", "I want to die", "Start over",
+            ):
+                with self.subTest(language=language, message=message):
+                    result = process_message(message, {
+                        "stage": "GUIDANCE", "language": language, "preferred_language": language,
+                        "original_message": "My knee hurts 5/10 for 3 days",
+                        "severity": "moderate", "duration": "days",
+                    })
+                    self.assertEqual(result["state"], {
+                        "schema_version": 1, "stage": "ASK_SYMPTOMS",
+                        "language": language, "preferred_language": language,
+                    })
+                    greeting = process_message("hello", result["state"])
+                    self.assertEqual(greeting["state"]["preferred_language"], language)
+                    followup = process_message("My elbow hurts 3/10 for 3 days", greeting["state"])
+                    self.assertEqual(followup["state"]["language"], language)
+                    self.assertEqual(followup["state"]["preferred_language"], language)
+                    self.assertNotIn("knee", followup["state"]["original_message"])
+            for screen in ("injury", "spine", "nerve"):
+                with self.subTest(language=language, screen=screen):
+                    result = process_message("Yes", {
+                        "stage": "ASK_SAFETY", "language": language, "preferred_language": language,
+                        "safety_screen": screen, "original_message": "My knee hurts after a fall",
+                    })
+                    self.assertTrue(result["is_emergency"])
+                    self.assertEqual(result["state"], {
+                        "schema_version": 1, "stage": "ASK_SYMPTOMS",
+                        "language": language, "preferred_language": language,
+                    })
+        malformed = process_message("I cannot breathe", {"preferred_language": "Spanish"})
+        self.assertNotIn("preferred_language", malformed["state"])
+
     def test_unrelated_followups_offer_short_bilingual_redirects(self):
         for language in ("english", "filipino"):
             with self.subTest(language=language):
@@ -258,6 +294,7 @@ class ConversationTests(unittest.TestCase):
         response = process_message("Bagong sintomas", state)
 
         self.assertEqual(response["state"], {
+            "schema_version": 1,
             "stage": "ASK_SYMPTOMS",
             "language": "filipino",
         })

@@ -87,6 +87,14 @@ function pickFallback(language, english, filipino) {
   return language === 'filipino' ? filipino : english
 }
 
+function resetConversationState(language, state) {
+  return {
+    schema_version: 1, stage: 'ASK_SYMPTOMS', language,
+    ...(['english', 'filipino'].includes(state?.preferred_language)
+      ? { preferred_language: state.preferred_language } : {}),
+  }
+}
+
 function scopeInvitation(language) {
   return pickFallback(language,
     'Ask me about orthopedic symptoms, such as knee pain or a muscle strain.',
@@ -193,7 +201,7 @@ function safetyScreenResult(screen, language, state, uncertain = false) {
       'Your answer indicates a warning sign that needs emergency assessment. Go to the nearest emergency room or call 911 now. Do not drive yourself; ask someone nearby to help. This is not a diagnosis.',
       'May babalang palatandaan sa sagot mo na kailangang masuri agad. Pumunta sa pinakamalapit na emergency room o tumawag sa 911 ngayon. Huwag magmaneho; humingi ng tulong sa taong malapit sa iyo. Hindi ito diagnosis.',
     ),
-    newState: { schema_version: 1, stage: 'ASK_SYMPTOMS', language },
+    newState: resetConversationState(language, state),
     showChips: [],
     isEmergency: true,
     source: 'fallback',
@@ -218,7 +226,7 @@ function buildFallbackGuidance(state, durationText) {
         'I can only assist with orthopedic concerns. Please describe the affected body part and what happened.',
         'Orthopedic concerns lamang ang sakop ko. Pakilarawan ang apektadong bahagi at kung ano ang nangyari.',
       ),
-      newState: { stage: 'ASK_SYMPTOMS', language },
+      newState: resetConversationState(language, state),
       showChips: language === 'filipino'
         ? ['Masakit ang tuhod', 'Masakit ang likod', 'Napilay']
         : ['Knee pain', 'Back pain', 'Twisted ankle'],
@@ -270,7 +278,7 @@ function buildFallbackGuidance(state, durationText) {
 
   return {
     botReply: pickFallback(language, englishReply, filipinoReply),
-    newState: { stage: 'ASK_SYMPTOMS', language },
+    newState: resetConversationState(language, state),
       showChips: language === 'filipino'
         ? ['Magpa-appointment', 'Impormasyon ng klinika', 'Bagong sintomas']
         : ['Book appointment', 'Clinic info', 'Doctor availability', 'Describe new symptoms'],
@@ -339,7 +347,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
         'Conversation restarted. Tell me what joint, muscle, bone, back, neck, or injury symptom you are experiencing.',
         'Na-restart ang usapan. Sabihin mo kung anong sintomas sa kasukasuan, kalamnan, buto, likod, leeg, o injury ang nararamdaman mo.',
       ),
-      newState: { schema_version: 1, stage: 'ASK_SYMPTOMS', language },
+      newState: resetConversationState(language, context),
       showChips: language === 'filipino'
         ? ['Masakit ang tuhod', 'Masakit ang likod', 'Napilay', 'Masakit ang balikat']
         : ['Knee pain', 'Back pain', 'Twisted ankle', 'Shoulder pain'],
@@ -565,7 +573,7 @@ function legacyFallbackReply(message, conversationState = null) {
         'This may need emergency assessment. Keep the injured area still, do not try to straighten it, and call 911 or go to the nearest emergency room now.',
         'Maaaring kailangan ito ng emergency assessment. Huwag igalaw o subukang ituwid ang napinsalang bahagi. Tumawag sa 911 o pumunta agad sa pinakamalapit na emergency room.',
       ),
-      newState: { stage: 'ASK_SYMPTOMS', language },
+      newState: resetConversationState(language, conversationState),
       showChips: language === 'filipino' ? ['Impormasyon ng klinika'] : ['Clinic info'],
       navigateTo: null,
       error: false,
@@ -580,7 +588,7 @@ function legacyFallbackReply(message, conversationState = null) {
         'Your symptoms include warning signs that need prompt in-person assessment today. Please contact the clinic or go to an urgent-care or emergency facility if they worsen. This is not a diagnosis.',
         'May warning signs ang sintomas mo na kailangang masuri nang personal ngayong araw. Makipag-ugnayan sa clinic o pumunta sa urgent-care o emergency facility kung lumalala. Hindi ito diagnosis.',
       ),
-      newState: { stage: 'ASK_SYMPTOMS', language },
+      newState: resetConversationState(language, conversationState),
       showChips: language === 'filipino'
         ? ['Impormasyon ng klinika', 'Mag-book']
         : ['Clinic info', 'Book a visit'],
@@ -619,7 +627,7 @@ function legacyFallbackReply(message, conversationState = null) {
         'Hello! I can help with orthopedic concerns only. What orthopedic symptom are you experiencing today?',
         'Kumusta! Orthopedic concerns lamang ang sakop ko. Anong sintomas ang nararamdaman mo ngayon?',
       ),
-      newState: { stage: 'ASK_SYMPTOMS', language },
+      newState: resetConversationState(language, conversationState),
       showChips: language === 'filipino'
         ? ['Masakit ang tuhod', 'Masakit ang likod', 'Napilay']
         : ['Knee pain', 'Back pain', 'Twisted ankle', 'Shoulder pain'],

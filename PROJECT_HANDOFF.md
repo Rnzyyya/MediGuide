@@ -54,6 +54,22 @@ the current doctor specialties.
   Next: verify the deployed chatbot checkpoint and the patient-reviewed
   chat-to-booking handoff without creating production test records. Actual
   screen-reader testing and independent clinical review remain open.
+- The 2026-10-03 live chatbot/booking check passed synthetic denied-warning
+  knee assessment, reversed warning order, Filipino emergency announcements,
+  and composer focus retention. The reviewed booking summary carried all six
+  edited fields to the live form; Escape focus return, a 390 x 844 dialog, and
+  Clear summary passed. No appointment was submitted or account changed.
+  No matching shift was available today. Browser storage was inaccessible;
+  draft privacy was checked by source/tests, not live storage inspection.
+  The check exposed language preference loss after warnings. Both engines now
+  preserve only the validated explicit preference on warning/safety resets,
+  typed restarts, and greetings, while clearing old assessment details.
+  Local browser verification and 182 JavaScript chat tests, 294 backend tests,
+  23 appointment tests, 4 accessibility-source tests, the build, and the same
+  150 conversations / 250 turns pass. Frozen review packets are unchanged.
+  Next: verify this language fix after deployment, then audit booking validation
+  and refresh without creating production records. Real screen-reader testing
+  and clinical review remain open. See the dated live section in `CHATBOT.md`.
 - The disease-classifier holdout result is weak. See `NLP_EVALUATION.md` for
   exact metrics and limits. Do not describe broad routing results as model-only
   performance.

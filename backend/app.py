@@ -786,6 +786,13 @@ def pick(language, english, filipino):
     return filipino if language == "filipino" else english
 
 
+def reset_conversation_state(language, state):
+    context = {"schema_version": 1, "stage": "ASK_SYMPTOMS", "language": language}
+    if state.get("preferred_language") in {"english", "filipino"}:
+        context["preferred_language"] = state["preferred_language"]
+    return context
+
+
 def contains_any(text, phrases):
     lower = text.lower().strip()
     return any(
@@ -1091,7 +1098,7 @@ def safety_screen_result(screen, language, state, uncertain=False):
             "Your answer indicates a warning sign that needs emergency assessment. Go to the nearest emergency room or call 911 now. Do not drive yourself; ask someone nearby to help. This is not a diagnosis.",
             "May babalang palatandaan sa sagot mo na kailangang masuri agad. Pumunta sa pinakamalapit na emergency room o tumawag sa 911 ngayon. Huwag magmaneho; humingi ng tulong sa taong malapit sa iyo. Hindi ito diagnosis.",
         ),
-        "state": {"schema_version": 1, "stage": "ASK_SYMPTOMS", "language": language},
+        "state": reset_conversation_state(language, state),
         "chips": [],
         "is_emergency": True,
     }
@@ -4645,7 +4652,7 @@ def process_message(message, state):
                 "reply": pick(language,
                     "This may be a medical emergency. Call 911 or seek emergency care now. Do not wait for a clinic appointment or drive yourself. Ask someone nearby to help.",
                     "Maaaring medical emergency ito. Tumawag sa 911 o humingi agad ng emergency care. Huwag maghintay ng clinic appointment o magmaneho. Humingi ng tulong sa taong malapit sa iyo."),
-                "state": {"stage": "ASK_SYMPTOMS", "language": language, "schema_version": 1},
+                "state": reset_conversation_state(language, source),
                 "chips": [], "is_emergency": True,
             }
         response = _process_message_legacy(combined, {**source, "language": language}, safety_only=True)
@@ -4831,7 +4838,7 @@ def _process_message_legacy(message, state, safety_only=False):
                 "Conversation restarted. Tell me what joint, muscle, bone, back, neck, or injury symptom you are experiencing.",
                 "Na-restart ang usapan. Sabihin mo kung anong sintomas sa kasukasuan, kalamnan, buto, likod, leeg, o injury ang nararamdaman mo.",
             ),
-            "state": {"stage": "ASK_SYMPTOMS", "language": language},
+            "state": reset_conversation_state(language, state),
             "chips": starter_chips(language),
         }
 
@@ -4850,7 +4857,7 @@ def _process_message_legacy(message, state, safety_only=False):
                     "Anong orthopedic symptom ang nararamdaman mo ngayon?"
                 ),
             ),
-            "state": {"stage": "ASK_SYMPTOMS", "language": language},
+            "state": reset_conversation_state(language, state),
             "chips": starter_chips(language),
         }
 
@@ -4868,7 +4875,7 @@ def _process_message_legacy(message, state, safety_only=False):
                     "pinakamalapit na emergency room, o magpasama sa taong pinagkakatiwalaan mo."
                 ),
             ),
-            "state": {"stage": "ASK_SYMPTOMS", "language": language},
+            "state": reset_conversation_state(language, state),
             "chips": [],
         }
 
@@ -4886,7 +4893,7 @@ def _process_message_legacy(message, state, safety_only=False):
                     "na emergency room."
                 ),
             ),
-            "state": {"stage": "ASK_SYMPTOMS", "language": language},
+            "state": reset_conversation_state(language, state),
             "chips": pick(language, ["Clinic info"], ["Impormasyon ng klinika"]),
         }
 
@@ -4905,7 +4912,7 @@ def _process_message_legacy(message, state, safety_only=False):
                     "lumalala ang lagnat, pamamaga, panghihina, o pamamanhid. Hindi ito diagnosis."
                 ),
             ),
-            "state": {"stage": "ASK_SYMPTOMS", "language": language},
+            "state": reset_conversation_state(language, state),
             "chips": pick(language, ["Clinic info", "Book a visit"], ["Impormasyon ng klinika", "Mag-book"]),
         }
 
@@ -4916,7 +4923,7 @@ def _process_message_legacy(message, state, safety_only=False):
                 "Take care. If your symptoms worsen or movement becomes difficult, please see a doctor.",
                 "Ingat. Kung lumala ang sintomas o nahihirapan kang gumalaw, magpatingin sa doktor.",
             ),
-            "state": {"stage": "ASK_SYMPTOMS", "language": language},
+            "state": reset_conversation_state(language, state),
             "chips": [],
         }
 
