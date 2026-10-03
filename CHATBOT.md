@@ -132,6 +132,33 @@ separate and records SHA-256 fingerprints for every distributed artifact.
 
 ## Verification
 
+### Warning ordering and explicit denials (2026-10-03)
+
+The shared warning patterns now recognize chest pain/pressure and breathing
+difficulty or sweating in either order, including adjacent sentences in the
+same message within a 90-character gap. This preserves the existing escalation
+intent supported by [NHS chest-pain guidance](https://www.nhs.uk/symptoms/chest-pain/)
+and [breathing-difficulty guidance](https://www.nhs.uk/symptoms/shortness-of-breath/).
+It does not implement unrestricted clinical interpretation or combine discarded
+symptoms across independent turns.
+
+Explicit English/Filipino denials of the supported chest/breathing phrases are
+removed before warning checks. Known symptom lists accept and/or/nor or at/o;
+comma enumerations require an explicit final conjunction. A separate clause
+such as "hindi namamanhid, masakit tuhod ko" must retain the affirmed knee pain.
+Inability phrases such as "cannot breathe" and "hindi ako makalakad" are never
+treated as ordinary symptom denials. Low-level guards check idempotence,
+positive-symptom retention, protected warnings, and the pairing distance bound.
+
+Six researcher-authored shared conversations add 21 turns. Latest checks pass:
+181 JavaScript chatbot tests, 293 backend tests, 23 appointment tests,
+4 accessibility-source tests, the production frontend build, and 150/150
+development conversations / 250/250 turns. Local fallback browser checks confirm
+English/Filipino denied-warning assessments, reversed and adjacent-sentence
+warnings, and urgent announcements with composer focus preserved. Hosted
+deployment verification remains open. The frozen clinician-review packets are
+unchanged; regression results are not clinical or diagnostic accuracy.
+
 ### Keyboard and reply announcements (2026-10-03)
 
 The composer remains enabled while waiting, allowing a draft for the next turn.
@@ -168,7 +195,8 @@ Filipino language metadata, and the 390 px mobile layout. The warning check foun
 a synonym gap; both engines now recognize chest pain/pressure combined with
 "trouble breathing" or "short of breath", consistent with the existing warning
 intent and [NHS chest-pain guidance](https://www.nhs.uk/symptoms/chest-pain/).
-Broader wording, ordering, and negation coverage still needs expansion.
+The subsequent warning-ordering and denial pass is documented above. Broader
+clinical language coverage and independent validation remain open.
 
 Latest checks: 173 chat tests, 291 backend tests, 23 appointment tests,
 4 accessibility-source tests, 144/144 development conversations and 229/229

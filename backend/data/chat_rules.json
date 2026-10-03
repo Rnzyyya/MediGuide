@@ -18,18 +18,21 @@
     "ankel": "ankle",
     "sumasakit": "masakit"
   },
-  "negation_prefix": "(?:no|without|denies|not having|do not have|don't have|walang|wala palang|wala akong|wala namang|hindi|di|not)",
-  "negatable_terms": "(?:recent |sudden |any |a |an )?(?:numbness|numb|tingling|injury|injuries|fall|accident|swelling|swollen|fever|bleeding|weakness|weak|pain|painful|severe|moderate|mild|pamamanhid|namamanhid|pamamaga|namamaga|lagnat|panghihina|mahina|aksidente|masakit|napilay)",
+  "negation_prefix": "(?:no|without|denies|not having|do not have|don't have|walang|wala palang|wala akong|wala namang|hindi(?: ako)?|di(?: ako)?|not)",
+  "negatable_terms": "(?:recent |sudden |any |a |an )?(?:chest (?:pain|pressure)|(?:severe )?(?:difficulty breathing|trouble breathing)|shortness of breath|short of breath|sweating|pananakit ng dibdib|masakit (?:ang )?dibdib|hirap huminga|numbness|numb|tingling|injury|injuries|fall|accident|swelling|swollen|fever|bleeding|weakness|weak|pain|painful|severe|moderate|mild|pamamanhid|namamanhid|pamamaga|namamaga|lagnat|panghihina|mahina|aksidente|masakit|napilay)",
+  "negation_list_separator": "(?:\\s+|\\s*,\\s*)(?:and|or|nor|at|o)\\s+",
   "emergency_patterns": [
     "\\b(?:sudden(?:ly)?|biglang)\\b[^.!?]{0,65}\\b(?:weakness|weak|nanghina|panghihina)\\b",
     "\\b(?:severe difficulty breathing|gasping|cannot breathe|can't breathe|(?:hindi|di) (?:ako )?makahinga|slurred speech|face drooping|facial droop)\\b",
-    "\\b(?:chest pain|chest pressure|pananakit ng dibdib|masakit ang dibdib)\\b[^.!?]{0,90}\\b(?:shortness of breath|short of breath|difficulty breathing|trouble breathing|sweating|hirap huminga)\\b"
+    "\\b(?:chest pain|chest pressure|pananakit ng dibdib|masakit ang dibdib)\\b[\\s\\S]{0,90}\\b(?:shortness of breath|short of breath|difficulty breathing|trouble breathing|sweating|hirap huminga)\\b",
+    "\\b(?:shortness of breath|short of breath|difficulty breathing|trouble breathing|sweating|hirap huminga)\\b[\\s\\S]{0,90}\\b(?:chest pain|chest pressure|pananakit ng dibdib|masakit ang dibdib)\\b"
   ],
   "sources": [
     "https://www.nhs.uk/conditions/stroke/symptoms/",
     "https://www.nhs.uk/symptoms/paralysis/",
     "https://111.wales.nhs.uk/Shortnessofbreath/",
-    "https://www.nhs.uk/symptoms/chest-pain/"
+    "https://www.nhs.uk/symptoms/chest-pain/",
+    "https://www.nhs.uk/symptoms/shortness-of-breath/"
   ],
   "clinical_review": "pending independent clinician review",
   "orthopedic_safety": {

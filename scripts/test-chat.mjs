@@ -16,7 +16,7 @@ import {
   buildChatFeedbackPayload,
   createChatFeedbackContext,
 } from '../src/services/chatFeedback.js'
-import { laterality, requestedLanguage, retractSymptoms } from '../src/services/chatText.js'
+import { affirmedText, generalEmergency, laterality, requestedLanguage, retractSymptoms } from '../src/services/chatText.js'
 import { classifyDuration, getSeverityGuidance } from '../src/services/orthopedicKnowledge.js'
 
 test('unrelated followups use a short bilingual invitation, not a repeated scope explanation', () => {
@@ -122,6 +122,35 @@ test('week-inclusive duration chips and uncertain summaries retain the legacy en
     assert.ok(uncertain.botReply.includes(summary))
     assert.ok(!uncertain.botReply.includes('chat-guidance-details'))
   }
+})
+
+test('warning denials are bounded and preserve a new comma-separated symptom clause', () => {
+  for (const text of [
+    'My knee hurts. No chest pain or trouble breathing.',
+    'My knee hurts. No chest pressure, shortness of breath, or sweating.',
+    'My knee hurts. No chest pain nor trouble breathing.',
+    'Masakit tuhod ko. Walang pananakit ng dibdib o hirap huminga.',
+  ]) {
+    const clean = affirmedText(text)
+    assert.equal(affirmedText(clean), clean, text)
+    assert.equal(generalEmergency(text), false, text)
+    assert.match(clean, /knee hurts|masakit tuhod/, text)
+    assert.doesNotMatch(clean, /chest (?:pain|pressure)|shortness of breath|trouble breathing|sweating|pananakit ng dibdib|hirap huminga/, text)
+  }
+  assert.match(affirmedText('Walang injury, hindi namamanhid, masakit tuhod ko'), /masakit tuhod/)
+  assert.match(affirmedText('No swelling, my knee hurts'), /knee hurts/)
+})
+
+test('denials and scope language cannot hide separate emergency warnings', () => {
+  for (const text of [
+    'No chest pain, but I cannot breathe.',
+    'No swelling or injury, but I cannot walk after a fall.',
+    'Walang lagnat pero hindi ako makahinga.',
+    'Wala akong pamamaga pero hindi ako makalakad matapos maaksidente.',
+    'It is not only chest pain but also trouble breathing.',
+    'No trouble breathing but I have chest pain and sweating.',
+  ]) assert.equal(fallbackOrthopedicReply(text).isEmergency, true, text)
+  assert.equal(generalEmergency(`chest pain ${'ordinary context '.repeat(10)}trouble breathing`), false)
 })
 
 test('language request is explicit and bounded', () => {

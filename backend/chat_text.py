@@ -7,7 +7,10 @@ from pathlib import Path
 RULES = json.loads((Path(__file__).parent / "data" / "chat_rules.json").read_text())
 NEGATION = re.compile(
     rf"\b{RULES['negation_prefix']}\s+{RULES['negatable_terms']}"
-    rf"(?:\s+(?:and|or|at|o)\s+{RULES['negatable_terms']})*\b",
+    # A comma-only new clause must not inherit the previous symptom's denial.
+    rf"(?:(?:\s*,\s*{RULES['negatable_terms']})+"
+    rf"{RULES['negation_list_separator']}{RULES['negatable_terms']}"
+    rf"|(?:{RULES['negation_list_separator']}{RULES['negatable_terms']})*)\b",
     re.IGNORECASE,
 )
 

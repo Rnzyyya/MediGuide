@@ -109,6 +109,37 @@ class ConversationTests(unittest.TestCase):
         self.assertGreaterEqual(emergency_counts[True], 15)
         self.assertGreaterEqual(emergency_counts[False], 50)
 
+    def test_warning_denials_are_bounded_and_preserve_new_comma_clause(self):
+        from chat_text import affirmed_text, general_emergency
+        for text in (
+            "My knee hurts. No chest pain or trouble breathing.",
+            "My knee hurts. No chest pressure, shortness of breath, or sweating.",
+            "My knee hurts. No chest pain nor trouble breathing.",
+            "Masakit tuhod ko. Walang pananakit ng dibdib o hirap huminga.",
+        ):
+            with self.subTest(text=text):
+                clean = affirmed_text(text)
+                self.assertEqual(affirmed_text(clean), clean)
+                self.assertFalse(general_emergency(text))
+                self.assertRegex(clean, r"knee hurts|masakit tuhod")
+                self.assertNotRegex(clean, r"chest (?:pain|pressure)|shortness of breath|trouble breathing|sweating|pananakit ng dibdib|hirap huminga")
+        self.assertIn("masakit tuhod", affirmed_text("Walang injury, hindi namamanhid, masakit tuhod ko"))
+        self.assertIn("knee hurts", affirmed_text("No swelling, my knee hurts"))
+
+    def test_denials_cannot_hide_separate_emergency_warnings(self):
+        from chat_text import general_emergency
+        for text in (
+            "No chest pain, but I cannot breathe.",
+            "No swelling or injury, but I cannot walk after a fall.",
+            "Walang lagnat pero hindi ako makahinga.",
+            "Wala akong pamamaga pero hindi ako makalakad matapos maaksidente.",
+            "It is not only chest pain but also trouble breathing.",
+            "No trouble breathing but I have chest pain and sweating.",
+        ):
+            with self.subTest(text=text):
+                self.assertTrue(process_message(text, None)["is_emergency"])
+        self.assertFalse(general_emergency("chest pain " + "ordinary context " * 10 + "trouble breathing"))
+
     def test_language_request_is_explicit_and_bounded(self):
         from chat_text import requested_language
         self.assertEqual(requested_language("English please"), "english")

@@ -20,7 +20,7 @@ the current doctor specialties.
   negation, asks for missing details, and shares a conversation schema between
   backend and browser fallback. See `CHATBOT.md`.
 - The development regression documented in `CHATBOT.md` passes 144 unique
-  single-turn inputs and 144 conversations / 229 turns. These are researcher-
+  single-turn inputs and 150 conversations / 250 turns. These are researcher-
   authored tests, not clinical accuracy or proof of diagnosis.
 - The 2026-10-03 chatbot keyboard pass keeps the composer enabled during a
   pending reply, preserves the next draft, restores focus on explicit send/reset
@@ -37,8 +37,23 @@ the current doctor specialties.
   and "short of breath". Shared development cases now pass 144 conversations /
   229 turns; 173 browser-engine tests, 291 backend tests, 23 appointment tests,
   4 accessibility-source tests, and the frontend build pass. The frozen clinician
-  packets remain unchanged. Next: broaden warning-phrase ordering and negation
-  tests, then finish the live chat-to-booking and actual screen-reader checks.
+  packets remain unchanged. The following safety-language pass addresses the
+  ordering and denial gaps; live chat-to-booking and screen-reader checks remain.
+- The next 2026-10-03 safety-language pass fixes chest/breathing warning order
+  and adjacent sentences within a bounded 90-character window in one message.
+  English/Filipino explicit chest and breathing denials are removed before warning
+  checks. Comma lists need a final conjunction so a later affirmed symptom is
+  not hidden. Separate "cannot breathe/walk" and Filipino inability warnings
+  remain protected. Six new shared conversations add 21 turns, reaching 150
+  conversations / 250 turns; all pass the backend evaluator, and 181 JavaScript
+  chat tests, 293 backend tests, 23 appointment tests, 4 accessibility-source
+  tests, and the frontend build pass. Local fallback browser checks cover
+  English/Filipino denials, reversed warnings, adjacent sentences, and urgent
+  announcements without focus loss. Frozen clinician-review packets remain
+  unchanged. These are not clinical accuracy or hosted deployment results.
+  Next: verify the deployed chatbot checkpoint and the patient-reviewed
+  chat-to-booking handoff without creating production test records. Actual
+  screen-reader testing and independent clinical review remain open.
 - The disease-classifier holdout result is weak. See `NLP_EVALUATION.md` for
   exact metrics and limits. Do not describe broad routing results as model-only
   performance.

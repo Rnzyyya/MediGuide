@@ -1,6 +1,8 @@
 import rules from '../../backend/data/chat_rules.json' with { type: 'json' }
 
-const negation = new RegExp(`\\b${rules.negation_prefix}\\s+${rules.negatable_terms}(?:\\s+(?:and|or|at|o)\\s+${rules.negatable_terms})*\\b`, 'gi')
+// A comma list needs an explicit final conjunction, not a new symptom clause.
+const commaList = `(?:\\s*,\\s*${rules.negatable_terms})+${rules.negation_list_separator}${rules.negatable_terms}`
+const negation = new RegExp(`\\b${rules.negation_prefix}\\s+${rules.negatable_terms}(?:${commaList}|(?:${rules.negation_list_separator}${rules.negatable_terms})*)\\b`, 'gi')
 
 export function affirmedText(value) {
   let text = String(value || '').toLowerCase().replaceAll('\u2019', "'")

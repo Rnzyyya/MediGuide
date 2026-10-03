@@ -2,6 +2,24 @@
 
 ## Latest Development Checkpoint (2026-10-03)
 
+The safety-language pass adds six researcher-authored shared conversations
+(21 turns) for chest/breathing warning order, adjacent sentences, explicit
+English/Filipino denials, and preservation of separately affirmed warnings.
+The backend evaluator passes 150/150 conversations and 250/250 turns with no
+failures for case-set SHA-256
+`932e35d1252a387cb28c563c0ebe729aef763e9e04dee26ad0c0698e49ebb0ae`.
+The JavaScript chatbot suite passes 181 tests; the backend suite passes 293.
+Of 158 turns with explicit emergency expectations, 41 expected-positive and
+117 expected-negative checks pass. These figures describe this development set
+only; they do not establish real-world sensitivity or specificity.
+
+The frozen blinded review packets were not changed. Bounded phrase and denial
+rules are not unrestricted clinical understanding, and all clinical review
+remains pending. The latest browser checks exercised local fallback, not hosted
+Flask. No clinical accuracy or deployed smoke-test result is claimed here.
+
+## Prior Keyboard Checkpoint (2026-10-03)
+
 The keyboard audit exposed a shared chest-pain warning synonym gap. Added
 researcher-authored cases check "trouble breathing", "short of breath", and a
 new warning after a mild knee assessment. Both engines use the updated shared

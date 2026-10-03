@@ -262,6 +262,57 @@
     ]
   },
   {
+    "name": "English chest warning works in either order and adjacent sentences",
+    "turns": [
+      {"text": "I am short of breath and have chest pain", "stage": "ASK_SYMPTOMS", "language": "english", "emergency": true, "reply_contains": ["Call 911"]},
+      {"text": "I am sweating. I have chest pressure", "stage": "ASK_SYMPTOMS", "language": "english", "emergency": true, "reply_contains": ["Call 911"]},
+      {"text": "I have trouble breathing.\nI also have chest pain", "stage": "ASK_SYMPTOMS", "language": "english", "emergency": true, "reply_contains": ["Call 911"]}
+    ]
+  },
+  {
+    "name": "Filipino chest warning works in either order and adjacent sentences",
+    "turns": [
+      {"text": "Hirap huminga at masakit ang dibdib ko", "stage": "ASK_SYMPTOMS", "language": "filipino", "emergency": true, "reply_contains": ["Tumawag"]},
+      {"text": "Masakit ang dibdib ko at hirap huminga", "stage": "ASK_SYMPTOMS", "language": "filipino", "emergency": true, "reply_contains": ["Tumawag"]},
+      {"text": "Hirap huminga ako. May pananakit ng dibdib.", "stage": "ASK_SYMPTOMS", "language": "filipino", "emergency": true, "reply_contains": ["Tumawag"]}
+    ]
+  },
+  {
+    "name": "English warning denials preserve the affirmed knee assessment",
+    "turns": [
+      {"text": "My knee hurts 4/10 for 3 days, no chest pain or trouble breathing", "stage": "GUIDANCE", "language": "english", "body": "knee", "category": "joint", "severity": "moderate", "duration": "days", "emergency": false},
+      {"text": "My knee hurts 4/10 for 3 days, I do not have chest pressure, shortness of breath or sweating", "stage": "GUIDANCE", "language": "english", "body": "knee", "category": "joint", "severity": "moderate", "duration": "days", "emergency": false},
+      {"text": "My knee hurts 4/10 for 3 days. I am not short of breath and do not have chest pain", "stage": "GUIDANCE", "language": "english", "body": "knee", "category": "joint", "severity": "moderate", "duration": "days", "emergency": false},
+      {"text": "My knee hurts 4/10 for 3 days, no severe difficulty breathing", "stage": "GUIDANCE", "language": "english", "body": "knee", "category": "joint", "severity": "moderate", "duration": "days", "emergency": false}
+    ]
+  },
+  {
+    "name": "Filipino warning denials preserve the affirmed knee assessment",
+    "turns": [
+      {"text": "Masakit tuhod ko 4/10 ilang araw na, walang pananakit ng dibdib o hirap huminga", "stage": "GUIDANCE", "language": "filipino", "body": "knee", "category": "joint", "severity": "moderate", "duration": "days", "emergency": false},
+      {"text": "Masakit tuhod ko 4/10 ilang araw na, hindi masakit ang dibdib at hindi ako hirap huminga", "stage": "GUIDANCE", "language": "filipino", "body": "knee", "category": "joint", "severity": "moderate", "duration": "days", "emergency": false},
+      {"text": "Masakit tuhod ko 4/10 ilang araw na, wala akong hirap huminga at pananakit ng dibdib", "stage": "GUIDANCE", "language": "filipino", "body": "knee", "category": "joint", "severity": "moderate", "duration": "days", "emergency": false}
+    ]
+  },
+  {
+    "name": "English denials do not erase separately affirmed warning signs",
+    "turns": [
+      {"text": "My knee hurts 4/10 for 3 days, no chest pain but I cannot breathe", "stage": "ASK_SYMPTOMS", "language": "english", "emergency": true},
+      {"text": "No injury or swelling, but I cannot breathe", "stage": "ASK_SYMPTOMS", "language": "english", "emergency": true},
+      {"text": "No chest pain, but suddenly my left leg is weak", "stage": "ASK_SYMPTOMS", "language": "english", "emergency": true},
+      {"text": "No shortness of breath but I have chest pain and sweating", "stage": "ASK_SYMPTOMS", "language": "english", "emergency": true},
+      {"text": "No trouble breathing but my arm is deformed after a fall", "stage": "ASK_SYMPTOMS", "language": "english", "emergency": true}
+    ]
+  },
+  {
+    "name": "Filipino denials do not erase separately affirmed warning signs",
+    "turns": [
+      {"text": "Walang pananakit ng dibdib pero hindi ako makahinga", "stage": "ASK_SYMPTOMS", "language": "filipino", "emergency": true},
+      {"text": "Wala akong pamamaga o lagnat pero hindi ako makalakad matapos maaksidente", "stage": "ASK_SYMPTOMS", "language": "filipino", "emergency": true},
+      {"text": "Wala akong hirap huminga pero biglang nanghina ang binti ko", "stage": "ASK_SYMPTOMS", "language": "filipino", "emergency": true}
+    ]
+  },
+  {
     "name": "Injury and nerve guidance remain distinct after screening",
     "turns": [
       {"text": "I twisted my ankle, 4/10 for 3 days.", "stage": "ASK_SAFETY", "language": "english", "body": "ankle", "category": "injury", "emergency": false},
