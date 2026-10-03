@@ -327,7 +327,7 @@ catalog; their urgency/routing rules are unchanged. The new guidance packet is
 `chatbot_guidance_review_packet_v2.csv`, version `2026-10-03-v2`, with 58 pending
 rows including 16 backend/fallback priority messages. Frozen v1 and blinded
 holdout files remain byte-for-byte unchanged, with no approvals transferred.
-All 167 chat tests, 287 backend tests, 23 appointment tests, 2 accessibility
+All 167 chat tests, 288 backend tests, 23 appointment tests, 2 accessibility
 source tests, the unchanged 141-conversation / 225-turn benchmark, and the build
 pass. The all-in-one English example, booking duration, and Filipino priority
 advice were verified in the local fallback UI, with 320/390/1280-pixel layout

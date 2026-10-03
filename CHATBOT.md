@@ -18,7 +18,7 @@ generative-LLM chatbot. Clinical validation remains pending.
 - `backend/chat_conversation.py`: context extraction and missing-field questions.
 - `backend/data/chat_rules.json`: shared typo aliases, bounded negation rules,
   and warning patterns consumed by Python and JavaScript.
-- `backend/data/chat_priority_copy.json`: version-reviewed priority wording
+- `backend/data/chat_priority_copy.json`: shared priority wording under versioned review
   for each engine and language, without changing either engine's triage rules.
 
 ## Conversation Contract
@@ -96,7 +96,7 @@ Backend priority text and both engines' emergency-first routing are unchanged.
 The current guidance packet is `backend/data/chatbot_guidance_review_packet_v2.csv`:
 58 pending rows, including 16 priority messages across both engines and
 languages, version `2026-10-03-v2`. The original v1 and blinded holdout remain
-byte-for-byte unchanged. Automated checks pass: 167 chat tests, 287 backend
+byte-for-byte unchanged. Automated checks pass: 167 chat tests, 288 backend
 tests, 23 appointment tests, 2 accessibility-source tests, the unchanged
 141-conversation / 225-turn benchmark, and the frontend build. Local browser
 verification covers the all-in-one message, booking duration, and Filipino

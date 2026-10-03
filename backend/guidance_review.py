@@ -229,7 +229,7 @@ def write_template(path):
         raise ValueError(f"Refusing to overwrite existing review packet: {path}")
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8-sig") as destination:
-        writer = csv.DictWriter(destination, fieldnames=COLUMNS)
+        writer = csv.DictWriter(destination, fieldnames=COLUMNS, lineterminator="\n")
         writer.writeheader()
         writer.writerows(canonical_review_items())
 

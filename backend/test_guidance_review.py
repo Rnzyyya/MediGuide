@@ -2,6 +2,7 @@ import csv
 import io
 import unittest
 from pathlib import Path
+import tempfile
 
 from app import CHAT_PRIORITY_COPY
 
@@ -11,6 +12,7 @@ from guidance_review import (
     inspect_review_packet,
     parse_review_rows,
     review_summary,
+    write_template,
 )
 
 
@@ -24,6 +26,15 @@ def reader(rows):
 
 
 class GuidanceReviewTests(unittest.TestCase):
+    def test_new_templates_use_lf_and_refuse_overwrite(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "review.csv"
+            write_template(path)
+            self.assertNotIn(b"\r\n", path.read_bytes())
+            self.assertEqual(len(inspect_review_packet(path)[0]), 58)
+            with self.assertRaisesRegex(ValueError, "Refusing to overwrite"):
+                write_template(path)
+
     def test_committed_packet_covers_runtime_content_and_starts_pending(self):
         rows, report = inspect_review_packet()
 
