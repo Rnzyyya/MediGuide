@@ -334,6 +334,19 @@ advice were verified in the local fallback UI, with 320/390/1280-pixel layout
 checks showing no horizontal overflow. Next: keyboard and assistive-
 technology chatbot UX checks; real screen-reader and clinical review remain open.
 
+The user then prioritized IT expert feedback about repetitive out-of-scope
+replies. Both engines now give a brief initial scope explanation and a shorter
+English/Filipino invitation on subsequent unrelated prompts, with localized
+starter buttons. A transient strict boolean `scope_redirected` is compatible
+across engine handoffs; valid assessment input and reset clear it. Completed
+assessments retain their context while repeated unrelated follow-ups stop
+repeating the long assessment menu. Safety and missing-detail questions are
+unchanged. All 170 chat tests, 291 backend tests, the unchanged 141-conversation
+/ 225-turn development benchmark, and the production build pass;
+the Filipino redirect and return to orthopedic guidance were verified in the
+local fallback browser. No review packet, account, or medical triage rule was
+changed. Next remains chatbot keyboard/focus and accessible-response testing.
+
 1. Release `426365b1` is deployed and its public, read-only API, and responsive
    super-admin UI smoke checks pass. Authorized clinic staff must add a real
    future shift before patient booking can be tested end to end; do not invent

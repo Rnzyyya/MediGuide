@@ -19,6 +19,60 @@ import {
 import { laterality, requestedLanguage, retractSymptoms } from '../src/services/chatText.js'
 import { classifyDuration, getSeverityGuidance } from '../src/services/orthopedicKnowledge.js'
 
+test('unrelated followups use a short bilingual invitation, not a repeated scope explanation', () => {
+  for (const language of ['english', 'filipino']) {
+    const first = fallbackOrthopedicReply('What is the capital of France?', { preferred_language: language })
+    const second = fallbackOrthopedicReply('Who won the football match?', first.newState)
+    const third = fallbackOrthopedicReply('Tell me a joke', second.newState)
+    const invitation = language === 'filipino' ? 'Tanungin mo ako tungkol sa orthopedia' : 'Ask me about orthopedic symptoms'
+    assert.ok(second.botReply.startsWith(invitation))
+    assert.ok(second.botReply.length < first.botReply.length)
+    assert.notEqual(first.botReply, second.botReply)
+    for (const result of [first, second, third]) {
+      assert.equal(result.newState.stage, 'ASK_SYMPTOMS')
+      assert.equal(result.newState.scope_redirected, true)
+      assert.equal(result.newState.preferred_language, language)
+      assert.equal(result.newState.original_message, undefined)
+      assert.equal(result.isEmergency, undefined)
+    }
+    const resumed = fallbackOrthopedicReply('My knee hurts 5/10 for 3 days', third.newState)
+    assert.equal(resumed.newState.stage, 'GUIDANCE')
+    assert.equal(resumed.newState.scope_redirected, undefined)
+    assert.ok(!resumed.newState.original_message.includes('joke'))
+    assert.equal(fallbackOrthopedicReply('I cannot breathe', second.newState).isEmergency, true)
+    const reset = fallbackOrthopedicReply('Start over', second.newState)
+    assert.equal(reset.newState.scope_redirected, undefined)
+  }
+})
+
+test('scope redirect marker is a strict boolean and survives backend-to-fallback handoff', () => {
+  const malformed = fallbackOrthopedicReply('Tell me a joke', { scope_redirected: 'true' })
+  assert.ok(malformed.botReply.startsWith('I can help'))
+  const transferred = fallbackOrthopedicReply('Tell me a joke', {
+    schema_version: 1, stage: 'ASK_SYMPTOMS', language: 'filipino', scope_redirected: true,
+  })
+  assert.ok(transferred.botReply.startsWith('Tanungin mo ako tungkol sa orthopedia'))
+})
+
+test('repeated unrelated followups after guidance do not repeat the assessment menu or lose context', () => {
+  for (const language of ['english', 'filipino']) {
+    const assessment = fallbackOrthopedicReply('My knee hurts 5/10 for 3 days', { preferred_language: language })
+    const first = fallbackOrthopedicReply('Tell me a joke', assessment.newState)
+    const second = fallbackOrthopedicReply('What is the capital of France?', first.newState)
+    assert.ok(second.botReply.includes(language === 'filipino' ? 'Tanungin mo ako' : 'Ask me'))
+    assert.ok(second.botReply.length < first.botReply.length)
+    for (const field of ['original_message', 'severity', 'duration', 'care_category']) {
+      assert.equal(second.newState[field], assessment.newState[field])
+    }
+    assert.equal(second.newState.stage, 'GUIDANCE')
+    const correction = fallbackOrthopedicReply('Actually 8/10', second.newState)
+    assert.equal(correction.newState.severity, 'severe')
+    assert.equal(correction.newState.scope_redirected, undefined)
+    assert.equal(fallbackOrthopedicReply('I cannot breathe', second.newState).isEmergency, true)
+    assert.equal(fallbackOrthopedicReply('Book appointment', second.newState).navigateTo, '/appointments')
+  }
+})
+
 test('all-in-one week descriptions keep context and use an inclusive duration label', () => {
   for (const [message, language, duration] of [
     ["my legs hurts and its been a week since it happened and its kinda moderate", 'english', 'A week or longer, or recurring'],

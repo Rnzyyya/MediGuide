@@ -4618,6 +4618,13 @@ def request_too_large(_error):
     return jsonify({"error": "Each document must be 10 MB or smaller"}), 413
 
 
+def scope_invitation(language):
+    return pick(language,
+        "Ask me about orthopedic symptoms, such as knee pain or a muscle strain.",
+        "Tanungin mo ako tungkol sa orthopedia, gaya ng masakit na tuhod o napilay na bukong-bukong.",
+    )
+
+
 def process_message(message, state):
     source = state if isinstance(state, dict) else {}
     preference = requested_language(message)
@@ -4695,12 +4702,12 @@ def process_message(message, state):
         context, _ = prepare_state("", source, mediguide_nlp, detect_severity, detect_duration)
         context["language"] = language
         return {
-            "reply": pick(
+            "reply": scope_invitation(language) if source.get("scope_redirected") is True else pick(
                 language,
                 "I still have your previous assessment. What would you like to do next? You can update a symptom, start a new assessment, book an appointment, or view clinic information.",
                 "Nasa usapan pa ang naunang assessment. Ano ang gusto mong gawin? Maaari kang magdagdag o magwasto ng sintomas, magsimula ng bagong assessment, magpa-appointment, o tingnan ang impormasyon ng klinika.",
             ),
-            "state": {**context, "stage": "GUIDANCE"},
+            "state": {**context, "stage": "GUIDANCE", "scope_redirected": True},
             "chips": next_step_chips(language),
         }
 
@@ -4938,13 +4945,19 @@ def _process_message_legacy(message, state, safety_only=False):
         }
 
 
+    redirected = state.get("scope_redirected") is True
+    context = {
+        "schema_version": 1, "stage": "ASK_SYMPTOMS", "language": language,
+        "scope_redirected": True,
+    }
+    if state.get("preferred_language") in {"english", "filipino"}:
+        context["preferred_language"] = state["preferred_language"]
     return {
-        "reply": pick(
-            language,
-            "Please describe your orthopedic symptom or open the clinic page for schedule and directions.",
-            "Pakilarawan ang orthopedic symptom mo o buksan ang clinic page para sa schedule at direksyon.",
+        "reply": scope_invitation(language) if redirected else pick(language,
+            "I can help with orthopedic symptoms, but not unrelated topics. Ask me about joint, muscle, bone, back, or neck concerns.",
+            "Orthopedic concerns lang ang sakop ko. Tanungin mo ako tungkol sa orthopedia, gaya ng masakit na tuhod, kalamnan, o likod.",
         ),
-        "state": {"stage": "ASK_SYMPTOMS", "language": language},
+        "state": context,
         "chips": starter_chips(language),
     }
 

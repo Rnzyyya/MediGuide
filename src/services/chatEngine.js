@@ -87,6 +87,12 @@ function pickFallback(language, english, filipino) {
   return language === 'filipino' ? filipino : english
 }
 
+function scopeInvitation(language) {
+  return pickFallback(language,
+    'Ask me about orthopedic symptoms, such as knee pain or a muscle strain.',
+    'Tanungin mo ako tungkol sa orthopedia, gaya ng masakit na tuhod o napilay na bukong-bukong.')
+}
+
 function affectedPartText(analysis, language) {
   if (!analysis?.affectedParts?.length) return ''
   const genericParts = new Set(['joint', 'muscle', 'bone'])
@@ -383,12 +389,12 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   )
   if (source?.stage === 'GUIDANCE' && !hasAssessmentUpdate) {
     return {
-      botReply: pickFallback(
+      botReply: source.scope_redirected === true ? scopeInvitation(language) : pickFallback(
         language,
         'I still have your previous assessment. What would you like to do next? You can update a symptom, start a new assessment, book an appointment, or view clinic information.',
         'Nasa usapan pa ang naunang assessment. Ano ang gusto mong gawin? Maaari kang magdagdag o magwasto ng sintomas, magsimula ng bagong assessment, magpa-appointment, o tingnan ang impormasyon ng klinika.',
       ),
-      newState: { ...source, schema_version: 1, stage: 'GUIDANCE', language },
+      newState: { ...source, schema_version: 1, stage: 'GUIDANCE', language, scope_redirected: true },
       showChips: language === 'filipino'
         ? ['Magpa-appointment', 'Bagong sintomas', 'Impormasyon ng klinika', 'Ulit']
         : ['Book appointment', 'Describe new symptoms', 'Clinic info', 'Start over'],
@@ -453,7 +459,9 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
     showChips: language === 'filipino' ? ['Tuhod', 'Balikat', 'Likod', 'Bukong-bukong'] : ['Knee', 'Shoulder', 'Back', 'Ankle'],
     source: 'fallback',
   }
-  if (!analysis.affectedParts.length) return legacyFallbackReply(message, context)
+  if (!analysis.affectedParts.length) return legacyFallbackReply(message, {
+    ...context, scope_redirected: source.scope_redirected === true,
+  })
   if (!analysis.primary) {
     if (analysis.affectedParts.length) return {
       botReply: pickFallback(language,
@@ -622,13 +630,24 @@ function legacyFallbackReply(message, conversationState = null) {
   }
 
 
+  const redirected = conversationState?.scope_redirected === true
   return {
-    botReply: 'Please describe your orthopedic symptom or open the clinic page for schedule and directions.',
-      newState: { stage: 'ASK_SYMPTOMS', language },
-      showChips: ['Describe symptoms', 'Book appointment', 'Clinic info'],
-      navigateTo: null,
-      error: false,
-      source: 'fallback',
+    botReply: redirected
+      ? scopeInvitation(language)
+      : pickFallback(language,
+        'I can help with orthopedic symptoms, but not unrelated topics. Ask me about joint, muscle, bone, back, or neck concerns.',
+        'Orthopedic concerns lang ang sakop ko. Tanungin mo ako tungkol sa orthopedia, gaya ng masakit na tuhod, kalamnan, o likod.'),
+    newState: {
+      schema_version: 1, stage: 'ASK_SYMPTOMS', language, scope_redirected: true,
+      ...(['english', 'filipino'].includes(conversationState?.preferred_language)
+        ? { preferred_language: conversationState.preferred_language } : {}),
+    },
+    showChips: language === 'filipino'
+      ? ['Masakit ang tuhod', 'Masakit ang likod', 'Napilay']
+      : ['Knee pain', 'Back pain', 'Twisted ankle'],
+    navigateTo: null,
+    error: false,
+    source: 'fallback',
   }
 }
 

@@ -54,6 +54,19 @@ as "A week or longer, or recurring" / "Isang linggo o higit pa, o paulit-ulit".
 This is a coarse software duration bucket, not a clinical chronic-pain label.
 The fallback now displays duration in the assessment and booking summaries.
 
+The IT expert's scope-redirect feedback is implemented in both engines: the
+first unrelated prompt briefly states the orthopedic-only scope, while later
+unrelated prompts use a short invitation, such as "Tanungin mo ako tungkol sa
+orthopedia, gaya ng masakit na tuhod o napilay na bukong-bukong." Localized
+symptom buttons provide a way back into the assessment. A transient boolean
+`scope_redirected` prevents repeating the full explanation; a reset or resumed
+assessment clears it. Unrelated initial prompts are not saved as symptoms.
+After completed guidance, the first unrelated follow-up retains the existing
+assessment menu; subsequent follow-ups use the short invitation without losing
+the symptom context. Missing-detail and safety questions are unchanged, and
+emergency handling still takes precedence. This is UX feedback, not clinician
+approval of the medical content.
+
 Messages remain in React state, not persistent chat-history storage. Normal
 messages can be sent to the configured backend after consent. Avoid identifiable
 patient information in development fixtures or logs.

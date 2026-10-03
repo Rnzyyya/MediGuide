@@ -13,6 +13,53 @@ CASES += json.loads((Path(__file__).parent / "data/chat_adversarial_cases.json")
 
 
 class ConversationTests(unittest.TestCase):
+    def test_unrelated_followups_offer_short_bilingual_redirects(self):
+        for language in ("english", "filipino"):
+            with self.subTest(language=language):
+                first = process_message("What is the capital of France?", {"preferred_language": language})
+                second = process_message("Who won the football match?", first["state"])
+                third = process_message("Tell me a joke", second["state"])
+                invitation = "Tanungin mo ako tungkol sa orthopedia" if language == "filipino" else "Ask me about orthopedic symptoms"
+                self.assertTrue(second["reply"].startswith(invitation))
+                self.assertLess(len(second["reply"]), len(first["reply"]))
+                self.assertNotEqual(first["reply"], second["reply"])
+                for result in (first, second, third):
+                    self.assertEqual(result["state"]["stage"], "ASK_SYMPTOMS")
+                    self.assertIs(result["state"]["scope_redirected"], True)
+                    self.assertEqual(result["state"]["preferred_language"], language)
+                    self.assertNotIn("original_message", result["state"])
+                    self.assertFalse(result.get("is_emergency", False))
+                resumed = process_message("My knee hurts 5/10 for 3 days", third["state"])
+                self.assertEqual(resumed["state"]["stage"], "GUIDANCE")
+                self.assertNotIn("scope_redirected", resumed["state"])
+                self.assertNotIn("joke", resumed["state"]["original_message"])
+                self.assertTrue(process_message("I cannot breathe", second["state"])["is_emergency"])
+                self.assertNotIn("scope_redirected", process_message("Start over", second["state"])["state"])
+
+    def test_scope_redirect_marker_is_strict_and_cross_engine_compatible(self):
+        first = process_message("Tell me a joke", {"scope_redirected": "true"})
+        self.assertTrue(first["reply"].startswith("I can help"))
+        transferred = process_message("Tell me a joke", {
+            "schema_version": 1, "stage": "ASK_SYMPTOMS", "language": "filipino", "scope_redirected": True,
+        })
+        self.assertTrue(transferred["reply"].startswith("Tanungin mo ako tungkol sa orthopedia"))
+
+    def test_repeated_unrelated_followups_preserve_completed_assessment(self):
+        for language in ("english", "filipino"):
+            assessment = process_message("My knee hurts 5/10 for 3 days", {"preferred_language": language})
+            first = process_message("Tell me a joke", assessment["state"])
+            second = process_message("What is the capital of France?", first["state"])
+            self.assertIn("Tanungin mo ako" if language == "filipino" else "Ask me", second["reply"])
+            self.assertLess(len(second["reply"]), len(first["reply"]))
+            for field in ("original_message", "severity", "duration", "care_category"):
+                self.assertEqual(second["state"][field], assessment["state"][field])
+            self.assertEqual(second["state"]["stage"], "GUIDANCE")
+            correction = process_message("Actually 8/10", second["state"])
+            self.assertEqual(correction["state"]["severity"], "severe")
+            self.assertNotIn("scope_redirected", correction["state"])
+            self.assertTrue(process_message("I cannot breathe", second["state"])["is_emergency"])
+            self.assertEqual(process_message("Book appointment", second["state"])["navigate_to"], "/appointments")
+
     def test_all_in_one_week_uses_inclusive_duration_wording(self):
         for message, language, label in (
             ("my legs hurts and its been a week since it happened and its kinda moderate", "english", "A week or longer, or recurring"),
