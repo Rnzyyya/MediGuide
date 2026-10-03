@@ -7,7 +7,10 @@ It does not call application mutation endpoints.
 """
 
 import argparse
+import base64
+import binascii
 import getpass
+import json
 import os
 import sys
 from datetime import date
@@ -204,11 +207,37 @@ def direct_supabase_checks(session, tokens, checks):
         return
     if publishable_key.startswith("sb_secret_") or publishable_key == os.getenv("SUPABASE_SERVICE_ROLE_KEY"):
         raise ProbeFailure("Refusing to run direct RLS checks with a service-role key")
+    if not publishable_key.startswith("sb_publishable_"):
+        try:
+            _, encoded_claims, _ = publishable_key.split(".")
+            claims = json.loads(base64.urlsafe_b64decode(encoded_claims + "=" * (-len(encoded_claims) % 4)))
+        except (ValueError, binascii.Error, UnicodeDecodeError):
+            raise ProbeFailure("Direct RLS checks require a publishable key or legacy anon key") from None
+        # This rejects privileged legacy keys; Supabase still verifies the signature.
+        if not isinstance(claims, dict) or claims.get("role") != "anon":
+            raise ProbeFailure("Refusing to run direct RLS checks with a non-anon legacy key")
 
     for label, token in tokens.items():
         if not token:
             continue
         headers = {"apikey": publishable_key, "Authorization": f"Bearer {token}"}
+        auth_response, user = request_json(
+            session,
+            "GET",
+            f"{supabase_url}/auth/v1/user",
+            headers=headers,
+        )
+        if (
+            auth_response.status_code != 200
+            or not isinstance(user, dict)
+            or not isinstance(user.get("id"), str)
+            or not user["id"]
+        ):
+            raise ProbeFailure(
+                f"{label} Supabase session could not be verified "
+                f"(status {auth_response.status_code}); direct RLS checks did not run"
+            )
+        checks.append(f"{label} Supabase Auth verifies the session")
         for table in DIRECT_TABLES:
             response, payload = request_json(
                 session,
@@ -218,7 +247,7 @@ def direct_supabase_checks(session, tokens, checks):
             )
             if response.status_code == 200 and payload == []:
                 checks.append(f"{label} direct RLS hides {table}")
-            elif response.status_code in {401, 403, 404}:
+            elif response.status_code == 403 and isinstance(payload, dict) and payload.get("code") == "42501":
                 checks.append(f"{label} direct RLS denies {table}")
             else:
                 raise ProbeFailure(
@@ -235,7 +264,11 @@ def direct_supabase_checks(session, tokens, checks):
         )
         if response.status_code == 200 and payload == []:
             checks.append(f"{label} direct Storage listing is empty")
-        elif response.status_code in {400, 401, 403, 404}:
+        elif (
+            response.status_code == 403
+            and isinstance(payload, dict)
+            and str(payload.get("code") or payload.get("error") or "").lower() in {"accessdenied", "unauthorized"}
+        ):
             checks.append(f"{label} direct Storage listing denied")
         else:
             raise ProbeFailure(

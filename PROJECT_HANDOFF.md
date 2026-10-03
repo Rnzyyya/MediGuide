@@ -1,6 +1,6 @@
 # MediGuide handoff
 
-Updated: 2026-09-29. This document preserves the working plan for Codex tasks
+Updated: 2026-10-03. This document preserves the working plan for Codex tasks
 started on another computer. Verify the repository state and any claims below
 before continuing.
 
@@ -277,6 +277,33 @@ the current doctor specialties.
   rows through either doctor token. The probe was corrected to use `select=*`
   because staff tables use `user_id` instead of `id`; its five safety tests
   pass. Live secretary, clinic-admin, and super-admin runs remain open.
+- The 2026-09-30 review tightened direct-access evidence: the earlier probe
+  accepted invalid-token, missing-resource, and malformed-request errors as
+  successful RLS denials. Its 28 direct Supabase results need a stricter rerun;
+  the 34 application role and cross-doctor checks remain valid. The probe now
+  verifies each token through Supabase Auth before testing tables, accepts only
+  empty successful reads or recognized permission-denial responses, and rejects
+  privileged legacy JWT keys even without a configured service-role variable.
+  Twelve probe tests and the 12-test authorization matrix pass. The full backend
+  suite passes 280 tests on 2026-10-03 with temporary-file access.
+- On 2026-10-03, the stricter production rerun passed 64 read-only checks:
+  28 application role checks, 6 cross-doctor reads, 2 verified Supabase Auth
+  sessions, 26 direct table reads, and 2 private Storage listings. This replaces
+  the provisional doctor direct-access evidence. The initial attempt timed out;
+  a public API health check returned 200 before one successful controlled rerun.
+  All accounts and clinic records were preserved. Live secretary, clinic-admin,
+  and super-admin direct checks and production write paths remain unverified.
+- A production super-admin session passed a read-only browser walkthrough on
+  2026-09-30 across Calendar, Requests, Appointments, Patient Records, Doctors,
+  Staff, Chatbot Insights, and Archive, with no visible errors or page overflow.
+  Settled 390-pixel checks cover Calendar, Requests, and Appointments; the other
+  five mobile views remain pending. Staff showed two active doctors and two
+  active super admins at that time, with no active secretary or clinic-admin
+  account available. No signed-in browser tab was available on 2026-10-03 to
+  refresh those observations. Independent super-admin API/RLS checks remain
+  pending
+  because the browser connection cannot transfer its token to the terminal
+  probe. No account or clinic record was changed.
 
 ## Next work, in priority order
 
@@ -289,11 +316,14 @@ the current doctor specialties.
    and all other accounts until the user explicitly requests otherwise.
    The 2026-09-29 login limiter is deployed and verified with a nonexistent
    email. Verify notice clearing only during a legitimate staff edit, not by
-   creating production test records. The doctor A/B application and direct-RLS
-   portions of the interactive probe now pass. Run its remaining read-only
-   checks with existing secretary, clinic-admin, and super-admin accounts when
-   those credentials are available; type credentials only into the local
-   terminal and do not share or persist them.
+   creating production test records. The doctor A/B application and stricter
+   direct Supabase checks pass as of 2026-10-03. The dated super-admin browser
+   walkthrough passes; five mobile views remain unchecked. Independent super-admin API/RLS
+   checks need a terminal-authenticated session; the browser's existing session
+   cannot be transferred through the current browser tool. Secretary and
+   clinic-admin live checks await active accounts. Preserve the current roles
+   and accounts. Continue the chatbot UX audit while these prerequisites and
+   clinician review remain unavailable.
 2. Arrange two independent blinded clinician reviews of the frozen 40-case
    conversation packet, then adjudication. After Phase 1 is locked, obtain
    qualified review of the 42 guidance and escalation items. These are human
