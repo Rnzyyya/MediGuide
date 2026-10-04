@@ -133,6 +133,13 @@ privileges, primary key, and deletion tombstone FK. The CLI preflight could not
 connect. Flags remain off; real DB concurrency and live protection are not
 claimed. See `BOOKING_IDEMPOTENCY.md` for protocol, limits, and rollout steps.
 
-Next: isolated real-PostgreSQL concurrency/readiness verification before
-coordinated activation. Same-key retry UI and real screen-reader testing remain
-separate tasks. No production booking/account or clinician packet changed.
+The follow-up isolated PostgreSQL 17.11 runner now passes nine actual database
+transaction/permission checks and three safety guards. It exercises the real
+Flask booking endpoint with concurrent connections and the repository migrations;
+the local flag-enabled preflight passes. Its disposable cluster was stopped and
+removed. This is not Supabase Auth/Storage or hosted production verification.
+The local backend has no database URL; no live activation flag was changed.
+
+Next: hosted readiness and coordinated activation, followed by deployment
+verification. Same-key retry UI and real screen-reader testing remain separate
+tasks. No production booking/account or clinician packet changed.

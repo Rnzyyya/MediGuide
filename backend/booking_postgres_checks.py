@@ -1,0 +1,434 @@
+"""Real booking transactions in a disposable, loopback-only PostgreSQL cluster.
+
+No external DSN is accepted. Run explicitly; ordinary unit discovery does not
+start a database. Supabase Auth/Storage and hosted deployment are not tested.
+"""
+import argparse
+import os
+from pathlib import Path
+import secrets
+import shutil
+import socket
+import subprocess
+import tempfile
+import time
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing, contextmanager
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+from threading import Event
+from unittest.mock import patch
+from uuid import uuid4
+
+import psycopg2
+from psycopg2.extras import RealDictCursor
+
+
+BACKEND = Path(__file__).resolve().parent
+MIGRATIONS = (
+    "supabase_schema.sql", "patient_records_migration.sql",
+    "clinical_amendments_migration.sql", "appointment_documents_migration.sql",
+    "booking_idempotency_migration.sql",
+)
+
+
+def run_binary(binary, *arguments):
+    # A Windows background server can inherit pipes and keep communicate() open.
+    with tempfile.TemporaryFile(mode="w+", encoding="utf-8") as output:
+        result = subprocess.run(
+            [str(binary), *map(str, arguments)], stdout=output, stderr=subprocess.STDOUT,
+            timeout=90, creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+        )
+        if result.returncode:
+            output.seek(0)
+            raise RuntimeError(f"{binary.name} failed: {output.read().strip()}")
+
+
+def local_parameters(port, password):
+    if type(port) is not int or not 1024 <= port <= 65535 or not password:
+        raise ValueError("A valid local test port and password are required")
+    return {
+        "host": "127.0.0.1", "hostaddr": "127.0.0.1", "port": port, "user": "booking_test_owner",
+        "password": password, "dbname": "postgres", "sslmode": "disable",
+        "connect_timeout": 5, "options": "-c statement_timeout=8000 -c lock_timeout=6000",
+    }
+
+
+@contextmanager
+def disposable_cluster(binary_directory):
+    binaries = Path(binary_directory).resolve()
+    suffix = ".exe" if os.name == "nt" else ""
+    initdb, pg_ctl, postgres = [binaries / (name + suffix) for name in ("initdb", "pg_ctl", "postgres")]
+    if not all(binary.is_file() for binary in (initdb, pg_ctl, postgres)):
+        raise ValueError("Pass a local directory containing initdb, pg_ctl, and postgres")
+    with socket.socket() as reservation:
+        reservation.bind(("127.0.0.1", 0))
+        port = reservation.getsockname()[1]
+    temporary_parent = Path(tempfile.gettempdir()).resolve()
+    root = Path(tempfile.mkdtemp(prefix="orthoguide-booking-pg-", dir=temporary_parent)).resolve()
+    data = root / "data"
+    password_file = root / "password.txt"
+    password = secrets.token_urlsafe(32)
+    started = False
+    stopped = True
+    try:
+        password_file.write_text(password + "\n", encoding="ascii")
+        if os.name != "nt":
+            password_file.chmod(0o600)
+        run_binary(initdb, "-D", data, "-U", "booking_test_owner", "--encoding=UTF8",
+                   "--locale=C", "--auth=scram-sha-256", "--pwfile", password_file)
+        password_file.unlink()
+        # Only loopback TCP; no Unix socket, system service, or production configuration.
+        stopped = False
+        run_binary(pg_ctl, "-D", data, "-l", root / "server.log", "-w", "-t", "30",
+                   "-o", f'-h 127.0.0.1 -p {port} -k ""', "start")
+        started = True
+        stopped = False
+        parameters = local_parameters(port, password)
+        with closing(psycopg2.connect(**parameters)) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("show listen_addresses")
+                if cursor.fetchone()[0] != "127.0.0.1":
+                    raise RuntimeError("Test server is not restricted to loopback")
+                cursor.execute("show server_version")
+                print(f"Local PostgreSQL {cursor.fetchone()[0]}; synthetic disposable cluster.", flush=True)
+        yield parameters
+    finally:
+        try:
+            # A failed start can still leave a server running; inspect its own PID file.
+            if started or (data / "postmaster.pid").exists():
+                run_binary(pg_ctl, "-D", data, "-m", "fast", "-w", "-t", "30", "stop")
+                stopped = True
+        finally:
+            if stopped:
+                if root.parent != temporary_parent or not root.name.startswith("orthoguide-booking-pg-"):
+                    raise RuntimeError("Unexpected synthetic cluster cleanup path")
+                shutil.rmtree(root)
+                print("Disposable PostgreSQL stopped; synthetic cluster removed.", flush=True)
+            else:
+                # Never recursively remove the data directory of a possibly running server.
+                print(f"STOP FAILED: retained isolated test directory {root}", flush=True)
+
+
+class LocalRunnerSafetyChecks(unittest.TestCase):
+    def test_parameters_do_not_use_external_database_environment(self):
+        with patch.dict(os.environ, {
+            "SUPABASE_DB_URL": "postgresql://example.invalid/live",
+            "PGHOST": "example.invalid", "PGHOSTADDR": "203.0.113.1",
+        }):
+            parameters = local_parameters(15432, "synthetic-secret")
+        self.assertEqual(parameters["host"], "127.0.0.1")
+        self.assertEqual(parameters["hostaddr"], "127.0.0.1")
+        self.assertEqual(parameters["dbname"], "postgres")
+        self.assertEqual(parameters["user"], "booking_test_owner")
+        self.assertEqual(parameters["port"], 15432)
+
+    def test_invalid_ports_and_missing_password_are_rejected(self):
+        for port, password in ((True, "synthetic"), (543, "synthetic"), (65536, "synthetic"), ("5432", "synthetic"), (15432, "")):
+            with self.assertRaises(ValueError):
+                local_parameters(port, password)
+
+    def test_missing_binaries_fail_before_starting_any_process(self):
+        with tempfile.TemporaryDirectory() as missing, patch(__name__ + ".run_binary") as execute:
+            with self.assertRaises(ValueError), disposable_cluster(missing):
+                self.fail("A database must not start without its binaries")
+            execute.assert_not_called()
+
+
+class BookingPostgresChecks(unittest.TestCase):
+    parameters = None
+    api = None
+
+    @classmethod
+    def setUpClass(cls):
+        with cls.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    create role anon nologin;
+                    create role authenticated nologin;
+                    create role service_role nologin bypassrls;
+                    create schema storage;
+                    create table storage.buckets (
+                        id text primary key, name text, public boolean,
+                        file_size_limit bigint, allowed_mime_types text[]
+                    );
+                """)
+                for migration in MIGRATIONS:
+                    cursor.execute((BACKEND / migration).read_text(encoding="utf-8"))
+                cursor.execute("grant usage on schema public to anon, authenticated, service_role")
+                # Existing backend table grants; receipt privileges come ONLY from its migration.
+                cursor.execute("""
+                    grant select, insert, update, delete on doctors, clinic_schedules,
+                    patient_profiles, appointments, appointment_documents, audit_logs,
+                    chatbot_feedback, clinic_messages, clinic_staff, clinic_staff_requests,
+                    patient_documents, patient_encounter_amendments, patient_encounters
+                    to service_role;
+                    delete from doctors;
+                """)
+
+    @classmethod
+    @contextmanager
+    def connect(cls):
+        if cls.parameters is None or any(cls.parameters.get(field) != "127.0.0.1" for field in ("host", "hostaddr")):
+            raise RuntimeError("Only the runner-owned loopback cluster may be used")
+        connection = psycopg2.connect(**cls.parameters, cursor_factory=RealDictCursor)
+        try:
+            yield connection
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
+
+    @contextmanager
+    def backend_connection(self):
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("set role service_role")
+            connection.commit()
+            yield connection
+
+    def setUp(self):
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("truncate booking_request_receipts, appointments, patient_profiles, doctors cascade")
+                cursor.execute("insert into doctors(name) values('Synthetic Concurrency Doctor') returning id")
+                self.doctor = str(cursor.fetchone()["id"])
+                cursor.execute("""
+                    insert into clinic_schedules(doctor_id,schedule_date,start_time,end_time)
+                    values(%s,%s,'09:00','12:00') returning id
+                """, (self.doctor, self.api.clinic_today() + timedelta(days=1)))
+                self.schedule = str(cursor.fetchone()["id"])
+        self.payload = {
+            "schedule_id": self.schedule, "preferred_time": "09:00",
+            "patient_name": "Synthetic Concurrency Patient", "contact_number": "09170000001",
+            "concern": "Synthetic booking check", "date_of_birth": "2000-01-02",
+            "consultation_mode": "face_to_face", "appointment_type": "new",
+            "consent_to_data_processing": True,
+        }
+        self.key = self.new_key()
+        for mock in (
+            patch.object(self.api, "get_connection", self.backend_connection),
+            # Limiter has its own regressions; these tests exercise DB transactions.
+            patch.object(self.api, "enforce_rate_limit", return_value=None),
+        ):
+            mock.start()
+            self.addCleanup(mock.stop)
+
+    @staticmethod
+    def new_key():
+        return f"v1.{int(datetime.now(timezone.utc).timestamp())}.{uuid4()}"
+
+    def post(self, key=None, payload=None):
+        # One independent Flask context and DB connection for each worker/request.
+        with self.api.app.test_client() as client:
+            response = client.post("/api/appointments", json=payload or self.payload,
+                                   headers={"Idempotency-Key": key or self.key})
+            return response.status_code, response.get_json(), response.headers.get("Cache-Control")
+
+    def counts(self):
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""select (select count(*) from appointments) as appointments,
+                    (select count(*) from patient_profiles) as patients,
+                    (select count(*) from booking_request_receipts) as receipts""")
+                return dict(cursor.fetchone())
+
+    def assert_single_booking(self):
+        self.assertEqual(self.counts(), {"appointments": 1, "patients": 1, "receipts": 1})
+
+    @contextmanager
+    def held_first_commit(self):
+        inserted, release = Event(), Event()
+        original = self.api.save_receipt
+
+        def hold(cursor, receipt, appointment_id):
+            original(cursor, receipt, appointment_id)
+            inserted.set()
+            if not release.wait(5):
+                raise RuntimeError("Synthetic commit hold timed out")
+
+        with patch.object(self.api, "save_receipt", side_effect=hold), ThreadPoolExecutor(max_workers=2) as workers:
+            first = workers.submit(self.post)
+            try:
+                self.assertTrue(inserted.wait(5), "First transaction did not reach receipt insert")
+                yield workers, first, release
+            finally:
+                release.set()
+                first.result(timeout=10)
+
+    def test_same_key_overlap_then_lost_response_replay(self):
+        with self.held_first_commit() as (_workers, first, release):
+            overlapping = self.post()
+            self.assertEqual(overlapping[0], 409, overlapping[1])
+            self.assertEqual(overlapping[1]["code"], "booking_in_progress")
+            self.assertNotIn("access_code", overlapping[1])
+            self.assertEqual(self.counts(), {"appointments": 0, "patients": 0, "receipts": 0})
+            release.set()
+            saved = first.result(timeout=10)
+        self.assertEqual(saved[0], 201, saved[1])
+        replay = self.post()
+        self.assertEqual(replay[0], 200, replay[1])
+        self.assertEqual(replay[1], saved[1])
+        self.assertEqual(replay[2], "no-store")
+        self.assert_single_booking()
+
+    def test_different_keys_compete_for_same_slot_without_orphan_patient(self):
+        with self.held_first_commit() as (workers, first, release):
+            competing = workers.submit(self.post, self.new_key(), {
+                **self.payload, "patient_name": "Synthetic Competing Patient", "contact_number": "09170000002",
+            })
+            deadline = time.monotonic() + 4
+            blocked = False
+            while time.monotonic() < deadline:
+                with self.connect() as connection:
+                    with connection.cursor() as cursor:
+                        cursor.execute("""select count(*) as blocked from pg_stat_activity
+                            where pid <> pg_backend_pid() and wait_event_type='Lock'
+                              and query like '%%from clinic_schedules%%'""")
+                        blocked = cursor.fetchone()["blocked"] > 0
+                if blocked:
+                    break
+                time.sleep(0.02)
+            self.assertTrue(blocked, "Competing booking never waited on the real shift lock")
+            release.set()
+            self.assertEqual(first.result(timeout=10)[0], 201)
+            loser = competing.result(timeout=10)
+            self.assertEqual(loser[0], 409, loser[1])
+            self.assertEqual(loser[1]["code"], "slot_unavailable")
+        self.assert_single_booking()
+
+    def test_changed_payload_fails_without_disclosing_or_writing(self):
+        self.assertEqual(self.post()[0], 201)
+        conflict = self.post(payload={**self.payload, "concern": "Changed synthetic concern"})
+        self.assertEqual(conflict[0], 409)
+        self.assertEqual(conflict[1]["code"], "booking_key_conflict")
+        self.assertNotIn("appointment", conflict[1])
+        self.assertNotIn("access_code", conflict[1])
+        self.assert_single_booking()
+
+    def test_normalized_replay_ignores_later_shift_availability(self):
+        saved = self.post()
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("update clinic_schedules set is_available=false where id=%s", (self.schedule,))
+                cursor.execute("update appointments set status='cancelled'")
+        replay = self.post(payload={**self.payload, "preferred_time": "09:00:00", "contact_number": "+63 917 000 0001"})
+        self.assertEqual(replay[0], 200, replay[1])
+        self.assertEqual(replay[1]["access_code"], saved[1]["access_code"])
+        self.assertEqual(replay[1]["appointment"]["status"], "cancelled")
+        self.assert_single_booking()
+
+    def test_deleted_appointment_leaves_non_recreatable_tombstone(self):
+        self.assertEqual(self.post()[0], 201)
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("delete from appointments")
+                cursor.execute("select appointment_id from booking_request_receipts")
+                self.assertIsNone(cursor.fetchone()["appointment_id"])
+        replay = self.post()
+        self.assertEqual(replay[0], 410, replay[1])
+        self.assertEqual(replay[1]["code"], "booking_request_gone")
+        self.assertNotIn("access_code", replay[1])
+        self.assertEqual(self.counts(), {"appointments": 0, "patients": 1, "receipts": 1})
+
+    def test_archived_and_anonymized_appointments_cannot_recover_code(self):
+        self.assertEqual(self.post()[0], 201)
+        for mutation in ("archived_at=now()", "archived_at=null, access_code_hash=null"):
+            with self.connect() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(f"update appointments set {mutation}")
+            replay = self.post()
+            self.assertEqual(replay[0], 410, replay[1])
+            self.assertNotIn("access_code", replay[1])
+        self.assert_single_booking()
+
+    def test_real_receipt_insert_failure_rolls_back_every_write(self):
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    create function synthetic_receipt_failure() returns trigger language plpgsql
+                    as $$ begin raise exception 'Synthetic receipt failure'; end $$;
+                    create trigger synthetic_receipt_failure before insert on booking_request_receipts
+                    for each row execute function synthetic_receipt_failure();
+                """)
+        try:
+            with self.assertLogs(level="ERROR"):
+                failure = self.post()
+            self.assertEqual(failure[0], 500)
+            self.assertEqual(self.counts(), {"appointments": 0, "patients": 0, "receipts": 0})
+        finally:
+            with self.connect() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute("drop trigger synthetic_receipt_failure on booking_request_receipts")
+                    cursor.execute("drop function synthetic_receipt_failure()")
+        self.assertEqual(self.post()[0], 201)
+        self.assert_single_booking()
+
+    def test_database_clock_expiry_and_expired_metadata_cleanup(self):
+        from booking_idempotency import BookingRetryError, lock_and_find_receipt, prepare_receipt
+        receipt = prepare_receipt(self.key, {}, "synthetic-pepper", self.api.ACCESS_CODE_ALPHABET)
+        expired = replace(receipt, expires_at=datetime.now(timezone.utc) - timedelta(seconds=1))
+        with self.backend_connection() as connection:
+            with connection.cursor() as cursor:
+                with self.assertRaises(BookingRetryError) as failure:
+                    lock_and_find_receipt(cursor, expired)
+                self.assertEqual(failure.exception.code, "booking_key_expired")
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""insert into booking_request_receipts(key_hash,payload_hash,expires_at)
+                    values(%s,%s,now()-interval '1 second')""", ("a" * 64, "b" * 64))
+        self.assertEqual(self.post()[0], 201)
+        self.assert_single_booking()
+
+    def test_schema_preflight_and_browser_role_denial(self):
+        from schema_preflight import inspect_schema
+        self.assertEqual(inspect_schema(self.backend_connection), [])
+        for role in ("anon", "authenticated"):
+            with self.connect() as connection:
+                with connection.cursor() as cursor:
+                    for privilege in ("SELECT", "INSERT", "UPDATE", "DELETE"):
+                        cursor.execute("select has_table_privilege(%s,'public.booking_request_receipts',%s) as allowed", (role, privilege))
+                        self.assertFalse(cursor.fetchone()["allowed"])
+            with self.connect() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(f"set role {role}")
+                    with self.assertRaises(psycopg2.errors.InsufficientPrivilege):
+                        cursor.execute("select * from public.booking_request_receipts")
+                connection.rollback()
+
+
+def run(binary_directory):
+    with disposable_cluster(binary_directory) as parameters:
+        # Overrides precede importing app/.env so production preflight and DSNs cannot run.
+        with patch.dict(os.environ, {
+            "FLASK_ENV": "development", "BOOKING_IDEMPOTENCY_ENABLED": "true",
+            "PATIENT_ACCESS_PEPPER": "synthetic-local-booking-pepper",
+            "SUPABASE_DB_URL": "", "DATABASE_URL": "",
+        }):
+            import app as api
+            BookingPostgresChecks.parameters = parameters
+            BookingPostgresChecks.api = api
+            try:
+                suite = unittest.TestSuite(
+                    unittest.defaultTestLoader.loadTestsFromTestCase(checks)
+                    for checks in (LocalRunnerSafetyChecks, BookingPostgresChecks)
+                )
+                result = unittest.TextTestRunner(verbosity=2).run(suite)
+                return 0 if result.wasSuccessful() else 1
+            finally:
+                BookingPostgresChecks.parameters = None
+                BookingPostgresChecks.api = None
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bin-dir", required=True, type=Path, help="Official local PostgreSQL bin directory")
+    args = parser.parse_args()
+    try:
+        raise SystemExit(run(args.bin_dir))
+    except (ValueError, RuntimeError, OSError, psycopg2.Error) as exc:
+        print(f"Local test runner failed: {type(exc).__name__}: {exc}")
+        raise SystemExit(1)

@@ -14,6 +14,23 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-04, isolated PostgreSQL 17.11 verification passes nine real
+  booking-transaction checks plus three runner-safety checks. The new
+  `backend/booking_postgres_checks.py` starts its own loopback-only, SCRAM-
+  protected disposable cluster; it accepts no external database URL and applies
+  the repository migrations. Real Flask endpoint transactions prove same-key
+  overlap/replay, different-key slot exclusion with rollback, changed-payload
+  rejection, deleted/archived/anonymized replay denial, receipt-trigger rollback,
+  expiry cleanup, flag-enabled schema readiness, and browser-role receipt denial.
+  The full 310-test backend unit suite was rerun and passes. The test server
+  stopped and synthetic cluster was removed. No live account,
+  appointment, or feature flag changed; portable runtime binaries are outside Git.
+  Supabase Auth/Storage and hosted behavior are not covered. The local backend
+  has no database URL; hosted readiness must not be inferred from this local run.
+  See `BOOKING_IDEMPOTENCY.md` for the exact command and limitations.
+  Next: hosted backend readiness, coordinated backend/frontend activation, and
+  deployment verification. Same-key retry UX, real screen-reader testing, and
+  independent clinical review remain open.
 - On 2026-10-04, deployed recovery strings/marker were verified in the live
   booking bundle without submitting a production request. Server-side booking
   idempotency is now implemented behind default-off backend/frontend flags.

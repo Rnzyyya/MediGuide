@@ -1,7 +1,7 @@
 # Booking retry protection
 
-Updated: 2026-10-04. Implemented behind separate backend/frontend flags; not
-activated on the live site. This is booking reliability evidence, not clinical
+Updated: 2026-10-04. Implemented behind separate backend/frontend flags;
+production activation remains pending. This is booking reliability evidence, not clinical
 accuracy or a security certification.
 
 ## Protocol
@@ -58,7 +58,9 @@ reported success. A read-only metadata query confirmed:
 - Primary key is `key_hash`; appointment FK uses `ON DELETE SET NULL`.
 - Receipt count is zero. No appointments, accounts, or doctor profiles changed.
 
-The CLI read-only schema preflight could not connect in this session. Therefore
+The earlier CLI read-only schema preflight could not connect. A later check
+confirmed no local backend database URL is configured, and the default Python
+lacks the PostgreSQL driver (the existing `backend/flask_env` has it). Therefore
 the live metadata check is not a successful backend connection/preflight result.
 No deployed feature flag was changed.
 
@@ -82,7 +84,7 @@ For rollback, disable/rebuild the frontend first, then disable the backend flag.
 Leave the protected table in place; disabling flags does not remove data. An
 already-loaded keyed client will fail closed if the backend is disabled.
 
-## Evidence and next task
+## Initial implementation evidence
 
 All 310 backend tests, 34 booking tests, 182 chatbot tests, 4 accessibility-source
 checks, and the frontend build pass. Backend idempotency tests use a transaction
@@ -105,7 +107,64 @@ Use synthetic fields only and stop the temporary processes after checking.
 
 The earlier recovery deployment was verified in the live JavaScript bundle,
 not by causing a live failed booking. No production request was submitted.
-Next: isolated real-PostgreSQL concurrency/readiness verification, followed by
-coordinated activation. A same-key retry control would be a separate UX change
-with an in-memory original payload snapshot and no persisted personal data.
-Real screen-reader testing and independent clinical review remain open.
+
+## Real PostgreSQL verification: 2026-10-04
+
+`backend/booking_postgres_checks.py` now provides a repeatable isolated check.
+It starts a fresh password-protected SCRAM PostgreSQL cluster, binds only to
+`127.0.0.1`, accepts no external DSN, and uses a generated test-owner password
+that is neither logged nor put in command arguments. It does not install a
+Windows service. PostgreSQL 17.11 portable binaries came from the
+[official EDB download page](https://www.enterprisedb.com/download-postgresql-binaries)
+and were extracted into a temporary runtime directory, not committed.
+
+The runner applies the repository base, patient-record, amendment, appointment-
+document, and booking-receipt migrations unchanged. A local `storage.buckets`
+stub allows the document migration to run without Supabase Storage. Local
+non-login roles reproduce receipt privileges; endpoint queries run as the
+existing backend `service_role`, not the test owner. Auth/Storage services and
+hosted networking are not reproduced.
+
+All nine real-database checks and three runner-safety checks pass:
+
+- Overlapping same-key requests return one creation and `booking_in_progress`;
+  a replay after the response is discarded returns the original record/code.
+- Different keys for the same slot visibly wait on the shift lock; the loser
+  returns `slot_unavailable` with no orphan patient or receipt.
+- Changed details cannot disclose the original appointment/access code.
+- Normalized retries return the original booking even after shift closure and
+  cancellation, without creating another record.
+- Deletion sets the receipt FK to NULL and prevents recreation; archive and
+  anonymization prevent access-code recovery.
+- An actual PostgreSQL trigger failure during receipt insert rolls back the
+  appointment and patient writes. Retrying after removing the trigger succeeds.
+- DB-clock expiry rejects a key and expired metadata cleanup is exercised.
+- The flag-enabled preflight passes on all 14 local tables. Both browser roles
+  lack every receipt DML privilege and actual SELECT attempts are denied.
+- Safety guards reject invalid ports/missing passwords, ignore external DB
+  environment settings, and reject absent binaries before starting a process.
+
+Successful cleanup was verified: the server stopped and its synthetic cluster
+directory was removed. Cleanup retains the directory if stopping fails. The
+portable binaries remain available for repeating tests; no production records
+or accounts were used, deleted, or altered. All 310 backend unit tests were
+rerun and pass; frontend code and frozen clinician-review packets are unchanged.
+
+From the repository root on this machine, using the existing backend runtime:
+
+```powershell
+rtk proxy .\backend\flask_env\Scripts\python.exe -B backend\booking_postgres_checks.py --bin-dir "$env:TEMP\orthoguide-postgres-17.11-5\pgsql\bin"
+```
+
+On another machine, install the existing backend requirements in a virtual
+environment and pass its Python plus an official PostgreSQL `bin` directory.
+The runner generates its own cluster and connection parameters. Never substitute
+a production DSN; the runner intentionally has no such option. Default unit-test
+discovery does not start this database integration runner.
+
+Next: verify hosted backend readiness and coordinate backend-first/frontend-
+second activation, then validate deployment. Local transaction tests do not
+establish production activation or hosted concurrency. A same-key retry control
+is a separate UX task using an in-memory original payload snapshot, with no
+persisted personal data. Real screen-reader testing and independent clinical
+review remain open.
