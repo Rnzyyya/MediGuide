@@ -30,6 +30,10 @@ from chat_text import (
     retract_symptoms,
 )
 from chat_conversation import prepare_state
+from booking_idempotency import (
+    BookingRetryError, enabled as booking_idempotency_enabled,
+    prepare_receipt, lock_and_find_receipt, save_receipt,
+)
 
 
 load_dotenv()
@@ -84,6 +88,7 @@ CORS(app, resources={
             "Content-Type",
             "Authorization",
             "X-Appointment-Access-Code",
+            "Idempotency-Key",
         ],
     }
 })
@@ -95,7 +100,7 @@ def enforce_production_schema_preflight():
     if os.getenv("FLASK_ENV") != "production":
         return
 
-    from schema_preflight import REQUIRED_COLUMNS, inspect_schema
+    from schema_preflight import required_columns, inspect_schema
 
     try:
         issues = inspect_schema()
@@ -110,8 +115,8 @@ def enforce_production_schema_preflight():
         raise RuntimeError("Production database schema preflight failed.")
 
     logging.info(
-        "Database schema preflight passed: %s required tables have RLS and the active-slot index is ready.",
-        len(REQUIRED_COLUMNS),
+        "Database schema preflight passed: %s required tables have RLS and required booking indexes are ready.",
+        len(required_columns()),
     )
 
 
@@ -237,6 +242,7 @@ def add_security_headers(response):
         "/api/chat-feedback",
         "/api/directions",
         "/api/security",
+        "/api/appointments",
     )):
         response.headers["Cache-Control"] = "no-store"
     limit_info = getattr(g, "rate_limit", None)
@@ -3646,6 +3652,11 @@ def list_appointments():
 @rate_limited("appointment_create", 5, 600)
 def create_appointment():
     data = request.get_json() or {}
+    if not isinstance(data, dict):
+        return jsonify({"error": "Appointment details must be an object"}), 400
+    request_key = request.headers.get("Idempotency-Key", "")
+    if request_key and not booking_idempotency_enabled():
+        return jsonify({"error": "Booking retry protection is not enabled", "code": "booking_retry_unavailable"}), 503
     if data.get("consent_to_data_processing") is not True:
         return jsonify({
             "error": "Consent to the appointment privacy notice is required"
@@ -3691,8 +3702,26 @@ def create_appointment():
         )
         symptom_description = limited_field(data, "symptom_description", 2000)
         attachment_url = validate_optional_url(limited_field(data, "attachment_url", 1000))
-        access_code = generate_access_code()
+        receipt = None
+        if request_key:
+            try:
+                canonical_time = datetime.strptime(preferred_time_value[:5], "%H:%M").time().isoformat()
+            except ValueError:
+                raise ValueError("Select a valid appointment time") from None
+            receipt = prepare_receipt(request_key, {
+                "schedule_id": schedule_id, "preferred_time": canonical_time,
+                "patient_name": patient_name, "contact_number": contact_number,
+                "email": email, "concern": concern, "date_of_birth": parsed_birth_date.isoformat(),
+                "gender": gender, "complete_address": complete_address, "company_name": company_name,
+                "payment_type": payment_type, "hmo_provider": hmo_provider, "hmo_card_number": hmo_card_number,
+                "consultation_mode": consultation_mode, "appointment_type": appointment_type,
+                "previous_doctor_name": previous_doctor_name, "symptom_description": symptom_description,
+                "attachment_url": attachment_url, "privacy_notice_version": PRIVACY_NOTICE_VERSION,
+            }, access_code_pepper(), ACCESS_CODE_ALPHABET)
+        access_code = receipt.access_code if receipt else generate_access_code()
         access_hash = hash_access_code(access_code)
+    except BookingRetryError as exc:
+        return jsonify({"error": str(exc), "code": exc.code}), exc.status
     except (ValueError, RuntimeError) as exc:
         status_code = 503 if isinstance(exc, RuntimeError) else 400
         return jsonify({"error": str(exc)}), status_code
@@ -3700,6 +3729,18 @@ def create_appointment():
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
+                if receipt:
+                    previous = lock_and_find_receipt(cursor, receipt)
+                    if previous:
+                        cursor.execute("select access_code_hash, archived_at from appointments where id = %s for share", (previous["appointment_id"],))
+                        saved = cursor.fetchone()
+                        if not saved or saved["archived_at"] or not saved["access_code_hash"] or not hmac.compare_digest(saved["access_code_hash"], access_hash):
+                            raise BookingRetryError("The original booking is no longer available. Contact the clinic before sending again.", "booking_request_gone", 410)
+                        cursor.execute(appointment_select_sql("where a.id = %s"), (previous["appointment_id"],))
+                        return jsonify({
+                            "appointment": row_to_json(cursor.fetchone()), "access_code": access_code,
+                            "privacy_notice_version": PRIVACY_NOTICE_VERSION, "retry_protected": True,
+                        }), 200
                 cursor.execute("""
                     select id, doctor_id, schedule_date, start_time, end_time, is_available
                     from clinic_schedules
@@ -3793,12 +3834,17 @@ def create_appointment():
                     (appointment_id,),
                 )
                 appointment = row_to_json(cursor.fetchone())
+                if receipt:
+                    save_receipt(cursor, receipt, appointment_id)
 
         return jsonify({
             "appointment": appointment,
             "access_code": access_code,
             "privacy_notice_version": PRIVACY_NOTICE_VERSION,
+            "retry_protected": bool(receipt),
         }), 201
+    except BookingRetryError as exc:
+        return jsonify({"error": str(exc), "code": exc.code}), exc.status
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
     except Exception as exc:

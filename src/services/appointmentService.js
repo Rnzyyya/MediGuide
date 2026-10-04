@@ -250,9 +250,10 @@ export function deleteAppointment(appointmentId) {
   })
 }
 
-export function createAppointment(payload) {
+export function createAppointment(payload, { requestKey = '' } = {}) {
   return request('/api/appointments', {
     method: 'POST',
+    headers: requestKey ? { 'Idempotency-Key': requestKey } : {},
     body: JSON.stringify(payload),
   })
 }

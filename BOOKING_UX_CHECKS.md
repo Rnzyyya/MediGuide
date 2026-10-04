@@ -118,6 +118,21 @@ an uncertain request. Automated retry is intentionally not used for creation.
 No clinical review, real screen-reader session, or production submission is
 covered by these checks.
 
-Next: add server-side booking idempotency with focused transaction/security
-tests, then verify deployment. This will make retry recovery reliable even when
-a server saved a request but the client never received its response.
+## Server-side retry checkpoint: 2026-10-04
+
+The recovery strings and marker are present in the deployed booking bundle.
+This was artifact verification, not a live failed booking test. Server-side
+idempotency is now implemented behind default-off flags, with 310 backend tests
+and 34 booking tests passing; chat/accessibility-source checks and build pass.
+A keyed local-only fault fixture verified the frontend header and retained
+uncertain-response guard. Its synthetic POST never writes a record.
+
+The approved additive production migration succeeded. Read-only metadata
+verified the empty receipt table, RLS, revoked browser-role access, backend
+privileges, primary key, and deletion tombstone FK. The CLI preflight could not
+connect. Flags remain off; real DB concurrency and live protection are not
+claimed. See `BOOKING_IDEMPOTENCY.md` for protocol, limits, and rollout steps.
+
+Next: isolated real-PostgreSQL concurrency/readiness verification before
+coordinated activation. Same-key retry UI and real screen-reader testing remain
+separate tasks. No production booking/account or clinician packet changed.

@@ -42,7 +42,8 @@ import {
 import { normalizeAppointmentPrefill } from '../services/chatBookingHandoff'
 import { appointmentReminderWindow, buildAppointmentCalendar } from '../services/appointmentReminder'
 import { PARTNER_CLINIC } from '../services/facilityService'
-import { bookingFailureOutcome, createBookingSubmissionGuard } from '../services/bookingSubmission'
+import { bookingFailureOutcome, createBookingRequestKey, createBookingSubmissionGuard } from '../services/bookingSubmission'
+import config from '../config'
 import {
   availableTimesForShift,
   bookingStepError,
@@ -246,7 +247,9 @@ function Appointments() {
   })
   const [isLoading, setIsLoading] = useState(!startupCache)
   const [isSaving, setIsSaving] = useState(false)
-  const [submissionGuard] = useState(() => createBookingSubmissionGuard(window.sessionStorage))
+  const [submissionGuard] = useState(() => createBookingSubmissionGuard(
+    window.sessionStorage, config.BOOKING_IDEMPOTENCY_ENABLED ? createBookingRequestKey : null,
+  ))
   const [submissionUnconfirmed, setSubmissionUnconfirmed] = useState(submissionGuard.blocked)
   const recoveryRef = useRef(null)
   const [submissionStatus, setSubmissionStatus] = useState('')
@@ -534,13 +537,18 @@ function Appointments() {
       return
     }
 
-    if (!submissionGuard.begin()) return
+    try {
+      if (!submissionGuard.begin()) return
+    } catch {
+      setError('A secure booking request could not be prepared. Please reload the page before sending.')
+      return
+    }
     setIsSaving(true)
     setSubmissionStatus('Sending request...')
     setError('')
     setStatusMessage('')
     try {
-      data = await createAppointment(payload)
+      data = await createAppointment(payload, { requestKey: submissionGuard.requestKey })
     } catch (err) {
       const outcome = bookingFailureOutcome(err)
       submissionGuard.finish(outcome)

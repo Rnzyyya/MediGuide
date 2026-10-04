@@ -14,6 +14,23 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-04, deployed recovery strings/marker were verified in the live
+  booking bundle without submitting a production request. Server-side booking
+  idempotency is now implemented behind default-off backend/frontend flags.
+  Same-key attempts use a transaction lock and protected receipt; replay returns
+  the original record/code, changed payloads fail closed, and deleted records
+  leave expiring tombstones. All 310 backend tests, 34 booking tests, 182 chat
+  tests, 4 accessibility-source checks, and the build pass. A keyed local-only
+  fault fixture verified the request header and uncertain-response guard.
+  With explicit approval, the additive receipt migration was applied to live
+  project `mycdrjyxvypmkvnljmlc`: metadata confirms RLS, no browser-role access,
+  backend read/write access, key primary key, SET NULL deletion FK, and zero rows.
+  No production bookings/accounts changed; both deployment flags remain off.
+  The CLI preflight could not connect. Transaction-double tests are not real
+  PostgreSQL concurrency verification. See `BOOKING_IDEMPOTENCY.md`.
+  Next: isolated real-PostgreSQL concurrency/readiness verification, then
+  coordinated backend/frontend activation and deployment checks. Same-key
+  retry UX, actual screen-reader testing, and independent review remain open.
 - On 2026-10-04, the prior booking-validation deployment was verified through
   the live past-date error without submitting a production request. The next
   local checkpoint adds booking recovery: slot conflicts refresh public shifts

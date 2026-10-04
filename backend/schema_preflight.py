@@ -5,6 +5,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from db import get_connection
+from booking_idempotency import enabled as booking_idempotency_enabled
 
 
 load_dotenv(Path(__file__).with_name(".env"))
@@ -108,6 +109,32 @@ ACTIVE_SLOT_INDEX_QUERY = """
 """
 
 
+def required_columns():
+    required = dict(REQUIRED_COLUMNS)
+    if booking_idempotency_enabled():
+        required['booking_request_receipts'] = {'key_hash', 'payload_hash', 'appointment_id', 'expires_at', 'created_at'}
+    return required
+
+
+BOOKING_RECEIPT_PK_QUERY = """
+    select indexes.indisprimary as is_primary, indexes.indisvalid as is_valid,
+           indexes.indisready as is_ready,
+           array(select pg_get_indexdef(indexes.indexrelid, n, true)
+                 from generate_series(1, indexes.indnkeyatts) n order by n) as key_columns
+    from pg_catalog.pg_index indexes
+    join pg_catalog.pg_class tables on tables.oid = indexes.indrelid
+    join pg_catalog.pg_namespace namespaces on namespaces.oid = tables.relnamespace
+    where namespaces.nspname = 'public' and tables.relname = 'booking_request_receipts'
+      and indexes.indisprimary
+"""
+
+
+def booking_receipt_pk_issues(row):
+    if not row or not row['is_primary'] or not row['is_valid'] or not row['is_ready'] or list(row['key_columns']) != ['key_hash']:
+        return ['missing or invalid booking receipt primary key: public.booking_request_receipts']
+    return []
+
+
 def schema_issues(rows):
     observed_columns = {}
     rls_status = {}
@@ -117,7 +144,7 @@ def schema_issues(rows):
         rls_status[table] = bool(row["rls_enabled"])
 
     issues = []
-    for table, required in sorted(REQUIRED_COLUMNS.items()):
+    for table, required in sorted(required_columns().items()):
         if table not in observed_columns:
             issues.append(f"missing table: public.{table}")
             continue
@@ -158,10 +185,13 @@ def inspect_schema(connection_factory=get_connection):
     with connection_factory() as connection:
         connection.set_session(readonly=True)
         with connection.cursor() as cursor:
-            cursor.execute(SCHEMA_QUERY, (sorted(REQUIRED_COLUMNS),))
+            cursor.execute(SCHEMA_QUERY, (sorted(required_columns()),))
             issues = schema_issues(cursor.fetchall())
             cursor.execute(ACTIVE_SLOT_INDEX_QUERY, (ACTIVE_SLOT_INDEX,))
             issues.extend(active_slot_index_issues(cursor.fetchone()))
+            if booking_idempotency_enabled():
+                cursor.execute(BOOKING_RECEIPT_PK_QUERY)
+                issues.extend(booking_receipt_pk_issues(cursor.fetchone()))
             return issues
 
 
@@ -185,7 +215,7 @@ def main():
 
     print(
         "Database schema preflight passed: "
-        f"{len(REQUIRED_COLUMNS)} required tables have RLS and the active-slot index is ready."
+        f"{len(required_columns())} required tables have RLS and required booking indexes are ready."
     )
     return 0
 

@@ -2,7 +2,7 @@
 import http from 'node:http'
 import { pathToFileURL } from 'node:url'
 
-export function createBookingFixture({ failure = '', delayMs = 35000 } = {}) {
+export function createBookingFixture({ failure = '', delayMs = 35000, requireKey = false } = {}) {
   if (!['', 'slot', 'timeout', 'incomplete', 'server', 'rate-limit'].includes(failure)) {
     throw new Error('Unknown booking fixture failure')
   }
@@ -16,12 +16,15 @@ export function createBookingFixture({ failure = '', delayMs = 35000 } = {}) {
       return response.writeHead(403).end('{"error":"Local origins only"}')
     }
     response.setHeader('Access-Control-Allow-Origin', origin || 'http://127.0.0.1:5176')
-    response.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+    response.setHeader('Access-Control-Allow-Headers', 'Content-Type, Idempotency-Key')
     response.setHeader('Access-Control-Allow-Methods', failure ? 'GET, POST, OPTIONS' : 'GET, OPTIONS')
     if (request.method === 'OPTIONS') return response.writeHead(204).end()
     const path = new URL(request.url, 'http://127.0.0.1').pathname
     if (failure && request.method === 'POST' && path === '/api/appointments') {
       request.resume()
+      if (requireKey && !/^v1\.[1-9]\d{9}\.[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(request.headers['idempotency-key'] || '')) {
+        return response.writeHead(400).end('{"code":"booking_key_invalid","error":"Synthetic fixture requires a valid request key"}')
+      }
       if (failure === 'slot') {
         slotUnavailable = true
         return response.writeHead(409).end('{"code":"slot_unavailable","error":"Synthetic slot conflict"}')
@@ -52,7 +55,8 @@ export function createBookingFixture({ failure = '', delayMs = 35000 } = {}) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const failure = process.argv[2] || ''
-  createBookingFixture({ failure }).listen(5000, '127.0.0.1', () => {
-    console.log(`Booking fixture (${failure || 'read-only'}): http://127.0.0.1:5000 (Ctrl+C to stop)`)
+  const requireKey = process.argv[3] === 'keyed'
+  createBookingFixture({ failure, requireKey }).listen(5000, '127.0.0.1', () => {
+    console.log(`Booking fixture (${failure || 'read-only'}${requireKey ? ', keyed' : ''}): http://127.0.0.1:5000 (Ctrl+C to stop)`)
   })
 }

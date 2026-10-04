@@ -25,7 +25,49 @@ import { collectCalendarAppointments, collectCalendarSchedules } from '../src/se
 import { buildTimelineSlots, calendarDoctorOptions, filterCalendarByDoctor, shiftsAtTime } from '../src/services/calendarTimeline.js'
 import { appointmentReminderWindow, buildAppointmentCalendar } from '../src/services/appointmentReminder.js'
 import { createBookingFixture } from './booking-accessibility-fixture.mjs'
-import { bookingFailureOutcome, createBookingSubmissionGuard } from '../src/services/bookingSubmission.js'
+import { bookingFailureOutcome, createBookingRequestKey, createBookingSubmissionGuard } from '../src/services/bookingSubmission.js'
+
+test('request keys use secure random UUIDs and ambiguous attempts keep the same in-memory key', () => {
+  assert.match(createBookingRequestKey(), /^v1\.[1-9]\d{9}\.[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+  let count = 0
+  const guard = createBookingSubmissionGuard(null, () => `synthetic-key-${++count}`)
+  assert.equal(guard.begin(), true)
+  const key = guard.requestKey
+  assert.equal(guard.begin(), false)
+  assert.equal(count, 1)
+  guard.finish('uncertain')
+  assert.equal(guard.requestKey, key)
+  guard.confirmNotSaved()
+  assert.equal(guard.requestKey, '')
+  assert.equal(guard.begin(), true)
+  assert.notEqual(guard.requestKey, key)
+  guard.finish('saved')
+  assert.equal(guard.requestKey, '')
+  for (const code of ['booking_in_progress', 'booking_key_conflict', 'booking_key_expired', 'booking_request_gone']) {
+    assert.equal(bookingFailureOutcome({ code, status: 409 }), 'uncertain')
+  }
+})
+
+test('secure-key generation failure leaves the submission guard unlocked', () => {
+  const guard = createBookingSubmissionGuard(null, () => { throw new Error('No secure randomness') })
+  assert.throws(() => guard.begin(), /secure randomness/)
+  assert.equal(guard.blocked, false)
+  assert.equal(guard.confirmNotSaved(), true)
+})
+
+test('keyed local fixture rejects missing keys and accepts the generated header format', async () => {
+  const server = createBookingFixture({ failure: 'server', requireKey: true })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const url = `http://127.0.0.1:${server.address().port}/api/appointments`
+  try {
+    assert.equal((await fetch(url, { method: 'POST' })).status, 400)
+    const response = await fetch(url, { method: 'POST', headers: { 'Idempotency-Key': createBookingRequestKey() } })
+    assert.equal(response.status, 503)
+    assert.equal((await response.json()).error, 'Synthetic server failure')
+  } finally {
+    await new Promise((resolve) => server.close(resolve))
+  }
+})
 
 test('booking failure distinguishes definite rejections from ambiguous writes', () => {
   assert.equal(bookingFailureOutcome({ code: 'slot_unavailable', status: 409 }), 'slot')

@@ -71,6 +71,43 @@ class FakeConnection:
 
 
 class SchemaPreflightTests(unittest.TestCase):
+    def test_booking_receipts_are_required_only_when_feature_is_enabled(self):
+        with patch.dict(os.environ, {'BOOKING_IDEMPOTENCY_ENABLED': 'false'}):
+            self.assertNotIn('booking_request_receipts', schema_preflight.required_columns())
+        with patch.dict(os.environ, {'BOOKING_IDEMPOTENCY_ENABLED': 'true'}):
+            self.assertIn('missing table: public.booking_request_receipts', schema_preflight.schema_issues(complete_schema_rows()))
+            rows = complete_schema_rows() + [
+                {'table_name': 'booking_request_receipts', 'column_name': column, 'rls_enabled': False}
+                for column in schema_preflight.required_columns()['booking_request_receipts']
+            ]
+            self.assertIn('RLS is disabled: public.booking_request_receipts', schema_preflight.schema_issues(rows))
+
+    def test_booking_receipt_primary_key_is_validated(self):
+        self.assertTrue(schema_preflight.booking_receipt_pk_issues(None))
+        row = {'is_primary': True, 'is_valid': True, 'is_ready': True, 'key_columns': ['key_hash']}
+        self.assertEqual(schema_preflight.booking_receipt_pk_issues(row), [])
+        for field in ['is_primary', 'is_valid', 'is_ready']:
+            self.assertTrue(schema_preflight.booking_receipt_pk_issues({**row, field: False}))
+        self.assertTrue(schema_preflight.booking_receipt_pk_issues({**row, 'key_columns': ['appointment_id']}))
+
+    def test_enabled_receipt_inspection_checks_table_rls_and_primary_key(self):
+        with patch.dict(os.environ, {'BOOKING_IDEMPOTENCY_ENABLED': 'true'}):
+            rows = [
+                {'table_name': table, 'column_name': column, 'rls_enabled': True}
+                for table, columns in schema_preflight.required_columns().items() for column in columns
+            ]
+            connection = FakeConnection(rows)
+
+            @contextmanager
+            def connection_factory():
+                yield connection
+
+            pk = {'is_primary': True, 'is_valid': True, 'is_ready': True, 'key_columns': ['key_hash']}
+            with patch.object(connection.schema_cursor, 'fetchone', side_effect=[active_slot_index_row(), pk]):
+                self.assertEqual(schema_preflight.inspect_schema(connection_factory), [])
+            self.assertIn('booking_request_receipts', connection.schema_cursor.calls[0][1][0])
+            self.assertEqual(connection.schema_cursor.calls[2][0], schema_preflight.BOOKING_RECEIPT_PK_QUERY)
+
     def test_complete_schema_passes(self):
         self.assertEqual(schema_preflight.schema_issues(complete_schema_rows()), [])
 
