@@ -140,6 +140,20 @@ the local flag-enabled preflight passes. Its disposable cluster was stopped and
 removed. This is not Supabase Auth/Storage or hosted production verification.
 The local backend has no database URL; no live activation flag was changed.
 
-Next: hosted readiness and coordinated activation, followed by deployment
-verification. Same-key retry UI and real screen-reader testing remain separate
-tasks. No production booking/account or clinician packet changed.
+## Production activation: 2026-10-04
+
+Hosted readiness and backend-first/frontend-second activation are verified.
+Render's enabled startup passed the 14-table preflight and is Live; Vercel's
+production-only enabled rebuild is Ready. The live alias bundle contains the
+enabled flag, keyed submission factory, request header, and recovery warning.
+Public API health and approved-origin OPTIONS pass, and the booking page loads.
+See `BOOKING_IDEMPOTENCY.md` for deployment IDs and exact evidence.
+
+No production booking POST or failure/replay/concurrency test was performed.
+No appointment, account, or clinician packet changed. The current uncertain-
+result guard still requires clinic confirmation; there is no same-key retry
+button or automatic retry. Source defaults and preview/local settings remain off.
+
+Next: same-request retry UI using an original in-memory key/payload snapshot,
+validated with local fault fixtures; then a separately approved hosted synthetic
+workflow. Real screen-reader testing remains open.

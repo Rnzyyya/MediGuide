@@ -1,8 +1,8 @@
 # Booking retry protection
 
-Updated: 2026-10-04. Implemented behind separate backend/frontend flags;
-production activation remains pending. This is booking reliability evidence, not clinical
-accuracy or a security certification.
+Updated: 2026-10-04. Enabled in production through separate backend/frontend
+flags; source defaults remain off. This is booking reliability evidence, not
+clinical accuracy or a security certification.
 
 ## Protocol
 
@@ -162,9 +162,40 @@ The runner generates its own cluster and connection parameters. Never substitute
 a production DSN; the runner intentionally has no such option. Default unit-test
 discovery does not start this database integration runner.
 
-Next: verify hosted backend readiness and coordinate backend-first/frontend-
-second activation, then validate deployment. Local transaction tests do not
-establish production activation or hosted concurrency. A same-key retry control
-is a separate UX task using an in-memory original payload snapshot, with no
-persisted personal data. Real screen-reader testing and independent clinical
-review remain open.
+## Production activation: 2026-10-04
+
+A fresh read-only metadata check against `mycdrjyxvypmkvnljmlc` passed all
+eight receipt checks: columns, RLS, ready/valid exact primary key and expiry
+index, denied browser-role DML, backend DML privileges, and the SET NULL FK.
+The receipt count before activation was zero. This supersedes the earlier
+local CLI connection limitation; the successful hosted preflight below is
+separate evidence from the metadata query.
+
+Activation was backend-first, with the existing access-code pepper unchanged:
+
+- Render `BOOKING_IDEMPOTENCY_ENABLED=true`: deployment
+  `dep-db12das9v7es73dk3rr0`, source `595bc9bc`, succeeded and became Live.
+  At 18:14:16 GMT+8 its startup reported all 14 required tables have RLS and
+  required booking indexes are ready; it became live at 18:14:25.
+- Vercel `VITE_BOOKING_IDEMPOTENCY_ENABLED=true`: Config variable scoped only
+  to Production. A fresh no-cache rebuild `GYUvoKE3yhTQL8LWHSwZ1QUnFF59`
+  from `595bc9bc` is Ready and assigned to `medi-guide-opal.vercel.app`.
+- The public API health check returns `status: ok`. An approved-origin OPTIONS
+  request returns HTTP 200, allows `content-type, idempotency-key`, and uses
+  `Cache-Control: no-store`.
+- The alias serves entry `index-BdiP5KkT.js`, booking
+  `Appointments-D9LFnftt.js`, and shared `jsx-runtime-aZMdot-D.js`. The shared
+  asset contains the literal flag `true` and its equality check; booking uses
+  that flag for the in-memory key factory. The service asset contains the
+  `Idempotency-Key` header. The live booking form loads without submitting.
+
+Preview/local settings and source defaults were not enabled. No appointments,
+accounts, doctor profiles, or clinician-review packets were changed. No live
+booking POST, deliberate failure, replay, or production concurrency test was
+performed. Deployment/configuration checks do not establish hosted replay
+behavior; the nine real transaction checks above ran only in an isolated DB.
+
+Next: a same-key retry control using the original in-memory payload snapshot,
+with no persisted personal data or automatic retry. Validate it with local fault
+fixtures before any separately approved hosted synthetic workflow. Real
+screen-reader testing and independent clinical review remain open.

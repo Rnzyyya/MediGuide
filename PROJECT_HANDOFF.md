@@ -14,6 +14,23 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-04, production booking idempotency was activated backend-first,
+  frontend-second after the isolated PostgreSQL checks. A live read-only
+  receipt metadata query passed eight readiness/permission checks with zero
+  receipts before activation. Render deployment `dep-db12das9v7es73dk3rr0`
+  from `595bc9bc` is Live and its startup passed all 14 required tables/RLS
+  and booking indexes. Vercel production-only Config flag was saved and fresh
+  rebuild `GYUvoKE3yhTQL8LWHSwZ1QUnFF59` is Ready on the live alias. Public
+  assets confirm the enabled flag, in-memory key factory, and request header;
+  API health/CORS and booking form loading pass. Source defaults and preview/
+  local settings remain off, and the existing pepper was not changed.
+  No production booking POST, record/account modification, or hosted replay/
+  concurrency test was performed. Earlier default-off entries below describe
+  historical checkpoints, not the current production flags.
+  See `BOOKING_IDEMPOTENCY.md` for deployment IDs, evidence, and limitations.
+  Next: same-request retry UX retaining the original key/payload only in memory,
+  tested with local fault fixtures; then a separately approved hosted synthetic
+  workflow. Real screen-reader testing and independent clinical review remain.
 - On 2026-10-04, isolated PostgreSQL 17.11 verification passes nine real
   booking-transaction checks plus three runner-safety checks. The new
   `backend/booking_postgres_checks.py` starts its own loopback-only, SCRAM-
