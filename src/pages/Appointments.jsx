@@ -445,6 +445,7 @@ function Appointments() {
     if (nextStep > bookingStep) {
       const validationError = bookingStepError(bookingStep, form, {
         doctorRequired: doctors.length > 0,
+        today: todayValue(),
       })
       if (validationError) {
         setError(validationError)
@@ -516,6 +517,7 @@ function Appointments() {
       for (const step of [0, 1, 2]) {
         const validationError = bookingStepError(step, form, {
           doctorRequired: doctors.length > 0,
+          today: todayValue(),
         })
         if (validationError) {
           setBookingStep(step)

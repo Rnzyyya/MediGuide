@@ -88,7 +88,7 @@ export function restoreAppointmentDraft(value, today) {
     const restored = cleanDraftFields(payload.form)
     if (!restored) return null
 
-    if (!restored.preferred_date || restored.preferred_date < today) {
+    if (!validDateOnly(restored.preferred_date) || restored.preferred_date < today) {
       restored.preferred_date = today
       restored.schedule_id = ''
       restored.preferred_time = ''
@@ -208,22 +208,41 @@ export function buildAppointmentPayload(form) {
   }
 }
 
-export function bookingStepError(step, form, { doctorRequired = true } = {}) {
+function validDateOnly(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || Number(value.slice(0, 4)) < 1) return false
+  const date = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+}
+
+export function bookingStepError(step, form, { doctorRequired = true, today = '' } = {}) {
   if (step === 0) {
     if (doctorRequired && !form.doctor_id) return 'Choose an orthopedic specialist.'
     if (!form.preferred_date) return 'Choose your preferred appointment date.'
+    if (!validDateOnly(form.preferred_date)) return 'Choose a valid appointment date.'
+    if (today && form.preferred_date < today) return 'Choose today or a future appointment date.'
     if (!form.schedule_id) return "Choose one of the doctor's available shifts."
     if (!form.preferred_time) return 'Choose your preferred appointment time.'
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(form.preferred_time)) return 'Choose a valid appointment time.'
     if (!form.concern?.trim()) return 'Enter the chief complaint or reason for the visit.'
     return ''
   }
 
   if (step === 1) {
-    if (form.patient_name?.trim().split(/\s+/).length < 2) {
+    const name = typeof form.patient_name === 'string' ? form.patient_name.trim() : ''
+    if (name.split(/\s+/).length < 2) {
       return 'Enter your full name, including at least a first and last name.'
     }
     if (!form.date_of_birth) return 'Enter the patient date of birth.'
+    if (!validDateOnly(form.date_of_birth)) return 'Enter a valid date of birth.'
+    if (today && form.date_of_birth > today) return 'Date of birth cannot be in the future.'
     if (!form.contact_number?.trim()) return 'Enter a mobile phone number.'
+    let mobile = form.contact_number.trim().replace(/[\s()-]/g, '')
+    if (mobile.startsWith('+63')) mobile = `0${mobile.slice(3)}`
+    else if (mobile.startsWith('63') && mobile.length === 12) mobile = `0${mobile.slice(2)}`
+    if (!/^09\d{9}$/.test(mobile)) return 'Enter a valid Philippine mobile number, such as 09171234567.'
+    if (form.email?.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) {
+      return 'Enter a valid email address.'
+    }
     return ''
   }
 

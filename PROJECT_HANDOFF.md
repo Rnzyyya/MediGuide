@@ -1,6 +1,6 @@
 # MediGuide handoff
 
-Updated: 2026-10-03. This document preserves the working plan for Codex tasks
+Updated: 2026-10-04. This document preserves the working plan for Codex tasks
 started on another computer. Verify the repository state and any claims below
 before continuing.
 
@@ -14,6 +14,24 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-04, a fresh live chatbot check verified `d191bdd9` behavior:
+  Filipino remains selected after an English breathing-warning input and the
+  next greeting remains Filipino. Warnings bypass the network; the hosted-style
+  greeting also kept the preference. No accounts or production records changed.
+  The booking audit reproduced malformed mobile/email values reaching Review.
+  Client validation now matches the backend's Philippine mobile/email rules,
+  rejects missing full names and invalid/future birth dates, checks visit date
+  and time formats, and resets invalid stored visit dates. A loopback-only
+  read-only fixture verified the rejection, valid +63 formatting, step/error
+  focus, and refresh recovery. Scheduling survives refresh; identity, contact,
+  health fields and consent do not. Mobile 390 px and desktop 1280 px review
+  layouts have no horizontal overflow. All 27 booking tests, 182 chat tests,
+  4 accessibility-source checks, and the build pass. Backend code and frozen
+  clinician packets were not changed. No booking request was submitted.
+  See `BOOKING_UX_CHECKS.md` for repeatable checks and limits.
+  Next: verify the booking update after deployment, then test stale-slot,
+  slow-network, and ambiguous submission recovery using local-only fixtures.
+  A real screen-reader session and independent clinical review remain open.
 - The booking and chatbot checkpoint `29a57bf7` was pushed to `origin/master`
   on 2026-09-26. Check the current branch and remote before new work.
 - The chatbot now extracts supplied context, handles corrections and bounded

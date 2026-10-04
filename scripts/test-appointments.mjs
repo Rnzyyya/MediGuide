@@ -24,6 +24,7 @@ import {
 import { collectCalendarAppointments, collectCalendarSchedules } from '../src/services/calendarPaging.js'
 import { buildTimelineSlots, calendarDoctorOptions, filterCalendarByDoctor, shiftsAtTime } from '../src/services/calendarTimeline.js'
 import { appointmentReminderWindow, buildAppointmentCalendar } from '../src/services/appointmentReminder.js'
+import { createBookingFixture } from './booking-accessibility-fixture.mjs'
 
 function completeForm() {
   return {
@@ -86,6 +87,12 @@ test('stale appointment date resets its selected shift and time', () => {
 test('invalid or outdated draft is ignored', () => {
   assert.equal(restoreAppointmentDraft('{bad json', '2026-09-20'), null)
   assert.equal(restoreAppointmentDraft({ version: 999, form: completeForm() }, '2026-09-20'), null)
+  for (const date of ['not-a-date', '2026-02-30', '2026-13-01']) {
+    const restored = restoreAppointmentDraft(createAppointmentDraft({ ...completeForm(), preferred_date: date }), '2026-10-04')
+    assert.equal(restored.preferred_date, '2026-10-04')
+    assert.equal(restored.schedule_id, '')
+    assert.equal(restored.preferred_time, '')
+  }
 })
 
 test('visit step requires a shift, time, doctor, and concern', () => {
@@ -100,6 +107,61 @@ test('patient step requires a full name, birth date, and phone', () => {
   form.patient_name = 'Jamie'
   assert.match(bookingStepError(1, form), /full name/)
   assert.equal(bookingStepError(1, completeForm()), '')
+})
+
+test('patient validation rejects missing names, invalid birth dates, phones, and emails before review', () => {
+  const options = { today: '2026-10-04' }
+  for (const value of [undefined, null, '', '   ', 'Jamie']) {
+    assert.match(bookingStepError(1, { ...completeForm(), patient_name: value }, options), /full name/)
+  }
+  for (const value of ['2026-02-30', 'not-a-date', '0000-01-01']) {
+    assert.match(bookingStepError(1, { ...completeForm(), date_of_birth: value }, options), /valid date of birth/)
+  }
+  assert.match(bookingStepError(1, { ...completeForm(), date_of_birth: '2026-10-05' }, options), /future/)
+  for (const value of ['abc', '12345', '091712345678', '08171234567']) {
+    assert.match(bookingStepError(1, { ...completeForm(), contact_number: value }, options), /valid Philippine/)
+  }
+  for (const value of ['not-an-email', 'jamie@example', 'jam ie@example.com']) {
+    assert.match(bookingStepError(1, { ...completeForm(), email: value }, options), /valid email/)
+  }
+})
+
+test('patient validation accepts backend-compatible phone formats, leap dates, and optional email', () => {
+  for (const mobile of ['09171234567', '+63 917 123 4567', '639171234567', '(0917) 123-4567']) {
+    assert.equal(bookingStepError(1, {
+      ...completeForm(), patient_name: '  Jamie   Santos  ', date_of_birth: '2000-02-29',
+      contact_number: mobile, email: '',
+    }, { today: '2026-10-04' }), '')
+  }
+  assert.equal(bookingStepError(1, { ...completeForm(), date_of_birth: '2026-10-04' }, { today: '2026-10-04' }), '')
+})
+
+test('visit validation rejects malformed or elapsed dates and invalid times', () => {
+  for (const date of ['2026-02-30', '2026-13-01', 'not-a-date']) {
+    assert.match(bookingStepError(0, { ...completeForm(), preferred_date: date }), /valid appointment date/)
+  }
+  assert.match(bookingStepError(0, completeForm(), { today: '2026-10-04' }), /future appointment date/)
+  for (const time of ['24:00', '09:99', 'noon']) {
+    assert.match(bookingStepError(0, { ...completeForm(), preferred_time: time }), /valid appointment time/)
+  }
+})
+
+test('booking UI fixture is read-only and rejects non-local origins', async () => {
+  const server = createBookingFixture()
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const base = `http://127.0.0.1:${server.address().port}`
+  try {
+    const doctors = await fetch(`${base}/api/doctors`)
+    assert.equal((await doctors.json()).doctors[0].name, 'Synthetic UI Doctor')
+    const denied = await fetch(`${base}/api/doctors`, { headers: { Origin: 'https://example.com' } })
+    assert.equal(denied.status, 403)
+    for (const method of ['POST', 'PATCH', 'DELETE']) {
+      const response = await fetch(`${base}/api/appointments`, { method })
+      assert.equal(response.status, 405)
+    }
+  } finally {
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()))
+  }
 })
 
 test('review step requires fresh privacy consent', () => {

@@ -132,6 +132,16 @@ separate and records SHA-256 fingerprints for every distributed artifact.
 
 ## Verification
 
+### Post-deployment preference check (2026-10-04)
+
+A fresh live session at `medi-guide-opal.vercel.app/chat` retained Filipino
+after `I cannot breathe` and on the next `hello` reply. The emergency used the
+local safety bypass; the subsequent hosted-style greeting also retained the
+selected preference. This closes the language-deployment UI check left open
+below, without claiming coverage of every hosted branch or clinical validation.
+No accounts or appointment records changed. The next booking validation and
+refresh audit is recorded in `BOOKING_UX_CHECKS.md`.
+
 ### Live handoff and language preference (2026-10-03)
 
 On `medi-guide-opal.vercel.app`, synthetic denied-warning knee input returned
