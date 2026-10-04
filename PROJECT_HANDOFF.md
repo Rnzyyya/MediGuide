@@ -14,6 +14,24 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-04, the prior booking-validation deployment was verified through
+  the live past-date error without submitting a production request. The next
+  local checkpoint adds booking recovery: slot conflicts refresh public shifts
+  and return to Visit details; timeout, network, server, and incomplete-response
+  results block blind retries with a focused warning and clinic contact link.
+  A non-personal session marker is written before POST, so an in-flight refresh
+  retains the guard. Confirming the clinic found no saved request unlocks the
+  form, resets consent, and restores step focus. Local browser checks cover a
+  slot conflict, actual 30-second timeout, disconnection, incomplete HTTP 200,
+  refresh during/after submission, and desktop/mobile warning layouts. The
+  opt-in loopback fault fixture never saves records; default mode remains
+  read-only. All 31 booking tests, 182 chat tests, 4 accessibility-source checks,
+  and the build pass. No production records/accounts, backend code, or frozen
+  clinician packets were changed. See `BOOKING_UX_CHECKS.md` for limits.
+  Next: verify this recovery deployment and implement server-side booking
+  idempotency with transaction/security tests. The client guard is not a
+  guarantee across browser sessions or direct API calls. Real screen-reader
+  testing and independent clinical review remain open.
 - On 2026-10-04, a fresh live chatbot check verified `d191bdd9` behavior:
   Filipino remains selected after an English breathing-warning input and the
   next greeting remains Filipino. Warnings bypass the network; the hosted-style

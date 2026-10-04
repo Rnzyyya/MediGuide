@@ -1,8 +1,12 @@
-// Loopback-only booking UI fixture. No database, credentials, or write endpoints.
+// Loopback-only booking UI fixture. Optional faults never save a request.
 import http from 'node:http'
 import { pathToFileURL } from 'node:url'
 
-export function createBookingFixture() {
+export function createBookingFixture({ failure = '', delayMs = 35000 } = {}) {
+  if (!['', 'slot', 'timeout', 'incomplete', 'server', 'rate-limit'].includes(failure)) {
+    throw new Error('Unknown booking fixture failure')
+  }
+  let slotUnavailable = false
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date())
   return http.createServer((request, response) => {
     const origin = request.headers.origin
@@ -13,26 +17,42 @@ export function createBookingFixture() {
     }
     response.setHeader('Access-Control-Allow-Origin', origin || 'http://127.0.0.1:5176')
     response.setHeader('Access-Control-Allow-Headers', 'Content-Type')
-    response.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS')
+    response.setHeader('Access-Control-Allow-Methods', failure ? 'GET, POST, OPTIONS' : 'GET, OPTIONS')
     if (request.method === 'OPTIONS') return response.writeHead(204).end()
+    const path = new URL(request.url, 'http://127.0.0.1').pathname
+    if (failure && request.method === 'POST' && path === '/api/appointments') {
+      request.resume()
+      if (failure === 'slot') {
+        slotUnavailable = true
+        return response.writeHead(409).end('{"code":"slot_unavailable","error":"Synthetic slot conflict"}')
+      }
+      if (failure === 'incomplete') return response.end('{}')
+      if (failure === 'rate-limit') return response.writeHead(429).end('{"error":"Synthetic rate limit"}')
+      if (failure === 'timeout') {
+        const timer = setTimeout(() => response.writeHead(503).end('{"error":"Synthetic delayed failure"}'), delayMs)
+        response.on('close', () => clearTimeout(timer))
+        return
+      }
+      return response.writeHead(503).end('{"error":"Synthetic server failure"}')
+    }
     if (request.method !== 'GET') {
       return response.writeHead(405).end('{"error":"Read-only fixture: requests cannot be saved"}')
     }
-    const path = new URL(request.url, 'http://127.0.0.1').pathname
     if (path === '/api/health') return response.end('{"status":"local-booking-fixture"}')
     if (path === '/api/doctors') return response.end(JSON.stringify({ doctors: [{
       id: 'fixture-doctor', name: 'Synthetic UI Doctor', specialty: 'Orthopedic Specialist',
     }] }))
     if (path === '/api/schedules') return response.end(JSON.stringify({ schedules: [{
       id: 'fixture-shift', doctor_id: 'fixture-doctor', schedule_date: today,
-      start_time: '09:00:00', end_time: '23:59:00', is_available: true, booked_times: ['09:30:00'],
+      start_time: '09:00:00', end_time: '23:59:00', is_available: !slotUnavailable, booked_times: ['09:30:00'],
     }] }))
     response.writeHead(404).end('{"error":"Fixture endpoint not found"}')
   })
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  createBookingFixture().listen(5000, '127.0.0.1', () => {
-    console.log('Read-only booking fixture: http://127.0.0.1:5000 (Ctrl+C to stop)')
+  const failure = process.argv[2] || ''
+  createBookingFixture({ failure }).listen(5000, '127.0.0.1', () => {
+    console.log(`Booking fixture (${failure || 'read-only'}): http://127.0.0.1:5000 (Ctrl+C to stop)`)
   })
 }

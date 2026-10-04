@@ -60,5 +60,64 @@ Run `rtk proxy npm.cmd run test:appointments` for validation, safe-draft,
 calendar/reminder, and read-only fixture guards. The fixture test uses an
 ephemeral loopback port rather than the manual port 5000.
 
-Next: verify the booking deployment, then exercise stale-slot, slow-network,
-and ambiguous submission recovery without creating production records.
+## Submission recovery: 2026-10-04
+
+The previous booking-validation deployment was verified on the live form:
+selecting a doctor and entering a past date blocks Continue with the new
+date-specific error. No production booking was sent.
+
+The client now distinguishes definite rejection from an uncertain write result:
+
+- A `slot_unavailable` conflict or missing shift returns to Visit details,
+  clears the chosen shift/time, refreshes public schedules, and keeps other
+  in-memory details. A failed schedule refresh clears stale choices and offers
+  the existing schedule retry control.
+- A timeout, network error, server error, or incomplete success response shows
+  Request status not confirmed. Sending again is blocked until the patient
+  confirms the clinic checked that no request was saved. Consent is reset when
+  unlocking. The clinic phone link uses existing facility configuration.
+- The immediate submission guard blocks duplicate events before React renders.
+  A single non-personal pending marker is stored before sending, so navigating
+  away or refreshing during a request retains the warning. No request body is
+  stored. Definite rejection or verified creation removes the marker.
+- Validation and rate-limit rejections remain correctable without claiming
+  the request was saved. Document-upload failures do not repeat creation.
+
+The fixture is still read-only by default. Opt into a local fault scenario with:
+
+```powershell
+rtk proxy node scripts/booking-accessibility-fixture.mjs slot
+```
+
+Other scenarios are `timeout` (35-second response, beyond the real client's
+30-second timeout), `incomplete`, `server`, and `rate-limit`. Use the same
+isolated Vite setup above. In fault mode only, Send Request may be clicked using
+synthetic data: every simulated POST returns a failure or incomplete response,
+never saves records, and never accesses a database or logs request bodies.
+All other write endpoints remain rejected. Non-local origins remain blocked.
+Stop the fixture before switching scenarios; do not connect these checks to
+production. Unit tests shorten only the fixture delay, not the client timeout.
+
+Verified in the local browser: the slot conflict returns to Visit details with
+the complaint retained and stale shift removed; the pending button and Back are
+disabled; the real 30-second timeout blocks resubmission; an incomplete HTTP 200
+and a disconnected loopback service produce the same protective warning.
+Refreshing both after timeout and while a request is still pending preserves
+the warning, keeps scheduling, and clears personal/health fields. After re-entry,
+Send Request remains disabled until explicit recovery. Recovery resets checked
+consent and focuses the step heading. Screenshots at desktop 1280 px and mobile
+390 px show the warning text, call link, and recovery control fit without overlap.
+All 31 appointment tests, 182 chatbot tests, 4 accessibility-source checks, and
+the build pass. No backend code or frozen clinician packet was changed. The
+new recovery code has not yet been verified in production.
+
+Limitations: this is a UI guard, not server-side idempotency. It cannot guarantee
+protection across separate browser sessions/tabs, cleared or unavailable storage,
+or direct API calls. Patients must genuinely contact the clinic before unlocking
+an uncertain request. Automated retry is intentionally not used for creation.
+No clinical review, real screen-reader session, or production submission is
+covered by these checks.
+
+Next: add server-side booking idempotency with focused transaction/security
+tests, then verify deployment. This will make retry recovery reliable even when
+a server saved a request but the client never received its response.

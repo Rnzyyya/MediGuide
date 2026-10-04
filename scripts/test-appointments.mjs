@@ -25,6 +25,82 @@ import { collectCalendarAppointments, collectCalendarSchedules } from '../src/se
 import { buildTimelineSlots, calendarDoctorOptions, filterCalendarByDoctor, shiftsAtTime } from '../src/services/calendarTimeline.js'
 import { appointmentReminderWindow, buildAppointmentCalendar } from '../src/services/appointmentReminder.js'
 import { createBookingFixture } from './booking-accessibility-fixture.mjs'
+import { bookingFailureOutcome, createBookingSubmissionGuard } from '../src/services/bookingSubmission.js'
+
+test('booking failure distinguishes definite rejections from ambiguous writes', () => {
+  assert.equal(bookingFailureOutcome({ code: 'slot_unavailable', status: 409 }), 'slot')
+  assert.equal(bookingFailureOutcome({ status: 404 }), 'slot')
+  for (const status of [400, 401, 403, 409, 422, 429]) {
+    assert.equal(bookingFailureOutcome({ status }), 'rejected')
+  }
+  for (const error of [new TypeError('Network failed'), { code: 'request_timeout' }, { status: 500 }, { status: 503 }, {}]) {
+    assert.equal(bookingFailureOutcome(error), 'uncertain')
+  }
+})
+
+test('submission guard blocks rapid duplicates and survives a pending-page reload without personal data', () => {
+  const saved = new Map()
+  const storage = {
+    getItem: (key) => saved.get(key),
+    setItem: (key, value) => saved.set(key, value),
+    removeItem: (key) => saved.delete(key),
+  }
+  const guard = createBookingSubmissionGuard(storage)
+  assert.equal(guard.begin(), true)
+  assert.equal(guard.begin(), false)
+  assert.equal(guard.confirmNotSaved(), false)
+  assert.deepEqual([...saved.values()], ['pending'])
+  const restored = createBookingSubmissionGuard(storage)
+  assert.equal(restored.blocked, true)
+  assert.equal(restored.begin(), false)
+  guard.finish('uncertain')
+  assert.equal(guard.begin(), false)
+  assert.equal(guard.confirmNotSaved(), true)
+  assert.equal(saved.size, 0)
+  assert.equal(guard.begin(), true)
+  guard.finish('saved')
+  assert.equal(guard.blocked, false)
+  assert.equal(saved.size, 0)
+})
+
+test('definite slot and validation rejection allow a corrected submission; broken storage does not bypass the guard', () => {
+  const guard = createBookingSubmissionGuard({
+    getItem() { throw new Error('blocked storage') },
+    setItem() { throw new Error('blocked storage') },
+    removeItem() { throw new Error('blocked storage') },
+  })
+  for (const outcome of ['slot', 'rejected']) {
+    assert.equal(guard.begin(), true)
+    assert.equal(guard.begin(), false)
+    guard.finish(outcome)
+    assert.equal(guard.blocked, false)
+  }
+  assert.equal(guard.begin(), true)
+  guard.finish('uncertain')
+  assert.equal(guard.begin(), false)
+})
+
+test('opt-in loopback faults simulate failed responses without saving records', async () => {
+  assert.throws(() => createBookingFixture({ failure: 'save' }), /Unknown/)
+  for (const failure of ['slot', 'timeout', 'incomplete', 'server', 'rate-limit']) {
+    const server = createBookingFixture({ failure, delayMs: 5 })
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const base = `http://127.0.0.1:${server.address().port}`
+    try {
+      const response = await fetch(`${base}/api/appointments`, { method: 'POST', body: '{}' })
+      assert.equal(response.status, { slot: 409, timeout: 503, incomplete: 200, server: 503, 'rate-limit': 429 }[failure])
+      const result = await response.json()
+      assert.equal(result.appointment, undefined)
+      assert.equal(result.access_code, undefined)
+      const shifts = await (await fetch(`${base}/api/schedules`)).json()
+      assert.equal(shifts.schedules[0].is_available, failure !== 'slot')
+      assert.equal((await fetch(`${base}/api/appointments`, { method: 'DELETE' })).status, 405)
+      assert.equal((await fetch(`${base}/api/appointments`, { method: 'POST', headers: { Origin: 'https://example.com' } })).status, 403)
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+    }
+  }
+})
 
 function completeForm() {
   return {

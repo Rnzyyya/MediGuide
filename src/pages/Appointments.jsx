@@ -42,6 +42,7 @@ import {
 import { normalizeAppointmentPrefill } from '../services/chatBookingHandoff'
 import { appointmentReminderWindow, buildAppointmentCalendar } from '../services/appointmentReminder'
 import { PARTNER_CLINIC } from '../services/facilityService'
+import { bookingFailureOutcome, createBookingSubmissionGuard } from '../services/bookingSubmission'
 import {
   availableTimesForShift,
   bookingStepError,
@@ -245,6 +246,9 @@ function Appointments() {
   })
   const [isLoading, setIsLoading] = useState(!startupCache)
   const [isSaving, setIsSaving] = useState(false)
+  const [submissionGuard] = useState(() => createBookingSubmissionGuard(window.sessionStorage))
+  const [submissionUnconfirmed, setSubmissionUnconfirmed] = useState(submissionGuard.blocked)
+  const recoveryRef = useRef(null)
   const [submissionStatus, setSubmissionStatus] = useState('')
   const [statusMessage, setStatusMessage] = useState('')
   const [error, setError] = useState('')
@@ -266,6 +270,10 @@ function Appointments() {
   useEffect(() => {
     if (error) errorRef.current?.focus()
   }, [error])
+
+  useEffect(() => {
+    if (submissionUnconfirmed) recoveryRef.current?.focus()
+  }, [submissionUnconfirmed])
 
   useEffect(() => {
     window.localStorage.removeItem(LEGACY_CONTACT_STORAGE_KEY)
@@ -505,11 +513,7 @@ function Appointments() {
 
   async function handleSubmit(event) {
     event.preventDefault()
-    if (isSaving) return
-    setIsSaving(true)
-    setSubmissionStatus('Sending request...')
-    setError('')
-    setStatusMessage('')
+    if (isSaving || submissionGuard.blocked) return
 
     let payload
     let data
@@ -525,20 +529,50 @@ function Appointments() {
         }
       }
       payload = buildAppointmentPayload(form)
-      data = await createAppointment(payload)
     } catch (err) {
       setError(err.message)
+      return
+    }
+
+    if (!submissionGuard.begin()) return
+    setIsSaving(true)
+    setSubmissionStatus('Sending request...')
+    setError('')
+    setStatusMessage('')
+    try {
+      data = await createAppointment(payload)
+    } catch (err) {
+      const outcome = bookingFailureOutcome(err)
+      submissionGuard.finish(outcome)
+      setSubmissionUnconfirmed(submissionGuard.blocked)
+      if (outcome === 'slot') {
+        setForm((current) => ({ ...current, schedule_id: '', preferred_time: '' }))
+        setBookingStep(0)
+        setError('That shift or time is no longer available. Choose a shift and time again. Your other details are still here.')
+        try {
+          const result = await listSchedules({ availableOnly: true })
+          setSchedules(result.schedules || [])
+        } catch {
+          setSchedules([])
+          setScheduleNotice('The latest clinic schedule could not be loaded. Retry before choosing a new time.')
+        }
+      } else if (outcome === 'rejected') {
+        setError(err.message)
+      }
       setIsSaving(false)
       setSubmissionStatus('')
       return
     }
 
     if (!data?.appointment?.id || !data.access_code) {
-      setError('The clinic response was incomplete. Your request may have been saved; contact the clinic before trying again.')
+      submissionGuard.finish('uncertain')
+      setSubmissionUnconfirmed(true)
       setIsSaving(false)
       setSubmissionStatus('')
       return
     }
+
+    submissionGuard.finish('saved')
 
     try {
       const accessCode = data.access_code
@@ -734,6 +768,22 @@ function Appointments() {
             <Loader2 size={16} className="spinning" aria-hidden="true" />
             Loading clinic schedule.
           </div>
+        )}
+
+        {submissionUnconfirmed && (
+          <section className="booking-recovery" role="alert" ref={recoveryRef} tabIndex={-1} aria-labelledby="booking-recovery-title">
+            <h2 id="booking-recovery-title">Request status not confirmed</h2>
+            <p>The clinic may have saved your request, but we could not confirm the result. Do not send another request yet. If you have an access code, check My Appointments. Otherwise, contact the clinic to confirm whether your request was saved.</p>
+            <a href={`tel:${PARTNER_CLINIC.phone}`}><Phone size={16} aria-hidden="true" /> Call {PARTNER_CLINIC.phoneDisplay}</a>
+            <button type="button" className="booking-secondary-btn" disabled={isSaving} onClick={() => {
+              if (!submissionGuard.confirmNotSaved()) return
+              setSubmissionUnconfirmed(false)
+              setForm((current) => ({ ...current, consent_to_data_processing: false }))
+              setActiveView('book')
+              setStatusMessage('You can review and send your request again. Reconfirm consent before sending.')
+              window.requestAnimationFrame(() => bookingStepHeadingRef.current?.focus())
+            }}>Clinic confirmed no request was saved</button>
+          </section>
         )}
 
         {isSaving && activeView !== 'book' && (
@@ -1248,7 +1298,7 @@ function Appointments() {
                   <ArrowRight size={17} aria-hidden="true" />
                 </button>
               ) : (
-                <button className="appointment-primary-btn" type="submit" disabled={isSaving}>
+                <button className="appointment-primary-btn" type="submit" disabled={isSaving || submissionUnconfirmed}>
                   {isSaving ? <Loader2 size={18} className="spinning" aria-hidden="true" /> : <CalendarCheck size={18} aria-hidden="true" />}
                   {isSaving ? submissionStatus.startsWith('Uploading') ? 'Uploading...' : 'Sending...' : 'Send Request'}
                 </button>

@@ -2310,3 +2310,17 @@
 .delete-record-dialog p { font-size: 14px; line-height: 1.5; margin: 0 0 16px; }
 .delete-record-dialog__actions { display: flex; justify-content: flex-end; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
 .delete-record-dialog [role="alert"] { color: #b42318; margin-top: 12px; }
+.booking-recovery {
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid #d6a644;
+  border-radius: 8px;
+  background: #fffbed;
+  color: #493b20;
+}
+
+.booking-recovery h2 { margin: 0 0 8px; font-size: 18px; }
+.booking-recovery p { margin: 0 0 12px; line-height: 1.6; }
+.booking-recovery a { display: inline-flex; align-items: center; gap: 8px; margin: 0 16px 12px 0; }
+.booking-recovery button { max-width: 100%; white-space: normal; }
+.booking-recovery:focus { outline: 2px solid #1766ad; outline-offset: 3px; }
