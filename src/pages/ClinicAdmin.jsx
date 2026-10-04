@@ -1336,7 +1336,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
 
       {deleteTarget && <DeleteRecordDialog target={deleteTarget} onCancel={() => setDeleteTarget(null)} onConfirm={confirmPermanentDelete} />}
 
-      <div className="appointment-content">
+      <div className="appointment-content" role="region" aria-label="Clinic workspace content" tabIndex={0}>
         {isLoading && (
           <div className="appointment-alert appointment-alert--info">
             <Loader2 size={16} className="spinning" aria-hidden="true" />
@@ -1673,6 +1673,120 @@ function ClinicAdmin({ portalMode = 'staff' }) {
         )}
 
         {activeTab === 'doctors' && (
+          <section className="appointment-section doctor-directory-section">
+            <div className="appointment-section__title">
+              <Users size={18} aria-hidden="true" />
+              <h2>Doctors</h2>
+            </div>
+
+            <form className="admin-form" onSubmit={handleDoctorSubmit}>
+              <div className="admin-grid admin-grid--doctor">
+                <label className="appointment-field">
+                  <span>Name</span>
+                  <select
+                    value={doctorForm.staff_user_id}
+                    disabled={isSaving || doctorCandidates.length === 0}
+                    onChange={(event) => setDoctorForm((current) => ({
+                      ...current,
+                      staff_user_id: event.target.value,
+                    }))}
+                    required
+                  >
+                    <option value="">Select approved doctor account</option>
+                    {doctorCandidates.map((candidate) => (
+                      <option key={candidate.user_id} value={candidate.user_id}>
+                        {candidate.full_name || candidate.email}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="appointment-field">
+                  <span>Specialty</span>
+                  <select
+                    value={doctorForm.specialty}
+                    onChange={(event) => setDoctorForm((current) => ({
+                      ...current,
+                      specialty: event.target.value,
+                    }))}
+                    required
+                  >
+                    {DOCTOR_SPECIALTIES.map((specialty) => <option key={specialty} value={specialty}>{specialty}</option>)}
+                  </select>
+                </label>
+                <label className="appointment-field">
+                  <span>Contact number</span>
+                  <input
+                    type="tel"
+                    value={doctorForm.phone}
+                    onChange={(event) => setDoctorForm((current) => ({
+                      ...current,
+                      phone: event.target.value,
+                    }))}
+                  />
+                </label>
+              </div>
+              <button className="appointment-primary-btn" type="submit" disabled={isSaving || doctorCandidates.length === 0}>
+                {isSaving ? <Loader2 size={18} className="spinning" aria-hidden="true" /> : <UserPlus size={18} aria-hidden="true" />}
+                Add Doctor
+              </button>
+              {!isLoading && doctorCandidates.length === 0 && (
+                <p className="appointment-empty">No approved doctor accounts waiting to be linked.</p>
+              )}
+            </form>
+
+            <div className="schedule-list-panel">
+              {doctors.length === 0 ? (
+                <p className="appointment-empty">No active doctor records loaded.</p>
+              ) : doctors.map((doctor) => {
+                const edit = doctorEditFor(doctor)
+                const account = doctorAccountStatus(doctor.id, doctorStaff)
+                return (
+                  <article className="schedule-card" key={doctor.id}>
+                    {adminRole === 'super_admin' && (
+                      <div className="clinic-section-heading">
+                        <span role="status" className={`status-pill status-pill--${account.tone}`}>
+                          {isLoading ? 'Checking account...' : account.label}
+                        </span>
+                        <button type="button" className="admin-action-btn" onClick={() => setSearchParams({ section: 'staff' })}>
+                          <Users size={16} aria-hidden="true" /> Staff Access
+                        </button>
+                      </div>
+                    )}
+                    <div className="admin-grid admin-grid--doctor-edit">
+                      <input
+                        aria-label={`Name for ${doctor.name}`}
+                        value={edit.name}
+                        onChange={(event) => updateDoctorEdit(doctor.id, 'name', event.target.value)}
+                      />
+                      <select
+                        aria-label={`Specialty for ${doctor.name}`}
+                        value={edit.specialty}
+                        onChange={(event) => updateDoctorEdit(doctor.id, 'specialty', event.target.value)}
+                      >
+                        {DOCTOR_SPECIALTIES.map((specialty) => <option key={specialty} value={specialty}>{specialty}</option>)}
+                      </select>
+                      <input
+                        aria-label={`Contact number for ${doctor.name}`}
+                        value={edit.phone}
+                        onChange={(event) => updateDoctorEdit(doctor.id, 'phone', event.target.value)}
+                      />
+                    </div>
+                    <div className="admin-card-actions admin-card-actions--compact">
+                      <button className="admin-action-btn admin-action-btn--primary" type="button" disabled={isSaving} onClick={() => saveDoctor(doctor)}>
+                        <Save size={16} aria-hidden="true" /> Save
+                      </button>
+                      <button className="admin-action-btn" type="button" disabled={isSaving} onClick={() => handleDoctorArchive(doctor)}>
+                        <Archive size={16} aria-hidden="true" /> Archive
+                      </button>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          </section>
+        )}
+
+        {activeTab === 'doctors' && (
           <section className="appointment-section doctor-availability-section">
             <div className="appointment-section__title">
               <CalendarPlus size={18} aria-hidden="true" />
@@ -1777,14 +1891,16 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                     <button
                       className="admin-action-btn"
                       type="button"
+                      disabled={isSaving}
                       onClick={() => toggleAvailability(schedule)}
                     >
                       <RefreshCw size={16} aria-hidden="true" />
-                      Toggle
+                      {schedule.is_available ? 'Close shift' : 'Open shift'}
                     </button>
                     <button
                       className="admin-action-btn"
                       type="button"
+                      disabled={isSaving}
                       onClick={() => handleScheduleArchive(schedule)}
                     >
                       <Archive size={16} aria-hidden="true" />
@@ -1793,116 +1909,6 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                   </article>
                 ))
               )}
-            </div>
-          </section>
-        )}
-
-        {activeTab === 'doctors' && (
-          <section className="appointment-section doctor-directory-section">
-            <div className="appointment-section__title">
-              <Users size={18} aria-hidden="true" />
-              <h2>Doctors</h2>
-            </div>
-
-            <form className="admin-form" onSubmit={handleDoctorSubmit}>
-              <div className="admin-grid admin-grid--doctor">
-                <label className="appointment-field">
-                  <span>Name</span>
-                  <select
-                    value={doctorForm.staff_user_id}
-                    onChange={(event) => setDoctorForm((current) => ({
-                      ...current,
-                      staff_user_id: event.target.value,
-                    }))}
-                    required
-                  >
-                    <option value="">Select approved doctor account</option>
-                    {doctorCandidates.map((candidate) => (
-                      <option key={candidate.user_id} value={candidate.user_id}>
-                        {candidate.full_name || candidate.email}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="appointment-field">
-                  <span>Specialty</span>
-                  <select
-                    value={doctorForm.specialty}
-                    onChange={(event) => setDoctorForm((current) => ({
-                      ...current,
-                      specialty: event.target.value,
-                    }))}
-                    required
-                  >
-                    {DOCTOR_SPECIALTIES.map((specialty) => <option key={specialty} value={specialty}>{specialty}</option>)}
-                  </select>
-                </label>
-                <label className="appointment-field">
-                  <span>Contact number</span>
-                  <input
-                    type="tel"
-                    value={doctorForm.phone}
-                    onChange={(event) => setDoctorForm((current) => ({
-                      ...current,
-                      phone: event.target.value,
-                    }))}
-                  />
-                </label>
-              </div>
-              <button className="appointment-primary-btn" type="submit" disabled={isSaving}>
-                {isSaving ? <Loader2 size={18} className="spinning" aria-hidden="true" /> : <UserPlus size={18} aria-hidden="true" />}
-                Add Doctor
-              </button>
-            </form>
-
-            <div className="schedule-list-panel">
-              {doctors.length === 0 ? (
-                <p className="appointment-empty">No active doctor records loaded.</p>
-              ) : doctors.map((doctor) => {
-                const edit = doctorEditFor(doctor)
-                const account = doctorAccountStatus(doctor.id, doctorStaff)
-                return (
-                  <article className="schedule-card" key={doctor.id}>
-                    {adminRole === 'super_admin' && (
-                      <div className="clinic-section-heading">
-                        <span role="status" className={`status-pill status-pill--${account.tone}`}>
-                          {isLoading ? 'Checking account...' : account.label}
-                        </span>
-                        <button type="button" className="admin-action-btn" onClick={() => setSearchParams({ section: 'staff' })}>
-                          <Users size={16} aria-hidden="true" /> Staff Access
-                        </button>
-                      </div>
-                    )}
-                    <div className="admin-grid admin-grid--doctor-edit">
-                      <input
-                        aria-label={`Name for ${doctor.name}`}
-                        value={edit.name}
-                        onChange={(event) => updateDoctorEdit(doctor.id, 'name', event.target.value)}
-                      />
-                      <select
-                        aria-label={`Specialty for ${doctor.name}`}
-                        value={edit.specialty}
-                        onChange={(event) => updateDoctorEdit(doctor.id, 'specialty', event.target.value)}
-                      >
-                        {DOCTOR_SPECIALTIES.map((specialty) => <option key={specialty} value={specialty}>{specialty}</option>)}
-                      </select>
-                      <input
-                        aria-label={`Contact number for ${doctor.name}`}
-                        value={edit.phone}
-                        onChange={(event) => updateDoctorEdit(doctor.id, 'phone', event.target.value)}
-                      />
-                    </div>
-                    <div className="admin-card-actions admin-card-actions--compact">
-                      <button className="admin-action-btn admin-action-btn--primary" type="button" onClick={() => saveDoctor(doctor)}>
-                        <Save size={16} aria-hidden="true" /> Save
-                      </button>
-                      <button className="admin-action-btn" type="button" onClick={() => handleDoctorArchive(doctor)}>
-                        <Archive size={16} aria-hidden="true" /> Archive
-                      </button>
-                    </div>
-                  </article>
-                )
-              })}
             </div>
           </section>
         )}

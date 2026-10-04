@@ -1,6 +1,6 @@
 # MediGuide handoff
 
-Updated: 2026-10-04. This document preserves the working plan for Codex tasks
+Updated: 2026-10-05. This document preserves the working plan for Codex tasks
 started on another computer. Verify the repository state and any claims below
 before continuing.
 
@@ -14,6 +14,20 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-05, the reported staff-page scroll failure was reproduced on a
+  direct Doctors URL with synthetic records: the shared `.page` flex shell
+  existed only in a lazy patient stylesheet. It now lives in global `App.css`.
+  Staff content scrolls to its last control with wheel/keyboard; the sidebar
+  scrolls in short desktop windows without hiding navigation labels. Doctors
+  DOM/visual order now agrees, cramped cards adapt to width, and phone fields
+  no longer overflow. Shift actions are explicit and save-time controls/empty
+  doctor-candidate states are guarded. All 244 frontend tests and the build pass.
+  Local browser measurements/screenshots cover desktop, short laptop, tablet,
+  and 320/390px phones. A loopback fixture rejects all record changes. No live
+  account/record or backend authorization logic changed. See `STAFF_UI_CHECKS.md`.
+  Authenticated live verification remains open because the connected session
+  was signed out. Next: verify deployment, then resume the same-request booking
+  retry control; actual screen-reader testing and clinical review remain open.
 - On 2026-10-04, production booking idempotency was activated backend-first,
   frontend-second after the isolated PostgreSQL checks. A live read-only
   receipt metadata query passed eight readiness/permission checks with zero

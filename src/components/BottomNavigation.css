@@ -149,6 +149,8 @@
     height: auto;
     min-height: 0;
     padding: clamp(20px, 2vw, 28px) clamp(12px, 1.2vw, 18px);
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
     border-top: 0;
     border-right: 1px solid var(--color-neutral-200);
     background: #f8fafc;
@@ -162,6 +164,7 @@
     margin: 0 var(--spacing-2) var(--spacing-8);
     color: var(--color-neutral-900);
     text-decoration: none;
+    flex-shrink: 0;
   }
 
   .bottom-nav__brand:hover {
@@ -198,7 +201,7 @@
   }
 
   .bottom-nav__container {
-    flex: 1;
+    flex: 0 0 auto;
     flex-direction: column;
     justify-content: flex-start;
     align-items: stretch;
@@ -282,7 +285,7 @@
 }
 
 /* Landscape mode on mobile */
-@media (max-height: 500px) {
+@media (max-height: 500px) and (max-width: 899px) {
   .bottom-nav__container {
     height: 60px;
     gap: 0;

@@ -17,6 +17,18 @@
   flex-direction: column;
   overflow: hidden;
   min-height: 0;
+  min-width: 0;
+}
+
+/* Every route needs this layout, including direct staff links. */
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  background-color: var(--color-bg-primary);
 }
 
 .route-loading {

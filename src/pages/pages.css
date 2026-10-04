@@ -1,13 +1,5 @@
 /* Pages Styling */
 
-.page {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  width: 100%;
-  background-color: var(--color-bg-primary);
-}
-
 .page__content {
   display: flex;
   flex-direction: column;
@@ -17,6 +9,7 @@
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   flex: 1;
+  min-height: 0;
 }
 
 /* Home Page */
