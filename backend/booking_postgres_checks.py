@@ -425,6 +425,40 @@ class BookingPostgresChecks(unittest.TestCase):
                 with connection.cursor() as cursor:
                     cursor.execute("revoke select on clinic_reply_receipts from authenticated")
 
+    def test_reply_activation_rollback_preserves_receipts_and_later_legacy_reply(self):
+        from schema_preflight import inspect_schema
+        appointment_id = self.post()[1]["appointment"]["id"]
+        key = self.new_key()
+        with patch.object(self.api, "authenticate_admin_request", return_value=(self.reply_actor(), None)):
+            saved = self.clinic_reply(appointment_id, key=key)
+            self.assertEqual(saved[0], 201, saved[1])
+            before = self.reply_state(appointment_id)
+            with patch.dict(os.environ, {"CLINIC_REPLY_IDEMPOTENCY_ENABLED": "false"}):
+                self.assertEqual(inspect_schema(self.backend_connection, require_reply_receipts=True), [])
+                self.assertEqual(os.environ["CLINIC_REPLY_IDEMPOTENCY_ENABLED"], "false")
+                self.assertEqual(self.reply_receipt(key)[0], 503)
+                self.assertEqual(self.clinic_reply(appointment_id, key=key)[0], 503)
+                self.assertEqual(self.reply_state(appointment_id), before)
+                self.assertEqual(self.reply_receipt_count(), 1)
+                legacy = self.clinic_reply(appointment_id, "Legacy reply after rollback")
+                self.assertEqual(legacy[0], 201, legacy[1])
+                self.assertEqual(self.reply_receipt_count(), 1)
+                rolled_back_state = self.reply_state(appointment_id)
+            lookup = self.reply_receipt(key)
+            self.assertEqual(lookup, (200, {"reply_receipt": {
+                "status": "saved", "appointment_id": appointment_id,
+                "message_id": saved[1]["message"]["id"],
+            }}))
+            replay = self.clinic_reply(appointment_id, key=key)
+            self.assertEqual(replay[0], 200, replay[1])
+            self.assertTrue(replay[1]["replayed"])
+            self.assertEqual(replay[1]["message"], saved[1]["message"])
+            self.assertEqual(self.reply_state(appointment_id), rolled_back_state)
+            self.assertEqual(rolled_back_state[0], "Legacy reply after rollback")
+            self.assertEqual(len(rolled_back_state[1]), 2)
+            self.assertEqual(len(rolled_back_state[2]), 2)
+            self.assertEqual(self.reply_receipt_count(), 1)
+
     def test_deleted_appointment_receipt_cannot_recreate_reply_or_recover_links(self):
         appointment_id = self.post()[1]["appointment"]["id"]
         key = self.new_key()

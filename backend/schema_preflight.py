@@ -1,4 +1,5 @@
 """Fail startup safely when the production database schema is incomplete."""
+import argparse
 import re
 from pathlib import Path
 
@@ -110,11 +111,11 @@ ACTIVE_SLOT_INDEX_QUERY = """
 """
 
 
-def required_columns():
+def required_columns(require_reply_receipts=False):
     required = dict(REQUIRED_COLUMNS)
     if booking_idempotency_enabled():
         required['booking_request_receipts'] = {'key_hash', 'payload_hash', 'appointment_id', 'expires_at', 'created_at'}
-    if clinic_reply_idempotency_enabled():
+    if require_reply_receipts or clinic_reply_idempotency_enabled():
         required['clinic_reply_receipts'] = {'key_hash', 'payload_hash', 'actor_id', 'appointment_id', 'message_id', 'expires_at', 'created_at'}
     return required
 
@@ -162,7 +163,7 @@ def reply_receipt_access_issues(row):
     return []
 
 
-def schema_issues(rows):
+def schema_issues(rows, require_reply_receipts=False):
     observed_columns = {}
     rls_status = {}
     for row in rows:
@@ -171,7 +172,7 @@ def schema_issues(rows):
         rls_status[table] = bool(row["rls_enabled"])
 
     issues = []
-    for table, required in sorted(required_columns().items()):
+    for table, required in sorted(required_columns(require_reply_receipts).items()):
         if table not in observed_columns:
             issues.append(f"missing table: public.{table}")
             continue
@@ -208,18 +209,18 @@ def active_slot_index_issues(row):
     return []
 
 
-def inspect_schema(connection_factory=get_connection):
+def inspect_schema(connection_factory=get_connection, *, require_reply_receipts=False):
     with connection_factory() as connection:
         connection.set_session(readonly=True)
         with connection.cursor() as cursor:
-            cursor.execute(SCHEMA_QUERY, (sorted(required_columns()),))
-            issues = schema_issues(cursor.fetchall())
+            cursor.execute(SCHEMA_QUERY, (sorted(required_columns(require_reply_receipts)),))
+            issues = schema_issues(cursor.fetchall(), require_reply_receipts)
             cursor.execute(ACTIVE_SLOT_INDEX_QUERY, (ACTIVE_SLOT_INDEX,))
             issues.extend(active_slot_index_issues(cursor.fetchone()))
             if booking_idempotency_enabled():
                 cursor.execute(BOOKING_RECEIPT_PK_QUERY)
                 issues.extend(booking_receipt_pk_issues(cursor.fetchone()))
-            if clinic_reply_idempotency_enabled():
+            if require_reply_receipts or clinic_reply_idempotency_enabled():
                 cursor.execute(REPLY_RECEIPT_PK_QUERY)
                 issues.extend(reply_receipt_pk_issues(cursor.fetchone()))
                 if not any('public.clinic_reply_receipts' in issue for issue in issues):
@@ -228,9 +229,15 @@ def inspect_schema(connection_factory=get_connection):
             return issues
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--require-clinic-reply-receipts", action="store_true",
+        help="Check reply recovery readiness read-only without enabling the feature",
+    )
+    args = parser.parse_args(argv)
     try:
-        issues = inspect_schema()
+        issues = inspect_schema(require_reply_receipts=args.require_clinic_reply_receipts)
     except Exception:
         # Database exceptions can contain credential-bearing connection data.
         print(
@@ -248,7 +255,7 @@ def main():
 
     print(
         "Database schema preflight passed: "
-        f"{len(required_columns())} required tables have RLS and required booking indexes are ready."
+        f"{len(required_columns(args.require_clinic_reply_receipts))} required tables have RLS and required booking indexes are ready."
     )
     return 0
 

@@ -71,6 +71,73 @@ class FakeConnection:
 
 
 class SchemaPreflightTests(unittest.TestCase):
+    def test_explicit_reply_readiness_requires_table_without_enabling_flag(self):
+        with patch.dict(os.environ, {'CLINIC_REPLY_IDEMPOTENCY_ENABLED': 'false'}):
+            self.assertNotIn('clinic_reply_receipts', schema_preflight.required_columns())
+            self.assertIn('clinic_reply_receipts', schema_preflight.required_columns(True))
+            self.assertIn(
+                'missing table: public.clinic_reply_receipts',
+                schema_preflight.schema_issues(complete_schema_rows(), True),
+            )
+            self.assertEqual(os.environ['CLINIC_REPLY_IDEMPOTENCY_ENABLED'], 'false')
+
+    def test_explicit_reply_readiness_checks_privileges_and_pk_read_only(self):
+        with patch.dict(os.environ, {
+            'CLINIC_REPLY_IDEMPOTENCY_ENABLED': 'false',
+            'BOOKING_IDEMPOTENCY_ENABLED': 'false',
+        }):
+            rows = complete_schema_rows() + [
+                {'table_name': 'clinic_reply_receipts', 'column_name': column, 'rls_enabled': True}
+                for column in schema_preflight.required_columns(True)['clinic_reply_receipts']
+            ]
+            connection = FakeConnection(rows)
+
+            @contextmanager
+            def connection_factory():
+                yield connection
+
+            pk = {'is_primary': True, 'is_valid': True, 'is_ready': True, 'key_columns': ['key_hash']}
+            access = {'has_policies': False, 'anon_access': False,
+                      'authenticated_access': False, 'backend_access': True}
+            for unsafe in (False, True):
+                with self.subTest(unsafe=unsafe), patch.object(
+                    connection.schema_cursor, 'fetchone',
+                    side_effect=[active_slot_index_row(), pk, {**access, 'authenticated_access': unsafe}],
+                ):
+                    issues = schema_preflight.inspect_schema(connection_factory, require_reply_receipts=True)
+                    self.assertEqual(bool(issues), unsafe)
+                    if unsafe:
+                        self.assertIn('unsafe clinic reply receipt privileges: public.clinic_reply_receipts', issues)
+            self.assertTrue(connection.readonly)
+            self.assertIn('clinic_reply_receipts', connection.schema_cursor.calls[0][1][0])
+            self.assertEqual(connection.schema_cursor.calls[2][0], schema_preflight.REPLY_RECEIPT_PK_QUERY)
+            self.assertEqual(connection.schema_cursor.calls[3][0], schema_preflight.REPLY_RECEIPT_ACCESS_QUERY)
+            self.assertEqual(os.environ['CLINIC_REPLY_IDEMPOTENCY_ENABLED'], 'false')
+
+    def test_explicit_readiness_rejects_missing_receipts_without_privilege_query(self):
+        with patch.dict(os.environ, {
+            'CLINIC_REPLY_IDEMPOTENCY_ENABLED': 'false',
+            'BOOKING_IDEMPOTENCY_ENABLED': 'false',
+        }):
+            connection = FakeConnection(complete_schema_rows())
+
+            @contextmanager
+            def connection_factory():
+                yield connection
+
+            with patch.object(connection.schema_cursor, 'fetchone', side_effect=[active_slot_index_row(), None]):
+                issues = schema_preflight.inspect_schema(connection_factory, require_reply_receipts=True)
+            self.assertIn('missing table: public.clinic_reply_receipts', issues)
+            self.assertNotIn(schema_preflight.REPLY_RECEIPT_ACCESS_QUERY, [query for query, _ in connection.schema_cursor.calls])
+
+    def test_readiness_cli_passes_explicit_option_without_changing_flag(self):
+        with patch.dict(os.environ, {'CLINIC_REPLY_IDEMPOTENCY_ENABLED': 'false'}), \
+             patch.object(schema_preflight, 'inspect_schema', return_value=[]) as inspect, \
+             patch('builtins.print'):
+            self.assertEqual(schema_preflight.main(['--require-clinic-reply-receipts']), 0)
+            inspect.assert_called_once_with(require_reply_receipts=True)
+            self.assertEqual(os.environ['CLINIC_REPLY_IDEMPOTENCY_ENABLED'], 'false')
+
     def test_booking_receipts_are_required_only_when_feature_is_enabled(self):
         with patch.dict(os.environ, {'BOOKING_IDEMPOTENCY_ENABLED': 'false'}):
             self.assertNotIn('booking_request_receipts', schema_preflight.required_columns())
@@ -207,7 +274,7 @@ class SchemaPreflightTests(unittest.TestCase):
             "inspect_schema",
             side_effect=RuntimeError("postgresql://user:secret@example.test/db"),
         ), patch("builtins.print") as print_mock:
-            exit_code = schema_preflight.main()
+            exit_code = schema_preflight.main([])
 
         self.assertEqual(exit_code, 1)
         output = " ".join(str(call.args[0]) for call in print_mock.call_args_list)

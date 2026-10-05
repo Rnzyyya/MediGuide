@@ -14,6 +14,23 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-05, reply recovery activation readiness gained an explicit
+  `schema_preflight.py --require-clinic-reply-receipts` read-only option. It
+  requires reply table/RLS/PK/privileges without enabling the feature. 351 backend
+  and 400 frontend checks, build and 33 isolated PostgreSQL checks pass. The new
+  rollback test proves disabled keyed POST/GET do not change saved replies;
+  deliberate legacy replies still work; re-enabled lookup/replay preserves the
+  original receipt without overwriting a later summary or duplicating records.
+  The synthetic cluster was stopped and removed. A guarded local live-preflight
+  attempt stopped before connecting because the configured target did not match.
+  Signed-in live SQL catalog checks instead verified all 15 expected tables and
+  columns/RLS, exact active booking index, reply PK/backend privileges/browser
+  denial and zero reply receipt rows. This is not hosted execution of the enabled
+  Python preflight. Public health still advertises reply recovery false. No flags,
+  accounts, appointments or messages were changed. Rollback instructions are in
+  `CLINIC_REPLY_RECOVERY.md`. Next: focused approval for live activation, then
+  hosted startup verification and an explicitly scoped synthetic reply test.
+
 - On 2026-10-05, the approved empty clinic-reply receipt table was installed in
   live Supabase project `mycdrjyxvypmkvnljmlc` (OrthoGuide/main Production).
   Read-only verification returned zero rows, RLS enabled, no browser policies,

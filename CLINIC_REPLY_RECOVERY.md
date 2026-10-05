@@ -158,8 +158,9 @@ or authenticated hosted recovery workflow.
 
 Next:
 
-1. Complete controlled activation checks, including the enabled schema preflight
-   and a rollback plan. Preserve disabled legacy compatibility and manual review.
+1. Finish the hosted runtime activation check after approval. The read-only
+   readiness option, live catalog checks and local rollback test are complete;
+   they do not claim the enabled production process has started successfully.
 2. Obtain focused approval before changing the live flag or sending a narrowly
    scoped synthetic hosted reply. Verify one persisted reply, correct receipt
    access and no automatic resend before calling the workflow live-tested.
@@ -171,3 +172,65 @@ commit. The read-only public health check returned HTTP 200,
 A fresh read-only public health check after live table preparation returned
 HTTP 200 with `clinic_reply_atomic: true` and
 `clinic_reply_retry_enabled: false`. Recovery remains disabled.
+
+## Activation readiness
+
+The preflight has an explicit read-only option that requires the reply table,
+RLS, primary key and backend-only privileges without changing the feature flag:
+
+```powershell
+rtk proxy backend/flask_env/Scripts/python.exe -B backend/schema_preflight.py --require-clinic-reply-receipts
+```
+
+Run this only in a trusted environment configured for the approved target
+database. Do not print or copy the DSN, passwords or pepper. Normal startup
+without the option keeps its existing feature-dependent behavior. The option
+does not enable endpoints, create receipts or alter the schema.
+
+On 2026-10-05, a guarded local attempt stopped before connecting because its
+configured database did not match the approved live project. No local database
+configuration was changed. Instead, the signed-in live Supabase SQL editor ran
+a catalog-only readiness query derived from the current required-column lists,
+including both booking and reply receipts. The result confirmed:
+
+- 15 expected tables; no missing columns or missing/RLS-disabled tables.
+- Active booking index unique, valid and ready, with exact ordered keys
+  doctor_id/preferred_date/preferred_time and only pending/approved/confirmed.
+- Reply key primary index ready; no reply browser policies or browser grants;
+  backend SELECT/INSERT/DELETE privileges present; zero reply receipt rows.
+
+This is live catalog evidence, not a hosted execution of the Python CLI using
+Render's credentials. The enabled Render startup and authenticated hosted
+reply/receipt workflow are still unverified. No production records were written.
+
+Current validation passes 351 backend unit checks, 400 frontend checks, the
+production build and 33 disposable PostgreSQL checks. The new real-database
+rollback check saves a keyed reply, disables recovery, verifies both keyed POST
+and receipt GET return 503 without changing it, and sends a separate deliberate
+legacy reply. After re-enabling, lookup and replay recover the first message
+without replacing the later summary: two messages/audits and one receipt remain.
+The explicit readiness option passes while the flag remains false. The synthetic
+cluster was stopped and removed. No live activation or live test reply occurred.
+
+## Rollback procedure
+
+If activation fails readiness or reply confirmation checks:
+
+1. Set only `CLINIC_REPLY_IDEMPOTENCY_ENABLED=false` on the approved Render
+   service, save/redeploy, and wait for the new deployment to be Live. Verify
+   public health is HTTP 200 with `clinic_reply_retry_enabled: false` and
+   `clinic_reply_atomic: true`. Keep normal startup preflight enabled.
+2. Preserve the receipt table, existing receipts and `PATIENT_ACCESS_PEPPER`.
+   Do not drop/truncate the table, rotate secrets, delete accounts or erase
+   conversations as part of rollback. Previously dispatched requests may still
+   complete; changing a flag is not proof that a pending write was cancelled.
+3. Leave uncertain staff operations locked. While disabled, Check reply returns
+   unavailable rather than confirming failure. Review the actual conversation
+   with the clinic, then use the existing manual acknowledgement to clear drafts.
+   Do not resend the uncertain draft with a fresh key or as an unkeyed POST.
+4. New, separate deliberate replies use the existing unkeyed atomic flow after
+   health advertises false. Re-enable only after resolving the activation issue;
+   still-valid original receipts remain usable subject to current actor/access
+   checks. Expired or missing receipts never authorize an automatic resend.
+
+Live flag changes and synthetic hosted reply writes require focused approval.
