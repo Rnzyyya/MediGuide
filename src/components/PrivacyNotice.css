@@ -8,7 +8,7 @@
 .privacy-details__language label { display: flex; align-items: center; gap: 8px; }
 .privacy-details select { min-height: 44px; padding: 8px; border: 1px solid var(--color-neutral-300); border-radius: 6px; background: white; }
 .privacy-details__review { border-top: 1px solid var(--color-neutral-200); padding-top: 16px; color: var(--color-neutral-600); }
-.privacy-dialog { padding: 0; width: min(820px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); border: 1px solid var(--color-neutral-300); border-radius: 8px; background: white; color: var(--color-neutral-900); }
+.privacy-dialog { margin: auto; padding: 0; width: min(820px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); border: 1px solid var(--color-neutral-300); border-radius: 8px; background: white; color: var(--color-neutral-900); }
 .privacy-dialog[open] { display: flex; flex-direction: column; }
 .privacy-dialog::backdrop { background: #0008; }
 .privacy-dialog header, .privacy-dialog footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; padding: 12px 16px; border-bottom: 1px solid var(--color-neutral-200); }

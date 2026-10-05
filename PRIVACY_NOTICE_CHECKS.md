@@ -54,6 +54,16 @@ Browser checks on the isolated loopback preview verify:
 No actual screen reader, clinical validation, production record write or provider
 backup deletion was tested. Requests already sent cannot be recalled by withdrawal.
 
+## Publication
+
+Application commit `6be3d117` was pushed to the existing master branch. Vercel
+deployment `46e1Crz6ozeVsFWPZE8mFN8LU4kp` was Ready/current for the production alias;
+the live public notice renders and switches to Filipino, and the chat privacy
+button opens the notice. Render deployment `dep-db1for6q1p3s73f9bso0` became Live
+and startup passed 14 required table/RLS/booking-index checks. Existing production
+booking-protection flags were not changed. A subsequent CSS refinement explicitly
+centers the native dialog; local desktop measurements confirm zero center offset.
+
 ## Clinic confirmation and follow-up
 
 Existing clinic contacts are not represented as a confirmed designated privacy

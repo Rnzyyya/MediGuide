@@ -25,7 +25,13 @@ the current doctor specialties.
   and refreshes slot availability after success. All 259 frontend tests, 310
   backend regression tests and the build pass; phone/desktop browser checks pass.
   No production records/accounts or deployment flags were changed. See
-  `PRIVACY_NOTICE_CHECKS.md` and `BOOKING_UX_CHECKS.md`. Publication is pending.
+  `PRIVACY_NOTICE_CHECKS.md` and `BOOKING_UX_CHECKS.md`. Application commit
+  `6be3d117` deployed: Vercel `46e1Crz6ozeVsFWPZE8mFN8LU4kp` was Ready/current
+  on the live alias; Render `dep-db1for6q1p3s73f9bso0` became Live with all 14
+  required tables/RLS/booking-index preflight checks passing. The live bilingual
+  notice and chat entry point were verified read-only. A follow-up centers the
+  native dialog explicitly against the global CSS reset; local 1280px geometry
+  confirms exact centering. No live booking/reschedule write was performed.
   Clinic policy/privacy-contact confirmation, actual screen readers and hosted
   write verification remain open. Cleanup has incomplete demographic/linked-record
   coverage; the notice discloses that rather than promising full anonymization.

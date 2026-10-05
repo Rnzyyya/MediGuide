@@ -68,4 +68,5 @@ test('privacy dialog uses native modality, Escape handling and focus restoration
   assert.match(source, /onCancel=/)
   assert.match(source, /previousFocus.focus\(\)/)
   assert.match(source, /aria-label="Privacy notice details" tabIndex=\{0\}/)
+  assert.match(readFileSync('src/components/PrivacyNotice.css', 'utf8'), /\.privacy-dialog \{ margin: auto;/)
 })
