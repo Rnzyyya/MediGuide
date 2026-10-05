@@ -570,7 +570,7 @@ def assigned_doctor_id(user):
     return (user or {}).get("clinic_staff_doctor_id")
 
 
-def require_assigned_doctor_appointment(cursor, user, appointment_id, archived=False):
+def require_assigned_doctor_appointment(cursor, user, appointment_id, archived=False, lock=False):
     """Limit doctor accounts to appointments assigned to their linked profile."""
     doctor_id = assigned_doctor_id(user)
     if (user or {}).get("clinic_role") != "doctor":
@@ -582,10 +582,11 @@ def require_assigned_doctor_appointment(cursor, user, appointment_id, archived=F
         }), 403
 
     archive_filter = "is not null" if archived else "is null"
+    lock_clause = "for update" if lock else "for share"
     cursor.execute(f"""
         select 1 from appointments
         where id = %s and doctor_id = %s and archived_at {archive_filter}
-        for share
+        {lock_clause}
     """, (appointment_id, doctor_id))
     if not cursor.fetchone():
         return jsonify({"error": "Appointment not found"}), 404
@@ -1209,6 +1210,7 @@ def health():
         "message": "OrthoGuide API running",
         "nlp_trained": mediguide_nlp.is_trained,
         "document_storage_configured": all(supabase_storage_config()),
+        "clinic_reply_atomic": True,
         "training": mediguide_nlp.training_summary(),
     })
 
@@ -4315,19 +4317,26 @@ def list_clinic_messages():
 @app.route("/api/clinic-messages", methods=["POST"])
 def create_clinic_message():
     data = request.get_json() or {}
-    message = str(data.get("message", "")).strip()
+    if not isinstance(data, dict):
+        return jsonify({"error": "Message details must be an object"}), 400
+    if not isinstance(data.get("message", ""), str):
+        return jsonify({"error": "Message must be text"}), 400
+    message = data.get("message", "").strip()
     sender = str(data.get("sender", "user")).strip().lower()
 
     if not message:
         return jsonify({"error": "Message is required"}), 400
     if sender not in {"user", "clinic"}:
         return jsonify({"error": "Sender must be either user or clinic"}), 400
+    appointment_id = data.get("appointment_id")
+    if not isinstance(appointment_id, str) or not appointment_id.strip():
+        return jsonify({"error": "Appointment ID is required"}), 400
+    appointment_id = appointment_id.strip()
     if sender == "clinic":
         admin_user, error_response = authenticate_admin_request()
         if error_response:
             return error_response
-    elif not data.get("appointment_id"):
-        return jsonify({"error": "Appointment ID is required"}), 400
+        g.admin_user = admin_user
     if len(message) > 2000:
         return jsonify({"error": "Message must be 2000 characters or fewer"}), 400
 
@@ -4337,34 +4346,44 @@ def create_clinic_message():
                 if sender == "user":
                     appointment, error_response = verify_patient_access(
                         cursor,
-                        appointment_id=data.get("appointment_id"),
+                        appointment_id=appointment_id,
                     )
                     if error_response:
                         return error_response
                 else:
                     doctor_error = require_assigned_doctor_appointment(
-                        cursor, admin_user, data.get("appointment_id")
+                        cursor, admin_user, appointment_id, lock=True
                     )
                     if doctor_error:
                         return doctor_error
                     cursor.execute("""
                         select 1 from appointments
                         where id = %s and archived_at is null
-                    """, (data.get("appointment_id"),))
+                        for update
+                    """, (appointment_id,))
                     if not cursor.fetchone():
                         return jsonify({"error": "Active appointment not found"}), 404
                 cursor.execute("""
                     insert into clinic_messages (
-                        appointment_id, sender, message
+                        appointment_id, sender, message, created_at
                     )
-                    values (%s, %s, %s)
+                    values (%s, %s, %s, clock_timestamp())
                     returning id, appointment_id, sender, message, created_at
                 """, (
-                    data.get("appointment_id") or None,
+                    appointment_id,
                     sender,
                     message,
                 ))
                 saved_message = row_to_json(cursor.fetchone())
+                if sender == "clinic":
+                    # Message and summary commit together under the appointment lock.
+                    cursor.execute("""
+                        update appointments set clinic_reply = %s, updated_at = now()
+                        where id = %s and archived_at is null
+                    """, (message, appointment_id))
+                    write_audit_log(cursor, "reply", "appointment", appointment_id, {
+                        "message_id": saved_message["id"],
+                    })
 
         return jsonify({"message": saved_message}), 201
     except Exception as exc:

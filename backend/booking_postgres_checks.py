@@ -1,4 +1,4 @@
-"""Real booking and retention transactions in a disposable local PostgreSQL cluster.
+"""Real booking, reply and retention transactions in a disposable PostgreSQL cluster.
 
 No external DSN is accepted. Run explicitly; ordinary unit discovery does not
 start a database. Supabase Auth/Storage and hosted deployment are not tested.
@@ -235,6 +235,144 @@ class BookingPostgresChecks(unittest.TestCase):
                     (select count(*) from patient_profiles) as patients,
                     (select count(*) from booking_request_receipts) as receipts""")
                 return dict(cursor.fetchone())
+
+    def clinic_reply(self, appointment_id, message="Synthetic clinic reply"):
+        with self.api.app.test_client() as client:
+            response = client.post("/api/clinic-messages", json={
+                "appointment_id": appointment_id, "sender": "clinic", "message": message,
+            })
+            return response.status_code, response.get_json()
+
+    def reply_state(self, appointment_id):
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("select clinic_reply from appointments where id=%s", (appointment_id,))
+                summary = cursor.fetchone()["clinic_reply"]
+                cursor.execute("""select id, message, created_at from clinic_messages
+                    where appointment_id=%s order by created_at, id""", (appointment_id,))
+                messages = list(cursor.fetchall())
+                cursor.execute("""select actor_id, details from audit_logs
+                    where entity_id=%s and action='reply'""", (appointment_id,))
+                return summary, messages, list(cursor.fetchall())
+
+    def reply_actor(self, doctor_id=None):
+        return {"id": str(uuid4()), "email": "synthetic@example.invalid",
+                "clinic_role": "doctor" if doctor_id else "secretary",
+                "clinic_staff_doctor_id": doctor_id}
+
+    def wait_for_reply_lock(self):
+        deadline = time.monotonic() + 4
+        while time.monotonic() < deadline:
+            with self.connect() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute("""select count(*) as blocked from pg_stat_activity
+                        where pid <> pg_backend_pid() and wait_event_type='Lock'
+                          and query like '%%from appointments%%'""")
+                    if cursor.fetchone()["blocked"]:
+                        return
+            time.sleep(0.02)
+        self.fail("Reply never waited on the real appointment lock")
+
+    def test_clinic_reply_commits_message_summary_and_private_audit(self):
+        appointment_id = self.post()[1]["appointment"]["id"]
+        actor = self.reply_actor()
+        with patch.object(self.api, "authenticate_admin_request", return_value=(actor, None)):
+            saved = self.clinic_reply(appointment_id, "  Synthetic clinic reply  ")
+        self.assertEqual(saved[0], 201, saved[1])
+        summary, messages, audits = self.reply_state(appointment_id)
+        self.assertEqual(summary, "Synthetic clinic reply")
+        self.assertEqual(len(messages), 1)
+        self.assertEqual(str(messages[0]["id"]), saved[1]["message"]["id"])
+        self.assertEqual(saved[1]["message"]["message"], summary)
+        self.assertEqual(len(audits), 1)
+        self.assertEqual(str(audits[0]["actor_id"]), actor["id"])
+        self.assertEqual(audits[0]["details"], {"message_id": saved[1]["message"]["id"]})
+
+    def test_real_reply_summary_audit_and_commit_failures_roll_back_every_component(self):
+        appointment_id = self.post()[1]["appointment"]["id"]
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("update appointments set clinic_reply='Earlier confirmed reply' where id=%s", (appointment_id,))
+        for stage, table in (("summary", "appointments"), ("audit", "audit_logs"), ("commit", "audit_logs")):
+            with self.subTest(stage=stage):
+                with self.connect() as connection:
+                    with connection.cursor() as cursor:
+                        cursor.execute("""create function synthetic_reply_failure() returns trigger
+                            language plpgsql as $$ begin raise exception 'Synthetic reply failure'; end $$""")
+                        trigger = (
+                            "create constraint trigger synthetic_reply_failure after insert on audit_logs "
+                            "deferrable initially deferred"
+                            if stage == "commit" else
+                            f"create trigger synthetic_reply_failure before {'update' if stage == 'summary' else 'insert'} on {table}"
+                        )
+                        cursor.execute(trigger + " for each row execute function synthetic_reply_failure()")
+                try:
+                    with patch.object(self.api, "authenticate_admin_request", return_value=(self.reply_actor(), None)), self.assertLogs(level="ERROR"):
+                        failure = self.clinic_reply(appointment_id)
+                    self.assertEqual(failure[0], 500, failure[1])
+                    self.assertEqual(self.reply_state(appointment_id), ("Earlier confirmed reply", [], []))
+                finally:
+                    with self.connect() as connection:
+                        with connection.cursor() as cursor:
+                            cursor.execute(f"drop trigger synthetic_reply_failure on {table}")
+                            cursor.execute("drop function synthetic_reply_failure()")
+
+    def test_cross_doctor_reply_cannot_write_with_forged_appointment_id(self):
+        appointment_id = self.post()[1]["appointment"]["id"]
+        with patch.object(self.api, "authenticate_admin_request", return_value=(self.reply_actor(str(uuid4())), None)):
+            denied = self.clinic_reply(appointment_id)
+        self.assertEqual(denied[0], 404, denied[1])
+        self.assertEqual(self.reply_state(appointment_id), (None, [], []))
+
+    def test_overlapping_doctor_replies_serialize_without_lock_upgrade_deadlock(self):
+        appointment_id = self.post()[1]["appointment"]["id"]
+        inserted, release = Event(), Event()
+        original = self.api.write_audit_log
+
+        def hold(cursor, *args, **kwargs):
+            original(cursor, *args, **kwargs)
+            if not inserted.is_set():
+                inserted.set()
+                if not release.wait(5):
+                    raise RuntimeError("Synthetic reply hold timed out")
+
+        with patch.object(self.api, "authenticate_admin_request", return_value=(self.reply_actor(self.doctor), None)), \
+             patch.object(self.api, "write_audit_log", side_effect=hold), ThreadPoolExecutor(max_workers=2) as workers:
+            first = workers.submit(self.clinic_reply, appointment_id, "First synthetic reply")
+            try:
+                self.assertTrue(inserted.wait(5))
+                second = workers.submit(self.clinic_reply, appointment_id, "Second synthetic reply")
+                self.wait_for_reply_lock()
+            finally:
+                release.set()
+            self.assertEqual(first.result(timeout=10)[0], 201)
+            self.assertEqual(second.result(timeout=10)[0], 201)
+        summary, messages, audits = self.reply_state(appointment_id)
+        self.assertEqual(summary, "Second synthetic reply")
+        self.assertEqual([row["message"] for row in messages], ["First synthetic reply", summary])
+        self.assertLess(messages[0]["created_at"], messages[1]["created_at"])
+        self.assertEqual(len(audits), 2)
+
+    def test_reply_rechecks_assignment_and_archive_after_waiting_for_lock(self):
+        for mutation in ("archive", "reassign"):
+            with self.subTest(mutation=mutation):
+                booked = self.post(self.new_key(), {**self.payload, "preferred_time": "10:00" if mutation == "archive" else "11:00"})
+                self.assertEqual(booked[0], 201, booked[1])
+                appointment_id = booked[1]["appointment"]["id"]
+                with patch.object(self.api, "authenticate_admin_request", return_value=(self.reply_actor(self.doctor), None)), ThreadPoolExecutor(max_workers=1) as workers:
+                    with self.connect() as connection:
+                        with connection.cursor() as cursor:
+                            if mutation == "archive":
+                                cursor.execute("update appointments set archived_at=now() where id=%s", (appointment_id,))
+                            else:
+                                cursor.execute("insert into doctors(name) values('Other Synthetic Doctor') returning id")
+                                other = cursor.fetchone()["id"]
+                                cursor.execute("update appointments set doctor_id=%s where id=%s", (other, appointment_id))
+                            waiting = workers.submit(self.clinic_reply, appointment_id)
+                            self.wait_for_reply_lock()
+                    denied = waiting.result(timeout=10)
+                self.assertEqual(denied[0], 404, denied[1])
+                self.assertEqual(self.reply_state(appointment_id), (None, [], []))
 
     def assert_single_booking(self):
         self.assertEqual(self.counts(), {"appointments": 1, "patients": 1, "receipts": 1})
