@@ -1,8 +1,8 @@
 # Clinic reply recovery
 
 Updated: 2026-10-05. Backend and capability-gated staff UI implemented.
-Live recovery remains disabled until protected database setup and activation
-verification are complete.
+The approved protected live table is installed and verified. Live recovery
+remains disabled pending controlled activation verification.
 
 ## Scope and contract
 
@@ -71,8 +71,9 @@ On 2026-10-05:
   preflight and unkeyed replies work; keyed operations reject without writes.
 - 359 frontend checks and the production build passed. No frontend code changed.
 
-These checks use synthetic local records. No authenticated hosted reply writes,
-live receipt-table installation or enabled production recovery are claimed.
+These checks use synthetic local records. At this backend test checkpoint the
+live table was not installed. No authenticated hosted reply writes or enabled
+production recovery are claimed.
 Existing accounts, appointments and messages were not changed for testing.
 
 The subsequent UI phase passes 400 frontend checks and the production build.
@@ -125,13 +126,48 @@ changes clear stale lookup feedback without cancelling the server request.
 
 `CLINIC_REPLY_IDEMPOTENCY_ENABLED` defaults to false. Do not enable it yet.
 
-1. Obtain approval for the additive live table migration; apply it to the correct
-   project and verify its columns, constraints, RLS and backend-only privileges.
-2. Complete activation checks before enabling the flag. Confirm disabled legacy
-   compatibility and retain the existing manual review fallback.
+Completed on 2026-10-05 with the user's explicit approval to prepare the empty,
+protected table only:
+
+- Verified the live project is `mycdrjyxvypmkvnljmlc`, OrthoGuide/main Production.
+  The receipt table was absent before running the additive migration.
+- The migration reported Success. No rows returned. A subsequent read-only
+  catalog/count query and its result JSON confirmed the following:
+
+| Check | Result |
+| --- | --- |
+| Receipt row count | 0 |
+| RLS enabled; no browser policies | true |
+| Public, anon and authenticated table privileges denied | true |
+| Backend SELECT, INSERT, UPDATE and DELETE grants | true |
+| Valid, ready, single-column key_hash primary key | true |
+| Two foreign keys with SET NULL deletion behavior | true |
+| Two hash check constraints; expiry index present | true |
+| Expected columns in order | key_hash, payload_hash, actor_id, appointment_id, message_id, expires_at, created_at |
+
+No existing accounts, appointments or messages were changed. No recovery flag
+was enabled and no authenticated production reply was sent for testing.
+
+Application commit `0ca70df3bef2fc931e37d08912e49f2f4e2e725a` is pushed.
+Vercel deployment `2F16YbLbFoS7GFxtWybtzaGTEJTw` was observed Ready with that
+source commit and the `medi-guide-opal.vercel.app` production alias. Read-only
+public bundle inspection confirms Check reply in `ClinicAdmin-BwAyUCrl.js`, and
+capability gating, Idempotency-Key and `/api/clinic-messages/receipt` in
+`appointmentService-Dy3DCsKt.js`. This verifies deployed code, not an enabled
+or authenticated hosted recovery workflow.
+
+Next:
+
+1. Complete controlled activation checks, including the enabled schema preflight
+   and a rollback plan. Preserve disabled legacy compatibility and manual review.
+2. Obtain focused approval before changing the live flag or sending a narrowly
+   scoped synthetic hosted reply. Verify one persisted reply, correct receipt
+   access and no automatic resend before calling the workflow live-tested.
 
 Backend commit `b57be6fa` is pushed. Render deployment
 `dep-db1qrulg1s2s73a00tg0` was observed as Deploy succeeded/Live with that source
 commit. The read-only public health check returned HTTP 200,
 `clinic_reply_atomic: true` and `clinic_reply_retry_enabled: false`.
-The migration remains unapplied and recovery remains disabled.
+A fresh read-only public health check after live table preparation returned
+HTTP 200 with `clinic_reply_atomic: true` and
+`clinic_reply_retry_enabled: false`. Recovery remains disabled.

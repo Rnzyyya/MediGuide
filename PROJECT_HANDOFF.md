@@ -14,6 +14,23 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-05, the approved empty clinic-reply receipt table was installed in
+  live Supabase project `mycdrjyxvypmkvnljmlc` (OrthoGuide/main Production).
+  Read-only verification returned zero rows, RLS enabled, no browser policies,
+  no public/anon/authenticated privileges, explicit backend CRUD privileges,
+  valid primary key, two SET NULL foreign keys, two hash checks, expiry index
+  and all seven expected columns. Existing accounts, appointments and messages
+  were not changed. Recovery remains disabled: public health returned HTTP 200,
+  `clinic_reply_atomic: true`, `clinic_reply_retry_enabled: false`.
+  UI commit `0ca70df3` is pushed; Vercel deployment
+  `2F16YbLbFoS7GFxtWybtzaGTEJTw` is Ready and assigned the live alias. Public
+  `ClinicAdmin-BwAyUCrl.js` and `appointmentService-Dy3DCsKt.js` contain Check
+  reply, capability gating and the read-only receipt endpoint. See
+  `CLINIC_REPLY_RECOVERY.md`. Next: controlled activation checks and approval for
+  enabling recovery and a narrowly scoped hosted synthetic reply test. This
+  table-preparation approval did not authorize activation or live reply writes.
+  Hosted authenticated recovery and actual screen readers remain unverified.
+
 - On 2026-10-05, the capability-gated staff Check reply UI was implemented.
   Backend health must advertise boolean true before a reply gets a staff-bound
   key; disabled/unavailable capability retains the existing unkeyed flow.
@@ -27,10 +44,10 @@ the current doctor specialties.
   and build pass; synthetic desktop/320px browser checks cover duplicate reply/
   lookup clicks, section changes, missing then saved receipts, cleared drafts
   and reload/manual fallback without horizontal overflow. No live records,
-  accounts, schema or flags were changed. See `CLINIC_REPLY_RECOVERY.md`.
-  Next: approval for the empty protected live receipt table, database privilege
-  verification and controlled activation. Live recovery remains disabled;
-  hosted authenticated recovery and actual screen readers remain unverified.
+  accounts, schema or flags were changed during these implementation tests.
+  The subsequent approved table setup and UI deployment are recorded above.
+  Live recovery remains disabled; hosted authenticated recovery and actual
+  screen readers remain unverified. See `CLINIC_REPLY_RECOVERY.md`.
 
 - On 2026-10-05, the server-backed clinic reply recovery foundation was added
   behind `CLINIC_REPLY_IDEMPOTENCY_ENABLED` (default false). Staff-bound,
@@ -38,8 +55,9 @@ the current doctor specialties.
   replays do not duplicate messages or overwrite later summaries. Read-only
   receipt lookup rechecks current doctor access, has no-store headers and a
   bounded rate limit. Deleted links reject recovery rather than recreate replies.
-  The additive migration is prepared but NOT applied live; no flag was enabled
-  and the current UI still uses its existing unkeyed atomic reply flow.
+  At that foundation checkpoint the additive migration was not yet applied
+  live and no flag was enabled. Subsequent table preparation is recorded above;
+  the disabled live UI still uses its existing unkeyed atomic reply flow.
   All 347 backend and 359 frontend checks, 32 disposable PostgreSQL checks and
   production build pass. Disabled compatibility also passes with no receipt
   table. No live accounts/appointments/messages were changed for these tests.
