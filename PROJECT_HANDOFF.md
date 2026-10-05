@@ -25,7 +25,11 @@ the current doctor specialties.
   checks pass. Local browser checks verify typed confirmation, rejected writes,
   focus restoration and 320px scrolling. No live cleanup/account change occurred.
   See `RETENTION_CLEANUP_CHECKS.md` for scope and storage/SQL transaction limits.
-  Publication verification is pending. Next: same-request booking retry UX;
+  Application commit `fc561a0f` is pushed and deployed: Vercel
+  `58MSku1jzd8iyS5qP9sNccQxZhka` Ready/current on the production alias; Render
+  `dep-db1ga3g473hc7392ovb0` Live with all 14 table/RLS/booking-index startup
+  checks passing. The revised public notice was verified read-only. Hosted
+  authenticated cleanup remains intentionally untested. Next: same-request booking retry UX;
   clinic policy approval and independent clinical review remain open.
 
 - On 2026-10-05, both IT expert recommendations were implemented locally.

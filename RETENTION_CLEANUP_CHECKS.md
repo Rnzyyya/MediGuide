@@ -77,6 +77,13 @@ cleanup, actual provider deletion or screen-reader verification was performed.
 
 ## Next
 
+Application commit `fc561a0f` was pushed to the existing master branch. Vercel
+`58MSku1jzd8iyS5qP9sNccQxZhka` became Ready/current on the production alias;
+Render `dep-db1ga3g473hc7392ovb0` became Live with 14 required tables/RLS/booking
+indexes passing startup preflight. The revised public retention wording was
+verified read-only on `/privacy`. No environment flags, credentials, accounts or
+production records were modified; no authenticated live cleanup was run.
+
 Finish same-request booking retry UX using the original key and payload only
 in memory, with local lost-response fixtures. Clinical/privacy policy approval
 and independent clinician review remain separate external requirements.
