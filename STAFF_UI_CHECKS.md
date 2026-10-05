@@ -78,6 +78,13 @@ confirmation. A timeout can still follow a completed server write. Next: safe
 uncertain-result recovery for staff creates/replies before another submission;
 successful hosted writes and real screen-reader checks remain open.
 
+Application commit `f1332bf2` is pushed. Vercel deployment
+`EpEd3YWn31uUtN2zKDEmTkmBLdQS` was Ready/current on
+`medi-guide-opal.vercel.app`. Public bundle `ClinicAdmin-BfG2bblE.js` confirms
+the external-store gate, native fieldset lock and pending status text. This
+confirms published frontend code, not an authenticated successful live save.
+Temporary browser tabs/viewport overrides and loopback test servers were closed.
+
 ### Delayed-action and focus audit, 2026-10-05
 
 Workspace feedback now belongs to a committed visit/session token. Returning to

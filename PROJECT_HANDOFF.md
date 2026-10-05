@@ -30,6 +30,10 @@ the current doctor specialties.
   or ambiguous completed writes. Next: uncertain staff-save responses and safe
   recovery before allowing another create/reply. Successful hosted writes,
   actual screen readers and independent clinical review remain unverified.
+  Application commit `f1332bf2` is pushed; Vercel deployment
+  `EpEd3YWn31uUtN2zKDEmTkmBLdQS` was Ready/current on the live alias. Public
+  bundle `ClinicAdmin-BfG2bblE.js` contains the shared gate subscription, native
+  fieldset lock and pending status. No authenticated production write was tested.
 
 - On 2026-10-05, delayed staff action feedback and patient focus were hardened.
   A per-visit/session scope guards both notice setters, post-action updates and
