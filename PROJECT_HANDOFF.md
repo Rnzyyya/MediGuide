@@ -24,9 +24,13 @@ the current doctor specialties.
   323 backend tests, build and 17 isolated PostgreSQL checks pass. Loopback/browser
   checks verify one saved booking after lost confirmation, reload locking and
   320/1280px layouts. No live writes, accounts, roles, flags or clinician packets
-  were changed. See `BOOKING_RETRY_CHECKS.md`; hosted replay, actual screen readers
-  and independent clinical review remain open. Next: verify deployment, then
-  audit remaining staff mobile screens/status feedback using synthetic data.
+  were changed. Application commit `70ea9296` was pushed; Vercel deployment
+  `7kBLC7SHjw8GRt1NuTcUm1hn1Npm` was Ready/current on the live alias. Public
+  bundle checks verify retry/snapshot/form lock, key header and the enabled flag;
+  API health returns 200 and the live booking form loaded read-only after warm-up.
+  See `BOOKING_RETRY_CHECKS.md`; hosted replay, actual screen readers and
+  independent clinical review remain open. Next: audit remaining staff mobile
+  screens/status feedback using synthetic data. No live booking was submitted.
 
 - On 2026-10-05, retention cleanup was audited and hardened locally. Super admins
   review aggregate counts and type CLEANUP before mutation; other staff cannot

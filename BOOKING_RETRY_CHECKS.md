@@ -63,6 +63,18 @@ test. No live appointments, accounts, roles, feature flags or clinician packets
 were modified. Hosted failed-response replay and actual screen readers remain
 unverified.
 
+## Deployment verification
+
+Application commit `70ea9296` was pushed to master. Vercel deployment
+`7kBLC7SHjw8GRt1NuTcUm1hn1Npm` was Ready/current on the production alias during
+verification. Public `Appointments-amRV1BRz.js` contains the original-request
+retry, `beginRetry` and form lock; the service bundle includes `Idempotency-Key`
+and the shared config retains the existing production enabled flag. Public API
+health returns HTTP 200. The live booking form recovered its read-only schedule
+load after API warm-up and exposed current doctors/date/time controls without
+console errors. No hosted failed-response/replay POST was performed. Backend
+code, database schema and deployment flags did not change in this update.
+
 ## Reproduce
 
 Run from the repository root:
