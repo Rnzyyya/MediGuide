@@ -28,6 +28,10 @@ the current doctor specialties.
   See `CLINIC_REPLY_RECOVERY.md`. Next: capability-gated staff "Check reply" UI,
   protected database setup and activation verification, with no automatic resend.
   Hosted authenticated reply recovery remains unverified.
+  Backend commit `b57be6fa` is pushed; Render deployment
+  `dep-db1qrulg1s2s73a00tg0` reports Deploy succeeded/Live with that exact source
+  commit. A read-only public health check returned HTTP 200 with
+  `clinic_reply_atomic: true` and `clinic_reply_retry_enabled: false`.
 
 - On 2026-10-05, clinic replies became one atomic API operation. The existing
   POST `/api/clinic-messages` locks the active appointment and commits the

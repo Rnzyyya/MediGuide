@@ -88,4 +88,8 @@ Existing accounts, appointments and messages were not changed for testing.
 4. Complete activation checks before enabling the flag. Confirm disabled legacy
    compatibility and retain the existing manual review fallback.
 
-Deployment verification is recorded in `PROJECT_HANDOFF.md` after it is observed.
+Backend commit `b57be6fa` is pushed. Render deployment
+`dep-db1qrulg1s2s73a00tg0` was observed as Deploy succeeded/Live with that source
+commit. The read-only public health check returned HTTP 200,
+`clinic_reply_atomic: true` and `clinic_reply_retry_enabled: false`.
+The migration remains unapplied and recovery remains disabled.
