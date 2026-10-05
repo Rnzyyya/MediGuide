@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Loader2, RotateCcw } from 'lucide-react'
 import { listClinicStaff, restoreClinicStaff } from '../services/appointmentService'
+import { useViewScope } from '../hooks/useViewScope'
 
 export default function ArchivedStaff({ setStatusMessage }) {
   const [members, setMembers] = useState([])
@@ -10,8 +11,10 @@ export default function ArchivedStaff({ setStatusMessage }) {
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
   const loadId = useRef(0)
+  const viewScope = useViewScope()
 
   async function load(nextPage = page) {
+    if (!viewScope.isCurrent()) return
     const requestId = ++loadId.current
     setLoading(true)
     setMembers([])
@@ -46,6 +49,7 @@ export default function ArchivedStaff({ setStatusMessage }) {
     setError('')
     try {
       await restoreClinicStaff(member.user_id)
+      if (!viewScope.isCurrent()) return
       setStatusMessage(`${member.full_name || member.email} restored to Staff as inactive. Clinic access remains disabled.`)
       await load(page)
     } catch (err) {

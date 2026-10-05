@@ -129,3 +129,36 @@ test('synthetic fixture rejects record mutations and non-local origins', async (
     await new Promise((resolve) => server.close(resolve))
   }
 })
+
+test('patient focus follows explicit selection, not routine record reloads', async () => {
+  const jsx = await source('../src/pages/ClinicPatients.jsx')
+  const page = await source('../src/pages/ClinicAdmin.jsx')
+  assert.match(jsx, /loadPatient\(patientId, \{ focus = false \} = \{\}\)/)
+  assert.match(jsx, /loadPatient\(patient\.id, \{ focus: true \}\)/)
+  assert.match(jsx, /if \(requestId !== detailLoadId\.current\) return/)
+  assert.match(jsx, /setFocusDetail\(focus\)/)
+  assert.match(jsx, /<h3 ref=\{detailHeadingRef\} tabIndex=\{-1\}>/)
+  assert.match(jsx, /detailHeadingRef\.current\?\.scrollIntoView\(\{ block: 'start'/)
+  assert.match(jsx, /registerButtonRef\.current\?\.focus\(\)/)
+  assert.match(page, /workspaceContentRef\.current\?\.focus\(\{ preventScroll: true \}\)/)
+  assert.match(page, /workspaceContentRef\.current\?\.scrollTo\(\{ top: 0/)
+})
+
+test('delayed fixture mutations still reject without changing records', async () => {
+  assert.throws(() => createAdminLayoutFixture({ mutationDelayMs: 5001 }), RangeError)
+  const server = createAdminLayoutFixture({ mutationDelayMs: 40 })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const base = `http://127.0.0.1:${server.address().port}`
+  try {
+    const before = await (await fetch(`${base}/api/staff`)).json()
+    const started = performance.now()
+    const rejected = await fetch(`${base}/api/staff/layout-staff-0`, { method: 'PATCH' })
+    assert.equal(rejected.status, 405)
+    assert.ok(performance.now() - started >= 30)
+    assert.deepEqual(await (await fetch(`${base}/api/staff`)).json(), before)
+  } finally {
+    server.closeAllConnections()
+    await new Promise((resolve) => server.close(resolve))
+  }
+})

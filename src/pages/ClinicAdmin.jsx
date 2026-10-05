@@ -86,6 +86,7 @@ import RetentionCleanupDialog from './RetentionCleanupDialog'
 import { doctorAccountStatus } from '../services/doctorAccountStatus'
 import { shiftTimeError } from '../services/appointmentForm'
 import { getAdminWorkspacePath, getAllowedAdminSections, normalizeAdminRole } from '../services/adminAccess'
+import { useViewScope } from '../hooks/useViewScope'
 import './appointments.css'
 
 const APPOINTMENT_STATUS_OPTIONS = [
@@ -267,15 +268,19 @@ function ClinicAdmin({ portalMode = 'staff' }) {
   const retentionPendingRef = useRef(false)
   const retentionTriggerRef = useRef(null)
   const retentionGeneration = useRef(0)
-  const [statusMessage, setStatusMessage] = useState('')
-  const [error, setError] = useState('')
+  const [statusMessage, publishStatusMessage] = useState('')
+  const [error, publishError] = useState('')
   const adminRole = normalizeAdminRole(adminSession)
   const allowedSections = useMemo(() => getAllowedAdminSections(adminSession), [adminSession])
   const requestedSection = searchParams.get('section') || 'appointments'
   const activeTab = allowedSections.some((section) => section.id === requestedSection)
     ? requestedSection
     : allowedSections[0]?.id || 'appointments'
+  const viewScope = useViewScope(activeTab, adminSession)
+  const setStatusMessage = useMemo(() => viewScope.guard(publishStatusMessage), [viewScope])
+  const setError = useMemo(() => viewScope.guard(publishError), [viewScope])
   const previousActiveTab = useRef(activeTab)
+  const workspaceContentRef = useRef(null)
   useEffect(() => { retentionGeneration.current += 1; setRetentionPreview(null) }, [activeTab, adminSession])
   useEffect(() => { setShiftNotice(null) }, [activeTab])
   useEffect(() => {
@@ -363,6 +368,8 @@ function ClinicAdmin({ portalMode = 'staff' }) {
       previousActiveTab.current = activeTab
       setStatusMessage('')
       setError('')
+      workspaceContentRef.current?.scrollTo({ top: 0, behavior: 'instant' })
+      workspaceContentRef.current?.focus({ preventScroll: true })
     }
   }, [activeTab, adminSession])
 
@@ -615,7 +622,9 @@ function ClinicAdmin({ portalMode = 'staff' }) {
   }
 
   async function loadAdminData() {
+    if (!viewScope.isCurrent()) return
     const generation = ++loadGeneration.current
+    const isCurrentLoad = () => viewScope.isCurrent() && generation === loadGeneration.current
     setIsLoading(true)
     setError('')
     try {
@@ -626,7 +635,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
           listSchedules({ admin: true, archived: true, page: archivePages.schedules }),
           listPatients({ archived: true, page: archivePages.patients }),
         ])
-        if (generation !== loadGeneration.current) return
+        if (!isCurrentLoad()) return
         if (
           !Array.isArray(appointmentData.appointments) || typeof appointmentData.has_more !== 'boolean'
           || !Array.isArray(doctorData.doctors) || typeof doctorData.has_more !== 'boolean'
@@ -677,7 +686,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
             status: activeTab === 'appointments' ? statusFilter : '',
           }),
         ])
-        if (generation !== loadGeneration.current) return
+        if (!isCurrentLoad()) return
         if (
           !Array.isArray(appointmentData.appointments)
           || !Array.isArray(appointmentData.messages)
@@ -729,7 +738,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
           collectCalendarAppointments((page) => listAppointments({ admin: true, month: calendarMonth, page })),
           collectCalendarSchedules((page) => listSchedules({ admin: true, month: calendarMonth, page })),
         ])
-        if (generation === loadGeneration.current) {
+        if (isCurrentLoad()) {
           setAppointments(monthAppointments)
           setCalendarSchedules(monthSchedules)
         }
@@ -744,7 +753,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
           listDoctorCandidates(),
           adminRole === 'super_admin' ? listClinicStaff().catch(() => null) : Promise.resolve(null),
         ])
-        if (generation !== loadGeneration.current) return
+        if (!isCurrentLoad()) return
         setDoctors(doctorData.doctors || [])
         setSchedules(scheduleData.schedules || [])
         setDoctorCandidates(candidateData.candidates || [])
@@ -754,12 +763,12 @@ function ClinicAdmin({ portalMode = 'staff' }) {
 
       if (['patients', 'staff'].includes(activeTab)) {
         const doctorData = await listDoctors({ admin: true })
-        if (generation !== loadGeneration.current) return
+        if (!isCurrentLoad()) return
         setDoctors(doctorData.doctors || [])
         return
       }
     } catch (err) {
-      if (generation !== loadGeneration.current) return
+      if (!isCurrentLoad()) return
       if (err.status === 401) {
         clearAdminSession()
         clearClinicWorkspaceData()
@@ -767,7 +776,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
       }
       setError(err.message)
     } finally {
-      if (generation === loadGeneration.current) setIsLoading(false)
+      if (isCurrentLoad()) setIsLoading(false)
     }
   }
 
@@ -803,6 +812,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
 
     try {
       await updateAppointment(appointmentId, { status }, { admin: true })
+      if (!viewScope.isCurrent()) return
       setStatusMessage(`Appointment marked as ${STATUS_LABELS[status].toLowerCase()}.`)
 
       const movedOffPage = (
@@ -815,6 +825,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
         await loadAdminData()
       }
     } catch (err) {
+      if (!viewScope.isCurrent()) return
       setAppointments((current) => current.map((appointment) => (
         appointment.id === appointmentId
           ? { ...appointment, status: previousStatus }
@@ -837,6 +848,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
         preferred_time: edit.preferred_time.length === 5 ? `${edit.preferred_time}:00` : edit.preferred_time,
         status: appointment.status === 'cancelled' ? appointment.status : 'approved',
       }, { admin: true })
+      if (!viewScope.isCurrent()) return
       setStatusMessage('Appointment schedule saved.')
       await loadAdminData()
     } catch (err) {
@@ -859,6 +871,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
         contact_number: appointment.contact_number,
         message: reply,
       }, { admin: true })
+      if (!viewScope.isCurrent()) return
       setReplyDrafts((current) => ({ ...current, [appointment.id]: '' }))
       setStatusMessage('Clinic reply sent.')
       await loadAdminData()
@@ -892,11 +905,14 @@ function ClinicAdmin({ portalMode = 'staff' }) {
           ? `${scheduleForm.end_time}:00`
           : scheduleForm.end_time,
       })
+      if (!viewScope.isCurrent()) return
       saved = true
       setShiftNotice({ type: 'success', message: 'Shift saved.' })
       const scheduleData = await listSchedules({ admin: true })
+      if (!viewScope.isCurrent()) return
       setSchedules(scheduleData.schedules || [])
     } catch (err) {
+      if (!viewScope.isCurrent()) return
       setShiftNotice({ type: 'error', message: saved ? 'Shift saved, but the list could not refresh. Refresh the page before adding it again.' : err.message })
     } finally {
       setIsSaving(false)
@@ -908,8 +924,10 @@ function ClinicAdmin({ portalMode = 'staff' }) {
     setStatusMessage('')
     try {
       await updateSchedule(schedule.id, { is_available: !schedule.is_available })
+      if (!viewScope.isCurrent()) return
       setStatusMessage('Availability updated.')
       const scheduleData = await listSchedules({ admin: true })
+      if (!viewScope.isCurrent()) return
       setSchedules(scheduleData.schedules || [])
     } catch (err) {
       setError(err.message)
@@ -922,6 +940,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
     setStatusMessage('')
     try {
       await archiveAppointment(appointment.id, 'Closed appointment archived by clinic staff')
+      if (!viewScope.isCurrent()) return
       setStatusMessage('Appointment moved to the archive.')
       await loadAdminData()
     } catch (err) {
@@ -935,6 +954,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
     setStatusMessage('')
     try {
       await archiveSchedule(schedule.id, 'Availability archived by clinic staff')
+      if (!viewScope.isCurrent()) return
       setStatusMessage('Availability moved to the archive.')
       await loadAdminData()
     } catch (err) {
@@ -949,6 +969,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
     setStatusMessage('')
     try {
       await createDoctor(doctorForm)
+      if (!viewScope.isCurrent()) return
       setDoctorForm({ staff_user_id: '', specialty: 'Orthopedic Specialist', phone: '' })
       setStatusMessage('Doctor record created.')
       await loadAdminData()
@@ -980,6 +1001,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
     setStatusMessage('')
     try {
       await updateDoctor(doctor.id, doctorEditFor(doctor))
+      if (!viewScope.isCurrent()) return
       setDoctorEdits((current) => {
         const next = { ...current }
         delete next[doctor.id]
@@ -998,6 +1020,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
     setStatusMessage('')
     try {
       await archiveDoctor(doctor.id, 'Doctor archived by clinic staff')
+      if (!viewScope.isCurrent()) return
       setStatusMessage('Doctor moved to the archive.')
       await loadAdminData()
     } catch (err) {
@@ -1013,6 +1036,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
       if (type === 'doctor') await restoreDoctor(id)
       if (type === 'schedule') await restoreSchedule(id)
       if (type === 'patient') await restorePatient(id)
+      if (!viewScope.isCurrent()) return
       setStatusMessage('Record restored successfully.')
       await loadAdminData()
     } catch (err) {
@@ -1038,6 +1062,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
       if (type === 'appointment') await deleteAppointment(record.id)
       if (type === 'doctor') await deleteDoctor(record.id)
       if (type === 'schedule') await deleteSchedule(record.id)
+      if (!viewScope.isCurrent()) return
       setStatusMessage('Archived record permanently deleted.')
       setDeleteTarget(null)
       await loadAdminData()
@@ -1386,7 +1411,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
       {deleteTarget && <DeleteRecordDialog target={deleteTarget} onCancel={() => setDeleteTarget(null)} onConfirm={confirmPermanentDelete} />}
       {retentionPreview && <RetentionCleanupDialog preview={retentionPreview} returnFocusRef={retentionTriggerRef} onCancel={() => setRetentionPreview(null)} onConfirm={handleRetentionCleanup} />}
 
-      <div className="appointment-content" role="region" aria-label="Clinic workspace content" tabIndex={0}>
+      <div className="appointment-content" role="region" aria-label="Clinic workspace content" tabIndex={0} ref={workspaceContentRef}>
         {(isLoading || error || statusMessage) && (
           <div className="admin-workspace-feedback">
             {isLoading && (

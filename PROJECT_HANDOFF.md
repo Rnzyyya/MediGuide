@@ -14,6 +14,22 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-05, delayed staff action feedback and patient focus were hardened.
+  A per-visit/session scope guards both notice setters, post-action updates and
+  workspace loads, including section A -> B -> A. Child staff loads use request
+  generations and stop refreshing after unmount. The original server operation
+  is not cancelled or retried. Section navigation resets scroll/focus to the
+  workspace region; explicit patient selection focuses/scrolls the detail heading,
+  routine reloads do not request focus, and cancelling registration restores its
+  trigger. All 291 frontend checks and build pass. Read-only fixture browser checks
+  use 2.5-second rejected mutations for Staff, Appointments and Doctors, confirming
+  no late notices on return while current-view errors still work. Profile focus
+  checks cover 320x568, 390x844 and 1280x800. No live accounts, roles, records,
+  flags, schema, backend or clinical packets changed. See `STAFF_UI_CHECKS.md`.
+  Next: staff-form duplicate-click guards and safe in-flight patient selection.
+  Hosted successful writes, actual screen readers and independent review remain
+  unverified.
+
 - On 2026-10-05, populated synthetic staff mobile screens were audited. The active
   navigation link is now revealed after route/viewport changes; Staff controls
   stack on phones while retaining table semantics and desktop layout. Appointment

@@ -2,7 +2,10 @@
 import http from 'node:http'
 import { pathToFileURL } from 'node:url'
 
-export function createAdminLayoutFixture() {
+export function createAdminLayoutFixture({ mutationDelayMs = 0 } = {}) {
+  if (!Number.isInteger(mutationDelayMs) || mutationDelayMs < 0 || mutationDelayMs > 5000) {
+    throw new RangeError('Fixture mutation delay must be 0..5000 milliseconds')
+  }
   const doctors = Array.from({ length: 4 }, (_, index) => ({
     id: `layout-doctor-${index}`, name: `Synthetic Doctor ${index + 1}`,
     specialty: 'Orthopedic Specialist', phone: '09170000001',
@@ -46,7 +49,11 @@ export function createAdminLayoutFixture() {
     }
     if (request.method !== 'GET') {
       request.resume()
-      return response.writeHead(405).end('{"error":"Read-only fixture: changes are not saved"}')
+      const reject = () => response.writeHead(405).end('{"error":"Read-only fixture: changes are not saved"}')
+      if (!mutationDelayMs) return reject()
+      const timer = setTimeout(reject, mutationDelayMs)
+      response.once('close', () => clearTimeout(timer))
+      return
     }
     const data = {
       '/api/health': { status: 'local-admin-layout-fixture' },
@@ -86,7 +93,7 @@ export function createAdminLayoutFixture() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  createAdminLayoutFixture().listen(5002, '127.0.0.1', () => {
+  createAdminLayoutFixture({ mutationDelayMs: process.argv.includes('--delay-mutations') ? 2500 : 0 }).listen(5002, '127.0.0.1', () => {
     console.log('Read-only admin layout fixture: http://127.0.0.1:5002')
   })
 }

@@ -1701,6 +1701,22 @@
   display: block;
 }
 
+.patient-detail__header > div {
+  min-width: 0;
+}
+
+.patient-detail__header h3 {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+  scroll-margin-top: var(--spacing-4);
+}
+
+.patient-detail__header h3:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
 .patient-detail-tabs {
   display: flex;
   gap: var(--spacing-1);

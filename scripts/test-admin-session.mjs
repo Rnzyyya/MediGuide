@@ -82,6 +82,93 @@ test('workspace notices clear on section changes and expire automatically', asyn
   assert.match(pageSource, /WORKSPACE_STATUS_DISMISS_MS = 5000/)
   assert.match(pageSource, /window\.setTimeout/)
   assert.match(pageSource, /window\.clearTimeout/)
+  assert.match(pageSource, /useViewScope\(activeTab, adminSession\)/)
+  assert.match(pageSource, /viewScope\.guard\(publishStatusMessage\)/)
+  assert.match(pageSource, /viewScope\.guard\(publishError\)/)
+})
+
+test('view scopes reject delayed success and failure feedback after navigation', async () => {
+  const { createViewScope } = await import('../src/services/viewScope.js')
+  const scope = createViewScope()
+  const firstVisit = {}
+  scope.activate(firstVisit)
+  const messages = []
+  const publish = scope.guard(firstVisit, (message) => messages.push(message))
+  publish('Current result')
+  const nextVisit = {}
+  scope.activate(nextVisit)
+  await Promise.resolve()
+  publish('Late success')
+  publish('Late failure')
+  assert.deepEqual(messages, ['Current result'])
+  assert.equal(scope.isCurrent(firstVisit), false)
+  assert.equal(scope.isCurrent(nextVisit), true)
+})
+
+test('returning to the same section does not revive its original callbacks', async () => {
+  const { createViewScope } = await import('../src/services/viewScope.js')
+  const scope = createViewScope()
+  const firstStaffVisit = {}
+  scope.activate(firstStaffVisit)
+  const messages = []
+  const oldPublish = scope.guard(firstStaffVisit, (value) => messages.push(value))
+  scope.activate({})
+  const secondStaffVisit = {}
+  scope.activate(secondStaffVisit)
+  oldPublish('Old staff response')
+  scope.guard(secondStaffVisit, (value) => messages.push(value))('Fresh staff response')
+  assert.deepEqual(messages, ['Fresh staff response'])
+})
+
+test('scope disposal blocks unmount and session-change callbacks without cancelling the action', async () => {
+  const { createViewScope } = await import('../src/services/viewScope.js')
+  const scope = createViewScope()
+  const token = {}
+  scope.activate(token)
+  const messages = []
+  const publish = scope.guard(token, (value) => messages.push(value))
+  let complete
+  const operation = new Promise((resolve) => { complete = resolve }).then(publish)
+  scope.deactivate(token)
+  complete('Completed server operation')
+  await operation
+  assert.deepEqual(messages, [])
+  assert.equal(scope.isCurrent(token), false)
+  const newSession = {}
+  scope.activate(newSession)
+  publish('Old session result')
+  scope.deactivate(token)
+  assert.equal(scope.isCurrent(newSession), true)
+})
+
+test('scope supports effect setup-cleanup-setup and forwards active callback arguments', async () => {
+  const { createViewScope } = await import('../src/services/viewScope.js')
+  const scope = createViewScope()
+  const token = {}
+  const add = scope.guard(token, (a, b) => a + b)
+  assert.equal(add(2, 3), undefined)
+  scope.activate(token)
+  assert.equal(add(2, 3), 5)
+  scope.deactivate(token)
+  assert.equal(add(2, 3), undefined)
+  scope.activate(token)
+  assert.equal(add(2, 3), 5)
+  const hook = await readFile(new URL('../src/hooks/useViewScope.js', import.meta.url), 'utf8')
+  assert.match(hook, /useLayoutEffect\([\s\S]*controller\.activate\(token\)/)
+  assert.match(hook, /controller\.deactivate\(token\)/)
+  assert.match(hook, /\[section, identity\]/)
+})
+
+test('workspace actions and loads cannot refresh an obsolete section', async () => {
+  const page = await readFile(new URL('../src/pages/ClinicAdmin.jsx', import.meta.url), 'utf8')
+  const load = page.slice(page.indexOf('async function loadAdminData()'), page.indexOf('function editFor('))
+  assert.match(load, /if \(!viewScope\.isCurrent\(\)\) return/)
+  assert.match(load, /viewScope\.isCurrent\(\) && generation === loadGeneration\.current/)
+  for (const name of ['setAppointmentStatus', 'saveAppointmentSchedule', 'sendReply', 'handleScheduleSubmit', 'toggleAvailability', 'handleAppointmentArchive', 'handleScheduleArchive', 'handleDoctorSubmit', 'saveDoctor', 'handleDoctorArchive', 'handleRestore', 'confirmPermanentDelete']) {
+    const start = page.indexOf(`async function ${name}(`)
+    const end = page.indexOf('\n  }', start)
+    assert.ok(page.slice(start, end).includes('if (!viewScope.isCurrent()) return'), `${name} must guard post-request UI changes`)
+  }
 })
 
 test('rate-limited sign-in shows and enforces a visible retry countdown', async () => {

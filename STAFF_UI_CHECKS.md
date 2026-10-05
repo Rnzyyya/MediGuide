@@ -30,6 +30,41 @@ records, not live role-authorization or clinical evidence.
 
 ## Evidence
 
+### Delayed-action and focus audit, 2026-10-05
+
+Workspace feedback now belongs to a committed visit/session token. Returning to
+the same section creates a different token, so an old success/error callback
+cannot publish into the new visit. Post-mutation UI updates and refreshes check
+that token; loads also keep their existing request-generation protection.
+Staff load cleanup rejects old responses, and child refreshes stop after unmount.
+This suppresses stale UI only: it does not cancel an already-submitted server
+operation, retry a mutation, or guarantee it failed when the user navigated away.
+
+The fixture has an opt-in `--delay-mutations` switch. It waits 2.5 seconds before
+the existing 405 rejection, never saving records; login/GET responses remain
+immediate. Browser checks at 390x844 observed the intermediate Calendar heading
+before returning from Staff, Appointments and Doctors. After each delayed reject,
+the returned section had no alert/notice; Appointments retained its two freshly
+loaded Approved rows rather than an obsolete optimistic state. Staying in Doctors
+showed the normal 405 alert, proving valid current-view errors still work.
+
+Section changes reset the scroll position and focus the labelled content region.
+Explicit patient selection focuses a programmatically focusable h3 and scrolls
+it near the top of the content viewport. Routine record reloads default to no
+focus request, and only the current detail request can request focus. New patient
+registration focuses its heading; Cancel restores focus to Register patient.
+At 390x844 the selected heading was at y=107.5 with content starting at y=91.5;
+at 320x568 it was y=95.5 with content starting at y=83.5 and no horizontal document
+overflow. At 1280x800, Tab from the heading reached Archive, with a 1280px document
+and 1045px content viewport. The test tab reported no console errors.
+
+All 291 frontend checks and build pass: five new scope/action tests and two
+focus/delayed-fixture checks. Pure scope tests cover late success/failure, A -> B
+-> A, session replacement/unmount, stale cleanup and effect setup/cleanup/setup.
+Browser mutations deliberately fail; successful hosted writes and actual screen
+readers are not verified. No live accounts/records, backend or clinician packets
+changed. Next: duplicate-click and in-flight patient-selection safety on forms.
+
 ### Populated workspace audit, 2026-10-05
 
 The fixture now also provides three synthetic patients/bookings, six timestamped
@@ -117,6 +152,7 @@ inspect narrow layouts. Stop both temporary processes after verification.
 Run `rtk proxy npm.cmd run test:admin-layout` for source/fixture regressions.
 
 Remaining: authenticated live layout confirmation, actual screen-reader testing,
-and delayed-action feedback/focus checks. The same-request booking retry control
+and staff-form duplicate/in-flight selection checks. Delayed-action feedback and
+focus were checked locally as described above. The same-request booking retry control
 is now implemented; see `BOOKING_RETRY_CHECKS.md`. Existing clinical review packets
 and backend authorization behavior remain unchanged.

@@ -30,6 +30,7 @@ import {
   updatePatientDocument,
   updatePatientEncounter,
 } from '../services/appointmentService'
+import { useViewScope } from '../hooks/useViewScope'
 
 const EMPTY_PATIENT = {
   full_name: '', date_of_birth: '', gender: '', complete_address: '',
@@ -80,8 +81,20 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
   const [saving, setSaving] = useState(false)
   const listLoadId = useRef(0)
   const detailLoadId = useRef(0)
+  const viewScope = useViewScope()
+  const detailHeadingRef = useRef(null)
+  const registerButtonRef = useRef(null)
+  const [focusDetail, setFocusDetail] = useState(false)
+
+  useEffect(() => {
+    if (!focusDetail || !(selectedId || showNewPatient)) return
+    detailHeadingRef.current?.focus({ preventScroll: true })
+    detailHeadingRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    setFocusDetail(false)
+  }, [focusDetail, selectedId, showNewPatient])
 
   async function loadPatients(page = pagination.page, query = appliedSearch) {
+    if (!viewScope.isCurrent()) return
     const requestId = ++listLoadId.current
     setLoading(true)
     setPatients([])
@@ -101,9 +114,11 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
     }
   }
 
-  async function loadPatient(patientId) {
+  async function loadPatient(patientId, { focus = false } = {}) {
+    if (!viewScope.isCurrent()) return
     const requestId = ++detailLoadId.current
     setDetailLoading(true)
+    setFocusDetail(false)
     setRecord(null)
     setSelectedId('')
     setProfileForm(EMPTY_PATIENT)
@@ -119,6 +134,7 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
       setSelectedId(patientId)
       setRecord(data)
       setProfileForm({ ...EMPTY_PATIENT, ...data.patient })
+      setFocusDetail(focus)
     } catch (error) {
       if (requestId === detailLoadId.current) setError(error.message)
     } finally {
@@ -291,7 +307,7 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
     <section className="appointment-section patient-records-section">
       <div className="clinic-section-heading">
         <div className="appointment-section__title"><User size={18} aria-hidden="true" /><h2>Patient Records</h2></div>
-        {!isDoctor && <button className="admin-action-btn admin-action-btn--primary" type="button" onClick={() => { detailLoadId.current += 1; setDetailLoading(false); setSelectedId(''); setRecord(null); setProfileForm(EMPTY_PATIENT); setShowNewPatient(true); setDetailTab('profile') }}><Plus size={16} aria-hidden="true" /> Register patient</button>}
+        {!isDoctor && <button ref={registerButtonRef} className="admin-action-btn admin-action-btn--primary" type="button" onClick={() => { detailLoadId.current += 1; setDetailLoading(false); setSelectedId(''); setRecord(null); setProfileForm(EMPTY_PATIENT); setShowNewPatient(true); setDetailTab('profile'); setFocusDetail(true) }}><Plus size={16} aria-hidden="true" /> Register patient</button>}
       </div>
 
       <form className="patient-search" onSubmit={submitSearch}>
@@ -306,7 +322,7 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
           <div className="patient-directory__list">
             {loading && <p role="status">Loading patient records...</p>}
             {patients.map((patient) => (
-              <button className={selectedId === patient.id ? 'active' : ''} type="button" key={patient.id} onClick={() => { setShowNewPatient(false); loadPatient(patient.id) }}>
+              <button className={selectedId === patient.id ? 'active' : ''} type="button" key={patient.id} onClick={() => { setShowNewPatient(false); loadPatient(patient.id, { focus: true }) }}>
                 <strong>{patient.full_name}</strong>
                 <span>{patient.contact_number}</span>
                 <small>{patient.appointment_count || 0} visits · Last: {dateLabel(patient.last_visit)}</small>
@@ -325,7 +341,7 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
           {(selectedId || showNewPatient) ? (
             <>
               <div className="patient-detail__header">
-                <div><strong>{showNewPatient ? 'New patient' : record?.patient?.full_name}</strong><span>{showNewPatient ? 'Create a clinic patient profile' : `Patient no. ${selectedId.slice(0, 8).toUpperCase()}`}</span></div>
+                <div><h3 ref={detailHeadingRef} tabIndex={-1}>{showNewPatient ? 'New patient' : record?.patient?.full_name}</h3><span>{showNewPatient ? 'Create a clinic patient profile' : `Patient no. ${selectedId.slice(0, 8).toUpperCase()}`}</span></div>
                 {!showNewPatient && !isDoctor && <button type="button" className="admin-action-btn" onClick={() => archiveRecord('patient record', selectedId)}><Archive size={15} aria-hidden="true" /> Archive</button>}
               </div>
               {!showNewPatient && (
@@ -348,7 +364,7 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
                   <label><span>Height (cm)</span><input type="number" min="1" step="0.1" value={activeProfile.height_cm || ''} onChange={(event) => setProfileForm({ ...activeProfile, height_cm: event.target.value })} /></label>
                   <label><span>Weight (kg)</span><input type="number" min="1" step="0.1" value={activeProfile.weight_kg || ''} onChange={(event) => setProfileForm({ ...activeProfile, weight_kg: event.target.value })} /></label>
                   {canEditSharedClinicalNotes && <label className="span-2"><span>Clinical notes</span><textarea value={activeProfile.clinical_notes || ''} onChange={(event) => setProfileForm({ ...activeProfile, clinical_notes: event.target.value })} /></label>}
-                  <div className="patient-form-actions span-2">{showNewPatient && <button type="button" className="admin-action-btn" onClick={() => setShowNewPatient(false)}><X size={15} aria-hidden="true" /> Cancel</button>}<button className="appointment-primary-btn" disabled={saving}>{saving ? <Loader2 size={16} className="spinning" aria-hidden="true" /> : <Save size={16} aria-hidden="true" />} Save profile</button></div>
+                  <div className="patient-form-actions span-2">{showNewPatient && <button type="button" className="admin-action-btn" onClick={() => { setShowNewPatient(false); setFocusDetail(false); registerButtonRef.current?.focus() }}><X size={15} aria-hidden="true" /> Cancel</button>}<button className="appointment-primary-btn" disabled={saving}>{saving ? <Loader2 size={16} className="spinning" aria-hidden="true" /> : <Save size={16} aria-hidden="true" />} Save profile</button></div>
                 </form>
               )}
 

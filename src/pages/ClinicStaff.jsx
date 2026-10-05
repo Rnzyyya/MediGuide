@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Archive, CheckCircle2, Loader2, Save, ShieldCheck, XCircle } from 'lucide-react'
 import {
   archiveClinicStaff,
@@ -8,6 +8,7 @@ import {
   listClinicStaffRequests,
   updateClinicStaff,
 } from '../services/appointmentService'
+import { useViewScope } from '../hooks/useViewScope'
 
 const ROLES = [
   ['super_admin', 'Super admin'],
@@ -22,30 +23,39 @@ export default function ClinicStaff({ doctors, setError, setStatusMessage }) {
   const [requestEdits, setRequestEdits] = useState({})
   const [loading, setLoading] = useState(true)
   const [savingId, setSavingId] = useState('')
+  const viewScope = useViewScope()
+  const loadId = useRef(0)
 
   async function loadStaff() {
+    if (!viewScope.isCurrent()) return
+    const requestId = ++loadId.current
     setLoading(true)
     try {
       const [staffData, requestData] = await Promise.all([
         listClinicStaff(),
         listClinicStaffRequests(),
       ])
+      if (!viewScope.isCurrent() || requestId !== loadId.current) return
       setStaff(staffData.staff || [])
       setRequests(requestData.requests || [])
     } catch (error) {
-      setError(error.message)
+      if (viewScope.isCurrent() && requestId === loadId.current) setError(error.message)
     } finally {
-      setLoading(false)
+      if (viewScope.isCurrent() && requestId === loadId.current) setLoading(false)
     }
   }
 
-  useEffect(() => { loadStaff() }, [])
+  useEffect(() => {
+    loadStaff()
+    return () => { loadId.current += 1 }
+  }, [])
 
   async function saveStaff(member, changes) {
     setSavingId(member.user_id)
     setError('')
     try {
       await updateClinicStaff(member.user_id, changes)
+      if (!viewScope.isCurrent()) return
       setStatusMessage('Clinic staff access updated.')
       await loadStaff()
     } catch (error) {
@@ -62,6 +72,7 @@ export default function ClinicStaff({ doctors, setError, setStatusMessage }) {
     setError('')
     try {
       await archiveClinicStaff(member.user_id, 'Doctor staff access archived')
+      if (!viewScope.isCurrent()) return
       setStatusMessage('Doctor staff access archived.')
       await loadStaff()
     } catch (error) {
@@ -90,9 +101,11 @@ export default function ClinicStaff({ doctors, setError, setStatusMessage }) {
     try {
       if (decision === 'approve') {
         await approveClinicStaffRequest(request.user_id, edit)
+        if (!viewScope.isCurrent()) return
         setStatusMessage(`${request.full_name} was approved as ${edit.role.replaceAll('_', ' ')}.`)
       } else {
         await declineClinicStaffRequest(request.user_id)
+        if (!viewScope.isCurrent()) return
         setStatusMessage(`${request.full_name}'s access request was declined.`)
       }
       await loadStaff()
