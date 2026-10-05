@@ -4,6 +4,7 @@ export const UNCONFIRMED_STAFF_WRITE = 'The change could not be confirmed. It ma
 export function createStaffWriteRecovery(storage = null) {
   const listeners = new Set()
   let active = null
+  let replyContext = null
   let snapshot = { status: 'ready', storageUnavailable: false }
   const accessStorage = () => typeof storage === 'function' ? storage() : storage
   const publish = (status, storageUnavailable = false) => {
@@ -21,7 +22,21 @@ export function createStaffWriteRecovery(storage = null) {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
-    begin() {
+    getReplyContext(actorId) {
+      return snapshot.status === 'uncertain' && replyContext?.actorId === actorId ? replyContext : null
+    },
+    forgetReplyContext() { replyContext = null },
+    resolveReply(context) {
+      if (active || snapshot.status !== 'uncertain' || !context || context !== replyContext) return false
+      try { accessStorage()?.removeItem(STORAGE_KEY) } catch {
+        publish('uncertain', true)
+        return false
+      }
+      replyContext = null
+      publish('ready')
+      return true
+    },
+    begin(context = null) {
       if (snapshot.status !== 'ready') {
         const error = new Error(UNCONFIRMED_STAFF_WRITE)
         error.code = 'staff_write_unconfirmed'
@@ -36,6 +51,7 @@ export function createStaffWriteRecovery(storage = null) {
         throw error
       }
       active = {}
+      replyContext = context
       publish('pending')
       return active
     },
@@ -50,6 +66,7 @@ export function createStaffWriteRecovery(storage = null) {
         publish('uncertain', true)
         return
       }
+      replyContext = null
       publish('ready')
     },
     acknowledge(confirmation) {
@@ -62,6 +79,7 @@ export function createStaffWriteRecovery(storage = null) {
         publish('uncertain', true)
         return false
       }
+      replyContext = null
       publish('ready')
       return true
     },

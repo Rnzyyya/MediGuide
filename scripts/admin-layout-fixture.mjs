@@ -1,11 +1,16 @@
 // Local synthetic workspace only. Mutations reject unless reply checks opt in.
 import http from 'node:http'
 import { pathToFileURL } from 'node:url'
+import { randomUUID } from 'node:crypto'
 
-export function createAdminLayoutFixture({ mutationDelayMs = 0, uncertainMutations = false, replyWorkflow = false } = {}) {
+export function createAdminLayoutFixture({ mutationDelayMs = 0, uncertainMutations = false, replyWorkflow = false, replyRecovery = false, receiptMisses = 0 } = {}) {
   if (!Number.isInteger(mutationDelayMs) || mutationDelayMs < 0 || mutationDelayMs > 5000) {
     throw new RangeError('Fixture mutation delay must be 0..5000 milliseconds')
   }
+  if (!Number.isInteger(receiptMisses) || receiptMisses < 0 || receiptMisses > 5) throw new RangeError('Fixture receipt misses must be 0..5')
+  const protectedReplies = replyWorkflow && replyRecovery
+  const receipts = new Map()
+  let lookups = 0
   const mutationCounts = new Map()
   const doctors = Array.from({ length: 4 }, (_, index) => ({
     id: `layout-doctor-${index}`, name: `Synthetic Doctor ${index + 1}`,
@@ -15,14 +20,14 @@ export function createAdminLayoutFixture({ mutationDelayMs = 0, uncertainMutatio
     user_id: `layout-staff-${index}`, doctor_id: doctor.id, role: 'doctor',
     full_name: doctor.name, email: `doctor${index}@example.invalid`, is_active: true,
   }))
-  const user = { user_id: 'layout-admin', full_name: 'Synthetic Layout Admin', role: 'super_admin', is_active: true }
+  const user = { user_id: protectedReplies ? '10000000-0000-4000-8000-000000000001' : 'layout-admin', full_name: 'Synthetic Layout Admin', role: 'super_admin', is_active: true }
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date())
   const patients = Array.from({ length: 3 }, (_, index) => ({
     id: `layout-patient-${index}`, full_name: `Synthetic Patient ${index + 1} With A Longer Display Name`,
     date_of_birth: '2000-01-01', contact_number: '09170000001', email: 'synthetic.patient@example.invalid',
   }))
   const appointments = patients.map((patient, index) => ({
-    id: `layout-appointment-${index}`, patient_id: patient.id, patient_name: patient.full_name,
+    id: protectedReplies ? `20000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}` : `layout-appointment-${index}`, patient_id: patient.id, patient_name: patient.full_name,
     doctor_id: doctors[index].id, doctor_name: doctors[index].name, schedule_id: `layout-shift-${index}`,
     preferred_date: today, preferred_time: `${String(10 + index).padStart(2, '0')}:00:00`,
     status: index === 0 ? 'pending' : 'approved', concern: 'Synthetic booking concern for layout checks only',
@@ -41,7 +46,7 @@ export function createAdminLayoutFixture({ mutationDelayMs = 0, uncertainMutatio
       return response.writeHead(403).end('{"error":"Local origins only"}')
     }
     response.setHeader('Access-Control-Allow-Origin', origin || 'http://127.0.0.1:5178')
-    response.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+    response.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Idempotency-Key')
     response.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS')
     if (request.method === 'OPTIONS') return response.writeHead(204).end()
     const url = new URL(request.url, 'http://127.0.0.1')
@@ -69,10 +74,14 @@ export function createAdminLayoutFixture({ mutationDelayMs = 0, uncertainMutatio
             return response.writeHead(400).end('{"error":"Invalid fixture reply"}')
           }
           const save = () => {
-            const message = { id: `layout-message-${messages.length}`, appointment_id: appointment.id,
+            const message = { id: protectedReplies ? randomUUID() : `layout-message-${messages.length}`, appointment_id: appointment.id,
               sender: 'clinic', message: payload.message.trim(), created_at: new Date().toISOString() }
             messages.push(message)
             appointment.clinic_reply = message.message
+            if (protectedReplies && request.headers['idempotency-key']) {
+              receipts.set(request.headers['idempotency-key'], { status: 'saved', appointment_id: appointment.id, message_id: message.id })
+              return response.writeHead(503).end('{"error":"Synthetic lost confirmation after local commit"}')
+            }
             response.writeHead(201).end(JSON.stringify({ message }))
           }
           if (!mutationDelayMs) return save()
@@ -93,8 +102,19 @@ export function createAdminLayoutFixture({ mutationDelayMs = 0, uncertainMutatio
     if (path === '/_fixture/mutation-counts') {
       return response.end(JSON.stringify(Object.fromEntries(mutationCounts)))
     }
+    if (protectedReplies && path === '/api/clinic-messages/receipt') {
+      lookups += 1
+      mutationCounts.set('GET /api/clinic-messages/receipt', lookups)
+      const reply_receipt = lookups <= receiptMisses ? { status: 'not_confirmed' }
+        : receipts.get(request.headers['idempotency-key']) || { status: 'not_confirmed' }
+      const respond = () => response.end(JSON.stringify({ reply_receipt }))
+      if (!mutationDelayMs) return respond()
+      const timer = setTimeout(respond, mutationDelayMs)
+      response.once('close', () => clearTimeout(timer))
+      return
+    }
     const data = {
-      '/api/health': { status: 'local-admin-layout-fixture' },
+      '/api/health': { status: 'local-admin-layout-fixture', clinic_reply_retry_enabled: protectedReplies },
       '/api/admin/session': { user },
       '/api/doctors': { doctors: archived ? [{ ...doctors[0], id: 'layout-archived-doctor', archive_reason: 'Synthetic archive reason' }] : doctors, has_more: false },
       '/api/doctors/candidates': { candidates: [] },
@@ -133,6 +153,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     mutationDelayMs: process.argv.includes('--delay-mutations') ? 2500 : 0,
     uncertainMutations: process.argv.includes('--uncertain-mutations'),
     replyWorkflow: process.argv.includes('--reply-workflow'),
+    replyRecovery: process.argv.includes('--reply-recovery'),
+    receiptMisses: process.argv.includes('--missing-first-receipt') ? 1 : 0,
   }).listen(5002, '127.0.0.1', () => {
     console.log('Synthetic admin fixture (reply writes opt-in only): http://127.0.0.1:5002')
   })

@@ -1,7 +1,8 @@
 # Clinic reply recovery
 
-Updated: 2026-10-05. Backend foundation only. Recovery defaults to disabled;
-the current staff UI does not yet send reply keys or check receipts.
+Updated: 2026-10-05. Backend and capability-gated staff UI implemented.
+Live recovery remains disabled until protected database setup and activation
+verification are complete.
 
 ## Scope and contract
 
@@ -74,18 +75,59 @@ These checks use synthetic local records. No authenticated hosted reply writes,
 live receipt-table installation or enabled production recovery are claimed.
 Existing accounts, appointments and messages were not changed for testing.
 
+The subsequent UI phase passes 400 frontend checks and the production build.
+It includes real local HTTP fixture integration and adversarial recovery checks
+for malformed/missing receipts, HTTP failures, strict POST confirmation matching,
+duplicate clicks, identity changes (including sign-out then the same account),
+stale lookups, storage failure and reloads.
+
+Synthetic browser checks at 1280x800 and 320x568 confirm:
+
+- Double-click reply sends one POST; changing sections keeps mutations locked.
+- Double-click Check reply makes one GET while busy. A not-confirmed receipt
+  keeps the lock and displays a warning, without another POST.
+- A saved receipt clears all unsent workspace drafts, unlocks mutations and
+  refreshes records. Counters show one POST and two explicitly requested GETs.
+- Reload preserves only the pending marker. After fixture sign-in, there is no
+  Check reply button; manual review requires acknowledgement and CHECKED, clears
+  drafts and makes no resend. There is no horizontal overflow at either size.
+
+These are fixture/browser checks, not hosted authenticated recovery or a real
+screen-reader audit. The fixture contains synthetic data and only explicitly
+opted-in local reply mutations; other mutations still reject.
+
+## Staff UI behavior
+
+Before an explicit staff reply, a no-store health check reads the backend's
+`clinic_reply_retry_enabled` capability. Only boolean true enables a new
+staff-bound key. False, missing, malformed or unavailable capability retains the
+existing unkeyed reply flow. No POST is automatically repeated in either mode.
+
+The key and expected staff/appointment identifiers stay in memory only. Only the
+existing literal pending marker is persisted in tab storage. Sign-out/account
+change discards recovery context without clearing an unresolved marker. Refresh
+of credentials for the same identity does not discard it. A sign-out and return
+to the same account invalidates delayed completions from the earlier session.
+
+The Check reply button is available only for an uncertain keyed reply belonging
+to the current staff identity. It makes an authenticated, no-store GET, with the
+key in a header and no message payload. Only a saved receipt with the matching
+appointment and a valid message identifier may clear that exact unresolved
+operation. Stale/malformed/error/missing results cannot unlock another operation.
+Keyed POST errors, including 409/410, remain unresolved rather than granting
+permission to send another reply. Bilingual privacy copy describes this scope.
+
+Lookup is explicitly user-triggered, has a synchronous duplicate guard, and
+disables both checking and manual acknowledgement while in progress. Section
+changes clear stale lookup feedback without cancelling the server request.
+
 ## Rollout and next task
 
 `CLINIC_REPLY_IDEMPOTENCY_ENABLED` defaults to false. Do not enable it yet.
 
-1. Implement capability-gated staff reply keys and a read-only "Check reply"
-   action. No automatic resend. Only a validated saved receipt matching the
-   expected operation may resolve uncertainty; missing/error results stay locked.
-2. Test account switches, section changes, reloads, malformed responses and
-   desktop/phone recovery. Preserve the no-PHI/no-credential storage contract.
-3. Obtain approval for the additive live table migration; apply it to the correct
+1. Obtain approval for the additive live table migration; apply it to the correct
    project and verify its columns, constraints, RLS and backend-only privileges.
-4. Complete activation checks before enabling the flag. Confirm disabled legacy
+2. Complete activation checks before enabling the flag. Confirm disabled legacy
    compatibility and retain the existing manual review fallback.
 
 Backend commit `b57be6fa` is pushed. Render deployment

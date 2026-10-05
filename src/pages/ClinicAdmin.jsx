@@ -55,6 +55,8 @@ import {
   restorePatient,
   restoreSchedule,
   sendClinicMessage,
+  checkPendingClinicReply,
+  getClinicReplyActorId,
   updateAppointment,
   updateDoctor,
   updateSchedule,
@@ -288,9 +290,11 @@ function ClinicAdmin({ portalMode = 'staff' }) {
   const writeRecovery = useSyncExternalStore(staffWriteRecovery.subscribe, staffWriteRecovery.getSnapshot, staffWriteRecovery.getSnapshot)
   const writeBlocked = writeRecovery.status === 'uncertain'
   const [workspaceRevision, setWorkspaceRevision] = useState(0)
+  const [replyCheckPending, setReplyCheckPending] = useState(false)
+  const [replyCheckNotice, setReplyCheckNotice] = useState('')
+  const replyCheckPendingRef = useRef(false)
 
-  function acknowledgeStaffWrite(confirmation) {
-    if (mutationPending || !staffWriteRecovery.acknowledge(confirmation)) return
+  function clearWorkspaceDrafts(message) {
     setReplyDrafts({})
     setAppointmentEdits({})
     setDoctorEdits({})
@@ -301,10 +305,30 @@ function ClinicAdmin({ portalMode = 'staff' }) {
     setRetentionPreview(null)
     setWorkspaceRevision((current) => current + 1)
     setError('')
-    setStatusMessage('Verification acknowledged. Unsent drafts cleared; nothing was resent.')
+    setStatusMessage(message)
     workspaceContentRef.current?.focus({ preventScroll: true })
     loadAdminData()
   }
+  function acknowledgeStaffWrite(confirmation) {
+    if (mutationPending || replyCheckPendingRef.current || !staffWriteRecovery.acknowledge(confirmation)) return
+    clearWorkspaceDrafts('Verification acknowledged. Unsent drafts cleared; nothing was resent.')
+  }
+  async function checkEarlierReply() {
+    if (mutationPending || replyCheckPendingRef.current) return
+    replyCheckPendingRef.current = true
+    setReplyCheckPending(true)
+    setReplyCheckNotice('')
+    try {
+      await checkPendingClinicReply()
+      clearWorkspaceDrafts('Earlier reply confirmed saved. Unsent drafts cleared; nothing was resent.')
+    } catch (err) {
+      if (viewScope.isCurrent()) setReplyCheckNotice(err.message)
+    } finally {
+      replyCheckPendingRef.current = false
+      setReplyCheckPending(false)
+    }
+  }
+  useEffect(() => { setReplyCheckNotice('') }, [activeTab, adminSession, writeBlocked])
   useEffect(() => { retentionGeneration.current += 1; setRetentionPreview(null) }, [activeTab, adminSession])
   useEffect(() => { setShiftNotice(null) }, [activeTab])
   useEffect(() => {
@@ -1467,7 +1491,10 @@ function ClinicAdmin({ portalMode = 'staff' }) {
           </div>
         )}
 
-        {writeBlocked && <StaffWriteRecoveryNotice storageUnavailable={writeRecovery.storageUnavailable} pending={mutationPending} onConfirmed={acknowledgeStaffWrite} />}
+        {writeBlocked && <StaffWriteRecoveryNotice storageUnavailable={writeRecovery.storageUnavailable}
+          pending={mutationPending || replyCheckPending} onConfirmed={acknowledgeStaffWrite}
+          onCheckReply={staffWriteRecovery.getReplyContext(getClinicReplyActorId()) ? checkEarlierReply : null}
+          checkingReply={replyCheckPending} replyCheckNotice={replyCheckNotice} />}
 
         <fieldset key={workspaceRevision} className="staff-workspace-controls" disabled={mutationPending} aria-busy={mutationPending} aria-label="Clinic record controls">
         {['requests', 'appointments'].includes(activeTab) && (

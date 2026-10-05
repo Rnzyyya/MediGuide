@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlertCircle, CheckCircle2 } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Loader2, SearchCheck } from 'lucide-react'
 
-export default function StaffWriteRecoveryNotice({ storageUnavailable, onConfirmed, pending }) {
+export default function StaffWriteRecoveryNotice({ storageUnavailable, onConfirmed, pending, onCheckReply, checkingReply, replyCheckNotice }) {
   const [confirmation, setConfirmation] = useState('')
   const [checked, setChecked] = useState(false)
   const headingRef = useRef(null)
@@ -18,6 +18,11 @@ export default function StaffWriteRecoveryNotice({ storageUnavailable, onConfirm
           : 'An earlier change has no reliable confirmation. It may already be saved. Do not resend it yet.'}</p>
         <p>Review the affected record and, for a reply, the conversation. If its result is unclear or it may still be processing, ask the clinic administrator to verify it.</p>
       </div>
+      {onCheckReply && <button className="admin-action-btn" type="button" disabled={pending} onClick={onCheckReply}>
+        {checkingReply ? <Loader2 size={16} aria-hidden="true" /> : <SearchCheck size={16} aria-hidden="true" />}
+        {checkingReply ? 'Checking reply...' : 'Check reply'}
+      </button>}
+      {replyCheckNotice && <p role="status">{replyCheckNotice}</p>}
       <label className="staff-write-recovery__check">
         <input type="checkbox" checked={checked} onChange={(event) => setChecked(event.target.checked)} disabled={pending} />
         <span>I verified the earlier result with the clinic. Clear all unsent workspace drafts without resending them.</span>

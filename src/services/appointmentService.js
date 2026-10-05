@@ -1,7 +1,8 @@
 import config from '../config'
-import { clearAdminSession, getAdminAccessToken } from './adminAuth'
+import { clearAdminSession, getAdminAccessToken, getAdminSession, subscribeToAdminSession } from './adminAuth'
 import { createClinicRequester } from './clinicRequest'
 import { staffWriteRecovery } from './staffWriteRecovery'
+import { createClinicReplyRecovery } from './clinicReplyRecovery'
 
 const API_TIMEOUT = 30000
 const PUBLIC_SCHEDULE_TIMEOUT = 10000
@@ -32,9 +33,26 @@ function normalizeSchedule(schedule) {
   }
 }
 
+export const getClinicReplyActorId = () => getAdminSession()?.user?.user_id || getAdminSession()?.user?.id || null
+let replyActorId = getClinicReplyActorId()
+let replyIdentityScope = {}
+const getIdentityScope = () => replyIdentityScope
+subscribeToAdminSession(() => {
+  const nextActorId = getClinicReplyActorId()
+  if (nextActorId !== replyActorId) {
+    staffWriteRecovery.forgetReplyContext()
+    replyIdentityScope = {}
+  }
+  replyActorId = nextActorId
+})
+
 const request = createClinicRequester({
   apiUrl: config.API_URL, getAdminAccessToken, clearAdminSession, recovery: staffWriteRecovery,
+  getActorId: getClinicReplyActorId,
+  getIdentityScope,
 })
+const replyRecovery = createClinicReplyRecovery({ request, recovery: staffWriteRecovery, getActorId: getClinicReplyActorId, getIdentityScope })
+export const checkPendingClinicReply = () => replyRecovery.check()
 
 export function listDoctors({ archived = false, admin = false, page = 1 } = {}) {
   const query = archived ? `?archived=true&page=${page}` : ''
@@ -258,6 +276,7 @@ export function listClinicMessages(
 }
 
 export function sendClinicMessage(payload, { admin = false, accessCode = '' } = {}) {
+  if (admin && payload.sender === 'clinic') return replyRecovery.send(payload)
   return request('/api/clinic-messages', {
     admin,
     accessCode,

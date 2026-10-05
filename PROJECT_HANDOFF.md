@@ -14,6 +14,24 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-05, the capability-gated staff Check reply UI was implemented.
+  Backend health must advertise boolean true before a reply gets a staff-bound
+  key; disabled/unavailable capability retains the existing unkeyed flow.
+  Keys and expected staff/appointment IDs stay in memory only. The existing
+  storage marker contains no record details, credentials or raw keys. Sign-out
+  invalidates context and old-session completions, even after returning to the
+  same account. Check reply performs an explicit read-only GET with no message
+  body; only a matching saved receipt resolves the exact uncertain operation.
+  Missing, malformed, denied, expired and processing results remain locked.
+  Valid recovery clears unsent drafts without resending. All 400 frontend checks
+  and build pass; synthetic desktop/320px browser checks cover duplicate reply/
+  lookup clicks, section changes, missing then saved receipts, cleared drafts
+  and reload/manual fallback without horizontal overflow. No live records,
+  accounts, schema or flags were changed. See `CLINIC_REPLY_RECOVERY.md`.
+  Next: approval for the empty protected live receipt table, database privilege
+  verification and controlled activation. Live recovery remains disabled;
+  hosted authenticated recovery and actual screen readers remain unverified.
+
 - On 2026-10-05, the server-backed clinic reply recovery foundation was added
   behind `CLINIC_REPLY_IDEMPOTENCY_ENABLED` (default false). Staff-bound,
   short-lived hashed receipts commit atomically with replies; identical keyed
