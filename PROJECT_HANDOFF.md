@@ -27,6 +27,9 @@ the current doctor specialties.
   packets changed. See `STAFF_UI_CHECKS.md`. Next: delayed-action feedback races
   and keyboard focus after staff navigation/profile selection. Actual screen
   readers, hosted authenticated verification and independent review remain open.
+  Application commit `35165874` is pushed; Vercel production deployment
+  `36QN4D2NzBxDCPRCjYNRBhZze3mU` was Ready. Public bundle checks confirm the
+  table, feedback, accessible labels and navigation reveal/resize listener.
 
 - On 2026-10-05, the manual original-request booking retry was implemented and
   verified locally. The original JSON payload/key/File selections stay only in

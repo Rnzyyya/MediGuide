@@ -63,6 +63,12 @@ actual screen-reader or hosted role-authorization verification. Late asynchronou
 action feedback after leaving a section still needs a focused race-condition
 audit; ordinary completed-action feedback clearing was verified here.
 
+Application commit `35165874` is pushed. Vercel production deployment
+`36QN4D2NzBxDCPRCjYNRBhZze3mU` was Ready on the live alias. Read-only public
+bundle checks confirm the stacked table, named refresh control, sticky notices,
+and active-link reveal/resize listener. This verifies published code, not an
+authenticated production save or real screen-reader session.
+
 The local fixture supplies four synthetic doctors and 18 shifts. It binds only
 to loopback, rejects non-local origins, and rejects all record mutations. Its
 login returns a fabricated local session; it is not real Supabase authentication.
