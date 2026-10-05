@@ -84,6 +84,14 @@ were tested. No live accounts, records, roles, schema, backend or flags changed.
 The two-step clinic reply still needs an atomic server transaction; this change
 only blocks resubmitting it after an uncertain step.
 
+Application commit `a7fa87e7` was pushed. Vercel deployment
+`D5yetxKFwMUmQnqm44eXWqFPiXLk` was Ready with the production alias assigned.
+Public read-only checks retrieved `/assets/index-D9dW4Ei7.js`,
+`ClinicAdmin-DUM48uoo.js` and `appointmentService-B835GjFT.js`, confirming warning,
+typed acknowledgement, draft-clearing copy, marker and uncertainty handling.
+No authenticated production mutation was performed. Temporary test tabs,
+viewport overrides and loopback servers were closed/reset/stopped afterward.
+
 ### Pending staff mutations, 2026-10-05
 
 One synchronous mutation gate belongs to the mounted parent workspace, not each

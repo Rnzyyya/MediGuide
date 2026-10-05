@@ -30,6 +30,12 @@ the current doctor specialties.
   changed. See `STAFF_UI_CHECKS.md`. This is not server idempotency, a durable
   cross-browser lock, or machine-verified completion. Hosted authenticated writes,
   actual screen readers and independent clinical review remain unverified.
+  Application commit `a7fa87e7` is pushed; Vercel deployment
+  `D5yetxKFwMUmQnqm44eXWqFPiXLk` was Ready and assigned the live alias.
+  Read-only public bundle checks confirm `ClinicAdmin-DUM48uoo.js` contains the
+  warning/typed acknowledgement/draft clearing and `appointmentService-B835GjFT.js`
+  contains the recovery marker and unconfirmed-result handling. Temporary test
+  tabs/viewport overrides and loopback test servers were closed.
   Next: make clinic replies one atomic API operation; currently the reply summary
   and conversation message require two separate writes and can partially succeed.
 
