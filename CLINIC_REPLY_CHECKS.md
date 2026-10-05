@@ -49,8 +49,12 @@ No schema migration, feature flag, new credential or account change is needed.
   and the opt-in synthetic browser fixture. All other fixture mutations reject.
 - Synthetic browser checks: double-click sends one POST and no appointment
   PATCH; the message appears once with a timestamp, the draft clears and
-  controls unlock on confirmation. Desktop and phone checks use fabricated
-  records and a loopback API, not real clinic accounts.
+  controls unlock on confirmation. Desktop (1280px) and phone (320px) checks
+  use fabricated records and a loopback API, not real clinic accounts. Both
+  layouts have no horizontal overflow. An HTTP 503 reply leaves staff writes
+  locked after navigation to Staff. Manual typed/checkbox recovery clears the
+  reply draft and does not dispatch another request; the fixture count stays
+  at one POST with no summary PATCH.
 
 Commands (PowerShell, repository root):
 
@@ -66,8 +70,19 @@ rtk proxy npm.cmd run build
 Backend commit `68521bc2` is pushed. Render deployment
 `dep-db1pmiivcj2c73ah66v0` is Live. The public health route returned HTTP 200
 with `clinic_reply_atomic: true` before the single-request frontend was
-published. Frontend deployment verification remains pending. No live reply was
-submitted solely to test deployment.
+published. Frontend application commit `54dd91e6` is pushed; Vercel deployment
+`FUG1FxNryABB84DpEG4oTS9fRUAR` is Ready and assigned the production alias.
+Read-only checks of the public production bundles confirm:
+
+- `/assets/index-CbRFxdiD.js` references the updated clinic/service chunks.
+- `ClinicAdmin-CbUpci6t.js` sends one clinic-message POST, omits the preliminary
+  summary PATCH and copied patient name/phone, and clears the draft after success.
+- `appointmentService-D2P9lP1G.js` confirms the actual message endpoint envelope.
+
+No authenticated live reply was submitted solely to test deployment. No live
+accounts, roles, appointments, schema, flags or credentials were modified.
+Temporary browser tabs, viewport overrides and local servers were closed after
+verification. This public check verifies rollout, not a hosted database write.
 
 Atomicity is not idempotency: deliberately repeating the same POST can still
 insert another message. Session recovery is not a cross-browser lock or a

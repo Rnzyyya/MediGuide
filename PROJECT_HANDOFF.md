@@ -29,9 +29,14 @@ the current doctor specialties.
   No live appointment/account/role, schema, flag or clinical packet changed.
   See `CLINIC_REPLY_CHECKS.md`. Backend commit `68521bc2` is pushed; Render
   deployment `dep-db1pmiivcj2c73ah66v0` is Live, and a read-only public health
-  check returned HTTP 200 with `clinic_reply_atomic: true`. The one-request
-  frontend deployment is next; do not claim it is hosted until Vercel is Ready
-  and the production bundle is verified.
+  check returned HTTP 200 with `clinic_reply_atomic: true`. Frontend application
+  commit `54dd91e6` is pushed; Vercel `FUG1FxNryABB84DpEG4oTS9fRUAR` is Ready
+  and assigned the live alias. Public `ClinicAdmin-CbUpci6t.js` and
+  `appointmentService-D2P9lP1G.js` confirm the one-request flow and corrected
+  endpoint success check. Synthetic HTTP 503 testing confirms cross-section
+  locking and manual recovery clears drafts without a resend. Desktop/320px
+  phone checks have no horizontal overflow. Temporary test tabs, viewport
+  overrides and local servers were closed.
   This is not server idempotency; repeated deliberate POSTs can still duplicate
   messages. Next: server-backed reply receipts and safe lost-confirmation
   recovery. Hosted authenticated reply writes remain unverified.
