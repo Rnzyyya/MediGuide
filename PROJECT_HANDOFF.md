@@ -14,6 +14,20 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-05, the manual original-request booking retry was implemented and
+  verified locally. The original JSON payload/key/File selections stay only in
+  memory; an uncertain result locks editing and fresh submissions. Manual retry
+  reuses that snapshot, never automatically posts or generates a new key. Any
+  failed retry remains uncertain; terminal/expired keys and reload require clinic
+  confirmation. Success restores focus to the private access-code panel and
+  uploads only the original files after confirmation. All 280 frontend checks,
+  323 backend tests, build and 17 isolated PostgreSQL checks pass. Loopback/browser
+  checks verify one saved booking after lost confirmation, reload locking and
+  320/1280px layouts. No live writes, accounts, roles, flags or clinician packets
+  were changed. See `BOOKING_RETRY_CHECKS.md`; hosted replay, actual screen readers
+  and independent clinical review remain open. Next: verify deployment, then
+  audit remaining staff mobile screens/status feedback using synthetic data.
+
 - On 2026-10-05, retention cleanup was audited and hardened locally. Super admins
   review aggregate counts and type CLEANUP before mutation; other staff cannot
   access the preview or cleanup. Signed snapshots reject changed records, batches

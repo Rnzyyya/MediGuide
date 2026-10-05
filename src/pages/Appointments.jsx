@@ -262,6 +262,7 @@ function Appointments() {
   ))
   const [submissionUnconfirmed, setSubmissionUnconfirmed] = useState(submissionGuard.blocked)
   const recoveryRef = useRef(null)
+  const accessPanelRef = useRef(null)
   const [submissionStatus, setSubmissionStatus] = useState('')
   const [statusMessage, setStatusMessage] = useState('')
   const [error, setError] = useState('')
@@ -287,6 +288,10 @@ function Appointments() {
   useEffect(() => {
     if (submissionUnconfirmed) recoveryRef.current?.focus()
   }, [submissionUnconfirmed])
+
+  useEffect(() => {
+    if (newAccessCode) accessPanelRef.current?.focus()
+  }, [newAccessCode])
 
   useEffect(() => {
     window.localStorage.removeItem(LEGACY_CONTACT_STORAGE_KEY)
@@ -513,7 +518,6 @@ function Appointments() {
     if (isSaving || submissionGuard.blocked) return
 
     let payload
-    let data
     try {
       for (const step of [0, 1, 2]) {
         const validationError = bookingStepError(step, form, {
@@ -532,20 +536,30 @@ function Appointments() {
     }
 
     try {
-      if (!submissionGuard.begin()) return
+      if (!submissionGuard.begin(payload, selectedAppointmentDocuments(documentFiles, payload.payment_type))) return
     } catch {
       setError('A secure booking request could not be prepared. Please reload the page before sending.')
       return
     }
+    await sendPreparedBooking(submissionGuard.payload, submissionGuard.files)
+  }
+
+  async function retrySubmittedBooking() {
+    if (!submissionGuard.beginRetry()) return
+    await sendPreparedBooking(submissionGuard.payload, submissionGuard.files, true)
+  }
+
+  async function sendPreparedBooking(payload, files, retry = false) {
+    let data
     setIsSaving(true)
-    setSubmissionStatus('Sending request...')
+    setSubmissionStatus(retry ? 'Retrying original request...' : 'Sending request...')
     setError('')
     setStatusMessage('')
     try {
       data = await createAppointment(payload, { requestKey: submissionGuard.requestKey })
     } catch (err) {
-      const outcome = bookingFailureOutcome(err)
-      submissionGuard.finish(outcome)
+      const outcome = retry ? 'uncertain' : bookingFailureOutcome(err)
+      submissionGuard.finish(outcome, err)
       setSubmissionUnconfirmed(submissionGuard.blocked)
       if (outcome === 'slot') {
         setForm((current) => ({ ...current, schedule_id: '', preferred_time: '' }))
@@ -563,6 +577,7 @@ function Appointments() {
       }
       setIsSaving(false)
       setSubmissionStatus('')
+      if (outcome === 'uncertain') window.requestAnimationFrame(() => recoveryRef.current?.focus())
       return
     }
 
@@ -571,10 +586,12 @@ function Appointments() {
       setSubmissionUnconfirmed(true)
       setIsSaving(false)
       setSubmissionStatus('')
+      window.requestAnimationFrame(() => recoveryRef.current?.focus())
       return
     }
 
     submissionGuard.finish('saved')
+    setSubmissionUnconfirmed(false)
 
     try {
       const accessCode = data.access_code
@@ -582,13 +599,14 @@ function Appointments() {
       setStatusMessage('Appointment request sent. Keep the access code below.')
       setLookupContact(payload.contact_number)
       setLookupAccessCode(accessCode)
-      window.sessionStorage.setItem(PATIENT_SESSION_KEY, JSON.stringify({
-        contactNumber: payload.contact_number,
-        accessCode,
-      }))
+      try {
+        window.sessionStorage.setItem(PATIENT_SESSION_KEY, JSON.stringify({
+          contactNumber: payload.contact_number,
+          accessCode,
+        }))
+      } catch { /* The confirmed booking and code remain available on this page. */ }
       setAppointments((current) => [data.appointment, ...current])
       const failedDocuments = []
-      const files = selectedAppointmentDocuments(documentFiles, payload.payment_type)
       for (const [index, [documentType, file]] of files.entries()) {
         setSubmissionStatus(`Uploading document ${index + 1} of ${files.length}...`)
         try {
@@ -609,7 +627,7 @@ function Appointments() {
       }
       setDocumentFiles({})
       setFileInputVersion((current) => current + 1)
-      window.sessionStorage.removeItem(BOOKING_DRAFT_KEY)
+      try { window.sessionStorage.removeItem(BOOKING_DRAFT_KEY) } catch { /* Continue showing the saved booking. */ }
       setForm({
         ...initialForm(),
         contact_number: payload.contact_number,
@@ -790,9 +808,20 @@ function Appointments() {
         )}
 
         {submissionUnconfirmed && (
-          <section className="booking-recovery" role="alert" ref={recoveryRef} tabIndex={-1} aria-labelledby="booking-recovery-title">
+          <section className="booking-recovery" role="alert" ref={recoveryRef} tabIndex={-1} aria-labelledby="booking-recovery-title" aria-busy={isSaving}>
             <h2 id="booking-recovery-title">Request status not confirmed</h2>
             <p>The clinic may have saved your request, but we could not confirm the result. Do not send another request yet. If you have an access code, check My Appointments. Otherwise, contact the clinic to confirm whether your request was saved.</p>
+            {['', 'busy', 'wait'].includes(submissionGuard.retryReason) ? (
+              <>
+                <p>Retry sends the original details and checks for the same booking. Keep this page open until the result is confirmed.</p>
+                <button type="button" className="appointment-primary-btn" disabled={!submissionGuard.canRetry || isSaving} onClick={retrySubmittedBooking}>
+                  {isSaving ? <Loader2 size={17} className="spinning" aria-hidden="true" /> : <RefreshCw size={17} aria-hidden="true" />}
+                  {isSaving ? 'Checking request...' : submissionGuard.retryReason === 'wait' ? 'Please wait before retrying' : 'Retry original request'}
+                </button>
+              </>
+            ) : (
+              <p>The original request cannot be retried from this page. Contact the clinic before starting another request.</p>
+            )}
             <a href={`tel:${PARTNER_CLINIC.phone}`}><Phone size={16} aria-hidden="true" /> Call {PARTNER_CLINIC.phoneDisplay}</a>
             <button type="button" className="booking-secondary-btn" disabled={isSaving} onClick={() => {
               if (!submissionGuard.confirmNotSaved()) return
@@ -840,7 +869,7 @@ function Appointments() {
         )}
 
         {newAccessCode && (
-          <section className="patient-access-panel" aria-live="polite">
+          <section className="patient-access-panel" aria-live="polite" ref={accessPanelRef} tabIndex={-1} aria-label="Your private appointment access code">
             <div>
               <strong>Your private appointment access code</strong>
               <p>Use this with your contact number to view, change, or message about this appointment.</p>
@@ -884,6 +913,7 @@ function Appointments() {
           </div>
 
           <form className="appointment-form" onSubmit={handleSubmit}>
+            <fieldset className="booking-form-fields" disabled={isSaving || submissionUnconfirmed}>
             <div className="booking-scope" aria-label="Booking scope">
               <strong>Orthopedic physician consultation</strong>
               <span>AIC Health Hub San Pablo City</span>
@@ -1295,6 +1325,7 @@ function Appointments() {
                 </button>
               )}
             </div>
+            </fieldset>
           </form>
         </section>
         )}

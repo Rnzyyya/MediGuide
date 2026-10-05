@@ -2448,4 +2448,6 @@
 .booking-recovery p { margin: 0 0 12px; line-height: 1.6; }
 .booking-recovery a { display: inline-flex; align-items: center; gap: 8px; margin: 0 16px 12px 0; }
 .booking-recovery button { max-width: 100%; white-space: normal; }
+.booking-recovery .appointment-primary-btn { margin-bottom: 12px; }
+.booking-form-fields { border: 0; padding: 0; margin: 0; min-width: 0; display: contents; }
 .booking-recovery:focus { outline: 2px solid #1766ad; outline-offset: 3px; }

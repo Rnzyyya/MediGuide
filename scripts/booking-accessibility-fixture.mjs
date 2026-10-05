@@ -1,17 +1,21 @@
-// Loopback-only booking UI fixture. Optional faults never save a request.
+// Loopback-only UI fixture. Writes require an opt-in synthetic memory workflow.
 import http from 'node:http'
 import { pathToFileURL } from 'node:url'
 import { bookingWorkflow } from './booking-workflow-fixture.mjs'
 
-export function createBookingFixture({ failure = '', delayMs = 35000, requireKey = false, workflow = false } = {}) {
+export function createBookingFixture({ failure = '', delayMs = 35000, requireKey = false, workflow = false, retryFault = '' } = {}) {
   if (!['', 'slot', 'timeout', 'incomplete', 'server', 'rate-limit'].includes(failure)) {
     throw new Error('Unknown booking fixture failure')
+  }
+  if (!['', 'saved', 'unsaved', 'incomplete', 'busy', 'rate-limit', 'expired', 'gone', 'conflict'].includes(retryFault) || (retryFault && !workflow)) {
+    throw new Error('Unknown retry fault or missing opt-in workflow')
   }
   let slotUnavailable = false
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date())
   if (workflow && (failure || requireKey)) throw new Error('Workflow cannot be combined with fault/keyed modes')
-  const runWorkflow = workflow ? bookingWorkflow(today) : null
-  return http.createServer((request, response) => {
+  const metrics = {}
+  const runWorkflow = workflow ? bookingWorkflow(today, { retryFault, metrics }) : null
+  const server = http.createServer((request, response) => {
     const origin = request.headers.origin
     response.setHeader('Content-Type', 'application/json')
     response.setHeader('Cache-Control', 'no-store')
@@ -68,13 +72,16 @@ export function createBookingFixture({ failure = '', delayMs = 35000, requireKey
     }] }))
     response.writeHead(404).end('{"error":"Fixture endpoint not found"}')
   })
+  server.bookingMetrics = metrics
+  return server
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const workflow = process.argv[2] === 'workflow'
+  const retryFault = process.argv[2]?.startsWith('retry-') ? process.argv[2].slice(6) : ''
+  const workflow = process.argv[2] === 'workflow' || Boolean(retryFault)
   const failure = workflow ? '' : process.argv[2] || ''
   const requireKey = process.argv[3] === 'keyed'
-  createBookingFixture({ failure, requireKey, workflow }).listen(5000, '127.0.0.1', () => {
+  createBookingFixture({ failure, requireKey, workflow, retryFault }).listen(5000, '127.0.0.1', () => {
     console.log(`Booking fixture (${workflow ? 'synthetic memory-only workflow' : failure || 'read-only'}${requireKey ? ', keyed' : ''}): http://127.0.0.1:5000 (Ctrl+C to stop)`)
   })
 }

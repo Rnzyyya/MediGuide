@@ -1,6 +1,9 @@
 // UI contract fixture only: synthetic values, memory-only records, no database.
-export function bookingWorkflow(today) {
+export function bookingWorkflow(today, { retryFault = '', metrics = {} } = {}) {
   let appointment = null
+  let receipt = null
+  let attempts = 0
+  Object.assign(metrics, { posts: 0, inserts: 0, replays: 0 })
   const doctors = [
     { id: 'fixture-doctor', name: 'Synthetic UI Doctor', specialty: 'Orthopedic Specialist' },
     { id: 'fixture-doctor-b', name: 'Synthetic Doctor B', specialty: 'Physician' },
@@ -51,6 +54,26 @@ export function bookingWorkflow(today) {
         if (data.patient_name !== 'Synthetic UI Patient' || data.contact_number !== '09170000001' || data.concern !== 'Synthetic UI check' || data.date_of_birth !== '2000-01-01' || !data.consent_to_data_processing) {
           return send(response, 400, { error: 'Use the documented synthetic patient only' })
         }
+        const key = request.headers['idempotency-key'] || ''
+        if (retryFault) {
+          if (!/^v1\.[1-9]\d{9}\.[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(key)) {
+            return send(response, 400, { code: 'booking_key_invalid', error: 'Synthetic request key required' })
+          }
+          metrics.posts++
+          attempts++
+          if (receipt && (receipt.key !== key || receipt.payload !== JSON.stringify(data))) {
+            return send(response, 409, { code: 'booking_key_conflict', error: 'Original synthetic request changed' })
+          }
+          if (attempts === 2 && ['busy', 'rate-limit', 'expired', 'gone', 'conflict'].includes(retryFault)) {
+            const code = { busy: 'booking_in_progress', expired: 'booking_key_expired', gone: 'booking_request_gone', conflict: 'booking_key_conflict' }[retryFault]
+            return send(response, retryFault === 'rate-limit' ? 429 : 409, { code, error: 'Synthetic retry refusal' })
+          }
+          if (receipt) {
+            metrics.replays++
+            return send(response, 200, { appointment, access_code: 'FIXTUREONLY' })
+          }
+          if (attempts === 1 && retryFault === 'unsaved') return send(response, 503, { error: 'Synthetic failure before saving' })
+        }
         const chosen = chosenShift(data)
         if (!chosen) return send(response, 409, { code: 'slot_unavailable', error: 'Synthetic time unavailable' })
         if (appointment) return send(response, 409, { error: 'One synthetic booking per fixture run' })
@@ -59,6 +82,12 @@ export function bookingWorkflow(today) {
           doctor_name: doctors.find((doctor) => doctor.id === chosen.shift.doctor_id).name,
           preferred_date: today, preferred_time: chosen.time, status: 'pending',
           patient_name: 'Synthetic UI Patient', contact_number: '09170000001', concern: 'Synthetic UI check',
+        }
+        metrics.inserts++
+        if (retryFault) {
+          receipt = { key, payload: JSON.stringify(data) }
+          if (attempts === 1) return send(response, retryFault === 'incomplete' ? 200 : 503,
+            retryFault === 'incomplete' ? {} : { error: 'Synthetic lost confirmation after saving' })
         }
         send(response, 201, { appointment, access_code: 'FIXTUREONLY' })
       })

@@ -1,6 +1,6 @@
 # Booking retry protection
 
-Updated: 2026-10-04. Enabled in production through separate backend/frontend
+Updated: 2026-10-05. Enabled in production through separate backend/frontend
 flags; source defaults remain off. This is booking reliability evidence, not
 clinical accuracy or a security certification.
 
@@ -39,7 +39,14 @@ be returned after a lost response without storing the plaintext code.
 Treat the raw key as a secret: do not log it or put it in URLs/analytics. The
 browser keeps it in memory only; session storage keeps only the existing
 non-personal pending marker. Reload recovery still requires clinic confirmation.
-There is no automatic retry or same-request retry button in this checkpoint.
+The 2026-10-05 client adds a manual same-request retry using an original JSON
+payload snapshot and selected File references held only in memory. There is no
+automatic retry. A reload/remount loses that snapshot and cannot retry with a
+fresh key. Expired, conflicting, invalid or unavailable original bookings require
+clinic confirmation. Any failed retry remains uncertain, including HTTP 4xx;
+it does not prove the first attempt was not saved. Busy/rate-limited retries
+temporarily disable the control. See `BOOKING_RETRY_CHECKS.md` for local evidence
+and hosted-test limits.
 Do not claim retries across browser sessions are implemented.
 
 Expired receipt metadata is removed during successful keyed transactions.
@@ -195,7 +202,6 @@ booking POST, deliberate failure, replay, or production concurrency test was
 performed. Deployment/configuration checks do not establish hosted replay
 behavior; the nine real transaction checks above ran only in an isolated DB.
 
-Next: a same-key retry control using the original in-memory payload snapshot,
-with no persisted personal data or automatic retry. Validate it with local fault
-fixtures before any separately approved hosted synthetic workflow. Real
-screen-reader testing and independent clinical review remain open.
+The same-key client control was implemented and locally validated on 2026-10-05;
+see `BOOKING_RETRY_CHECKS.md`. A separately approved hosted synthetic replay
+workflow, real screen-reader testing and independent clinical review remain open.

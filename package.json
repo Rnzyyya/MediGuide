@@ -10,6 +10,7 @@
     "test:chat": "node --test scripts/test-chat.mjs",
     "test:appointments": "node --test scripts/test-appointments.mjs",
     "test:booking-workflow": "node --test scripts/test-booking-workflow.mjs",
+    "test:booking-retry": "node --test scripts/test-booking-retry.mjs",
     "test:privacy": "node --test scripts/test-privacy.mjs",
     "test:retention": "node --test scripts/test-retention.mjs",
     "test:insights": "node --test scripts/test-insights.mjs",

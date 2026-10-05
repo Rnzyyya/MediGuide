@@ -1,5 +1,17 @@
 # Booking UX checks
 
+## Manual original-request retry: 2026-10-05
+
+The original payload, key and File selections stay in memory for a manual retry
+after an uncertain response. Editing/fresh sends are locked; any failed retry
+remains uncertain. Reload and terminal/expired keys require clinic confirmation.
+No automatic booking retry or persistent health-data snapshot was added. All 280
+frontend checks, 323 backend tests, build and 17 isolated PostgreSQL checks pass.
+Local browser checks cover lost-save confirmation, keyboard recovery, reload
+without a key and 320/1280px geometry. See `BOOKING_RETRY_CHECKS.md` for exact
+evidence and limits. No production writes, accounts or feature flags changed.
+Older dated checkpoints below describe their then-current state.
+
 ## IT expert workflow checks: 2026-10-05
 
 Reschedule now locks synchronously before sending a request, disables doctor,
