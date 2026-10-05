@@ -9,7 +9,7 @@ const source = (path) => readFile(new URL(path, import.meta.url), 'utf8')
 test('cleanup is super-admin-only and opens a preview instead of deleting', async () => {
   const page = await source('../src/pages/ClinicAdmin.jsx')
   assert.match(page, /activeTab === 'appointments' && adminRole === 'super_admin' &&/)
-  assert.match(page, /onClick=\{handleRetentionPreview\}/)
+  assert.match(page, /onClick=\{guardStaffMutation\(handleRetentionPreview\)\}/)
   assert.match(page, /generation === retentionGeneration.current/)
   assert.match(page, /retentionPendingRef.current = true/)
   assert.match(page, /returnFocusRef=\{retentionTriggerRef\}/)

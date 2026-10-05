@@ -87,6 +87,7 @@ import { doctorAccountStatus } from '../services/doctorAccountStatus'
 import { shiftTimeError } from '../services/appointmentForm'
 import { getAdminWorkspacePath, getAllowedAdminSections, normalizeAdminRole } from '../services/adminAccess'
 import { useViewScope } from '../hooks/useViewScope'
+import { useMutationGate } from '../hooks/useMutationGate'
 import './appointments.css'
 
 const APPOINTMENT_STATUS_OPTIONS = [
@@ -281,6 +282,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
   const setError = useMemo(() => viewScope.guard(publishError), [viewScope])
   const previousActiveTab = useRef(activeTab)
   const workspaceContentRef = useRef(null)
+  const { pending: mutationPending, guard: guardStaffMutation } = useMutationGate()
   useEffect(() => { retentionGeneration.current += 1; setRetentionPreview(null) }, [activeTab, adminSession])
   useEffect(() => { setShiftNotice(null) }, [activeTab])
   useEffect(() => {
@@ -1408,12 +1410,18 @@ function ClinicAdmin({ portalMode = 'staff' }) {
     <div className="page appointment-page admin-page">
       {adminHeader}
 
-      {deleteTarget && <DeleteRecordDialog target={deleteTarget} onCancel={() => setDeleteTarget(null)} onConfirm={confirmPermanentDelete} />}
-      {retentionPreview && <RetentionCleanupDialog preview={retentionPreview} returnFocusRef={retentionTriggerRef} onCancel={() => setRetentionPreview(null)} onConfirm={handleRetentionCleanup} />}
+      {deleteTarget && <DeleteRecordDialog target={deleteTarget} onCancel={() => setDeleteTarget(null)} onConfirm={guardStaffMutation(confirmPermanentDelete)} />}
+      {retentionPreview && <RetentionCleanupDialog preview={retentionPreview} returnFocusRef={retentionTriggerRef} onCancel={() => setRetentionPreview(null)} onConfirm={guardStaffMutation(handleRetentionCleanup)} />}
 
       <div className="appointment-content" role="region" aria-label="Clinic workspace content" tabIndex={0} ref={workspaceContentRef}>
-        {(isLoading || error || statusMessage) && (
+        {(mutationPending || isLoading || error || statusMessage) && (
           <div className="admin-workspace-feedback">
+            {mutationPending && (
+              <div className="appointment-alert appointment-alert--info" role="status">
+                <Loader2 size={16} className="spinning" aria-hidden="true" />
+                Processing clinic request. Please wait.
+              </div>
+            )}
             {isLoading && (
               <div className="appointment-alert appointment-alert--info" role="status">
                 <Loader2 size={16} className="spinning" aria-hidden="true" />
@@ -1435,6 +1443,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
           </div>
         )}
 
+        <fieldset className="staff-workspace-controls" disabled={mutationPending} aria-busy={mutationPending} aria-label="Clinic record controls">
         {['requests', 'appointments'].includes(activeTab) && (
           <section className="appointment-section">
             <div className="appointment-section__title">
@@ -1469,7 +1478,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
               <button
                 className="admin-action-btn"
                 type="button"
-                onClick={handleRetentionPreview}
+                onClick={guardStaffMutation(handleRetentionPreview)}
                 ref={retentionTriggerRef}
                 disabled={isCleaningRetention}
               >
@@ -1573,7 +1582,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                         <button
                           className="admin-action-btn admin-action-btn--primary"
                           type="button"
-                          onClick={() => saveAppointmentSchedule(appointment)}
+                          onClick={guardStaffMutation(() => saveAppointmentSchedule(appointment))}
                         >
                           <CalendarCheck size={16} aria-hidden="true" />
                           Save
@@ -1584,7 +1593,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                         <button
                           className={`admin-action-btn${['approved', 'confirmed'].includes(appointment.status) ? ' admin-action-btn--selected-success' : ''}`}
                           type="button"
-                          onClick={() => setAppointmentStatus(appointment.id, 'approved')}
+                          onClick={guardStaffMutation(() => setAppointmentStatus(appointment.id, 'approved'))}
                           disabled={activeAppointmentAction || ['approved', 'confirmed'].includes(appointment.status)}
                           aria-pressed={['approved', 'confirmed'].includes(appointment.status)}
                         >
@@ -1593,7 +1602,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                         <button
                           className={`admin-action-btn${appointment.status === 'declined' ? ' admin-action-btn--selected-danger' : ''}`}
                           type="button"
-                          onClick={() => setAppointmentStatus(appointment.id, 'declined')}
+                          onClick={guardStaffMutation(() => setAppointmentStatus(appointment.id, 'declined'))}
                           disabled={activeAppointmentAction || appointment.status === 'declined'}
                           aria-pressed={appointment.status === 'declined'}
                         >
@@ -1602,7 +1611,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                         <button
                           className={`admin-action-btn${appointment.status === 'completed' ? ' admin-action-btn--selected-success' : ''}`}
                           type="button"
-                          onClick={() => setAppointmentStatus(appointment.id, 'completed')}
+                          onClick={guardStaffMutation(() => setAppointmentStatus(appointment.id, 'completed'))}
                           disabled={activeAppointmentAction || appointment.status === 'completed'}
                           aria-pressed={appointment.status === 'completed'}
                         >
@@ -1611,7 +1620,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                         <button
                           className={`admin-action-btn${appointment.status === 'cancelled' ? ' admin-action-btn--selected-danger' : ''}`}
                           type="button"
-                          onClick={() => setAppointmentStatus(appointment.id, 'cancelled')}
+                          onClick={guardStaffMutation(() => setAppointmentStatus(appointment.id, 'cancelled'))}
                           disabled={activeAppointmentAction || appointment.status === 'cancelled'}
                           aria-pressed={appointment.status === 'cancelled'}
                         >
@@ -1621,7 +1630,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                           <button
                             className="admin-action-btn"
                             type="button"
-                            onClick={() => handleAppointmentArchive(appointment)}
+                            onClick={guardStaffMutation(() => handleAppointmentArchive(appointment))}
                           >
                             <Archive size={16} aria-hidden="true" />
                             Archive
@@ -1689,7 +1698,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                         <button
                           className="appointment-primary-btn"
                           type="button"
-                          onClick={() => sendReply(appointment)}
+                          onClick={guardStaffMutation(() => sendReply(appointment))}
                         >
                           <Send size={16} aria-hidden="true" />
                           Reply
@@ -1734,6 +1743,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
 
         {activeTab === 'patients' && (
           <ClinicPatients
+            guardMutation={guardStaffMutation}
             role={adminRole}
             doctors={doctors}
             setError={setError}
@@ -1743,6 +1753,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
 
         {activeTab === 'staff' && adminRole === 'super_admin' && (
           <ClinicStaff
+            guardMutation={guardStaffMutation}
             doctors={doctors}
             setError={setError}
             setStatusMessage={setStatusMessage}
@@ -1760,7 +1771,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
               <h2>Doctors</h2>
             </div>
 
-            <form className="admin-form" onSubmit={handleDoctorSubmit}>
+            <form className="admin-form" onSubmit={guardStaffMutation(handleDoctorSubmit)}>
               <div className="admin-grid admin-grid--doctor">
                 <label className="appointment-field">
                   <span>Name</span>
@@ -1853,10 +1864,10 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                       />
                     </div>
                     <div className="admin-card-actions admin-card-actions--compact">
-                      <button className="admin-action-btn admin-action-btn--primary" type="button" disabled={isSaving} onClick={() => saveDoctor(doctor)}>
+                      <button className="admin-action-btn admin-action-btn--primary" type="button" disabled={isSaving} onClick={guardStaffMutation(() => saveDoctor(doctor))}>
                         <Save size={16} aria-hidden="true" /> Save
                       </button>
-                      <button className="admin-action-btn" type="button" disabled={isSaving} onClick={() => handleDoctorArchive(doctor)}>
+                      <button className="admin-action-btn" type="button" disabled={isSaving} onClick={guardStaffMutation(() => handleDoctorArchive(doctor))}>
                         <Archive size={16} aria-hidden="true" /> Archive
                       </button>
                     </div>
@@ -1874,7 +1885,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
               <h2>Doctor Availability</h2>
             </div>
 
-            <form className="admin-form shift-form" onSubmit={handleScheduleSubmit}>
+            <form className="admin-form shift-form" onSubmit={guardStaffMutation(handleScheduleSubmit)}>
               <div className="shift-form-row">
               <label className="appointment-field">
                 <span>Doctor *</span>
@@ -1964,7 +1975,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                       className="admin-action-btn"
                       type="button"
                       disabled={isSaving}
-                      onClick={() => toggleAvailability(schedule)}
+                      onClick={guardStaffMutation(() => toggleAvailability(schedule))}
                     >
                       <RefreshCw size={16} aria-hidden="true" />
                       {schedule.is_available ? 'Close shift' : 'Open shift'}
@@ -1973,7 +1984,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                       className="admin-action-btn"
                       type="button"
                       disabled={isSaving}
-                      onClick={() => handleScheduleArchive(schedule)}
+                      onClick={guardStaffMutation(() => handleScheduleArchive(schedule))}
                     >
                       <Archive size={16} aria-hidden="true" />
                       Archive
@@ -1996,7 +2007,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
             </p>
             {isLoading && <p role="status">Loading archived records...</p>}
 
-            {adminRole === 'super_admin' && <ArchivedStaff setStatusMessage={setStatusMessage} />}
+            {adminRole === 'super_admin' && <ArchivedStaff guardMutation={guardStaffMutation} setStatusMessage={setStatusMessage} />}
             <div className="archive-group">
               <h3>Patients</h3>
               {!isLoading && archivedPatients.length === 0 ? (
@@ -2009,7 +2020,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                     {patient.archive_reason && <small>{patient.archive_reason}</small>}
                   </div>
                   <div className="archive-row__actions">
-                    <button className="admin-action-btn" type="button" onClick={() => handleRestore('patient', patient.id)}>
+                    <button className="admin-action-btn" type="button" onClick={guardStaffMutation(() => handleRestore('patient', patient.id))}>
                       <RotateCcw size={16} aria-hidden="true" /> Restore
                     </button>
                     {adminRole === 'super_admin' && <button className="admin-action-btn admin-action-btn--danger" type="button" onClick={() => handlePermanentDelete('patient', patient)}>
@@ -2033,7 +2044,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                     {appointment.archive_reason && <small>{appointment.archive_reason}</small>}
                   </div>
                   <div className="archive-row__actions">
-                    <button className="admin-action-btn" type="button" onClick={() => handleRestore('appointment', appointment.id)}>
+                    <button className="admin-action-btn" type="button" onClick={guardStaffMutation(() => handleRestore('appointment', appointment.id))}>
                       <RotateCcw size={16} aria-hidden="true" /> Restore
                     </button>
                     {adminRole === 'super_admin' && <button className="admin-action-btn admin-action-btn--danger" type="button" onClick={() => handlePermanentDelete('appointment', appointment)}>
@@ -2057,7 +2068,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                     {doctor.archive_reason && <small>{doctor.archive_reason}</small>}
                   </div>
                   <div className="archive-row__actions">
-                    <button className="admin-action-btn" type="button" onClick={() => handleRestore('doctor', doctor.id)}>
+                    <button className="admin-action-btn" type="button" onClick={guardStaffMutation(() => handleRestore('doctor', doctor.id))}>
                       <RotateCcw size={16} aria-hidden="true" /> Restore
                     </button>
                     {adminRole === 'super_admin' && <button className="admin-action-btn admin-action-btn--danger" type="button" onClick={() => handlePermanentDelete('doctor', doctor)}>
@@ -2081,7 +2092,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                     {schedule.archive_reason && <small>{schedule.archive_reason}</small>}
                   </div>
                   <div className="archive-row__actions">
-                    <button className="admin-action-btn" type="button" onClick={() => handleRestore('schedule', schedule.id)}>
+                    <button className="admin-action-btn" type="button" onClick={guardStaffMutation(() => handleRestore('schedule', schedule.id))}>
                       <RotateCcw size={16} aria-hidden="true" /> Restore
                     </button>
                     {adminRole === 'super_admin' && <button className="admin-action-btn admin-action-btn--danger" type="button" onClick={() => handlePermanentDelete('schedule', schedule)}>
@@ -2094,6 +2105,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
             </div>
           </section>
         )}
+        </fieldset>
       </div>
     </div>
   )

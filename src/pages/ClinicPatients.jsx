@@ -56,7 +56,7 @@ function dateTimeLabel(value) {
   }).format(new Date(value))
 }
 
-export default function ClinicPatients({ doctors, role, setError, setStatusMessage }) {
+export default function ClinicPatients({ doctors, role, setError, setStatusMessage, guardMutation }) {
   const isDoctor = role === 'doctor'
   const canWriteClinical = ['doctor', 'clinic_admin', 'super_admin'].includes(role)
   const canEditSharedClinicalNotes = ['clinic_admin', 'super_admin'].includes(role)
@@ -166,10 +166,12 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
       if (!canEditSharedClinicalNotes) delete payload.clinical_notes
       if (selectedId) {
         await updatePatient(selectedId, payload)
+        if (!viewScope.isCurrent()) return
         setStatusMessage('Patient profile updated.')
         await loadPatient(selectedId)
       } else {
         const data = await createPatient(payload)
+        if (!viewScope.isCurrent()) return
         setStatusMessage('Patient profile created.')
         setShowNewPatient(false)
         await loadPatients(1, appliedSearch)
@@ -191,9 +193,11 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
       if (isDoctor) delete payload.doctor_id
       if (editingEncounterId) {
         await updatePatientEncounter(editingEncounterId, payload)
+        if (!viewScope.isCurrent()) return
         setStatusMessage('Clinical encounter updated.')
       } else {
         await createPatientEncounter(selectedId, payload)
+        if (!viewScope.isCurrent()) return
         setStatusMessage('Clinical encounter added.')
       }
       setEncounterForm(EMPTY_ENCOUNTER)
@@ -211,7 +215,8 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
     setSaving(true)
     setError('')
     try {
-      await createEncounterAmendment(amendingEncounterId, amendmentForm)
+      await createEncounterAmendment(amendingEncounterId, { ...amendmentForm })
+      if (!viewScope.isCurrent()) return
       setStatusMessage('Attributed amendment added. The completed record was not overwritten.')
       setAmendingEncounterId('')
       setAmendmentForm(EMPTY_AMENDMENT)
@@ -229,10 +234,11 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
     setError('')
     try {
       if (editingDocumentId) {
-        await updatePatientDocument(editingDocumentId, documentForm)
+        await updatePatientDocument(editingDocumentId, { ...documentForm })
       } else {
-        await createPatientDocument(selectedId, documentForm)
+        await createPatientDocument(selectedId, { ...documentForm })
       }
+      if (!viewScope.isCurrent()) return
       setDocumentForm(EMPTY_DOCUMENT)
       setEditingDocumentId('')
       setStatusMessage(editingDocumentId ? 'Patient document updated.' : 'Patient document added.')
@@ -250,6 +256,7 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
     try {
       if (type === 'patient record') {
         await archivePatient(id, 'Archived by clinic staff')
+        if (!viewScope.isCurrent()) return
         setSelectedId('')
         setRecord(null)
         await loadPatients(1, appliedSearch)
@@ -294,6 +301,7 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
     try {
       if (type === 'encounter') await restorePatientEncounter(id)
       if (type === 'document') await restorePatientDocument(id)
+      if (!viewScope.isCurrent()) return
       setStatusMessage(`${type[0].toUpperCase()}${type.slice(1)} restored.`)
       await loadPatient(selectedId)
     } catch (error) {
@@ -342,7 +350,7 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
             <>
               <div className="patient-detail__header">
                 <div><h3 ref={detailHeadingRef} tabIndex={-1}>{showNewPatient ? 'New patient' : record?.patient?.full_name}</h3><span>{showNewPatient ? 'Create a clinic patient profile' : `Patient no. ${selectedId.slice(0, 8).toUpperCase()}`}</span></div>
-                {!showNewPatient && !isDoctor && <button type="button" className="admin-action-btn" onClick={() => archiveRecord('patient record', selectedId)}><Archive size={15} aria-hidden="true" /> Archive</button>}
+                {!showNewPatient && !isDoctor && <button type="button" className="admin-action-btn" onClick={guardMutation(() => archiveRecord('patient record', selectedId))}><Archive size={15} aria-hidden="true" /> Archive</button>}
               </div>
               {!showNewPatient && (
                 <div className="patient-detail-tabs">
@@ -351,7 +359,7 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
               )}
 
               {(detailTab === 'profile' || showNewPatient) && (
-                <form className="patient-profile-form" onSubmit={saveProfile}>
+                <form className="patient-profile-form" onSubmit={guardMutation(saveProfile)}>
                   <label><span>Full name *</span><input required value={activeProfile.full_name || ''} onChange={(event) => setProfileForm({ ...activeProfile, full_name: event.target.value })} /></label>
                   <label><span>Contact number *</span><input required value={activeProfile.contact_number || ''} onChange={(event) => setProfileForm({ ...activeProfile, contact_number: event.target.value })} /></label>
                   <label><span>Date of birth</span><input type="date" value={activeProfile.date_of_birth || ''} onChange={(event) => setProfileForm({ ...activeProfile, date_of_birth: event.target.value })} /></label>
@@ -370,7 +378,7 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
 
               {detailTab === 'visits' && !showNewPatient && (
                 <div className="patient-record-tab">
-                  {canWriteClinical && !amendingEncounterId && <form className="clinical-record-form" onSubmit={submitEncounter}>
+                  {canWriteClinical && !amendingEncounterId && <form className="clinical-record-form" onSubmit={guardMutation(submitEncounter)}>
                     <input required type="date" value={encounterForm.visit_date} onChange={(event) => setEncounterForm({ ...encounterForm, visit_date: event.target.value })} />
                     {!isDoctor && <select value={encounterForm.doctor_id} onChange={(event) => setEncounterForm({ ...encounterForm, doctor_id: event.target.value })}><option value="">Attending physician</option>{doctors.map((doctor) => <option value={doctor.id} key={doctor.id}>{doctor.name}</option>)}</select>}
                     <input placeholder="Chief complaint" value={encounterForm.chief_complaint} onChange={(event) => setEncounterForm({ ...encounterForm, chief_complaint: event.target.value })} />
@@ -380,7 +388,7 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
                     <button className="appointment-primary-btn" disabled={saving}><Stethoscope size={16} aria-hidden="true" /> {editingEncounterId ? 'Update encounter' : 'Add encounter'}</button>
                   </form>}
                   {canWriteClinical && amendingEncounterId && (
-                    <form className="clinical-amendment-form" onSubmit={submitAmendment}>
+                    <form className="clinical-amendment-form" onSubmit={guardMutation(submitAmendment)}>
                       <strong>Add an amendment</strong>
                       <span>The completed encounter stays unchanged. Your correction will be attributed and timestamped.</span>
                       <input
@@ -424,20 +432,20 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
                           {encounter.status === 'completed'
                             ? <button type="button" onClick={() => { setEditingEncounterId(''); setAmendingEncounterId(encounter.id); setAmendmentForm(EMPTY_AMENDMENT) }}>Amend</button>
                             : <button type="button" onClick={() => startEncounterEdit(encounter)}>Edit</button>}
-                          <button type="button" onClick={() => archiveRecord('encounter', encounter.id)}>Archive</button>
+                          <button type="button" onClick={guardMutation(() => archiveRecord('encounter', encounter.id))}>Archive</button>
                         </div>}
                       </div>
                     })}
                     {(record?.encounters || []).length === 0 && <p className="appointment-empty">No clinical encounters recorded.</p>}
                     {(record?.archived_encounters || []).length > 0 && <strong className="archived-subheading">Archived encounters</strong>}
-                    {(record?.archived_encounters || []).map((encounter) => <div className="clinical-record-row clinical-record-row--archived" key={encounter.id}><div><strong>{dateLabel(encounter.visit_date)}</strong><span>{encounter.chief_complaint || 'Archived encounter'}</span></div>{canWriteClinical && <div><button type="button" onClick={() => restoreRecord('encounter', encounter.id)}>Restore</button></div>}</div>)}
+                    {(record?.archived_encounters || []).map((encounter) => <div className="clinical-record-row clinical-record-row--archived" key={encounter.id}><div><strong>{dateLabel(encounter.visit_date)}</strong><span>{encounter.chief_complaint || 'Archived encounter'}</span></div>{canWriteClinical && <div><button type="button" onClick={guardMutation(() => restoreRecord('encounter', encounter.id))}>Restore</button></div>}</div>)}
                   </div>
                 </div>
               )}
 
               {canWriteClinical && detailTab === 'documents' && !showNewPatient && (
                 <div className="patient-record-tab">
-                  <form className="document-record-form" onSubmit={submitDocument}>
+                  <form className="document-record-form" onSubmit={guardMutation(submitDocument)}>
                     <input required placeholder="Document title" value={documentForm.title} onChange={(event) => setDocumentForm({ ...documentForm, title: event.target.value })} />
                     <select aria-label="Linked encounter" required={isDoctor} value={documentForm.encounter_id} onChange={(event) => setDocumentForm({ ...documentForm, encounter_id: event.target.value })}><option value="">Linked encounter</option>{(record?.encounters || []).map((encounter) => <option value={encounter.id} key={encounter.id}>{dateLabel(encounter.visit_date)} - {encounter.chief_complaint || 'Consultation'}</option>)}</select>
                     <select value={documentForm.document_type} onChange={(event) => setDocumentForm({ ...documentForm, document_type: event.target.value })}><option value="diagnostic_result">Diagnostic result</option><option value="doctor_request">Doctor request</option><option value="hmo_card">HMO card</option><option value="company_id">Company ID</option><option value="other">Other</option></select>
@@ -446,10 +454,10 @@ export default function ClinicPatients({ doctors, role, setError, setStatusMessa
                     <button className="appointment-primary-btn" disabled={saving}><FilePlus2 size={16} aria-hidden="true" /> {editingDocumentId ? 'Update document' : 'Add document'}</button>
                   </form>
                   <div className="document-record-list">
-                    {(record?.documents || []).map((document) => <div className="document-record-row" key={document.id}><ClipboardList size={18} aria-hidden="true" /><div><strong>{document.title}</strong><span>{document.document_type.replaceAll('_', ' ')} · {dateLabel(document.created_at?.slice(0, 10))}</span></div><button type="button" onClick={() => startDocumentEdit(document)}>Edit</button><a href={document.file_url} target="_blank" rel="noreferrer" aria-label={`Open ${document.title}`}><ExternalLink size={16} aria-hidden="true" /></a><button type="button" onClick={() => archiveRecord('document', document.id)}><Archive size={15} aria-hidden="true" /></button></div>)}
+                    {(record?.documents || []).map((document) => <div className="document-record-row" key={document.id}><ClipboardList size={18} aria-hidden="true" /><div><strong>{document.title}</strong><span>{document.document_type.replaceAll('_', ' ')} · {dateLabel(document.created_at?.slice(0, 10))}</span></div><button type="button" onClick={() => startDocumentEdit(document)}>Edit</button><a href={document.file_url} target="_blank" rel="noreferrer" aria-label={`Open ${document.title}`}><ExternalLink size={16} aria-hidden="true" /></a><button type="button" aria-label={`Archive ${document.title}`} onClick={guardMutation(() => archiveRecord('document', document.id))}><Archive size={15} aria-hidden="true" /></button></div>)}
                     {(record?.documents || []).length === 0 && <p className="appointment-empty">No patient documents recorded.</p>}
                     {(record?.archived_documents || []).length > 0 && <strong className="archived-subheading">Archived documents</strong>}
-                    {(record?.archived_documents || []).map((document) => <div className="document-record-row document-record-row--archived" key={document.id}><Archive size={17} aria-hidden="true" /><div><strong>{document.title}</strong><span>{document.archive_reason || 'Archived'}</span></div><button type="button" onClick={() => restoreRecord('document', document.id)}>Restore</button></div>)}
+                    {(record?.archived_documents || []).map((document) => <div className="document-record-row document-record-row--archived" key={document.id}><Archive size={17} aria-hidden="true" /><div><strong>{document.title}</strong><span>{document.archive_reason || 'Archived'}</span></div><button type="button" onClick={guardMutation(() => restoreRecord('document', document.id))}>Restore</button></div>)}
                   </div>
                 </div>
               )}

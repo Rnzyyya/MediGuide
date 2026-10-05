@@ -6,6 +6,7 @@ export function createAdminLayoutFixture({ mutationDelayMs = 0 } = {}) {
   if (!Number.isInteger(mutationDelayMs) || mutationDelayMs < 0 || mutationDelayMs > 5000) {
     throw new RangeError('Fixture mutation delay must be 0..5000 milliseconds')
   }
+  const mutationCounts = new Map()
   const doctors = Array.from({ length: 4 }, (_, index) => ({
     id: `layout-doctor-${index}`, name: `Synthetic Doctor ${index + 1}`,
     specialty: 'Orthopedic Specialist', phone: '09170000001',
@@ -48,12 +49,17 @@ export function createAdminLayoutFixture({ mutationDelayMs = 0 } = {}) {
       }))
     }
     if (request.method !== 'GET') {
+      const key = `${request.method} ${path}`
+      mutationCounts.set(key, (mutationCounts.get(key) || 0) + 1)
       request.resume()
       const reject = () => response.writeHead(405).end('{"error":"Read-only fixture: changes are not saved"}')
       if (!mutationDelayMs) return reject()
       const timer = setTimeout(reject, mutationDelayMs)
       response.once('close', () => clearTimeout(timer))
       return
+    }
+    if (path === '/_fixture/mutation-counts') {
+      return response.end(JSON.stringify(Object.fromEntries(mutationCounts)))
     }
     const data = {
       '/api/health': { status: 'local-admin-layout-fixture' },

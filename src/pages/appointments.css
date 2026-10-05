@@ -55,6 +55,21 @@
   min-width: 0;
 }
 
+.staff-workspace-controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.staff-workspace-controls > * {
+  min-width: 0;
+  flex-shrink: 0;
+}
+
 .appointment-date-row {
   max-width: 320px;
 }

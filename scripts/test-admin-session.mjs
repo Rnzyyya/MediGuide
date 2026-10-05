@@ -1,6 +1,123 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
+import { createMutationGate, guardMutation } from '../src/services/mutationGate.js'
+
+test('mutation gate blocks same-tick duplicate submissions before React renders', async () => {
+  const gate = createMutationGate()
+  let finish
+  let writes = 0
+  const submit = guardMutation(gate, () => {
+    writes += 1
+    return new Promise((resolve) => { finish = resolve })
+  })
+  let prevented = 0
+  const event = { preventDefault() { prevented += 1 } }
+  const first = submit(event)
+  await submit(event)
+  assert.equal(writes, 1)
+  assert.equal(prevented, 2)
+  assert.equal(gate.getSnapshot(), true)
+  finish('saved')
+  assert.equal(await first, 'saved')
+  assert.equal(gate.getSnapshot(), false)
+})
+
+test('mutation gate remains locked through both the write and its refresh', async () => {
+  const gate = createMutationGate()
+  let saved, refreshed
+  const write = new Promise((resolve) => { saved = resolve })
+  const refresh = new Promise((resolve) => { refreshed = resolve })
+  const first = gate.run(async () => { await write; await refresh })
+  saved()
+  await Promise.resolve()
+  assert.equal(gate.getSnapshot(), true)
+  let secondCalls = 0
+  await gate.run(() => { secondCalls += 1 })
+  assert.equal(secondCalls, 0)
+  refreshed()
+  await first
+  assert.equal(gate.getSnapshot(), false)
+})
+
+test('new section handlers cannot bypass the pending workspace action', async () => {
+  const gate = createMutationGate()
+  let finish
+  const states = []
+  const unsubscribe = gate.subscribe(() => states.push(gate.getSnapshot()))
+  const first = guardMutation(gate, () => new Promise((resolve) => { finish = resolve }))()
+  let otherCalls = 0
+  const returnedSection = guardMutation(gate, () => { otherCalls += 1 })
+  await returnedSection()
+  assert.equal(otherCalls, 0)
+  finish()
+  await first
+  await returnedSection()
+  assert.equal(otherCalls, 1)
+  assert.deepEqual(states, [true, false, true, false])
+  unsubscribe()
+  await returnedSection()
+  assert.equal(states.length, 4)
+})
+
+test('failed writes and failed refreshes release the gate without retrying', async () => {
+  for (const failAt of ['write', 'refresh']) {
+    const gate = createMutationGate()
+    let writes = 0
+    let refreshes = 0
+    await assert.rejects(gate.run(async () => {
+      writes += 1
+      if (failAt === 'write') throw new Error('uncertain write')
+      refreshes += 1
+      throw new Error('refresh failed')
+    }), /uncertain write|refresh failed/)
+    assert.equal(writes, 1)
+    assert.equal(refreshes, failAt === 'write' ? 0 : 1)
+    assert.equal(gate.getSnapshot(), false)
+    assert.equal(await gate.run(() => 'next user action'), 'next user action')
+  }
+})
+
+test('cancelled confirmation releases the gate without performing a mutation', async () => {
+  const gate = createMutationGate()
+  await gate.run(() => undefined)
+  assert.equal(gate.getSnapshot(), false)
+})
+
+test('all clinic record mutation controls use the shared parent guard', async () => {
+  const admin = await readFile(new URL('../src/pages/ClinicAdmin.jsx', import.meta.url), 'utf8')
+  assert.match(admin, /useMutationGate\(\)/)
+  assert.match(admin, /fieldset className="staff-workspace-controls" disabled=\{mutationPending\} aria-busy=\{mutationPending\}/)
+  assert.match(admin, /Processing clinic request\. Please wait\./)
+  for (const name of ['handleDoctorSubmit', 'handleScheduleSubmit', 'saveDoctor', 'handleDoctorArchive', 'handleScheduleArchive', 'toggleAvailability', 'handleAppointmentArchive', 'setAppointmentStatus', 'saveAppointmentSchedule', 'sendReply', 'handleRestore', 'confirmPermanentDelete', 'handleRetentionCleanup', 'handleRetentionPreview']) {
+    assert.match(admin, new RegExp(`(?:onClick|onSubmit|onConfirm)=\\{guardStaffMutation\\((?:\\(\\) => )?${name}\\b`), `${name} is guarded`)
+  }
+  for (const [file, names] of [
+    ['ClinicPatients', ['saveProfile', 'submitEncounter', 'submitAmendment', 'submitDocument', 'archiveRecord', 'restoreRecord']],
+    ['ClinicStaff', ['saveStaff', 'archiveDoctorStaff', 'reviewRequest']],
+    ['ArchivedStaff', ['restore']],
+  ]) {
+    const child = await readFile(new URL(`../src/pages/${file}.jsx`, import.meta.url), 'utf8')
+    assert.match(admin, new RegExp(`<${file}\\b[^>]*guardMutation=\\{guardStaffMutation\\}`, 's'))
+    for (const name of names) {
+      assert.match(child, new RegExp(`(?:onClick|onSubmit)=\\{guardMutation\\((?:\\(\\) => )?${name}\\b`))
+      assert.doesNotMatch(child, new RegExp(`(?:onClick|onSubmit)=\\{(?:\\(\\) => )?${name}\\b`))
+    }
+  }
+  const hook = await readFile(new URL('../src/hooks/useMutationGate.js', import.meta.url), 'utf8')
+  assert.match(hook, /useRef\(null\)/)
+  assert.match(hook, /useSyncExternalStore\(gate\.subscribe, gate\.getSnapshot/)
+  assert.doesNotMatch(hook, /activeTab|setTimeout|localStorage|sessionStorage/)
+})
+
+test('patient write results stop changing forms after their view unmounts', async () => {
+  const page = await readFile(new URL('../src/pages/ClinicPatients.jsx', import.meta.url), 'utf8')
+  for (const name of ['saveProfile', 'submitEncounter', 'submitAmendment', 'submitDocument', 'archiveRecord', 'restoreRecord']) {
+    const start = page.indexOf(`async function ${name}(`)
+    const end = page.indexOf('\n  }', start)
+    assert.match(page.slice(start, end), /if \(!viewScope\.isCurrent\(\)\) return/)
+  }
+})
 
 import { createAdminSessionStore } from '../src/services/adminSessionStore.js'
 

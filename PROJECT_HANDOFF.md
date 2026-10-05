@@ -14,6 +14,23 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-05, staff forms gained a synchronous, memory-only mutation gate
+  owned by the parent workspace. It blocks repeated clicks before React renders
+  and stays locked through write/refresh and section changes. A native disabled
+  fieldset locks record editing, patient selection, registration and pagination;
+  navigation and scrolling remain available, with a visible pending status.
+  Patient write results stop resetting forms after unmount. Staff approval/access,
+  patient profile/encounter/amendment/document, doctor/shift, appointment/reply,
+  archive/restore and confirmation actions share the guard. All 299 frontend
+  checks and build pass. Read-only synthetic browser checks verify one request
+  per double-click, blocked cross-section writes, A -> B -> A safety, unlocking
+  after rejection and 320/390/1280px layouts. No live records/accounts, roles,
+  schema, backend, flags or clinical packets changed. See `STAFF_UI_CHECKS.md`.
+  This is not server idempotency and does not cover reloads, multiple browsers
+  or ambiguous completed writes. Next: uncertain staff-save responses and safe
+  recovery before allowing another create/reply. Successful hosted writes,
+  actual screen readers and independent clinical review remain unverified.
+
 - On 2026-10-05, delayed staff action feedback and patient focus were hardened.
   A per-visit/session scope guards both notice setters, post-action updates and
   workspace loads, including section A -> B -> A. Child staff loads use request

@@ -63,7 +63,7 @@ test('staff table stacks on phones without dropping accessible table roles', asy
 test('workspace feedback and appointment controls have accessible names', async () => {
   const jsx = await source('../src/pages/ClinicAdmin.jsx')
   const css = await source('../src/pages/appointments.css')
-  assert.match(jsx, /\(isLoading \|\| error \|\| statusMessage\) && \(\s*<div className="admin-workspace-feedback">/)
+  assert.match(jsx, /\(mutationPending \|\| isLoading \|\| error \|\| statusMessage\) && \(\s*<div className="admin-workspace-feedback">/)
   assert.match(css, /\.admin-workspace-feedback\s*\{\s*position: sticky;\s*top: 0;/)
   assert.match(jsx, /appointment-alert--error" role="alert"/)
   assert.match(jsx, /appointment-alert--success" role="status"/)
@@ -157,8 +157,15 @@ test('delayed fixture mutations still reject without changing records', async ()
     assert.equal(rejected.status, 405)
     assert.ok(performance.now() - started >= 30)
     assert.deepEqual(await (await fetch(`${base}/api/staff`)).json(), before)
+    assert.deepEqual(await (await fetch(`${base}/_fixture/mutation-counts`)).json(), { 'PATCH /api/staff/layout-staff-0': 1 })
   } finally {
     server.closeAllConnections()
     await new Promise((resolve) => server.close(resolve))
   }
+})
+
+test('workspace fieldset preserves flexible children and existing section spacing', async () => {
+  const css = await source('../src/pages/appointments.css')
+  assert.match(css, /\.staff-workspace-controls\s*\{[^}]*display: flex;[^}]*flex-direction: column;[^}]*gap: var\(--spacing-4\);[^}]*min-width: 0;[^}]*border: 0;/s)
+  assert.match(css, /\.staff-workspace-controls > \*\s*\{[^}]*min-width: 0;[^}]*flex-shrink: 0;/s)
 })

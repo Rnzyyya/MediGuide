@@ -17,7 +17,7 @@ const ROLES = [
   ['secretary', 'Secretary'],
 ]
 
-export default function ClinicStaff({ doctors, setError, setStatusMessage }) {
+export default function ClinicStaff({ doctors, setError, setStatusMessage, guardMutation }) {
   const [staff, setStaff] = useState([])
   const [requests, setRequests] = useState([])
   const [requestEdits, setRequestEdits] = useState({})
@@ -137,10 +137,10 @@ export default function ClinicStaff({ doctors, setError, setStatusMessage }) {
                 {doctors.map((doctor) => <option value={doctor.id} key={doctor.id}>{doctor.name}</option>)}
               </select>
               <div className="staff-request-actions">
-                <button type="button" className="admin-action-btn admin-action-btn--primary" onClick={() => reviewRequest(request, 'approve')} disabled={Boolean(savingId)}>
+                <button type="button" className="admin-action-btn admin-action-btn--primary" onClick={guardMutation(() => reviewRequest(request, 'approve'))} disabled={Boolean(savingId)}>
                   {savingId === request.user_id ? <Loader2 size={15} className="spinning" aria-hidden="true" /> : <CheckCircle2 size={15} aria-hidden="true" />} Approve
                 </button>
-                <button type="button" className="admin-action-btn" onClick={() => reviewRequest(request, 'decline')} disabled={Boolean(savingId)}>
+                <button type="button" className="admin-action-btn" onClick={guardMutation(() => reviewRequest(request, 'decline'))} disabled={Boolean(savingId)}>
                   <XCircle size={15} aria-hidden="true" /> Decline
                 </button>
               </div>
@@ -171,10 +171,10 @@ export default function ClinicStaff({ doctors, setError, setStatusMessage }) {
                 </td>
                 <td role="cell" data-label="Status"><span className={`status-pill ${member.is_active ? 'status-pill--approved' : 'status-pill--cancelled'}`}>{member.is_active ? 'Active' : 'Inactive'}</span></td>
                 <td role="cell" data-label="Actions" className="staff-row-actions">
-                  <button type="button" className="admin-action-btn" aria-label={`Save access for ${member.full_name || member.email}`} title="Save staff access" onClick={() => saveStaff(member, { role: member.role, doctor_id: member.doctor_id || null })} disabled={Boolean(savingId)}>{savingId === member.user_id ? <Loader2 size={15} className="spinning" aria-hidden="true" /> : <Save size={15} aria-hidden="true" />}</button>
-                  <button type="button" className="admin-action-btn" disabled={Boolean(savingId)} onClick={() => saveStaff(member, { is_active: !member.is_active })}><CheckCircle2 size={15} aria-hidden="true" /> {member.is_active ? 'Deactivate' : 'Activate'}</button>
+                  <button type="button" className="admin-action-btn" aria-label={`Save access for ${member.full_name || member.email}`} title="Save staff access" onClick={guardMutation(() => saveStaff(member, { role: member.role, doctor_id: member.doctor_id || null }))} disabled={Boolean(savingId)}>{savingId === member.user_id ? <Loader2 size={15} className="spinning" aria-hidden="true" /> : <Save size={15} aria-hidden="true" />}</button>
+                  <button type="button" className="admin-action-btn" disabled={Boolean(savingId)} onClick={guardMutation(() => saveStaff(member, { is_active: !member.is_active }))}><CheckCircle2 size={15} aria-hidden="true" /> {member.is_active ? 'Deactivate' : 'Activate'}</button>
                   {member.role === 'doctor' && (
-                    <button type="button" className="admin-action-btn admin-action-btn--danger" onClick={() => archiveDoctorStaff(member)} disabled={Boolean(savingId)}>
+                    <button type="button" className="admin-action-btn admin-action-btn--danger" onClick={guardMutation(() => archiveDoctorStaff(member))} disabled={Boolean(savingId)}>
                       <Archive size={15} aria-hidden="true" /> Archive
                     </button>
                   )}

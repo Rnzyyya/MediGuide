@@ -30,6 +30,54 @@ records, not live role-authorization or clinical evidence.
 
 ## Evidence
 
+### Pending staff mutations, 2026-10-05
+
+One synchronous mutation gate belongs to the mounted parent workspace, not each
+tab or patient. A second handler is ignored before React can paint its disabled
+state; repeated form events still prevent native navigation. The lock covers the
+original operation and its awaited refresh, releases in finally, and does not
+automatically retry. Child sections use the same guard after unmount/remount.
+A native disabled fieldset prevents editing, record selection, registration,
+detail-tab changes, search and paging while pending. Main navigation, reading
+and scrolling remain available. A status outside the fieldset reports pending
+work. Patient write results also stop changing forms after their view unmounts.
+
+Covered controls: staff approval/decline/access/archive; patient profile,
+encounter, amendment and document writes/archive/restore; doctor/shift writes;
+appointment status/schedule/reply/archive; archived record restore/delete and
+retention confirmation. Existing confirmation and authorization rules remain.
+Document archive icons also have record-specific accessible names.
+
+All 299 frontend checks and the production build pass. Pure gate tests cover
+same-tick duplicate events, write-plus-refresh locking, new section callbacks,
+failure release, cancelled actions and subscription cleanup. Source checks
+verify shared bindings and native control/layout containment. These tests are
+not successful API writes or clinical/role-authorization evidence.
+
+The delayed read-only fixture exposes loopback-only in-memory counts at
+`/_fixture/mutation-counts`; it retains only method/path counts, not request
+payloads, and continues rejecting every record mutation with 405. Browser
+double-clicks produced exactly one request each for Patient 1's profile,
+Synthetic Doctor 1's staff access, Save Shift and appointment approval. Patient
+2's single save remained locked after visiting Staff and returning to Patients;
+after rejection no old profile or alert reappeared. Staff -> Doctors and
+Requests -> Staff also kept all record controls disabled until the old request
+settled. Current-view rejected profile/shift saves unlocked and displayed errors.
+
+At 320x568 the profile fits a 320px document with a 305px content scroll width.
+At 390x844 the pending shift form fits a 390px document and 375px content viewport.
+At 1280x800 the document stays 1280px wide, content width/scroll width are 1045px,
+and keyboard End reaches the exact 4516px maximum scroll and final Archive button.
+Screenshots confirm the profile, pending shift and final shift layout. The local
+test tab reported no console errors. No real credentials, records or accounts
+were used or changed.
+
+Limits: the guard lasts only for the mounted workspace. It is not a server
+idempotency guarantee, a cross-browser lock, or protection after reload/lost
+confirmation. A timeout can still follow a completed server write. Next: safe
+uncertain-result recovery for staff creates/replies before another submission;
+successful hosted writes and real screen-reader checks remain open.
+
 ### Delayed-action and focus audit, 2026-10-05
 
 Workspace feedback now belongs to a committed visit/session token. Returning to
@@ -158,7 +206,8 @@ inspect narrow layouts. Stop both temporary processes after verification.
 Run `rtk proxy npm.cmd run test:admin-layout` for source/fixture regressions.
 
 Remaining: authenticated live layout confirmation, actual screen-reader testing,
-and staff-form duplicate/in-flight selection checks. Delayed-action feedback and
+and uncertain staff-write recovery. Pending duplicate/in-flight selection checks
+now pass locally as described above. Delayed-action feedback and
 focus were checked locally as described above. The same-request booking retry control
 is now implemented; see `BOOKING_RETRY_CHECKS.md`. Existing clinical review packets
 and backend authorization behavior remain unchanged.
