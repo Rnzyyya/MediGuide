@@ -14,6 +14,23 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-05, both IT expert recommendations were implemented locally.
+  Privacy & Data now has shared English/Filipino content in a public page and
+  in-place chat/booking dialog: collection, processing, providers, access,
+  device storage, optional feedback, retention limits and privacy choices.
+  Consent version is 2026-10-05; old chat consent requires fresh review, and
+  Stop chat clears consent/draft/context and invalidates late responses.
+  Preferred Time was checked through an opt-in memory-only synthetic booking,
+  lookup and cross-doctor reschedule. Reschedule prevents repeated pending saves
+  and refreshes slot availability after success. All 259 frontend tests, 310
+  backend regression tests and the build pass; phone/desktop browser checks pass.
+  No production records/accounts or deployment flags were changed. See
+  `PRIVACY_NOTICE_CHECKS.md` and `BOOKING_UX_CHECKS.md`. Publication is pending.
+  Clinic policy/privacy-contact confirmation, actual screen readers and hosted
+  write verification remain open. Cleanup has incomplete demographic/linked-record
+  coverage; the notice discloses that rather than promising full anonymization.
+  Next: audit retention-cleanup coverage locally, without running live cleanup;
+  then resume the same-request booking retry UX and independent clinical review.
 - On 2026-10-05, doctor scheduling and preferred-time selection were simplified.
   Staff enter doctor/date/start/end without a free-text label, with local
   minimum-duration validation and feedback next to the shift form. Booking and
@@ -29,8 +46,8 @@ the current doctor specialties.
   `BOOKING_UX_CHECKS.md` and `STAFF_UI_CHECKS.md` for evidence and limits.
   The prior scroll-fix deployment `FR4zuAwx3fVgc9u9nrBiJ9Ak8Zo1` was Ready on
   the production alias, with global flex-shell CSS verified in live assets.
-  Next: verify publication of this scheduling update, then resume the
-  same-request booking retry control. Real screen-reader testing, hosted write
+  Scheduling deployment `HSUbdbz4e5tRvpNPUYTUmymrowQJ` was Ready on the production
+  alias and live time choices were verified read-only. Real screen-reader testing, hosted write
   verification, and independent clinical review remain open.
 - On 2026-10-05, the reported staff-page scroll failure was reproduced on a
   direct Doctors URL with synthetic records: the shared `.page` flex shell

@@ -1,0 +1,26 @@
+.privacy-details { max-width: 820px; margin: 0 auto; line-height: 1.65; color: var(--color-neutral-800); font-size: 14px; overflow-wrap: anywhere; }
+.privacy-details section { margin-top: 24px; }
+.privacy-details h2, .privacy-details h3 { font-size: 16px; margin: 0 0 8px; color: var(--color-neutral-900); }
+.privacy-details p { margin: 8px 0 0; }
+.privacy-details a { color: var(--color-primary-dark); }
+.privacy-details section > a { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.privacy-details__language { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.privacy-details__language label { display: flex; align-items: center; gap: 8px; }
+.privacy-details select { min-height: 44px; padding: 8px; border: 1px solid var(--color-neutral-300); border-radius: 6px; background: white; }
+.privacy-details__review { border-top: 1px solid var(--color-neutral-200); padding-top: 16px; color: var(--color-neutral-600); }
+.privacy-dialog { padding: 0; width: min(820px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); border: 1px solid var(--color-neutral-300); border-radius: 8px; background: white; color: var(--color-neutral-900); }
+.privacy-dialog[open] { display: flex; flex-direction: column; }
+.privacy-dialog::backdrop { background: #0008; }
+.privacy-dialog header, .privacy-dialog footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; padding: 12px 16px; border-bottom: 1px solid var(--color-neutral-200); }
+.privacy-dialog h2 { margin: 0; font-size: 18px; }
+.privacy-dialog header button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 6px; background: var(--color-neutral-100); cursor: pointer; }
+.privacy-dialog__content { padding: 16px; overflow-y: auto; min-height: 0; }
+.privacy-dialog footer { border-top: 1px solid var(--color-neutral-200); border-bottom: 0; }
+.privacy-dialog footer button, .privacy-text-button { min-height: 44px; padding: 8px 12px; border: 1px solid var(--color-neutral-300); border-radius: 6px; background: white; color: var(--color-primary-dark); cursor: pointer; }
+.privacy-header-button { display: grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px; border: 1px solid #ffffff80; border-radius: 6px; background: #ffffff20; color: white; cursor: pointer; }
+.appointment-header .privacy-header-button { margin-left: auto; }
+.privacy-page .page__content { overflow-y: auto; min-height: 0; }
+.privacy-page h1 { font-size: 24px; margin: 0 0 20px; }
+.privacy-details :focus-visible, .privacy-dialog button:focus-visible, .privacy-text-button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.privacy-header-button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+@media (max-width: 480px) { .chat-header { gap: 8px; } .chat-header__icon { display: none; } .chat-header__title { font-size: 16px; } }

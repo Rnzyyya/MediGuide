@@ -19,6 +19,7 @@ const Home = lazy(() => import('./pages/Home'))
 const Chat = lazy(() => import('./pages/Chat'))
 const Map = lazy(() => import('./pages/Map'))
 const Appointments = lazy(() => import('./pages/Appointments'))
+const Privacy = lazy(() => import('./pages/Privacy'))
 const ClinicAdmin = lazy(() => import('./pages/ClinicAdmin'))
 
 function RouteLoading() {
@@ -106,6 +107,7 @@ function App() {
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
           <Route path="/chat" element={<Chat />} />
+          <Route path="/privacy" element={<Privacy />} />
           <Route element={<PatientOnlyRoute />}>
             <Route path="/appointments" element={<Appointments />} />
           </Route>

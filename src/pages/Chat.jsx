@@ -5,6 +5,8 @@ import Message from '../components/Message'
 import TypingIndicator from '../components/TypingIndicator'
 import ChatBookingReviewDialog from '../components/ChatBookingReviewDialog'
 import ChatAssessmentFeedback from '../components/ChatAssessmentFeedback'
+import PrivacyDialog from '../components/PrivacyDialog'
+import { consentStorage, hasChatConsent as readChatConsent, rememberChatConsent, forgetChatConsent } from '../services/chatPrivacy'
 import { sendMessageToAPI } from '../services/chatEngine'
 import { createAppointmentPrefill, createChatBookingDraft } from '../services/chatBookingHandoff'
 import { createChatFeedbackContext } from '../services/chatFeedback'
@@ -29,7 +31,6 @@ const GREETING_MESSAGE =
   'Tell me what orthopedic symptom you are experiencing today.'
 
 const INITIAL_STATE = { stage: 'ASK_SYMPTOMS' }
-const CHAT_CONSENT_KEY = 'orthoguide_chat_privacy_consent_v1'
 const BACKEND_WAKE_TIMEOUT = 65000
 
 function Chat() {
@@ -42,8 +43,9 @@ function Chat() {
   const [conversationState, setConversationState] = useState({ ...INITIAL_STATE })
   const [bookingDraft, setBookingDraft] = useState(null)
   const [announcement, setAnnouncement] = useState(null)
+  const [privacyOpen, setPrivacyOpen] = useState(false)
   const [hasChatConsent, setHasChatConsent] = useState(
-    () => window.localStorage.getItem(CHAT_CONSENT_KEY) === 'accepted',
+    () => readChatConsent(consentStorage(window)),
   )
   const messagesEndRef = useRef(null)
   const requestVersion = useRef(0)
@@ -259,9 +261,24 @@ function Chat() {
   }
 
   const handleAcceptChatConsent = () => {
-    window.localStorage.setItem(CHAT_CONSENT_KEY, 'accepted')
+    rememberChatConsent(consentStorage(window))
     focusAfterConsentRef.current = true
     setHasChatConsent(true)
+  }
+
+  const handleWithdrawChatConsent = () => {
+    forgetChatConsent(consentStorage(window))
+    requestVersion.current += 1
+    pendingRef.current = false
+    setIsLoading(false)
+    setInput('')
+    setMessageList([])
+    setAnnouncement(null)
+    setConversationState({ ...INITIAL_STATE })
+    setBookingDraft(null)
+    setChips(null)
+    setHasChatConsent(false)
+    setPrivacyOpen(false)
   }
 
   const showChips = chips && chips.length > 0 && !isLoading
@@ -281,6 +298,7 @@ function Chat() {
           <MessageCircle size={24} aria-hidden="true" />
         </div>
         <h1 className="chat-header__title">Orthopedic Chatbot</h1>
+        <button type="button" className="privacy-header-button" onClick={() => setPrivacyOpen(true)} aria-label="Privacy & Data" title="Privacy & Data"><ShieldCheck size={20} aria-hidden="true" /></button>
         <select className="chat-language" aria-label="Reply language" value={language} disabled={isLoading} onChange={(event) => setLanguage(event.target.value)}>
           <option value="">Auto</option>
           <option value="english">English</option>
@@ -323,6 +341,8 @@ function Chat() {
               general, non-diagnostic orthopedic guidance. Do not include
               passwords, ID numbers, or details you do not want processed.
             </p>
+            <p>Your text and conversation context may be sent to the hosted service. Chat history stays in page memory; bookings, clinic messages, uploads and optional feedback have separate storage. Read the full notice before choosing.</p>
+            <button type="button" onClick={() => setPrivacyOpen(true)}>Read Privacy &amp; Data</button>
             <p>
               The chatbot is not a medical diagnosis or emergency service. For
               severe symptoms, injury, numbness, weakness, fever, or loss of
@@ -463,6 +483,7 @@ function Chat() {
         onCancel={() => setBookingDraft(null)}
         onContinue={continueToBooking}
       />
+      <PrivacyDialog open={privacyOpen} onClose={() => setPrivacyOpen(false)} language={language} onWithdraw={hasChatConsent ? handleWithdrawChatConsent : undefined} />
     </div>
   )
 }

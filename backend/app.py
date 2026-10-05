@@ -2509,7 +2509,7 @@ PATIENT_STATUS_TRANSITIONS = {
     "pending": {"cancelled"},
     "confirmed": {"cancelled"},
 }
-PRIVACY_NOTICE_VERSION = "2026-07-26"
+PRIVACY_NOTICE_VERSION = "2026-10-05"
 ACCESS_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 DOCTOR_SPECIALTIES = {"Physician", "Orthopedic Specialist"}
 

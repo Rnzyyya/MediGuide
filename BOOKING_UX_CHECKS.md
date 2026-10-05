@@ -1,5 +1,47 @@
 # Booking UX checks
 
+## IT expert workflow checks: 2026-10-05
+
+Reschedule now locks synchronously before sending a request, disables doctor,
+date/time and Save/Close controls while pending, and refreshes both appointment
+records and schedule availability after success. Selection must still belong to
+the displayed available shift/time group before sending. A refresh failure is
+reported as a saved change with incomplete refresh, not a failed save.
+
+An explicit `workflow` mode was added to the loopback fixture. It accepts only
+the documented synthetic patient, holds one record in memory and connects to no
+database. Default fixture mode remains read-only. Workflow mode cannot be combined
+with booking-fault/idempotency modes; it is a UI contract fixture, not a substitute
+for Flask, database transactions or hosted idempotency verification.
+
+Browser workflow: choose Synthetic UI Doctor at 10:00 AM; enter Synthetic UI
+Patient, birth date 2000-01-01, mobile 09170000001 and complaint Synthetic UI check;
+Review retains that exact doctor/date/time. Opening/closing privacy preserves
+Review. With fresh consent, Send Request shows the synthetic access code and
+pending appointment. Reschedule to Synthetic Doctor B at 2:30 PM updates the
+record; reloading its lookup returns the changed doctor/time. In new booking
+choices, 10:00 AM for the original doctor is available and 2:30 PM for the new
+doctor is excluded. Mobile time selection is visibly checked; no browser console
+errors were recorded. No real appointment or account was changed.
+
+Three workflow checks cover exact create/lookup/reschedule payloads, slot release/
+reservation, per-run isolation, forbidden origins and non-synthetic/unauthorized/
+booked/off-grid/malformed-time rejection, plus source guards for duplicate saves
+and schedule refresh. All 259 frontend tests, 310 backend regression tests and the
+build pass. The real backend reschedule integrity tests are separate from fixture
+tests. Production write workflows, screen-reader testing and clinical review remain
+open. See `PRIVACY_NOTICE_CHECKS.md` for the expanded notice and retention limits.
+
+To reproduce only the synthetic browser success workflow:
+
+```powershell
+rtk proxy node scripts/booking-accessibility-fixture.mjs workflow
+```
+
+Use the isolated preview environment described below, with API and Supabase URL
+pointed at loopback and booking idempotency disabled. Never use real patient data
+in the fixture. `FIXTUREONLY` is a fabricated lookup value, not a live credential.
+
 ## Preferred time simplification: 2026-10-05
 
 Booking and rescheduling share one native radio picker grouped by doctor/shift.

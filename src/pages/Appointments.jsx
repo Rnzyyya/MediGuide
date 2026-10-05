@@ -22,6 +22,7 @@ import {
   Phone,
   RefreshCw,
   Send,
+  ShieldCheck,
   Stethoscope,
   Upload,
   User,
@@ -45,6 +46,7 @@ import { PARTNER_CLINIC } from '../services/facilityService'
 import { bookingFailureOutcome, createBookingRequestKey, createBookingSubmissionGuard } from '../services/bookingSubmission'
 import config from '../config'
 import AppointmentTimePicker from '../components/AppointmentTimePicker'
+import PrivacyDialog from '../components/PrivacyDialog'
 import {
   appointmentTimeGroups,
   bookingStepError,
@@ -205,6 +207,7 @@ function readScheduleCache() {
 }
 
 function Appointments() {
+  const [privacyOpen, setPrivacyOpen] = useState(false)
   const [timeNow, setTimeNow] = useState(() => new Date())
   useEffect(() => {
     const timer = window.setInterval(() => setTimeNow(new Date()), 30000)
@@ -244,6 +247,8 @@ function Appointments() {
   const appointmentContentRef = useRef(null)
   const errorRef = useRef(null)
   const [editingAppointmentId, setEditingAppointmentId] = useState('')
+  const [reschedulingId, setReschedulingId] = useState('')
+  const reschedulePendingRef = useRef(false)
   const [rescheduleForm, setRescheduleForm] = useState({
     schedule_id: '',
     doctor_id: '',
@@ -645,6 +650,7 @@ function Appointments() {
   }
 
   function startReschedule(appointment) {
+    if (reschedulePendingRef.current) return
     setEditingAppointmentId(appointment.id)
     setRescheduleForm({
       schedule_id: '',
@@ -655,6 +661,7 @@ function Appointments() {
   }
 
   async function saveReschedule(appointmentId) {
+    if (reschedulePendingRef.current) return
     setError('')
     setStatusMessage('')
     try {
@@ -664,6 +671,11 @@ function Appointments() {
       if (!rescheduleForm.preferred_time) {
         throw new Error('Choose your preferred appointment time.')
       }
+      if (!rescheduleTimeGroups.some(({ shift, times }) => shift.id === rescheduleForm.schedule_id && times.includes(rescheduleForm.preferred_time))) {
+        throw new Error('That time is no longer available. Choose another time.')
+      }
+      reschedulePendingRef.current = true
+      setReschedulingId(appointmentId)
       await updateAppointment(appointmentId, {
         schedule_id: rescheduleForm.schedule_id,
         preferred_time: rescheduleForm.preferred_time.length === 5
@@ -672,9 +684,18 @@ function Appointments() {
       }, { accessCode: lookupAccessCode })
       setEditingAppointmentId('')
       setStatusMessage('Reschedule request sent.')
-      await refreshAppointments(lookupContact)
+      const results = await Promise.allSettled([
+        refreshAppointments(lookupContact),
+        listSchedules({ availableOnly: true }).then((data) => setSchedules(data.schedules || [])),
+      ])
+      if (results.some((result) => result.status === 'rejected')) {
+        setStatusMessage('Reschedule request saved, but some details could not refresh. Load your appointment again before making another change.')
+      }
     } catch (err) {
       setError(err.message)
+    } finally {
+      reschedulePendingRef.current = false
+      setReschedulingId('')
     }
   }
 
@@ -757,6 +778,7 @@ function Appointments() {
           <h1>Appointments</h1>
           <p>Book orthopedic care and stay connected with AIC Health Hub San Pablo.</p>
         </div>
+        <button type="button" className="privacy-header-button" onClick={() => setPrivacyOpen(true)} aria-label="Privacy & Data" title="Privacy & Data"><ShieldCheck size={20} aria-hidden="true" /></button>
       </header>
 
       <div className="appointment-content" ref={appointmentContentRef}>
@@ -1222,12 +1244,12 @@ function Appointments() {
                 service should process it.
               </p>
               <p>
-                Use your private access code to retrieve the record. Completed,
-                cancelled, or declined appointment data is marked for deletion or
-                anonymization after 12 months, unless the clinic must retain it longer
-                for a lawful purpose. You may contact AIC Health Hub San Pablo to request
-                access, correction, or deletion where applicable.
+                Use your private access code to retrieve the record. Closed appointments
+                are marked for staff-run retention cleanup after 12 months, not automatic
+                deletion. Archiving does not erase records. Contact the clinic about
+                access, correction or deletion and separate patient-record retention.
               </p>
+              <button type="button" className="privacy-text-button" onClick={() => setPrivacyOpen(true)}>Read Privacy &amp; Data</button>
               <label className="privacy-consent">
                 <input
                   type="checkbox"
@@ -1394,6 +1416,7 @@ function Appointments() {
                     <div className="reschedule-box">
                       <select
                         aria-label="Doctor"
+                        disabled={Boolean(reschedulingId)}
                         value={rescheduleForm.doctor_id}
                         onChange={(event) => setRescheduleForm((current) => ({
                           ...current,
@@ -1412,6 +1435,7 @@ function Appointments() {
                       <input
                         type="date"
                         aria-label="Appointment date"
+                        disabled={Boolean(reschedulingId)}
                         min={todayValue()}
                         value={rescheduleForm.preferred_date}
                         onChange={(event) => setRescheduleForm((current) => ({
@@ -1425,16 +1449,17 @@ function Appointments() {
                         groups={rescheduleTimeGroups}
                         doctors={doctors}
                         value={rescheduleForm}
+                        disabled={Boolean(reschedulingId)}
                         onChange={(shift, time) => setRescheduleForm((current) => selectAppointmentTime(current, shift, time))}
                         formatTime={timeLabel}
                         emptyMessage={!rescheduleForm.preferred_date ? 'Choose a date to see available times.' : 'No available times for this date. Choose another date or doctor.'}
                       />
                       <div className="appointment-actions">
-                        <button type="button" onClick={() => saveReschedule(appointment.id)}>
-                          <CalendarCheck size={16} aria-hidden="true" />
-                          Save
+                        <button type="button" disabled={Boolean(reschedulingId)} aria-busy={reschedulingId === appointment.id} onClick={() => saveReschedule(appointment.id)}>
+                          {reschedulingId === appointment.id ? <Loader2 size={16} className="spinning" aria-hidden="true" /> : <CalendarCheck size={16} aria-hidden="true" />}
+                          {reschedulingId === appointment.id ? 'Saving...' : 'Save'}
                         </button>
-                        <button type="button" onClick={() => setEditingAppointmentId('')}>
+                        <button type="button" disabled={Boolean(reschedulingId)} onClick={() => setEditingAppointmentId('')}>
                           <XCircle size={16} aria-hidden="true" />
                           Close
                         </button>
@@ -1527,6 +1552,7 @@ function Appointments() {
         </section>
         )}
       </div>
+      <PrivacyDialog open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
     </div>
   )
 }

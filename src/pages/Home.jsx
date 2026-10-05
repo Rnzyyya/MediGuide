@@ -1,4 +1,5 @@
 import { Bone, Building2, CalendarCheck, CalendarDays, ClipboardList, MessageCircle } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useAdminSessionStatus } from '../hooks/useCustomHooks'
 import './pages.css'
 
@@ -88,6 +89,7 @@ function Home() {
             professional consultation. It provides general guidance only and protects user privacy by
             avoiding unnecessary personal data collection.
           </p>
+          <Link to="/privacy">Privacy &amp; Data</Link>
         </section>
       </div>
     </div>

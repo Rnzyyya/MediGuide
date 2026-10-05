@@ -1,13 +1,16 @@
 // Loopback-only booking UI fixture. Optional faults never save a request.
 import http from 'node:http'
 import { pathToFileURL } from 'node:url'
+import { bookingWorkflow } from './booking-workflow-fixture.mjs'
 
-export function createBookingFixture({ failure = '', delayMs = 35000, requireKey = false } = {}) {
+export function createBookingFixture({ failure = '', delayMs = 35000, requireKey = false, workflow = false } = {}) {
   if (!['', 'slot', 'timeout', 'incomplete', 'server', 'rate-limit'].includes(failure)) {
     throw new Error('Unknown booking fixture failure')
   }
   let slotUnavailable = false
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date())
+  if (workflow && (failure || requireKey)) throw new Error('Workflow cannot be combined with fault/keyed modes')
+  const runWorkflow = workflow ? bookingWorkflow(today) : null
   return http.createServer((request, response) => {
     const origin = request.headers.origin
     response.setHeader('Content-Type', 'application/json')
@@ -17,9 +20,10 @@ export function createBookingFixture({ failure = '', delayMs = 35000, requireKey
     }
     response.setHeader('Access-Control-Allow-Origin', origin || 'http://127.0.0.1:5176')
     response.setHeader('Access-Control-Allow-Headers', 'Content-Type, Idempotency-Key, X-Appointment-Access-Code')
-    response.setHeader('Access-Control-Allow-Methods', failure ? 'GET, POST, OPTIONS' : 'GET, OPTIONS')
+    response.setHeader('Access-Control-Allow-Methods', workflow ? 'GET, POST, PATCH, OPTIONS' : failure ? 'GET, POST, OPTIONS' : 'GET, OPTIONS')
     if (request.method === 'OPTIONS') return response.writeHead(204).end()
     const path = new URL(request.url, 'http://127.0.0.1').pathname
+    if (runWorkflow?.(request, response, path)) return
     if (failure && request.method === 'POST' && path === '/api/appointments') {
       request.resume()
       if (requireKey && !/^v1\.[1-9]\d{9}\.[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(request.headers['idempotency-key'] || '')) {
@@ -67,9 +71,10 @@ export function createBookingFixture({ failure = '', delayMs = 35000, requireKey
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const failure = process.argv[2] || ''
+  const workflow = process.argv[2] === 'workflow'
+  const failure = workflow ? '' : process.argv[2] || ''
   const requireKey = process.argv[3] === 'keyed'
-  createBookingFixture({ failure, requireKey }).listen(5000, '127.0.0.1', () => {
-    console.log(`Booking fixture (${failure || 'read-only'}${requireKey ? ', keyed' : ''}): http://127.0.0.1:5000 (Ctrl+C to stop)`)
+  createBookingFixture({ failure, requireKey, workflow }).listen(5000, '127.0.0.1', () => {
+    console.log(`Booking fixture (${workflow ? 'synthetic memory-only workflow' : failure || 'read-only'}${requireKey ? ', keyed' : ''}): http://127.0.0.1:5000 (Ctrl+C to stop)`)
   })
 }

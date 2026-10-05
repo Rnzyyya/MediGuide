@@ -9,6 +9,8 @@
     "preview": "vite preview",
     "test:chat": "node --test scripts/test-chat.mjs",
     "test:appointments": "node --test scripts/test-appointments.mjs",
+    "test:booking-workflow": "node --test scripts/test-booking-workflow.mjs",
+    "test:privacy": "node --test scripts/test-privacy.mjs",
     "test:insights": "node --test scripts/test-insights.mjs",
     "test:admin-session": "node --test scripts/test-admin-session.mjs",
     "test:admin-layout": "node --test scripts/test-admin-layout.mjs",
