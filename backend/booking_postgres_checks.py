@@ -1,4 +1,4 @@
-"""Real booking transactions in a disposable, loopback-only PostgreSQL cluster.
+"""Real booking and retention transactions in a disposable local PostgreSQL cluster.
 
 No external DSN is accepted. Run explicitly; ordinary unit discovery does not
 start a database. Supabase Auth/Storage and hosted deployment are not tested.
@@ -193,7 +193,7 @@ class BookingPostgresChecks(unittest.TestCase):
     def setUp(self):
         with self.connect() as connection:
             with connection.cursor() as cursor:
-                cursor.execute("truncate booking_request_receipts, appointments, patient_profiles, doctors cascade")
+                cursor.execute("truncate booking_request_receipts, appointments, patient_profiles, doctors, chatbot_feedback, audit_logs cascade")
                 cursor.execute("insert into doctors(name) values('Synthetic Concurrency Doctor') returning id")
                 self.doctor = str(cursor.fetchone()["id"])
                 cursor.execute("""
@@ -398,6 +398,140 @@ class BookingPostgresChecks(unittest.TestCase):
                     with self.assertRaises(psycopg2.errors.InsufficientPrivilege):
                         cursor.execute("select * from public.booking_request_receipts")
                 connection.rollback()
+
+    def retention_request(self, method="GET", token=None):
+        user = {"id": str(uuid4()), "clinic_role": "super_admin", "email": "synthetic@example.invalid"}
+        with patch.object(self.api, "authenticate_admin_request", return_value=(user, None)), self.api.app.test_client() as client:
+            return client.open("/api/privacy/retention-cleanup", method=method,
+                               json={"confirm": True, "preview_token": token} if token else None)
+
+    def seed_retention_records(self):
+        status, booking, _ = self.post()
+        self.assertEqual(status, 201)
+        appointment_id = booking["appointment"]["id"]
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""update appointments set status='completed',
+                    retention_until=current_date-1, previous_doctor_name='Synthetic Previous Doctor',
+                    archive_reason='Synthetic private reason', clinic_reply='Synthetic private reply'
+                    where id=%s returning patient_id""", (appointment_id,))
+                patient_id = str(cursor.fetchone()["patient_id"])
+                cursor.execute("insert into clinic_messages(appointment_id,sender,message) values(%s,'clinic','Synthetic private message')", (appointment_id,))
+                cursor.execute("""insert into appointment_documents(appointment_id,document_type,
+                    original_name,storage_path,mime_type,file_size)
+                    values(%s,'doctor_referral','synthetic.pdf','synthetic/private.pdf','application/pdf',10)""", (appointment_id,))
+                cursor.execute("""insert into patient_encounters(patient_id,appointment_id,doctor_id,clinical_notes)
+                    values(%s,%s,%s,'Synthetic retained clinical note')""", (patient_id, appointment_id, self.doctor))
+                cursor.execute("""insert into chatbot_feedback(rating,language,response_source,retention_until)
+                    values('helpful','english','flask',current_date-1),
+                          ('helpful','english','flask',current_date+1)""")
+                cursor.execute("select * from patient_profiles where id=%s", (patient_id,))
+                profile = dict(cursor.fetchone())
+        return appointment_id, profile
+
+    def test_retention_redacts_booking_but_preserves_clinical_profile_and_links(self):
+        appointment_id, profile = self.seed_retention_records()
+        preview = self.retention_request()
+        self.assertEqual(preview.status_code, 200)
+        self.assertEqual(preview.json["appointments"], 1)
+        self.assertEqual(preview.json["chatbot_feedback"], 1)
+        with patch.object(self.api, "delete_stored_appointment_documents") as storage:
+            response = self.retention_request("POST", preview.json["preview_token"])
+        self.assertEqual(response.status_code, 200, response.json)
+        storage.assert_called_once_with(["synthetic/private.pdf"])
+        self.assertEqual(response.json["redacted_appointments"], 1)
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("select * from appointments where id=%s", (appointment_id,))
+                row = cursor.fetchone()
+                self.assertEqual(row["patient_name"], "Deleted record")
+                self.assertEqual(str(row["patient_id"]), str(profile["id"]))
+                for field in ("email", "previous_doctor_name", "archive_reason", "clinic_reply", "access_code_hash", "retention_until"):
+                    self.assertIsNone(row[field], field)
+                cursor.execute("select * from patient_profiles where id=%s", (profile["id"],))
+                self.assertEqual(dict(cursor.fetchone()), profile)
+                cursor.execute("select clinical_notes, appointment_id from patient_encounters where patient_id=%s", (profile["id"],))
+                encounter = cursor.fetchone()
+                self.assertEqual(encounter["clinical_notes"], "Synthetic retained clinical note")
+                self.assertEqual(str(encounter["appointment_id"]), appointment_id)
+                for table in ("clinic_messages", "appointment_documents"):
+                    cursor.execute(f"select count(*) as total from {table}")
+                    self.assertEqual(cursor.fetchone()["total"], 0)
+                cursor.execute("select count(*) as total from chatbot_feedback where retention_until > current_date")
+                self.assertEqual(cursor.fetchone()["total"], 1)
+                cursor.execute("select details from audit_logs where action='retention_cleanup'")
+                audit = cursor.fetchall()
+                self.assertEqual(len(audit), 1)
+                self.assertEqual(audit[0]["details"]["deleted_messages"], 1)
+        self.assertEqual(self.retention_request().json["appointments"], 0)
+        with patch.object(self.api, "delete_stored_appointment_documents") as storage:
+            empty = self.retention_request()
+            self.assertEqual(self.retention_request("POST", empty.json["preview_token"]).status_code, 200)
+            storage.assert_not_called()
+
+    def test_retention_changed_message_rejects_stale_preview(self):
+        appointment_id, _ = self.seed_retention_records()
+        preview = self.retention_request().json
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("insert into clinic_messages(appointment_id,sender,message) values(%s,'clinic','Synthetic additional message')", (appointment_id,))
+        with patch.object(self.api, "delete_stored_appointment_documents") as storage:
+            response = self.retention_request("POST", preview["preview_token"])
+        self.assertEqual(response.status_code, 409)
+        storage.assert_not_called()
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("select patient_name from appointments where id=%s", (appointment_id,))
+                self.assertEqual(cursor.fetchone()["patient_name"], self.payload["patient_name"])
+
+    def test_retention_provider_failure_rolls_back_database_and_feedback(self):
+        appointment_id, _ = self.seed_retention_records()
+        preview = self.retention_request().json
+        with patch.object(self.api, "delete_stored_appointment_documents", side_effect=RuntimeError("Synthetic storage failure")):
+            response = self.retention_request("POST", preview["preview_token"])
+        self.assertEqual(response.status_code, 500)
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("select patient_name from appointments where id=%s", (appointment_id,))
+                self.assertEqual(cursor.fetchone()["patient_name"], self.payload["patient_name"])
+                for table, expected in (("chatbot_feedback", 2), ("clinic_messages", 1), ("appointment_documents", 1)):
+                    cursor.execute(f"select count(*) as total from {table}")
+                    self.assertEqual(cursor.fetchone()["total"], expected)
+
+    def test_retention_excludes_open_and_unexpired_closed_bookings(self):
+        appointment_id, _ = self.seed_retention_records()
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("update appointments set status='pending' where id=%s", (appointment_id,))
+        self.assertEqual(self.retention_request().json["appointments"], 0)
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("update appointments set status='completed',retention_until=current_date+1 where id=%s", (appointment_id,))
+        preview = self.retention_request().json
+        self.assertEqual(preview["appointments"], 0)
+        with patch.object(self.api, "delete_stored_appointment_documents") as storage:
+            self.assertEqual(self.retention_request("POST", preview["preview_token"]).status_code, 200)
+            storage.assert_not_called()
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("select patient_name from appointments where id=%s", (appointment_id,))
+                self.assertEqual(cursor.fetchone()["patient_name"], self.payload["patient_name"])
+
+    def test_retention_audit_failure_rolls_back_sql_after_storage_request(self):
+        appointment_id, _ = self.seed_retention_records()
+        preview = self.retention_request().json
+        with patch.object(self.api, "delete_stored_appointment_documents") as storage, \
+             patch.object(self.api, "write_audit_log", side_effect=RuntimeError("Synthetic audit failure")):
+            response = self.retention_request("POST", preview["preview_token"])
+        self.assertEqual(response.status_code, 500)
+        # SQL rollback cannot undo a provider deletion; the confirmation discloses this.
+        storage.assert_called_once_with(["synthetic/private.pdf"])
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("select patient_name from appointments where id=%s", (appointment_id,))
+                self.assertEqual(cursor.fetchone()["patient_name"], self.payload["patient_name"])
+                cursor.execute("select count(*) as total from appointment_documents")
+                self.assertEqual(cursor.fetchone()["total"], 1)
 
 
 def run(binary_directory):

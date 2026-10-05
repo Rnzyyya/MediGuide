@@ -2431,6 +2431,10 @@
 .delete-record-dialog p { font-size: 14px; line-height: 1.5; margin: 0 0 16px; }
 .delete-record-dialog__actions { display: flex; justify-content: flex-end; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
 .delete-record-dialog [role="alert"] { color: #b42318; margin-top: 12px; }
+.retention-preview-counts { margin-bottom: 16px; }
+.retention-preview-counts > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 8px; }
+.retention-preview-counts dt { overflow-wrap: anywhere; font-size: 14px; }
+.retention-preview-counts dd { flex-shrink: 0; font-weight: 700; }
 .booking-recovery {
   margin-bottom: 16px;
   padding: 16px;

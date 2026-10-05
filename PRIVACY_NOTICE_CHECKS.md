@@ -70,10 +70,13 @@ Existing clinic contacts are not represented as a confirmed designated privacy
 officer. The clinic must confirm its operating policy, authorized privacy contact,
 clinical-record retention requirements and handling of rights requests.
 
-Current retention cleanup removes selected appointment identifiers and related
-threads/uploads; it does not cover every newer demographic/HMO field or all linked
-patient/encounter/audit records. Do not describe it as full anonymization. Audit
-and test cleanup coverage locally before changing it or running live cleanup.
+The retention audit now adds a super-admin-only, aggregate preview and explicit
+confirmation, a bounded batch and stale-preview rejection. It also redacts the
+missed previous-doctor name and archive reason on eligible bookings. Patient
+profiles (including demographic/HMO details), clinical records, audit history,
+provider backups and their links are deliberately retained. This is booking-data
+cleanup, not full anonymization. See `RETENTION_CLEANUP_CHECKS.md` for verification
+and limitations. No live cleanup was run.
 
 Primary transparency guidance consulted:
 [NPC: Right to be informed](https://privacy.gov.ph/the-right-to-be-informed/),

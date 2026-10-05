@@ -43,6 +43,11 @@ export function createAdminLayoutFixture() {
       '/api/staff/requests': { requests: [] },
       '/api/appointments': { appointments: [], has_more: false },
       '/api/patients': { patients: [], has_more: false },
+      '/api/privacy/retention-cleanup': {
+        appointments: 2, documents: 1, messages: 3, chatbot_feedback: 2,
+        linked_patient_profiles_retained: 1, more_appointments: true, more_feedback: false,
+        preview_token: 'a'.repeat(64), scope: 'booking_details_only',
+      },
       '/api/schedules': { schedules: Array.from({ length: 18 }, (_, index) => ({
         id: `layout-shift-${index}`, doctor_id: doctors[index % 4].id,
         doctor_name: doctors[index % 4].name, schedule_date: '2026-10-05',

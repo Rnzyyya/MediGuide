@@ -14,6 +14,20 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-05, retention cleanup was audited and hardened locally. Super admins
+  review aggregate counts and type CLEANUP before mutation; other staff cannot
+  access the preview or cleanup. Signed snapshots reject changed records, batches
+  are bounded to 100 closed bookings/1,000 feedback rows, and only previewed child
+  rows are removed. Previous-doctor names and archive reasons are now redacted.
+  Patient profiles, clinical records, audit history/backups and their links remain;
+  this is not anonymization. Failed/uncertain responses require a fresh preview.
+  264 frontend checks, 323 backend tests, the build and 17 isolated PostgreSQL
+  checks pass. Local browser checks verify typed confirmation, rejected writes,
+  focus restoration and 320px scrolling. No live cleanup/account change occurred.
+  See `RETENTION_CLEANUP_CHECKS.md` for scope and storage/SQL transaction limits.
+  Publication verification is pending. Next: same-request booking retry UX;
+  clinic policy approval and independent clinical review remain open.
+
 - On 2026-10-05, both IT expert recommendations were implemented locally.
   Privacy & Data now has shared English/Filipino content in a public page and
   in-place chat/booking dialog: collection, processing, providers, access,

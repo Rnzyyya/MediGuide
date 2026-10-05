@@ -34,6 +34,7 @@ from booking_idempotency import (
     BookingRetryError, enabled as booking_idempotency_enabled,
     prepare_receipt, lock_and_find_receipt, save_receipt,
 )
+from retention_cleanup import read_batch, preview_result, preview_token, clean_batch
 
 
 load_dotenv()
@@ -4222,81 +4223,33 @@ def delete_appointment(appointment_id):
         return jsonify({"error": "Unable to permanently delete appointment"}), 500
 
 
-@app.route("/api/privacy/retention-cleanup", methods=["POST"])
+@app.route("/api/privacy/retention-cleanup", methods=["GET", "POST"])
 @require_super_admin
 def cleanup_expired_retention_records():
+    data = request.get_json(silent=True) if request.method == "POST" else None
+    if request.method == "POST" and (
+        not isinstance(data, dict) or data.get("confirm") is not True
+        or not isinstance(data.get("preview_token"), str)
+        or not re.fullmatch(r"[0-9a-f]{64}", data["preview_token"])
+    ):
+        return jsonify({"error": "Review the cleanup preview and explicitly confirm first.", "code": "cleanup_confirmation_required"}), 400
+    secret = access_code_pepper()
+    if not secret:
+        return jsonify({"error": "Retention preview is unavailable", "code": "cleanup_unavailable"}), 503
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
-                cursor.execute("""
-                    delete from chatbot_feedback
-                    where retention_until <= current_date
-                """)
-                deleted_chatbot_feedback = cursor.rowcount
-
-                cursor.execute("""
-                    select id
-                    from appointments
-                    where retention_until is not null
-                      and retention_until <= current_date
-                      and status in ('cancelled', 'declined', 'completed')
-                    for update
-                """)
-                appointment_ids = [str(row["id"]) for row in cursor.fetchall()]
-
-                if not appointment_ids:
-                    return jsonify({
-                        "anonymized_appointments": 0,
-                        "deleted_messages": 0,
-                        "deleted_documents": 0,
-                        "deleted_chatbot_feedback": deleted_chatbot_feedback,
-                    })
-
-                cursor.execute("""
-                    select storage_path from appointment_documents
-                    where appointment_id = any(%s::uuid[])
-                """, (appointment_ids,))
-                storage_paths = [row["storage_path"] for row in cursor.fetchall()]
-                if storage_paths:
-                    delete_stored_appointment_documents(storage_paths)
-                cursor.execute("""
-                    delete from appointment_documents
-                    where appointment_id = any(%s::uuid[])
-                """, (appointment_ids,))
-                deleted_documents = cursor.rowcount
-
-                cursor.execute("""
-                    delete from clinic_messages
-                    where appointment_id = any(%s::uuid[])
-                    returning id
-                """, (appointment_ids,))
-                deleted_messages = cursor.rowcount
-
-                cursor.execute("""
-                    update appointments
-                    set patient_name = 'Deleted record',
-                        contact_number = 'Deleted',
-                        email = null,
-                        concern = 'Deleted per retention policy',
-                        symptom_description = null,
-                        attachment_url = null,
-                        clinic_reply = null,
-                        access_code_hash = null,
-                        retention_until = null,
-                        updated_at = now()
-                    where id = any(%s::uuid[])
-                    returning id
-                """, (appointment_ids,))
-                anonymized_appointments = cursor.rowcount
-
-        return jsonify({
-            "anonymized_appointments": anonymized_appointments,
-            "deleted_messages": deleted_messages,
-            "deleted_documents": deleted_documents,
-            "deleted_chatbot_feedback": deleted_chatbot_feedback,
-        })
-    except Exception as exc:
-        logging.exception("Retention cleanup failed: %s", exc)
+                batch = read_batch(cursor, lock=request.method == "POST")
+                if request.method == "GET":
+                    return jsonify(preview_result(batch, secret))
+                if not hmac.compare_digest(data["preview_token"], preview_token(batch, secret)):
+                    return jsonify({"error": "Eligible records changed. Review a fresh preview before cleanup.", "code": "cleanup_preview_changed"}), 409
+                result = clean_batch(cursor, batch, delete_stored_appointment_documents)
+                if any(result.values()):
+                    write_audit_log(cursor, "retention_cleanup", "privacy", None, result)
+        return jsonify({**result, "scope": "booking_details_only", "clinical_records_retained": True})
+    except Exception:
+        logging.exception("Retention cleanup failed")
         return jsonify({"error": "Unable to run retention cleanup"}), 500
 
 

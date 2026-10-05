@@ -315,11 +315,15 @@ export function sendClinicMessage(payload, { admin = false, accessCode = '' } = 
   })
 }
 
-export function cleanupExpiredAppointmentData() {
+export function previewRetentionCleanup() {
+  return request('/api/privacy/retention-cleanup', { admin: true, cache: 'no-store' })
+}
+
+export function cleanupExpiredAppointmentData(previewToken) {
   return request('/api/privacy/retention-cleanup', {
     admin: true,
     method: 'POST',
-    body: JSON.stringify({}),
+    body: JSON.stringify({ confirm: true, preview_token: previewToken }),
   })
 }
 

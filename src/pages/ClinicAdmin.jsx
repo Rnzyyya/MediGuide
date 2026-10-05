@@ -37,6 +37,7 @@ import {
   archiveDoctor,
   archiveSchedule,
   cleanupExpiredAppointmentData,
+  previewRetentionCleanup,
   createDoctor,
   createSchedule,
   deleteAppointment,
@@ -81,6 +82,7 @@ import ClinicStaff from './ClinicStaff'
 import ChatbotInsights from './ChatbotInsights'
 import ArchivedStaff from './ArchivedStaff'
 import DeleteRecordDialog from './DeleteRecordDialog'
+import RetentionCleanupDialog from './RetentionCleanupDialog'
 import { doctorAccountStatus } from '../services/doctorAccountStatus'
 import { shiftTimeError } from '../services/appointmentForm'
 import { getAdminWorkspacePath, getAllowedAdminSections, normalizeAdminRole } from '../services/adminAccess'
@@ -261,6 +263,10 @@ function ClinicAdmin({ portalMode = 'staff' }) {
   const [isSaving, setIsSaving] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [isCleaningRetention, setIsCleaningRetention] = useState(false)
+  const [retentionPreview, setRetentionPreview] = useState(null)
+  const retentionPendingRef = useRef(false)
+  const retentionTriggerRef = useRef(null)
+  const retentionGeneration = useRef(0)
   const [statusMessage, setStatusMessage] = useState('')
   const [error, setError] = useState('')
   const adminRole = normalizeAdminRole(adminSession)
@@ -270,6 +276,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
     ? requestedSection
     : allowedSections[0]?.id || 'appointments'
   const previousActiveTab = useRef(activeTab)
+  useEffect(() => { retentionGeneration.current += 1; setRetentionPreview(null) }, [activeTab, adminSession])
   useEffect(() => { setShiftNotice(null) }, [activeTab])
   useEffect(() => {
     if (shiftNotice?.type !== 'success') return
@@ -1036,19 +1043,42 @@ function ClinicAdmin({ portalMode = 'staff' }) {
       await loadAdminData()
   }
 
-  async function handleRetentionCleanup() {
+  async function handleRetentionPreview() {
+    if (retentionPendingRef.current || adminRole !== 'super_admin') return
+    retentionPendingRef.current = true
     setIsCleaningRetention(true)
     setError('')
     setStatusMessage('')
+    const generation = retentionGeneration.current
     try {
-      const result = await cleanupExpiredAppointmentData()
-      setStatusMessage(
-        `Retention cleanup complete. ${result.anonymized_appointments || 0} appointment record(s) anonymized and ${result.deleted_messages || 0} message(s) deleted.`,
-      )
-      await loadAdminData()
+      const preview = await previewRetentionCleanup()
+      if (generation === retentionGeneration.current) setRetentionPreview(preview)
     } catch (err) {
-      setError(err.message)
+      if (generation === retentionGeneration.current) setError(err.message)
     } finally {
+      retentionPendingRef.current = false
+      setIsCleaningRetention(false)
+    }
+  }
+
+  async function handleRetentionCleanup(previewToken) {
+    if (retentionPendingRef.current) throw new Error('A cleanup operation is already pending.')
+    retentionPendingRef.current = true
+    setIsCleaningRetention(true)
+    setError('')
+    setStatusMessage('')
+    const generation = retentionGeneration.current
+    try {
+      const result = await cleanupExpiredAppointmentData(previewToken)
+      if (generation !== retentionGeneration.current) return
+      await loadAdminData()
+      if (generation !== retentionGeneration.current) return
+      setRetentionPreview(null)
+      setStatusMessage(
+        `Cleanup complete: ${result.redacted_appointments || 0} booking(s) redacted, ${result.deleted_messages || 0} message(s), ${result.deleted_documents || 0} upload(s) and ${result.deleted_chatbot_feedback || 0} feedback record(s) removed. Patient and clinical records remain.`,
+      )
+    } finally {
+      retentionPendingRef.current = false
       setIsCleaningRetention(false)
     }
   }
@@ -1354,6 +1384,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
       {adminHeader}
 
       {deleteTarget && <DeleteRecordDialog target={deleteTarget} onCancel={() => setDeleteTarget(null)} onConfirm={confirmPermanentDelete} />}
+      {retentionPreview && <RetentionCleanupDialog preview={retentionPreview} returnFocusRef={retentionTriggerRef} onCancel={() => setRetentionPreview(null)} onConfirm={handleRetentionCleanup} />}
 
       <div className="appointment-content" role="region" aria-label="Clinic workspace content" tabIndex={0}>
         {isLoading && (
@@ -1403,19 +1434,20 @@ function ClinicAdmin({ portalMode = 'staff' }) {
               </button>
             </div>
 
-            {activeTab === 'appointments' && <div className="retention-cleanup-panel">
+            {activeTab === 'appointments' && adminRole === 'super_admin' && <div className="retention-cleanup-panel">
               <div>
                 <strong>Data retention cleanup</strong>
-                <p>Anonymize expired closed appointments and delete related message threads.</p>
+                <p>Review expired booking data before permanent cleanup. Patient and clinical records remain.</p>
               </div>
               <button
                 className="admin-action-btn"
                 type="button"
-                onClick={handleRetentionCleanup}
+                onClick={handleRetentionPreview}
+                ref={retentionTriggerRef}
                 disabled={isCleaningRetention}
               >
-                {isCleaningRetention ? <Loader2 size={16} className="spinning" aria-hidden="true" /> : <Trash2 size={16} aria-hidden="true" />}
-                Run cleanup
+                {isCleaningRetention ? <Loader2 size={16} className="spinning" aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                Review cleanup
               </button>
             </div>}
 
