@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import {
   availableTimesForShift,
+  appointmentTimeGroups,
   bookingStepError,
   buildAppointmentPayload,
   createAppointmentDraft,
@@ -12,6 +13,8 @@ import {
   selectAppointmentDate,
   selectAppointmentDoctor,
   selectAppointmentSchedule,
+  selectAppointmentTime,
+  shiftTimeError,
   selectAppointmentType,
   selectPaymentType,
   selectedAppointmentDocuments,
@@ -27,6 +30,49 @@ import { appointmentReminderWindow, buildAppointmentCalendar } from '../src/serv
 import { createBookingFixture } from './booking-accessibility-fixture.mjs'
 import { bookingFailureOutcome, createBookingRequestKey, createBookingSubmissionGuard } from '../src/services/bookingSubmission.js'
 
+test('combined time choices exclude closed, elapsed, full and unrelated shifts without mutating input', () => {
+  const shifts = [
+    { id: 'afternoon', doctor_id: 'a', schedule_date: '2026-10-05', start_time: '13:00', end_time: '14:00', is_available: true, booked_times: ['13:30'] },
+    { id: 'morning', doctor_id: 'a', schedule_date: '2026-10-05', start_time: '09:00', end_time: '10:00', is_available: true },
+    { id: 'other', doctor_id: 'b', schedule_date: '2026-10-05', start_time: '09:00', end_time: '10:00', is_available: true },
+    { id: 'closed', doctor_id: 'a', schedule_date: '2026-10-05', start_time: '09:00', end_time: '10:00', is_available: false },
+    { id: 'yesterday', doctor_id: 'a', schedule_date: '2026-10-04', start_time: '09:00', end_time: '10:00', is_available: true },
+    { id: 'full', doctor_id: 'a', schedule_date: '2026-10-05', start_time: '15:00', end_time: '15:30', is_available: true, booked_times: ['15:00'] },
+  ]
+  const copy = structuredClone(shifts)
+  const groups = appointmentTimeGroups(shifts, { doctorId: 'a', date: '2026-10-05', today: '2026-10-05', currentMinutes: 550 })
+  assert.deepEqual(groups.map(({ shift, times }) => [shift.id, times]), [['morning', ['09:30']], ['afternoon', ['13:00']]])
+  assert.deepEqual(shifts, copy)
+})
+
+test('one time selection sets the exact shift, doctor, date and time together', () => {
+  const current = { patient_name: 'Synthetic Patient', preferred_time: '', schedule_id: '' }
+  const shift = { id: 's2', doctor_id: 'b', schedule_date: '2026-10-06' }
+  assert.deepEqual(selectAppointmentTime(current, shift, '14:30'), {
+    ...current, doctor_id: 'b', schedule_id: 's2', preferred_date: '2026-10-06', preferred_time: '14:30',
+  })
+  assert.equal(current.preferred_time, '')
+})
+
+test('rescheduling retains an existing booked time only on its own shift', () => {
+  const shifts = ['s1', 's2'].map((id) => ({ id, doctor_id: 'a', schedule_date: '2026-10-06', start_time: '09:00', end_time: '09:30', is_available: true, booked_times: ['09:00'] }))
+  const groups = appointmentTimeGroups(shifts, { date: '2026-10-06', today: '2026-10-05', existingAppointment: { schedule_id: 's1', preferred_time: '09:00:00' } })
+  assert.deepEqual(groups.map(({ shift, times }) => [shift.id, times]), [['s1', ['09:00']]])
+})
+
+test('preferred time choices require a date rather than mixing days', () => {
+  const shifts = [{ id: 's1', schedule_date: '2026-10-06', start_time: '09:00', end_time: '10:00', is_available: true }]
+  assert.deepEqual(appointmentTimeGroups(shifts), [])
+  assert.deepEqual(appointmentTimeGroups(shifts, { date: '' }), [])
+})
+
+test('shift time validation matches the backend minimum duration and rejects overnight or malformed ranges', () => {
+  assert.equal(shiftTimeError('09:00', '09:30'), '')
+  assert.equal(shiftTimeError('09:15', '10:45'), '')
+  for (const [start, end] of [['09:00', '09:15'], ['10:00', '09:00'], ['23:00', '01:00'], ['25:00', '26:00'], ['', '10:00']]) {
+    assert.ok(shiftTimeError(start, end))
+  }
+})
 test('request keys use secure random UUIDs and ambiguous attempts keep the same in-memory key', () => {
   assert.match(createBookingRequestKey(), /^v1\.[1-9]\d{9}\.[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
   let count = 0
@@ -261,6 +307,20 @@ test('visit validation rejects malformed or elapsed dates and invalid times', ()
   assert.match(bookingStepError(0, completeForm(), { today: '2026-10-04' }), /future appointment date/)
   for (const time of ['24:00', '09:99', 'noon']) {
     assert.match(bookingStepError(0, { ...completeForm(), preferred_time: time }), /valid appointment time/)
+  }
+})
+
+test('synthetic reschedule fixture exposes only fake data and rejects appointment edits', async () => {
+  const server = createBookingFixture()
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const base = `http://127.0.0.1:${server.address().port}`
+  try {
+    assert.equal((await fetch(`${base}/api/appointments`)).status, 403)
+    const response = await fetch(`${base}/api/appointments`, { headers: { 'X-Appointment-Access-Code': 'FIXTUREONLY' } })
+    assert.equal((await response.json()).appointments[0].id, 'fixture-appointment')
+    assert.equal((await fetch(`${base}/api/appointments/fixture-appointment`, { method: 'PATCH', body: '{}' })).status, 405)
+  } finally {
+    await new Promise((resolve) => server.close(resolve))
   }
 })
 

@@ -1,5 +1,33 @@
 # Booking UX checks
 
+## Preferred time simplification: 2026-10-05
+
+Booking and rescheduling share one native radio picker grouped by doctor/shift.
+Selecting a time sets the doctor, schedule, date, and time together; patients no
+longer select a shift button before choosing a time dropdown. Closed/full shifts,
+booked times, and elapsed times are excluded. Rescheduling may retain the existing
+appointment's booked time only on its own shift. A date must be selected before
+choices appear. The existing 30-minute interval and server validation remain.
+
+The clock refreshes choices every 30 seconds. An elapsed or unavailable selected
+booking time clears only while the form is editable, not during submission or
+an uncertain-result warning. This is a local clock refresh, not a live poll for
+new bookings; the backend still handles competing/stale requests.
+
+Local browser checks with synthetic records verify one-click selection, native
+radio arrow keys and visible focus, Back retaining selection, date changes
+clearing selection, booked 09:30 excluded from new booking but available to its
+own reschedule, and reschedule selection without saving. Desktop 1280x800 and
+phone 390x844 screenshots/measurements show no horizontal overflow. All 250
+frontend tests and the production build pass. Backend tests were not rerun
+because backend/schema logic is unchanged. No production request was submitted.
+
+The read-only fixture now supplies a fabricated appointment for My Appointments:
+use synthetic contact `09170000001` and code `FIXTUREONLY`. These are fixture
+values, not real credentials or access codes. All PATCH/write operations still
+return 405; local fault scenarios remain explicitly opt-in. No database is used.
+Actual screen-reader testing and live booking/reschedule writes remain unverified.
+
 ## Checkpoint: 2026-10-04
 
 Live incomplete booking validation blocks Continue and focuses the error.

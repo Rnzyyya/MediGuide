@@ -82,6 +82,7 @@ import ChatbotInsights from './ChatbotInsights'
 import ArchivedStaff from './ArchivedStaff'
 import DeleteRecordDialog from './DeleteRecordDialog'
 import { doctorAccountStatus } from '../services/doctorAccountStatus'
+import { shiftTimeError } from '../services/appointmentForm'
 import { getAdminWorkspacePath, getAllowedAdminSections, normalizeAdminRole } from '../services/adminAccess'
 import './appointments.css'
 
@@ -254,6 +255,8 @@ function ClinicAdmin({ portalMode = 'staff' }) {
     slot_label: 'Consultation slot',
     is_available: true,
   })
+  const [shiftNotice, setShiftNotice] = useState(null)
+  const shiftEndRef = useRef(null)
   const [isLoading, setIsLoading] = useState(Boolean(adminSession))
   const [isSaving, setIsSaving] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState(null)
@@ -267,6 +270,12 @@ function ClinicAdmin({ portalMode = 'staff' }) {
     ? requestedSection
     : allowedSections[0]?.id || 'appointments'
   const previousActiveTab = useRef(activeTab)
+  useEffect(() => { setShiftNotice(null) }, [activeTab])
+  useEffect(() => {
+    if (shiftNotice?.type !== 'success') return
+    const timer = window.setTimeout(() => setShiftNotice(null), 5000)
+    return () => window.clearTimeout(timer)
+  }, [shiftNotice])
   const listPage = listPageState.section === activeTab && listPageState.status === statusFilter
     ? listPageState.page
     : 1
@@ -853,10 +862,19 @@ function ClinicAdmin({ portalMode = 'staff' }) {
 
   async function handleScheduleSubmit(event) {
     event.preventDefault()
+    if (isSaving) return
+    const validation = shiftTimeError(scheduleForm.start_time, scheduleForm.end_time)
+    if (validation) {
+      setShiftNotice({ type: 'error', message: validation })
+      shiftEndRef.current?.focus()
+      return
+    }
+    setShiftNotice(null)
     setIsSaving(true)
     setError('')
     setStatusMessage('')
 
+    let saved = false
     try {
       await createSchedule({
         ...scheduleForm,
@@ -867,11 +885,12 @@ function ClinicAdmin({ portalMode = 'staff' }) {
           ? `${scheduleForm.end_time}:00`
           : scheduleForm.end_time,
       })
-      setStatusMessage('Availability saved.')
+      saved = true
+      setShiftNotice({ type: 'success', message: 'Shift saved.' })
       const scheduleData = await listSchedules({ admin: true })
       setSchedules(scheduleData.schedules || [])
     } catch (err) {
-      setError(err.message)
+      setShiftNotice({ type: 'error', message: saved ? 'Shift saved, but the list could not refresh. Refresh the page before adding it again.' : err.message })
     } finally {
       setIsSaving(false)
     }
@@ -1793,9 +1812,10 @@ function ClinicAdmin({ portalMode = 'staff' }) {
               <h2>Doctor Availability</h2>
             </div>
 
-            <form className="admin-form" onSubmit={handleScheduleSubmit}>
+            <form className="admin-form shift-form" onSubmit={handleScheduleSubmit}>
+              <div className="shift-form-row">
               <label className="appointment-field">
-                <span>Doctor</span>
+                <span>Doctor *</span>
                 <select
                   value={scheduleForm.doctor_id}
                   onChange={(event) => setScheduleForm((current) => ({
@@ -1812,10 +1832,8 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                   ))}
                 </select>
               </label>
-
-              <div className="admin-grid">
                 <label className="appointment-field">
-                  <span>Date</span>
+                  <span>Date *</span>
                   <input
                     type="date"
                     min={todayValue()}
@@ -1827,8 +1845,10 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                     required
                   />
                 </label>
+              </div>
+              <div className="shift-time-row">
                 <label className="appointment-field">
-                  <span>Shift starts</span>
+                  <span>Start time *</span>
                   <input
                     type="time"
                     value={scheduleForm.start_time}
@@ -1840,8 +1860,9 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                   />
                 </label>
                 <label className="appointment-field">
-                  <span>Shift ends</span>
+                  <span>End time *</span>
                   <input
+                    ref={shiftEndRef}
                     type="time"
                     value={scheduleForm.end_time}
                     onChange={(event) => setScheduleForm((current) => ({
@@ -1851,20 +1872,9 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                     required
                   />
                 </label>
-                <label className="appointment-field">
-                  <span>Label</span>
-                  <input
-                    type="text"
-                    value={scheduleForm.slot_label}
-                    onChange={(event) => setScheduleForm((current) => ({
-                      ...current,
-                      slot_label: event.target.value,
-                    }))}
-                  />
-                </label>
               </div>
-
-              <button className="appointment-primary-btn" type="submit" disabled={isSaving}>
+              {shiftNotice && <p className={`appointment-alert appointment-alert--${shiftNotice.type}`} role={shiftNotice.type === 'error' ? 'alert' : 'status'}>{shiftNotice.message}</p>}
+              <button className="appointment-primary-btn" type="submit" disabled={isSaving || doctors.length === 0}>
                 {isSaving ? <Loader2 size={18} className="spinning" aria-hidden="true" /> : <CalendarPlus size={18} aria-hidden="true" />}
                 Save Shift
               </button>

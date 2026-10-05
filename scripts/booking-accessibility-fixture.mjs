@@ -16,7 +16,7 @@ export function createBookingFixture({ failure = '', delayMs = 35000, requireKey
       return response.writeHead(403).end('{"error":"Local origins only"}')
     }
     response.setHeader('Access-Control-Allow-Origin', origin || 'http://127.0.0.1:5176')
-    response.setHeader('Access-Control-Allow-Headers', 'Content-Type, Idempotency-Key')
+    response.setHeader('Access-Control-Allow-Headers', 'Content-Type, Idempotency-Key, X-Appointment-Access-Code')
     response.setHeader('Access-Control-Allow-Methods', failure ? 'GET, POST, OPTIONS' : 'GET, OPTIONS')
     if (request.method === 'OPTIONS') return response.writeHead(204).end()
     const path = new URL(request.url, 'http://127.0.0.1').pathname
@@ -42,6 +42,19 @@ export function createBookingFixture({ failure = '', delayMs = 35000, requireKey
       return response.writeHead(405).end('{"error":"Read-only fixture: requests cannot be saved"}')
     }
     if (path === '/api/health') return response.end('{"status":"local-booking-fixture"}')
+    if (path === '/api/appointments') {
+      if (request.headers['x-appointment-access-code'] !== 'FIXTUREONLY') {
+        return response.writeHead(403).end('{"error":"Synthetic lookup code required"}')
+      }
+      return response.end(JSON.stringify({ appointments: [{
+        id: 'fixture-appointment', schedule_id: 'fixture-shift', doctor_id: 'fixture-doctor',
+        patient_name: 'Synthetic UI Patient', doctor_name: 'Synthetic UI Doctor',
+        preferred_date: today, preferred_time: '09:30:00', status: 'pending',
+        concern: 'Synthetic UI check', contact_number: '09170000001',
+      }] }))
+    }
+    if (path === '/api/clinic-messages') return response.end('{"messages":[]}')
+    if (path === '/api/appointment-documents') return response.end('{"documents":[]}')
     if (path === '/api/doctors') return response.end(JSON.stringify({ doctors: [{
       id: 'fixture-doctor', name: 'Synthetic UI Doctor', specialty: 'Orthopedic Specialist',
     }] }))

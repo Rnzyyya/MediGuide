@@ -14,6 +14,24 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-05, doctor scheduling and preferred-time selection were simplified.
+  Staff enter doctor/date/start/end without a free-text label, with local
+  minimum-duration validation and feedback next to the shift form. Booking and
+  rescheduling use one shared native radio time picker; a choice selects the
+  exact doctor/shift/date/time. Unavailable/booked/elapsed choices are excluded,
+  with the patient's existing time retained only for its own reschedule shift.
+  Date clearing cannot mix different days. The clock refreshes every 30 seconds
+  without changing an in-flight/uncertain booking. All 250 frontend tests and the
+  build pass. Synthetic loopback browser checks cover selection, keyboard focus,
+  Back/date changes, rescheduling, inline shift errors and 390/1280px layouts.
+  The fixture rejects record writes; no production accounts/records, backend,
+  schema, clinical packets, or deployment flags were changed. See
+  `BOOKING_UX_CHECKS.md` and `STAFF_UI_CHECKS.md` for evidence and limits.
+  The prior scroll-fix deployment `FR4zuAwx3fVgc9u9nrBiJ9Ak8Zo1` was Ready on
+  the production alias, with global flex-shell CSS verified in live assets.
+  Next: verify publication of this scheduling update, then resume the
+  same-request booking retry control. Real screen-reader testing, hosted write
+  verification, and independent clinical review remain open.
 - On 2026-10-05, the reported staff-page scroll failure was reproduced on a
   direct Doctors URL with synthetic records: the shared `.page` flex shell
   existed only in a lazy patient stylesheet. It now lives in global `App.css`.

@@ -5,6 +5,12 @@ records, not live role-authorization or clinical evidence.
 
 ## Fixed
 
+- The shift form now contains doctor, date, start, and end only. The unnecessary
+  free-text label is removed from the UI, with the existing default retained in
+  the payload. End time must be at least 30 minutes after start; invalid ranges
+  focus End time and display an inline alert before making an API request.
+  Save/refresh failures also appear beside the form. Success expires after five
+  seconds, and changing workspace sections clears the shift notice.
 - Direct staff URLs did not load `pages.css`, which owned the shared `.page`
   flex layout. The body is deliberately viewport-locked, so the staff content
   expanded outside its parent and could not scroll. The route shell now lives
@@ -45,6 +51,14 @@ All 244 frontend tests pass, including five new source/fixture checks; the
 production build succeeds. Source checks alone do not establish rendered layout:
 the browser measurements above provide separate local evidence. The live browser
 session was signed out, so authenticated production layout was not exercised.
+
+The subsequent scheduling simplification passes all 250 frontend tests and the
+build. Native keyboard input followed by Save Shift reproduces the invalid-range
+alert with End time focused. A valid-range submission to the read-only fixture
+shows its intentional 405 error inline, without saving a record. Changing to
+Staff clears the notice. At 390x844 the doctor/date are stacked and start/end
+remain side by side; input widths and page scroll widths stay within the viewport.
+Desktop 1280x800 also fits. This does not test a successful production shift save.
 
 ## Repeat
 

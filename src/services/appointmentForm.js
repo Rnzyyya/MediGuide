@@ -157,6 +157,37 @@ export function selectAppointmentDoctor(form, doctorId) {
   }
 }
 
+export function appointmentTimeGroups(schedules, {
+  doctorId = '', date = '', today = '', currentMinutes = -1, existingAppointment = null,
+} = {}) {
+  if (!date) return []
+  return filterAvailableSchedules(schedules, { doctorId, date })
+    .filter((shift) => !today || shift.schedule_date >= today)
+    .sort((a, b) => `${a.schedule_date} ${a.start_time}`.localeCompare(`${b.schedule_date} ${b.start_time}`))
+    .map((shift) => ({
+      shift,
+      times: availableTimesForShift(shift, {
+        today, currentMinutes,
+        includeTime: shift.id === existingAppointment?.schedule_id
+          ? existingAppointment.preferred_time?.slice(0, 5) : '',
+      }),
+    }))
+    .filter((group) => group.times.length > 0)
+}
+
+export function selectAppointmentTime(form, shift, time) {
+  return { ...selectAppointmentSchedule(form, shift), preferred_time: time }
+}
+
+export function shiftTimeError(start, end) {
+  const pattern = /^([01]\d|2[0-3]):[0-5]\d$/
+  if (!pattern.test(start) || !pattern.test(end)) return 'Enter valid start and end times.'
+  if (timeToMinutes(end) - timeToMinutes(start) < 30) {
+    return 'End time must be at least 30 minutes after start time.'
+  }
+  return ''
+}
+
 export function selectAppointmentDate(form, preferredDate) {
   return {
     ...form,

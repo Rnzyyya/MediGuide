@@ -55,6 +55,100 @@
   min-width: 0;
 }
 
+.appointment-date-row {
+  max-width: 320px;
+}
+
+.appointment-time-picker {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.appointment-time-picker legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.appointment-time-group + .appointment-time-group {
+  margin-top: 16px;
+}
+
+.appointment-time-group__heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+
+.appointment-time-group__heading span {
+  color: var(--color-neutral-600);
+}
+
+.appointment-time-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 8px;
+}
+
+.appointment-time-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--color-neutral-300);
+  border-radius: 6px;
+  background: white;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.appointment-time-choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.appointment-time-choice:has(input:checked) {
+  border-color: var(--color-primary);
+  background: #eff6ff;
+  color: var(--color-primary-dark);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.appointment-time-choice:has(input:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.appointment-time-picker:disabled {
+  opacity: 0.65;
+}
+
+.shift-form-row,
+.shift-time-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .shift-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .admin-page .appointment-content:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: -2px;
