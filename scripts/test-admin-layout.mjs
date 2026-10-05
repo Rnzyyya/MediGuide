@@ -169,3 +169,32 @@ test('workspace fieldset preserves flexible children and existing section spacin
   assert.match(css, /\.staff-workspace-controls\s*\{[^}]*display: flex;[^}]*flex-direction: column;[^}]*gap: var\(--spacing-4\);[^}]*min-width: 0;[^}]*border: 0;/s)
   assert.match(css, /\.staff-workspace-controls > \*\s*\{[^}]*min-width: 0;[^}]*flex-shrink: 0;/s)
 })
+
+test('synthetic reply workflow is opt-in and never enables other record mutations', async () => {
+  for (const options of [{ replyWorkflow: true }, { replyWorkflow: true, uncertainMutations: true }, {}]) {
+    const server = createAdminLayoutFixture(options)
+    server.listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    const base = `http://127.0.0.1:${server.address().port}`
+    try {
+      const payload = { appointment_id: 'layout-appointment-0', sender: 'clinic', message: '  Synthetic reply check  ' }
+      const response = await fetch(`${base}/api/clinic-messages`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+      })
+      const saved = options.replyWorkflow && !options.uncertainMutations
+      assert.equal(response.status, saved ? 201 : options.uncertainMutations ? 503 : 405)
+      const data = await (await fetch(`${base}/api/appointments?view=requests`)).json()
+      assert.equal(data.messages.length, saved ? 7 : 6)
+      assert.equal(data.appointments[0].clinic_reply, saved ? 'Synthetic reply check' : undefined)
+      if (saved) {
+        assert.equal((await response.json()).message.message, 'Synthetic reply check')
+        assert.ok(Number.isFinite(Date.parse(data.messages.at(-1).created_at)))
+      }
+      assert.equal((await fetch(`${base}/api/appointments/layout-appointment-0`, { method: 'PATCH' })).status,
+        options.uncertainMutations ? 503 : 405)
+    } finally {
+      server.closeAllConnections()
+      await new Promise((resolve) => server.close(resolve))
+    }
+  }
+})

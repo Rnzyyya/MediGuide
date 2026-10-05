@@ -14,6 +14,28 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-05, clinic replies became one atomic API operation. The existing
+  POST `/api/clinic-messages` locks the active appointment and commits the
+  conversation message, latest reply summary and content-free audit together.
+  Assigned-doctor access is rechecked after lock waits; simultaneous doctor
+  replies avoid share-lock upgrade deadlocks. Patient messages remain separate
+  from the clinic summary. The UI sends one POST with no preliminary PATCH or
+  copied patient name/phone; the success checker now uses the actual endpoint
+  name. Uncertain response protection still blocks resends. All 333 backend and
+  359 frontend checks, 22 disposable PostgreSQL checks and build pass. Real DB
+  tests cover summary/audit/deferred-commit rollback, concurrent replies and a
+  competing archive/reassignment. Synthetic browser tests confirm one request
+  on double-click, timestamped message, draft clearing and unlocked controls.
+  No live appointment/account/role, schema, flag or clinical packet changed.
+  See `CLINIC_REPLY_CHECKS.md`. Backend commit `68521bc2` is pushed; Render
+  deployment `dep-db1pmiivcj2c73ah66v0` is Live, and a read-only public health
+  check returned HTTP 200 with `clinic_reply_atomic: true`. The one-request
+  frontend deployment is next; do not claim it is hosted until Vercel is Ready
+  and the production bundle is verified.
+  This is not server idempotency; repeated deliberate POSTs can still duplicate
+  messages. Next: server-backed reply receipts and safe lost-confirmation
+  recovery. Hosted authenticated reply writes remain unverified.
+
 - On 2026-10-05, uncertain staff writes gained tab-session recovery protection.
   Only a literal pending marker is persisted before dispatch, never record IDs,
   payloads, account details or credentials. Lost/malformed responses, HTTP 408

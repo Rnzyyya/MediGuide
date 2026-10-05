@@ -7,7 +7,7 @@ function confirmsStaffWrite(endpoint, method, data) {
     return data.scope === 'booking_details_only' && data.clinical_records_retained === true
   }
   if (/^\/api\/staff\/requests\/[^/]+\/decline$/.test(endpoint)) return data.status === 'declined'
-  const key = endpoint === '/api/messages' ? 'message'
+  const key = endpoint === '/api/clinic-messages' ? 'message'
     : /\/amendments$/.test(endpoint) ? 'amendment'
       : /\/encounters(?:\/|$)/.test(endpoint) ? 'encounter'
         : /\/documents(?:\/|$)/.test(endpoint) ? 'document'

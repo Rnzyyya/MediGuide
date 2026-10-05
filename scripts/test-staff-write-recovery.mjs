@@ -167,13 +167,12 @@ test('successful write followed by a failed GET does not misclassify the write o
   assert.equal(state.calls.filter((call) => call.method === 'POST').length, 1)
 })
 
-test('uncertain second step of a clinic reply blocks another first or second step', async (t) => {
-  const state = setup(t, (url) => url.endsWith('/api/messages')
-    ? Promise.reject(new Error('Lost message confirmation')) : json({ appointment: { id: 'appointment' } }))
-  await state.request('/api/appointments/appointment', { admin: true, method: 'PATCH' })
-  await assert.rejects(state.request('/api/messages', { admin: true, method: 'POST' }), uncertain)
+test('uncertain atomic clinic reply blocks another message or summary write', async (t) => {
+  const state = setup(t, () => Promise.reject(new Error('Lost message confirmation')))
+  await assert.rejects(state.request('/api/clinic-messages', { admin: true, method: 'POST' }), uncertain)
+  await assert.rejects(state.request('/api/clinic-messages', { admin: true, method: 'POST' }), uncertain)
   await assert.rejects(state.request('/api/appointments/appointment', { admin: true, method: 'PATCH' }), uncertain)
-  assert.equal(state.calls.length, 2)
+  assert.equal(state.calls.length, 1)
 })
 
 test('public booking and multipart headers remain unchanged and bypass staff recovery', async (t) => {
@@ -204,7 +203,7 @@ for (const [path, data, method = 'POST'] of [
   ['/api/staff/requests/u/approve', { staff: { user_id: 'u' } }],
   ['/api/staff/requests/u/decline', { status: 'declined' }],
   ['/api/appointments/a', { appointment: { id: 'a' } }, 'PATCH'],
-  ['/api/messages', { message: { id: 'm' } }],
+  ['/api/clinic-messages', { message: { id: 'm' } }],
   ['/api/doctors/d', { deleted: true, id: 'd' }, 'DELETE'],
   ['/api/privacy/retention-cleanup', { scope: 'booking_details_only', clinical_records_retained: true }],
 ]) {
@@ -241,6 +240,18 @@ test('recovery controls require acknowledgement, clear drafts, focus workspace a
       assert.match(button, /disabled=\{[^}]*?(?:writeBlocked|savingAccess)/, `${file} mutation control stays visibly disabled`)
     }
   }
+})
+
+test('clinic reply uses one existing message request and sends no copied patient identity', async () => {
+  const page = await readFile(new URL('../src/pages/ClinicAdmin.jsx', import.meta.url), 'utf8')
+  const start = page.indexOf('async function sendReply(')
+  const reply = page.slice(start, page.indexOf('\n  }', start))
+  assert.equal((reply.match(/await sendClinicMessage\(/g) || []).length, 1)
+  assert.doesNotMatch(reply, /updateAppointment\(|patient_name:|contact_number:/)
+  assert.match(reply, /if \(!viewScope\.isCurrent\(\)\) return/)
+  const service = await readFile(new URL('../src/services/appointmentService.js', import.meta.url), 'utf8')
+  const send = service.slice(service.indexOf('export function sendClinicMessage'), service.indexOf('export function previewRetentionCleanup'))
+  assert.match(send, /request\('\/api\/clinic-messages'/)
 })
 
 test('opt-in unconfirmed fixture never saves a record and leaves default rejection behavior intact', async () => {

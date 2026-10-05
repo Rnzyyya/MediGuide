@@ -1,8 +1,8 @@
-// Local synthetic workspace only. All record mutations are rejected.
+// Local synthetic workspace only. Mutations reject unless reply checks opt in.
 import http from 'node:http'
 import { pathToFileURL } from 'node:url'
 
-export function createAdminLayoutFixture({ mutationDelayMs = 0, uncertainMutations = false } = {}) {
+export function createAdminLayoutFixture({ mutationDelayMs = 0, uncertainMutations = false, replyWorkflow = false } = {}) {
   if (!Number.isInteger(mutationDelayMs) || mutationDelayMs < 0 || mutationDelayMs > 5000) {
     throw new RangeError('Fixture mutation delay must be 0..5000 milliseconds')
   }
@@ -28,6 +28,11 @@ export function createAdminLayoutFixture({ mutationDelayMs = 0, uncertainMutatio
     status: index === 0 ? 'pending' : 'approved', concern: 'Synthetic booking concern for layout checks only',
     contact_number: patient.contact_number, symptom_description: 'Synthetic details only. No medical information.',
   }))
+  const messages = Array.from({ length: 6 }, (_, index) => ({
+    id: `layout-message-${index}`, appointment_id: appointments[0].id,
+    sender: index % 2 ? 'clinic' : 'user', message: `Synthetic message ${index + 1}: ${'LongMessageForWrapping'.repeat(6)}`,
+    created_at: `${today}T02:0${index}:00Z`,
+  }))
   return http.createServer((request, response) => {
     const origin = request.headers.origin
     response.setHeader('Content-Type', 'application/json')
@@ -51,6 +56,31 @@ export function createAdminLayoutFixture({ mutationDelayMs = 0, uncertainMutatio
     if (request.method !== 'GET') {
       const key = `${request.method} ${path}`
       mutationCounts.set(key, (mutationCounts.get(key) || 0) + 1)
+      if (replyWorkflow && !uncertainMutations && request.method === 'POST' && path === '/api/clinic-messages') {
+        let body = ''
+        request.setEncoding('utf8')
+        request.on('data', (chunk) => { body += chunk })
+        request.on('end', () => {
+          let payload
+          try { payload = JSON.parse(body) } catch { return response.writeHead(400).end('{"error":"Invalid fixture reply"}') }
+          const appointment = appointments.find((item) => item.id === payload?.appointment_id)
+          if (!appointment || payload?.sender !== 'clinic' || typeof payload?.message !== 'string'
+            || !payload.message.trim() || payload.message.trim().length > 2000) {
+            return response.writeHead(400).end('{"error":"Invalid fixture reply"}')
+          }
+          const save = () => {
+            const message = { id: `layout-message-${messages.length}`, appointment_id: appointment.id,
+              sender: 'clinic', message: payload.message.trim(), created_at: new Date().toISOString() }
+            messages.push(message)
+            appointment.clinic_reply = message.message
+            response.writeHead(201).end(JSON.stringify({ message }))
+          }
+          if (!mutationDelayMs) return save()
+          const timer = setTimeout(save, mutationDelayMs)
+          response.once('close', () => clearTimeout(timer))
+        })
+        return
+      }
       request.resume()
       const reject = () => uncertainMutations
         ? response.writeHead(503).end('{"error":"Synthetic unconfirmed response: no fixture change was saved"}')
@@ -73,9 +103,7 @@ export function createAdminLayoutFixture({ mutationDelayMs = 0, uncertainMutatio
       '/api/appointments': {
         appointments: archived ? [{ ...appointments[0], id: 'layout-archived-appointment', status: 'cancelled' }]
           : appointments.filter((item) => url.searchParams.get('view') === 'requests' ? item.status === 'pending' : item.status === 'approved'),
-        messages: Array.from({ length: 6 }, (_, index) => ({ id: `layout-message-${index}`, appointment_id: appointments[0].id,
-          sender: index % 2 ? 'clinic' : 'user', message: `Synthetic message ${index + 1}: ${'LongMessageForWrapping'.repeat(6)}`,
-          created_at: `${today}T02:0${index}:00Z` })), documents: [], has_more: false,
+        messages, documents: [], has_more: false,
       },
       '/api/patients': { patients: archived ? [{ ...patients[0], id: 'layout-archived-patient' }] : patients, pagination: { page: 1, pages: 1, total: archived ? 1 : patients.length } },
       '/api/chat-feedback/summary': { totals: { total: 25, helpful: 20, needs_improvement: 5 }, breakdowns: {
@@ -104,7 +132,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   createAdminLayoutFixture({
     mutationDelayMs: process.argv.includes('--delay-mutations') ? 2500 : 0,
     uncertainMutations: process.argv.includes('--uncertain-mutations'),
+    replyWorkflow: process.argv.includes('--reply-workflow'),
   }).listen(5002, '127.0.0.1', () => {
-    console.log('Read-only admin layout fixture: http://127.0.0.1:5002')
+    console.log('Synthetic admin fixture (reply writes opt-in only): http://127.0.0.1:5002')
   })
 }

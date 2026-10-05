@@ -63,9 +63,11 @@ rtk proxy npm.cmd run build
 
 ## Deployment and remaining boundaries
 
-Deployment verification is pending. Backend-first rollout must expose
-`clinic_reply_atomic: true` on the public health route before publishing the
-single-request frontend. Do not submit a live reply solely to test deployment.
+Backend commit `68521bc2` is pushed. Render deployment
+`dep-db1pmiivcj2c73ah66v0` is Live. The public health route returned HTTP 200
+with `clinic_reply_atomic: true` before the single-request frontend was
+published. Frontend deployment verification remains pending. No live reply was
+submitted solely to test deployment.
 
 Atomicity is not idempotency: deliberately repeating the same POST can still
 insert another message. Session recovery is not a cross-browser lock or a

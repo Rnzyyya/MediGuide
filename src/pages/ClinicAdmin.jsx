@@ -892,12 +892,9 @@ function ClinicAdmin({ portalMode = 'staff' }) {
     setError('')
     setStatusMessage('')
     try {
-      await updateAppointment(appointment.id, { clinic_reply: reply }, { admin: true })
       await sendClinicMessage({
         appointment_id: appointment.id,
         sender: 'clinic',
-        patient_name: appointment.patient_name,
-        contact_number: appointment.contact_number,
         message: reply,
       }, { admin: true })
       if (!viewScope.isCurrent()) return
