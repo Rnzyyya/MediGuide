@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { useLocation, Link } from 'react-router-dom'
 import {
   Archive,
@@ -35,6 +36,16 @@ function BottomNavigation() {
   const adminSession = useAdminSession()
   const isAdmin = Boolean(adminSession)
   const activeAdminSection = new URLSearchParams(location.search).get('section') || 'calendar'
+  const activeLinkRef = useRef(null)
+
+  useEffect(() => {
+    const revealActiveLink = () => activeLinkRef.current?.scrollIntoView({
+      block: 'nearest', inline: 'nearest', behavior: 'instant',
+    })
+    revealActiveLink()
+    window.addEventListener('resize', revealActiveLink)
+    return () => window.removeEventListener('resize', revealActiveLink)
+  }, [location.pathname, activeAdminSection, isAdmin])
 
   const patientNavItems = [
     {
@@ -97,6 +108,7 @@ function BottomNavigation() {
               className={`bottom-nav__item ${isActive ? 'bottom-nav__item--active' : ''}`}
               aria-label={ariaLabel}
               aria-current={isActive ? 'page' : undefined}
+              ref={isActive ? activeLinkRef : undefined}
             >
               <div className="bottom-nav__icon-wrapper">
                 <Icon

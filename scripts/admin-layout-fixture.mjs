@@ -12,6 +12,18 @@ export function createAdminLayoutFixture() {
     full_name: doctor.name, email: `doctor${index}@example.invalid`, is_active: true,
   }))
   const user = { user_id: 'layout-admin', full_name: 'Synthetic Layout Admin', role: 'super_admin', is_active: true }
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date())
+  const patients = Array.from({ length: 3 }, (_, index) => ({
+    id: `layout-patient-${index}`, full_name: `Synthetic Patient ${index + 1} With A Longer Display Name`,
+    date_of_birth: '2000-01-01', contact_number: '09170000001', email: 'synthetic.patient@example.invalid',
+  }))
+  const appointments = patients.map((patient, index) => ({
+    id: `layout-appointment-${index}`, patient_id: patient.id, patient_name: patient.full_name,
+    doctor_id: doctors[index].id, doctor_name: doctors[index].name, schedule_id: `layout-shift-${index}`,
+    preferred_date: today, preferred_time: `${String(10 + index).padStart(2, '0')}:00:00`,
+    status: index === 0 ? 'pending' : 'approved', concern: 'Synthetic booking concern for layout checks only',
+    contact_number: patient.contact_number, symptom_description: 'Synthetic details only. No medical information.',
+  }))
   return http.createServer((request, response) => {
     const origin = request.headers.origin
     response.setHeader('Content-Type', 'application/json')
@@ -21,9 +33,11 @@ export function createAdminLayoutFixture() {
     }
     response.setHeader('Access-Control-Allow-Origin', origin || 'http://127.0.0.1:5178')
     response.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
-    response.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+    response.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS')
     if (request.method === 'OPTIONS') return response.writeHead(204).end()
-    const path = new URL(request.url, 'http://127.0.0.1').pathname
+    const url = new URL(request.url, 'http://127.0.0.1')
+    const path = url.pathname
+    const archived = url.searchParams.get('archived') === 'true'
     if (request.method === 'POST' && path === '/api/admin/login') {
       request.resume()
       return response.end(JSON.stringify({
@@ -37,23 +51,35 @@ export function createAdminLayoutFixture() {
     const data = {
       '/api/health': { status: 'local-admin-layout-fixture' },
       '/api/admin/session': { user },
-      '/api/doctors': { doctors },
+      '/api/doctors': { doctors: archived ? [{ ...doctors[0], id: 'layout-archived-doctor', archive_reason: 'Synthetic archive reason' }] : doctors, has_more: false },
       '/api/doctors/candidates': { candidates: [] },
-      '/api/staff': { staff },
-      '/api/staff/requests': { requests: [] },
-      '/api/appointments': { appointments: [], has_more: false },
-      '/api/patients': { patients: [], has_more: false },
+      '/api/staff': { staff: archived ? [{ ...staff[0], user_id: 'layout-archived-staff', is_active: false }] : staff, has_more: false },
+      '/api/staff/requests': { requests: [{ user_id: 'layout-pending', full_name: 'Synthetic Pending Staff With A Longer Display Name', email: 'synthetic.pending.staff@example.invalid', status: 'pending' }] },
+      '/api/appointments': {
+        appointments: archived ? [{ ...appointments[0], id: 'layout-archived-appointment', status: 'cancelled' }]
+          : appointments.filter((item) => url.searchParams.get('view') === 'requests' ? item.status === 'pending' : item.status === 'approved'),
+        messages: Array.from({ length: 6 }, (_, index) => ({ id: `layout-message-${index}`, appointment_id: appointments[0].id,
+          sender: index % 2 ? 'clinic' : 'user', message: `Synthetic message ${index + 1}: ${'LongMessageForWrapping'.repeat(6)}`,
+          created_at: `${today}T02:0${index}:00Z` })), documents: [], has_more: false,
+      },
+      '/api/patients': { patients: archived ? [{ ...patients[0], id: 'layout-archived-patient' }] : patients, pagination: { page: 1, pages: 1, total: archived ? 1 : patients.length } },
+      '/api/chat-feedback/summary': { totals: { total: 25, helpful: 20, needs_improvement: 5 }, breakdowns: {
+        language: [{ value: 'english', count: 15 }, { value: 'filipino', count: 10 }],
+        reason: [{ value: 'unclear', count: 5 }], care_category: [{ value: 'joint', count: 25 }], response_source: [{ value: 'flask', count: 25 }],
+      } },
       '/api/privacy/retention-cleanup': {
         appointments: 2, documents: 1, messages: 3, chatbot_feedback: 2,
         linked_patient_profiles_retained: 1, more_appointments: true, more_feedback: false,
         preview_token: 'a'.repeat(64), scope: 'booking_details_only',
       },
-      '/api/schedules': { schedules: Array.from({ length: 18 }, (_, index) => ({
+      '/api/schedules': { schedules: Array.from({ length: archived ? 1 : 18 }, (_, index) => ({
         id: `layout-shift-${index}`, doctor_id: doctors[index % 4].id,
-        doctor_name: doctors[index % 4].name, schedule_date: '2026-10-05',
+        doctor_name: doctors[index % 4].name, schedule_date: today,
         start_time: '09:00:00', end_time: '17:00:00', is_available: index % 2 === 0,
-      })) },
+      })), has_more: false },
     }
+    const patient = patients.find((item) => path === `/api/patients/${item.id}`)
+    if (patient) return response.end(JSON.stringify({ patient, encounters: [], documents: [], appointments: appointments.filter((item) => item.patient_id === patient.id), archived_encounters: [], archived_documents: [] }))
     if (data[path]) return response.end(JSON.stringify(data[path]))
     response.writeHead(404).end('{"error":"Fixture endpoint not found"}')
   })

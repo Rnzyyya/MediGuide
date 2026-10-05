@@ -1387,24 +1387,26 @@ function ClinicAdmin({ portalMode = 'staff' }) {
       {retentionPreview && <RetentionCleanupDialog preview={retentionPreview} returnFocusRef={retentionTriggerRef} onCancel={() => setRetentionPreview(null)} onConfirm={handleRetentionCleanup} />}
 
       <div className="appointment-content" role="region" aria-label="Clinic workspace content" tabIndex={0}>
-        {isLoading && (
-          <div className="appointment-alert appointment-alert--info">
-            <Loader2 size={16} className="spinning" aria-hidden="true" />
-            Loading clinic records.
-          </div>
-        )}
-
-        {error && (
-          <div className="appointment-alert appointment-alert--error">
-            <AlertCircle size={16} aria-hidden="true" />
-            {error}
-          </div>
-        )}
-
-        {statusMessage && (
-          <div className="appointment-alert appointment-alert--success">
-            <CheckCircle2 size={16} aria-hidden="true" />
-            {statusMessage}
+        {(isLoading || error || statusMessage) && (
+          <div className="admin-workspace-feedback">
+            {isLoading && (
+              <div className="appointment-alert appointment-alert--info" role="status">
+                <Loader2 size={16} className="spinning" aria-hidden="true" />
+                Loading clinic records.
+              </div>
+            )}
+            {error && (
+              <div className="appointment-alert appointment-alert--error" role="alert">
+                <AlertCircle size={16} aria-hidden="true" />
+                {error}
+              </div>
+            )}
+            {statusMessage && (
+              <div className="appointment-alert appointment-alert--success" role="status">
+                <CheckCircle2 size={16} aria-hidden="true" />
+                {statusMessage}
+              </div>
+            )}
           </div>
         )}
 
@@ -1417,7 +1419,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
 
             <div className="admin-toolbar">
               {activeTab === 'appointments' ? (
-                <select value={statusFilter} onChange={(event) => {
+                <select aria-label="Filter appointment status" value={statusFilter} onChange={(event) => {
                   const nextStatus = event.target.value
                   setStatusFilter(nextStatus)
                   changeListPage(1, nextStatus)
@@ -1429,7 +1431,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                   ))}
                 </select>
               ) : <p className="archive-intro">Pending, declined, and cancelled appointment submissions.</p>}
-              <button className="admin-action-btn" type="button" onClick={loadAdminData}>
+              <button className="admin-action-btn" type="button" aria-label="Refresh appointment records" title="Refresh appointment records" onClick={loadAdminData}>
                 <RefreshCw size={17} aria-hidden="true" />
               </button>
             </div>
@@ -1519,6 +1521,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
 
                       {adminRole !== 'doctor' && <div className="admin-grid">
                         <select
+                          aria-label={`Doctor for ${appointment.patient_name}`}
                           value={edit.doctor_id}
                           onChange={(event) => updateEdit(appointment.id, 'doctor_id', event.target.value)}
                         >
@@ -1531,12 +1534,14 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                         </select>
                         <input
                           type="date"
+                          aria-label={`Appointment date for ${appointment.patient_name}`}
                           min={todayValue()}
                           value={edit.preferred_date}
                           onChange={(event) => updateEdit(appointment.id, 'preferred_date', event.target.value)}
                         />
                         <input
                           type="time"
+                          aria-label={`Appointment time for ${appointment.patient_name}`}
                           value={edit.preferred_time}
                           onChange={(event) => updateEdit(appointment.id, 'preferred_time', event.target.value)}
                         />

@@ -137,26 +137,27 @@ export default function ClinicStaff({ doctors, setError, setStatusMessage }) {
         {!loading && requests.every((request) => request.status !== 'pending') && <p className="appointment-empty">No pending staff requests.</p>}
       </div>
       <p className="archive-intro">Staff create an account from the Staff Access page. Approve each verified request here and assign only the role needed for their work.</p>
-      <div className="staff-table-wrap">
-        <table className="clinic-data-table">
-          <thead><tr><th>Staff</th><th>Role</th><th>Doctor profile</th><th>Status</th><th></th></tr></thead>
-          <tbody>
+      {loading && <p role="status">Loading staff access.</p>}
+      <div className="staff-table-wrap" role="region" aria-label="Staff access records" tabIndex={0}>
+        <table className="clinic-data-table clinic-staff-table" role="table" aria-label="Clinic staff access">
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Staff</th><th scope="col" role="columnheader">Role</th><th scope="col" role="columnheader">Doctor profile</th><th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader">Actions</th></tr></thead>
+          <tbody role="rowgroup">
             {staff.map((member) => (
-              <tr key={member.user_id}>
-                <td><strong>{member.full_name || member.email}</strong><small>{member.email}</small></td>
-                <td>
+              <tr key={member.user_id} role="row">
+                <td role="cell" data-label="Staff"><strong>{member.full_name || member.email}</strong><small>{member.email}</small></td>
+                <td role="cell" data-label="Role">
                   <select aria-label={`Role for ${member.full_name || member.email}`} disabled={Boolean(savingId)} value={member.role} onChange={(event) => setStaff((current) => current.map((item) => item.user_id === member.user_id ? { ...item, role: event.target.value } : item))}>
                     {ROLES.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
                   </select>
                 </td>
-                <td>
+                <td role="cell" data-label="Doctor profile">
                   <select aria-label={`Doctor profile for ${member.full_name || member.email}`} value={member.doctor_id || ''} disabled={Boolean(savingId) || member.role !== 'doctor'} onChange={(event) => setStaff((current) => current.map((item) => item.user_id === member.user_id ? { ...item, doctor_id: event.target.value } : item))}>
                     <option value="">Not linked</option>
                     {doctors.map((doctor) => <option value={doctor.id} key={doctor.id}>{doctor.name}</option>)}
                   </select>
                 </td>
-                <td><span className={`status-pill ${member.is_active ? 'status-pill--approved' : 'status-pill--cancelled'}`}>{member.is_active ? 'Active' : 'Inactive'}</span></td>
-                <td className="staff-row-actions">
+                <td role="cell" data-label="Status"><span className={`status-pill ${member.is_active ? 'status-pill--approved' : 'status-pill--cancelled'}`}>{member.is_active ? 'Active' : 'Inactive'}</span></td>
+                <td role="cell" data-label="Actions" className="staff-row-actions">
                   <button type="button" className="admin-action-btn" aria-label={`Save access for ${member.full_name || member.email}`} title="Save staff access" onClick={() => saveStaff(member, { role: member.role, doctor_id: member.doctor_id || null })} disabled={Boolean(savingId)}>{savingId === member.user_id ? <Loader2 size={15} className="spinning" aria-hidden="true" /> : <Save size={15} aria-hidden="true" />}</button>
                   <button type="button" className="admin-action-btn" disabled={Boolean(savingId)} onClick={() => saveStaff(member, { is_active: !member.is_active })}><CheckCircle2 size={15} aria-hidden="true" /> {member.is_active ? 'Deactivate' : 'Activate'}</button>
                   {member.role === 'doctor' && (

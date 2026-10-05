@@ -14,6 +14,20 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-05, populated synthetic staff mobile screens were audited. The active
+  navigation link is now revealed after route/viewport changes; Staff controls
+  stack on phones while retaining table semantics and desktop layout. Appointment
+  filter/refresh/doctor/date/time controls are labelled. Workspace feedback has
+  alert/status roles and remains visible in a single sticky group while scrolling.
+  The loopback fixture now includes pending/approved bookings, long timestamped
+  messages, patient profiles, pending staff, archives and feedback aggregates;
+  all record writes still return 405. All 284 frontend checks and build pass.
+  Browser checks cover 320x568, 390x844 and 1280x800 with no document overflow on
+  inspected screens. No live accounts, roles, records, flags, backend or clinical
+  packets changed. See `STAFF_UI_CHECKS.md`. Next: delayed-action feedback races
+  and keyboard focus after staff navigation/profile selection. Actual screen
+  readers, hosted authenticated verification and independent review remain open.
+
 - On 2026-10-05, the manual original-request booking retry was implemented and
   verified locally. The original JSON payload/key/File selections stay only in
   memory; an uncertain result locks editing and fresh submissions. Manual retry

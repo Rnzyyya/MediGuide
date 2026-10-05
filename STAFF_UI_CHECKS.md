@@ -30,6 +30,39 @@ records, not live role-authorization or clinical evidence.
 
 ## Evidence
 
+### Populated workspace audit, 2026-10-05
+
+The fixture now also provides three synthetic patients/bookings, six timestamped
+messages with long unbroken text, a pending staff request, archived records and
+aggregate feedback. Requests and approved appointments are distinct. Profile
+responses and pagination match the UI contracts. Local CORS permits mutation
+preflights so the browser can display the deliberate 405 rejection; every record
+mutation remains rejected. No live records or credentials are used.
+
+This audit fixed the active mobile tab being outside the visible navigation strip.
+The current link is revealed on route/viewport changes without moving keyboard
+focus. Staff table rows become full-width labelled fields on phones, retaining
+explicit table/row/cell semantics and the original desktop table. Appointment
+status, refresh, doctor, date and time controls now have accessible names.
+Workspace errors/status/loading have alert/status roles, and a single sticky
+notice group keeps feedback visible after actions far down the page.
+
+At 320x568, Staff previously placed its active navigation link at x=412 and its
+table extended to x=580.5. After the fix the active link fits x=240..320 and the
+table is 255px wide. The calendar, selected patient profile, insights and archive
+have 320px document width and 305px content scroll width, matching their content
+viewport. At 390x844, archive and expanded long-message conversations fit the
+375px content viewport. A keyboard-triggered Staff save returns the intentional
+405 alert near the visible top while the page remains scrolled to lower records.
+Changing to Requests clears that error. At 1280x800, Staff remains a native-style
+table and document width is exactly 1280px. No production saves/deletes occurred.
+
+All 284 frontend tests and the production build pass, including four new
+source/fixture regressions. These are local DOM/layout/keyboard observations, not
+actual screen-reader or hosted role-authorization verification. Late asynchronous
+action feedback after leaving a section still needs a focused race-condition
+audit; ordinary completed-action feedback clearing was verified here.
+
 The local fixture supplies four synthetic doctors and 18 shifts. It binds only
 to loopback, rejects non-local origins, and rejects all record mutations. Its
 login returns a fabricated local session; it is not real Supabase authentication.
@@ -78,5 +111,6 @@ inspect narrow layouts. Stop both temporary processes after verification.
 Run `rtk proxy npm.cmd run test:admin-layout` for source/fixture regressions.
 
 Remaining: authenticated live layout confirmation, actual screen-reader testing,
-and the previously planned same-request booking retry control. Existing clinical
-review packets and backend authorization behavior remain unchanged.
+and delayed-action feedback/focus checks. The same-request booking retry control
+is now implemented; see `BOOKING_RETRY_CHECKS.md`. Existing clinical review packets
+and backend authorization behavior remain unchanged.

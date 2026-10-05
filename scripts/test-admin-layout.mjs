@@ -38,6 +38,77 @@ test('doctor card layout adapts to available width and empty candidates', async 
   assert.match(jsx, /disabled=\{isSaving \|\| doctorCandidates\.length === 0\}/)
 })
 
+test('active navigation is revealed on route changes and viewport resizing', async () => {
+  const jsx = await source('../src/components/BottomNavigation.jsx')
+  assert.match(jsx, /ref=\{isActive \? activeLinkRef : undefined\}/)
+  assert.match(jsx, /scrollIntoView\(\{\s*block: 'nearest', inline: 'nearest', behavior: 'instant'/)
+  assert.match(jsx, /\[location\.pathname, activeAdminSection, isAdmin\]/)
+  assert.match(jsx, /addEventListener\('resize', revealActiveLink\)/)
+  assert.match(jsx, /removeEventListener\('resize', revealActiveLink\)/)
+})
+
+test('staff table stacks on phones without dropping accessible table roles', async () => {
+  const jsx = await source('../src/pages/ClinicStaff.jsx')
+  const css = await source('../src/pages/appointments.css')
+  assert.match(jsx, /role="table" aria-label="Clinic staff access"/)
+  assert.match(jsx, /role="region" aria-label="Staff access records" tabIndex=\{0\}/)
+  for (const label of ['Staff', 'Role', 'Doctor profile', 'Status', 'Actions']) {
+    assert.ok(jsx.includes(`role="cell" data-label="${label}"`))
+  }
+  assert.match(css, /@media \(max-width: 640px\)\s*\{[\s\S]*?\.clinic-staff-table td\s*\{\s*display: block;/)
+  assert.match(css, /\.clinic-staff-table \.staff-row-actions\s*\{[^}]*flex-wrap: wrap;/)
+  assert.match(css, /\.clinic-staff-table td small\s*\{\s*overflow-wrap: anywhere;/)
+})
+
+test('workspace feedback and appointment controls have accessible names', async () => {
+  const jsx = await source('../src/pages/ClinicAdmin.jsx')
+  const css = await source('../src/pages/appointments.css')
+  assert.match(jsx, /\(isLoading \|\| error \|\| statusMessage\) && \(\s*<div className="admin-workspace-feedback">/)
+  assert.match(css, /\.admin-workspace-feedback\s*\{\s*position: sticky;\s*top: 0;/)
+  assert.match(jsx, /appointment-alert--error" role="alert"/)
+  assert.match(jsx, /appointment-alert--success" role="status"/)
+  assert.match(jsx, /aria-label="Filter appointment status"/)
+  assert.match(jsx, /aria-label="Refresh appointment records"/)
+  for (const field of ['Doctor', 'Appointment date', 'Appointment time']) {
+    assert.ok(jsx.includes(`aria-label={\`${field} for \${appointment.patient_name}\`}`))
+  }
+})
+
+test('synthetic fixture includes populated requests, appointments, profiles and archives', async () => {
+  const server = createAdminLayoutFixture()
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const base = `http://127.0.0.1:${server.address().port}`
+  const get = async (path) => (await fetch(`${base}${path}`)).json()
+  try {
+    const requests = await get('/api/appointments?view=requests')
+    assert.equal(requests.appointments.length, 1)
+    assert.equal(requests.appointments[0].status, 'pending')
+    assert.equal(requests.messages.length, 6)
+    assert.ok(requests.messages.every((item) => item.created_at && item.message.length > 100))
+    const active = await get('/api/appointments?view=appointments')
+    assert.equal(active.appointments.length, 2)
+    assert.ok(active.appointments.every((item) => item.status === 'approved'))
+    const patients = await get('/api/patients')
+    assert.equal(patients.pagination.total, 3)
+    const profile = await get(`/api/patients/${patients.patients[0].id}`)
+    assert.equal(profile.patient.id, patients.patients[0].id)
+    assert.equal(profile.appointments.length, 1)
+    for (const [path, field] of [['doctors', 'doctors'], ['staff', 'staff'], ['appointments', 'appointments'], ['patients', 'patients'], ['schedules', 'schedules']]) {
+      assert.equal((await get(`/api/${path}?archived=true`))[field].length, 1)
+    }
+    assert.equal((await get('/api/chat-feedback/summary')).totals.total, 25)
+    assert.equal((await get('/api/staff/requests')).requests[0].status, 'pending')
+    const preflight = await fetch(`${base}/api/appointments/layout-appointment-0`, { method: 'OPTIONS', headers: { Origin: 'http://127.0.0.1:5180' } })
+    assert.match(preflight.headers.get('access-control-allow-methods'), /PATCH/)
+    assert.equal((await fetch(`${base}/api/appointments/layout-appointment-0`, { method: 'PATCH' })).status, 405)
+    assert.deepEqual(await get('/api/appointments?view=requests'), requests)
+  } finally {
+    server.closeAllConnections()
+    await new Promise((resolve) => server.close(resolve))
+  }
+})
+
 test('synthetic fixture rejects record mutations and non-local origins', async () => {
   const server = createAdminLayoutFixture()
   server.listen(0, '127.0.0.1')

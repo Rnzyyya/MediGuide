@@ -2130,6 +2130,77 @@
   color: var(--color-neutral-500);
 }
 
+.clinic-staff-table td strong,
+.clinic-staff-table td small {
+  overflow-wrap: anywhere;
+}
+
+.admin-workspace-feedback {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  gap: var(--spacing-2);
+  flex-shrink: 0;
+}
+
+.admin-workspace-feedback .appointment-alert {
+  overflow-wrap: anywhere;
+}
+
+.admin-workspace-feedback svg {
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  /* Keep native table semantics while making each staff row fit a phone. */
+  .clinic-staff-table,
+  .clinic-staff-table tbody,
+  .clinic-staff-table tr,
+  .clinic-staff-table td {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .clinic-staff-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .clinic-staff-table tbody tr {
+    padding: var(--spacing-3) 0;
+    border-bottom: 1px solid var(--color-neutral-200);
+  }
+
+  .clinic-staff-table td {
+    padding: var(--spacing-2) 0;
+    border: 0;
+  }
+
+  .clinic-staff-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: var(--spacing-1);
+    color: var(--color-neutral-600);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+  }
+
+  .clinic-staff-table .staff-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-2);
+  }
+
+  .clinic-staff-table .staff-row-actions::before {
+    width: 100%;
+  }
+}
+
 @media (max-width: 360px) {
   .retention-cleanup-panel {
     align-items: stretch;
