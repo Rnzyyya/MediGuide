@@ -30,6 +30,60 @@ records, not live role-authorization or clinical evidence.
 
 ## Evidence
 
+### Unconfirmed staff saves, 2026-10-05
+
+The staff request helper now persists only the literal `pending` before a write.
+It stores no identifiers, endpoint, payload, draft, token or account information.
+An opaque in-memory ticket prevents stale completions clearing a newer operation.
+Confirmed existing response envelopes and parsed explicit API 4xx errors clear
+the marker. Connection loss, abort/timeout, invalid confirmations, HTTP 408 and
+5xx leave the outcome uncertain, not a confirmed failure with an invitation to
+repeat it. Auth failure before dispatch does not leave a new marker. Public
+booking/access-code/multipart behavior is unchanged.
+
+The shared marker survives section navigation and same-tab reload/sign-in.
+Staff record mutation controls and delete/cleanup confirmations are disabled
+while uncertain; read-only record review/search/paging remains available.
+The warning takes focus when mounted. Resuming requires both acknowledgement
+and exact CHECKED, after the staff member has verified the earlier result with
+the clinic. It clears unsent workspace drafts, remounts child forms, returns
+focus to the workspace and refreshes reads only. It never retries the write.
+Unavailable storage fails closed, including failed marker removal. The bilingual
+privacy notice describes this marker separately from private booking lookup data.
+
+All 353 frontend tests and the production build pass, including 54 focused
+recovery cases: storage denial, stale completion, subscriptions, existing success
+contracts, explicit rejections, timeout DOMException, 5xx, malformed confirmation,
+authentication-before-dispatch, lost confirmation after a simulated committed
+write, read-refresh failure, partial two-step reply and unchanged public headers.
+Source checks inspect every guarded mutation button, not just each JSX line.
+
+The loopback-only fixture supports `--uncertain-mutations`: record writes return
+503 without changing any fixture record. Default behavior remains read-only 405.
+Browser checks used fabricated accounts/records only:
+
+- A profile save produced one synthetic PATCH. Save/archive and staff access
+  actions stayed disabled after navigating to Staff and after reload/re-sign-in.
+- Neither typed CHECKED alone nor the checkbox alone enabled recovery. Both
+  together unlocked controls with workspace focus and no additional write.
+- A second deliberate synthetic save was then acknowledged in Patients. The
+  detail form was removed; reopening the patient restored the empty saved address
+  rather than the unsent draft. The total remained two deliberate PATCH requests.
+- Switching the fixture to its default 405 produced a visible rejection, an
+  enabled Save profile button and no uncertain-outcome warning.
+- Warning/confirmation controls fit at 320x568, 390x844 and 1280x800. Document
+  horizontal overflow was absent; inspected staff mutation buttons were disabled.
+  No browser console errors/warnings were recorded.
+
+This is a client-side duplicate-prevention workflow, not server idempotency.
+The typed acknowledgement is human verification, not a receipt proving server
+completion. A read or absent/paged record cannot prove that an old write stopped.
+Tab closure, browser storage clearing, other browsers/devices or direct API calls
+can bypass this marker. No hosted authenticated writes or actual screen readers
+were tested. No live accounts, records, roles, schema, backend or flags changed.
+The two-step clinic reply still needs an atomic server transaction; this change
+only blocks resubmitting it after an uncertain step.
+
 ### Pending staff mutations, 2026-10-05
 
 One synchronous mutation gate belongs to the mounted parent workspace, not each

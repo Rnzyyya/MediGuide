@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Loader2, Trash2 } from 'lucide-react'
 
-export default function DeleteRecordDialog({ target, onCancel, onConfirm }) {
+export default function DeleteRecordDialog({ target, onCancel, onConfirm, writeBlocked = false }) {
   const dialog = useRef(null)
   const submitting = useRef(false)
   const [confirmation, setConfirmation] = useState('')
@@ -20,7 +20,7 @@ export default function DeleteRecordDialog({ target, onCancel, onConfirm }) {
 
   async function submit(event) {
     event.preventDefault()
-    if (confirmation !== 'DELETE' || submitting.current) return
+    if (confirmation !== 'DELETE' || submitting.current || writeBlocked) return
     submitting.current = true
     setBusy(true)
     setError('')
@@ -45,9 +45,10 @@ export default function DeleteRecordDialog({ target, onCancel, onConfirm }) {
           <input autoFocus autoComplete="off" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} disabled={busy} />
         </label>
         {error && <p role="alert">{error}</p>}
+        {writeBlocked && <p role="alert">An earlier change needs verification. Close this dialog and review the affected record before another deletion.</p>}
         <div className="delete-record-dialog__actions">
           <button type="button" className="admin-action-btn" onClick={onCancel} disabled={busy}>Cancel</button>
-          <button type="submit" className="admin-action-btn admin-action-btn--danger" disabled={confirmation !== 'DELETE' || busy}>
+          <button type="submit" className="admin-action-btn admin-action-btn--danger" disabled={confirmation !== 'DELETE' || busy || writeBlocked}>
             {busy ? <Loader2 size={16} className="spinning" aria-hidden="true" /> : <Trash2 size={16} aria-hidden="true" />}
             {busy ? 'Deleting...' : 'Permanently delete'}
           </button>

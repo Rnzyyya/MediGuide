@@ -14,6 +14,25 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-05, uncertain staff writes gained tab-session recovery protection.
+  Only a literal pending marker is persisted before dispatch, never record IDs,
+  payloads, account details or credentials. Lost/malformed responses, HTTP 408
+  and 5xx lock subsequent staff writes across section changes and same-tab reloads;
+  parsed explicit 4xx rejections and valid existing success envelopes release it.
+  Reads remain available for review. Staff must check the result with the clinic,
+  tick acknowledgement and type CHECKED to clear unsent drafts; recovery makes
+  no write/retry. Storage failure is fail-closed. Dialog confirmations and each
+  mutation button honor the lock. The bilingual privacy notice describes the
+  marker. All 353 frontend checks and build pass. Synthetic browser checks cover
+  cross-section/reload locking, typed/checkbox confirmation, draft clearing,
+  rejection unlock and 320/390/1280px layouts without horizontal overflow.
+  No live records/accounts, roles, schema, backend, flags or clinical packets
+  changed. See `STAFF_UI_CHECKS.md`. This is not server idempotency, a durable
+  cross-browser lock, or machine-verified completion. Hosted authenticated writes,
+  actual screen readers and independent clinical review remain unverified.
+  Next: make clinic replies one atomic API operation; currently the reply summary
+  and conversation message require two separate writes and can partially succeed.
+
 - On 2026-10-05, staff forms gained a synchronous, memory-only mutation gate
   owned by the parent workspace. It blocks repeated clicks before React renders
   and stays locked through write/refresh and section changes. A native disabled

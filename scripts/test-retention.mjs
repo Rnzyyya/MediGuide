@@ -26,7 +26,7 @@ test('dialog requires typed confirmation and prevents duplicate or uncertain ret
   const dialog = await source('../src/pages/RetentionCleanupDialog.jsx')
   assert.match(dialog, /confirmation !== 'CLEANUP' \|\| !hasRecords \|\| submitting.current \|\| error/)
   assert.match(dialog, /submitting.current = true[\s\S]*?await onConfirm\(preview.preview_token\)/)
-  assert.match(dialog, /disabled=\{!hasRecords \|\| confirmation !== 'CLEANUP' \|\| busy \|\| Boolean\(error\)\}/)
+  assert.match(dialog, /disabled=\{!hasRecords \|\| confirmation !== 'CLEANUP' \|\| busy \|\| Boolean\(error\) \|\| writeBlocked\}/)
   assert.match(dialog, /lost response may mean cleanup already completed/)
   assert.match(dialog, /not full anonymization/)
   assert.match(dialog, /some uploads may already have been removed/)

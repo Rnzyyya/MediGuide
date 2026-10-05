@@ -87,7 +87,7 @@ test('cancelled confirmation releases the gate without performing a mutation', a
 test('all clinic record mutation controls use the shared parent guard', async () => {
   const admin = await readFile(new URL('../src/pages/ClinicAdmin.jsx', import.meta.url), 'utf8')
   assert.match(admin, /useMutationGate\(\)/)
-  assert.match(admin, /fieldset className="staff-workspace-controls" disabled=\{mutationPending\} aria-busy=\{mutationPending\}/)
+  assert.match(admin, /fieldset key=\{workspaceRevision\} className="staff-workspace-controls" disabled=\{mutationPending\} aria-busy=\{mutationPending\}/)
   assert.match(admin, /Processing clinic request\. Please wait\./)
   for (const name of ['handleDoctorSubmit', 'handleScheduleSubmit', 'saveDoctor', 'handleDoctorArchive', 'handleScheduleArchive', 'toggleAvailability', 'handleAppointmentArchive', 'setAppointmentStatus', 'saveAppointmentSchedule', 'sendReply', 'handleRestore', 'confirmPermanentDelete', 'handleRetentionCleanup', 'handleRetentionPreview']) {
     assert.match(admin, new RegExp(`(?:onClick|onSubmit|onConfirm)=\\{guardStaffMutation\\((?:\\(\\) => )?${name}\\b`), `${name} is guarded`)

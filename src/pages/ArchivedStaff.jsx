@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Loader2, RotateCcw } from 'lucide-react'
 import { listClinicStaff, restoreClinicStaff } from '../services/appointmentService'
 import { useViewScope } from '../hooks/useViewScope'
 
-export default function ArchivedStaff({ setStatusMessage, guardMutation }) {
+export default function ArchivedStaff({ setStatusMessage, guardMutation, writeBlocked }) {
   const [members, setMembers] = useState([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState('')
@@ -72,7 +72,7 @@ export default function ArchivedStaff({ setStatusMessage, guardMutation }) {
             <span>{member.email}</span>
             <small>{member.role.replaceAll('_', ' ')} | Access disabled</small>
           </div>
-          <button type="button" className="admin-action-btn" disabled={Boolean(busyId) || loading} onClick={guardMutation(() => restore(member))} aria-label={`Restore ${member.full_name || member.email} as inactive`}>
+          <button type="button" className="admin-action-btn" disabled={Boolean(busyId) || writeBlocked || loading} onClick={guardMutation(() => restore(member))} aria-label={`Restore ${member.full_name || member.email} as inactive`}>
             {busyId === member.user_id ? <Loader2 size={15} className="spinning" aria-hidden="true" /> : <RotateCcw size={15} aria-hidden="true" />}
             Restore as inactive
           </button>

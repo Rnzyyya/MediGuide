@@ -2,7 +2,7 @@
 import http from 'node:http'
 import { pathToFileURL } from 'node:url'
 
-export function createAdminLayoutFixture({ mutationDelayMs = 0 } = {}) {
+export function createAdminLayoutFixture({ mutationDelayMs = 0, uncertainMutations = false } = {}) {
   if (!Number.isInteger(mutationDelayMs) || mutationDelayMs < 0 || mutationDelayMs > 5000) {
     throw new RangeError('Fixture mutation delay must be 0..5000 milliseconds')
   }
@@ -52,7 +52,9 @@ export function createAdminLayoutFixture({ mutationDelayMs = 0 } = {}) {
       const key = `${request.method} ${path}`
       mutationCounts.set(key, (mutationCounts.get(key) || 0) + 1)
       request.resume()
-      const reject = () => response.writeHead(405).end('{"error":"Read-only fixture: changes are not saved"}')
+      const reject = () => uncertainMutations
+        ? response.writeHead(503).end('{"error":"Synthetic unconfirmed response: no fixture change was saved"}')
+        : response.writeHead(405).end('{"error":"Read-only fixture: changes are not saved"}')
       if (!mutationDelayMs) return reject()
       const timer = setTimeout(reject, mutationDelayMs)
       response.once('close', () => clearTimeout(timer))
@@ -99,7 +101,10 @@ export function createAdminLayoutFixture({ mutationDelayMs = 0 } = {}) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  createAdminLayoutFixture({ mutationDelayMs: process.argv.includes('--delay-mutations') ? 2500 : 0 }).listen(5002, '127.0.0.1', () => {
+  createAdminLayoutFixture({
+    mutationDelayMs: process.argv.includes('--delay-mutations') ? 2500 : 0,
+    uncertainMutations: process.argv.includes('--uncertain-mutations'),
+  }).listen(5002, '127.0.0.1', () => {
     console.log('Read-only admin layout fixture: http://127.0.0.1:5002')
   })
 }

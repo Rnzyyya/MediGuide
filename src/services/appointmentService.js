@@ -1,5 +1,7 @@
 import config from '../config'
 import { clearAdminSession, getAdminAccessToken } from './adminAuth'
+import { createClinicRequester } from './clinicRequest'
+import { staffWriteRecovery } from './staffWriteRecovery'
 
 const API_TIMEOUT = 30000
 const PUBLIC_SCHEDULE_TIMEOUT = 10000
@@ -30,60 +32,9 @@ function normalizeSchedule(schedule) {
   }
 }
 
-async function request(endpoint, options = {}) {
-  const {
-    admin = false,
-    accessCode = '',
-    timeoutMs = API_TIMEOUT,
-    headers: optionHeaders = {},
-    ...fetchOptions
-  } = options
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), timeoutMs)
-
-  try {
-    const adminAccessToken = admin ? await getAdminAccessToken() : null
-    if (admin && !adminAccessToken) {
-      const error = new Error('Clinic admin sign-in required')
-      error.status = 401
-      throw error
-    }
-
-    const isFormData = fetchOptions.body instanceof FormData
-    const response = await fetch(`${config.API_URL}${endpoint}`, {
-      ...fetchOptions,
-      headers: {
-        ...(!isFormData ? { 'Content-Type': 'application/json' } : {}),
-        ...(adminAccessToken ? { Authorization: `Bearer ${adminAccessToken}` } : {}),
-        ...(accessCode ? { 'X-Appointment-Access-Code': accessCode } : {}),
-        ...optionHeaders,
-      },
-      signal: controller.signal,
-    })
-
-    const data = await response.json().catch(() => ({}))
-    if (!response.ok) {
-      if (admin && response.status === 401) {
-        clearAdminSession()
-      }
-      const error = new Error(data.error || data.message || `Request failed with ${response.status}`)
-      error.status = response.status
-      error.code = data.code
-      throw error
-    }
-
-    return data
-  } catch (error) {
-    if (controller.signal.aborted) {
-      const timeoutError = new Error('The clinic service is taking longer than expected. Please try again.')
-      timeoutError.code = 'request_timeout'
-      throw timeoutError
-    }
-    throw error
-  } finally {
-    clearTimeout(timeout)
-  }
-}
+const request = createClinicRequester({
+  apiUrl: config.API_URL, getAdminAccessToken, clearAdminSession, recovery: staffWriteRecovery,
+})
 
 export function listDoctors({ archived = false, admin = false, page = 1 } = {}) {
   const query = archived ? `?archived=true&page=${page}` : ''

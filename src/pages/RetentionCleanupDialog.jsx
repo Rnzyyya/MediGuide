@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Loader2, Trash2 } from 'lucide-react'
 
-export default function RetentionCleanupDialog({ preview, onCancel, onConfirm, returnFocusRef }) {
+export default function RetentionCleanupDialog({ preview, onCancel, onConfirm, returnFocusRef, writeBlocked = false }) {
   const dialog = useRef(null)
   const submitting = useRef(false)
   const [confirmation, setConfirmation] = useState('')
@@ -21,7 +21,7 @@ export default function RetentionCleanupDialog({ preview, onCancel, onConfirm, r
 
   async function submit(event) {
     event.preventDefault()
-    if (confirmation !== 'CLEANUP' || !hasRecords || submitting.current || error) return
+    if (confirmation !== 'CLEANUP' || !hasRecords || submitting.current || error || writeBlocked) return
     submitting.current = true
     setBusy(true)
     try {
@@ -54,9 +54,10 @@ export default function RetentionCleanupDialog({ preview, onCancel, onConfirm, r
           <input autoFocus autoComplete="off" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} disabled={busy || Boolean(error)} />
         </label> : <p>No expired records are eligible for cleanup.</p>}
         {error && <p role="alert">{error}</p>}
+        {writeBlocked && <p role="alert">An earlier change needs verification. Close this dialog and review its result before another cleanup.</p>}
         <div className="delete-record-dialog__actions">
           <button autoFocus={!hasRecords} type="button" className="admin-action-btn" onClick={onCancel} disabled={busy}>Close</button>
-          <button type="submit" className="admin-action-btn admin-action-btn--danger" disabled={!hasRecords || confirmation !== 'CLEANUP' || busy || Boolean(error)} aria-busy={busy}>
+          <button type="submit" className="admin-action-btn admin-action-btn--danger" disabled={!hasRecords || confirmation !== 'CLEANUP' || busy || Boolean(error) || writeBlocked} aria-busy={busy}>
             {busy ? <Loader2 size={16} className="spinning" aria-hidden="true" /> : <Trash2 size={16} aria-hidden="true" />}
             {busy ? 'Cleaning...' : 'Confirm cleanup'}
           </button>
