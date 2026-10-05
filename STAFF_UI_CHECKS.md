@@ -65,6 +65,12 @@ Browser mutations deliberately fail; successful hosted writes and actual screen
 readers are not verified. No live accounts/records, backend or clinician packets
 changed. Next: duplicate-click and in-flight patient-selection safety on forms.
 
+Application commit `620bb8fc` was deployed as Vercel
+`6MLbKGa4PWBcWVtiZnFAaF3RkRYQ`, Ready/current on the live alias. Read-only live
+bundle checks confirm scope activation/deactivation/current checks, profile
+scrolling and workspace scroll/focus handling. Authenticated hosted writes were
+not performed.
+
 ### Populated workspace audit, 2026-10-05
 
 The fixture now also provides three synthetic patients/bookings, six timestamped

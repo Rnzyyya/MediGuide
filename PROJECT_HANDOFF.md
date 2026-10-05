@@ -29,6 +29,9 @@ the current doctor specialties.
   Next: staff-form duplicate-click guards and safe in-flight patient selection.
   Hosted successful writes, actual screen readers and independent review remain
   unverified.
+  Application commit `620bb8fc` is pushed; Vercel deployment
+  `6MLbKGa4PWBcWVtiZnFAaF3RkRYQ` was Ready/current on the live alias. Public
+  bundle `ClinicAdmin-B7L1MCmw.js` contains the scope guard and focus/scroll paths.
 
 - On 2026-10-05, populated synthetic staff mobile screens were audited. The active
   navigation link is now revealed after route/viewport changes; Staff controls
