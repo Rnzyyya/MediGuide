@@ -1,8 +1,9 @@
 # Clinic reply recovery
 
 Updated: 2026-10-05. Backend and capability-gated staff UI implemented.
-The approved protected live table is installed and verified. Live recovery
-remains disabled pending controlled activation verification.
+The protected live table is installed and verified. Recovery is now enabled
+with explicit approval; hosted startup/public boundary checks pass. No
+authenticated hosted reply test has been authorized or performed in this phase.
 
 ## Scope and contract
 
@@ -124,7 +125,8 @@ changes clear stale lookup feedback without cancelling the server request.
 
 ## Rollout and next task
 
-`CLINIC_REPLY_IDEMPOTENCY_ENABLED` defaults to false. Do not enable it yet.
+`CLINIC_REPLY_IDEMPOTENCY_ENABLED` defaults to false. The approved live service
+now explicitly sets it true; see Approved activation below.
 
 Completed on 2026-10-05 with the user's explicit approval to prepare the empty,
 protected table only:
@@ -145,8 +147,8 @@ protected table only:
 | Two hash check constraints; expiry index present | true |
 | Expected columns in order | key_hash, payload_hash, actor_id, appointment_id, message_id, expires_at, created_at |
 
-No existing accounts, appointments or messages were changed. No recovery flag
-was enabled and no authenticated production reply was sent for testing.
+During table preparation, no existing accounts, appointments or messages were
+changed, no recovery flag was enabled and no production test reply was sent.
 
 Application commit `0ca70df3bef2fc931e37d08912e49f2f4e2e725a` is pushed.
 Vercel deployment `2F16YbLbFoS7GFxtWybtzaGTEJTw` was observed Ready with that
@@ -158,12 +160,11 @@ or authenticated hosted recovery workflow.
 
 Next:
 
-1. Finish the hosted runtime activation check after approval. The read-only
-   readiness option, live catalog checks and local rollback test are complete;
-   they do not claim the enabled production process has started successfully.
-2. Obtain focused approval before changing the live flag or sending a narrowly
-   scoped synthetic hosted reply. Verify one persisted reply, correct receipt
-   access and no automatic resend before calling the workflow live-tested.
+1. Obtain focused approval for a named synthetic hosted reply workflow. Activation
+   approval did not include creating or sending test replies or removing accounts.
+2. Verify one persisted reply, correct receipt access and no automatic resend
+   before calling the authenticated hosted workflow live-tested. Preserve the
+   uncertain-write lock and manual review fallback throughout.
 
 Backend commit `b57be6fa` is pushed. Render deployment
 `dep-db1qrulg1s2s73a00tg0` was observed as Deploy succeeded/Live with that source
@@ -171,7 +172,7 @@ commit. The read-only public health check returned HTTP 200,
 `clinic_reply_atomic: true` and `clinic_reply_retry_enabled: false`.
 A fresh read-only public health check after live table preparation returned
 HTTP 200 with `clinic_reply_atomic: true` and
-`clinic_reply_retry_enabled: false`. Recovery remains disabled.
+`clinic_reply_retry_enabled: false`. Recovery remained disabled at that checkpoint.
 
 ## Activation readiness
 
@@ -200,8 +201,9 @@ including both booking and reply receipts. The result confirmed:
   backend SELECT/INSERT/DELETE privileges present; zero reply receipt rows.
 
 This is live catalog evidence, not a hosted execution of the Python CLI using
-Render's credentials. The enabled Render startup and authenticated hosted
-reply/receipt workflow are still unverified. No production records were written.
+Render's credentials. The enabled startup was not verified at this readiness
+checkpoint; it was subsequently verified during approved activation below.
+Authenticated hosted reply recovery remains unverified. No records were written.
 
 Current validation passes 351 backend unit checks, 400 frontend checks, the
 production build and 33 disposable PostgreSQL checks. The new real-database
@@ -210,7 +212,43 @@ and receipt GET return 503 without changing it, and sends a separate deliberate
 legacy reply. After re-enabling, lookup and replay recover the first message
 without replacing the later summary: two messages/audits and one receipt remain.
 The explicit readiness option passes while the flag remains false. The synthetic
-cluster was stopped and removed. No live activation or live test reply occurred.
+cluster was stopped and removed. No live setting or record was changed by these
+readiness tests.
+
+Readiness commit `836d2aed00445471b30ddd1f899119a3f4af954f` is pushed. Render
+deployment `dep-db1rpbdg1s2s73a1etq0` was observed Deploy succeeded/Live with that
+source commit. Its normal startup logged a successful 14-table schema preflight.
+A read-only public health check after deployment returned HTTP 200, atomic
+replies true and reply recovery false. A focused approval question was sent for
+enabling recovery only; it excludes creating or sending a hosted test reply.
+That approval was subsequently received, and activation is recorded below.
+
+## Approved activation
+
+On 2026-10-05, the user approved: "Yes, enable recovery only." The only Render
+environment change was adding `CLINIC_REPLY_IDEMPOTENCY_ENABLED=true` to
+`srv-d9iv76jeo5us73aj3r60`. Existing variables, database configuration and secrets
+were preserved; no credentials were revealed, replaced or rotated.
+
+Using Save and deploy reused source `836d2aed00445471b30ddd1f899119a3f4af954f`.
+Environment deployment `dep-db1rrou0tbcc73c6sc50` was observed Deploy succeeded/Live.
+The new worker logged successful enabled schema preflight for 15 required tables.
+Read-only public GET/OPTIONS checks then confirmed:
+
+| Check | Result |
+| --- | --- |
+| Public health | HTTP 200 |
+| clinic_reply_atomic | true |
+| clinic_reply_retry_enabled | true |
+| Unauthenticated receipt GET | HTTP 401, Cache-Control: no-store |
+| Receipt CORS preflight | HTTP 200, live frontend origin allowed |
+| Browser request headers | Authorization and Idempotency-Key allowed |
+
+No production appointment, message or account was created, edited or deleted for
+activation/testing. These checks verify enabled startup and public boundaries,
+not authenticated hosted recovery, actor isolation or lost-confirmation behavior.
+Those behaviors passed synthetic local tests but still need a separately approved
+hosted workflow. Activation approval is not permission for test reply writes.
 
 ## Rollback procedure
 

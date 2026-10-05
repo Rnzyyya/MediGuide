@@ -14,6 +14,22 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-05, the user explicitly approved enabling reply recovery only,
+  excluding live test replies. Only `CLINIC_REPLY_IDEMPOTENCY_ENABLED=true` was
+  added to the approved Render service; existing variables/secrets were left
+  untouched. Environment deployment `dep-db1rrou0tbcc73c6sc50` reports Deploy
+  succeeded/Live on source `836d2aed`, with enabled 15-table startup preflight
+  passed. Read-only public health returned HTTP 200 with atomic replies true and
+  recovery true. Unauthenticated receipt GET returned 401 with no-store; CORS
+  OPTIONS returned 200 and permits the live frontend plus Authorization and
+  Idempotency-Key. No appointments, messages or accounts were created, edited or
+  deleted for activation/testing. This confirms enabled startup and public
+  boundaries, NOT authenticated hosted receipt recovery. Next: obtain focused
+  approval for one explicitly identified synthetic hosted reply workflow; do not
+  send live test replies or remove test accounts without that scope. Preserve
+  uncertain-write locks and the manual review fallback. Rollback is documented
+  in `CLINIC_REPLY_RECOVERY.md`.
+
 - On 2026-10-05, reply recovery activation readiness gained an explicit
   `schema_preflight.py --require-clinic-reply-receipts` read-only option. It
   requires reply table/RLS/PK/privileges without enabling the feature. 351 backend
@@ -28,8 +44,14 @@ the current doctor specialties.
   denial and zero reply receipt rows. This is not hosted execution of the enabled
   Python preflight. Public health still advertises reply recovery false. No flags,
   accounts, appointments or messages were changed. Rollback instructions are in
-  `CLINIC_REPLY_RECOVERY.md`. Next: focused approval for live activation, then
-  hosted startup verification and an explicitly scoped synthetic reply test.
+  `CLINIC_REPLY_RECOVERY.md`. Subsequent approved live activation is recorded
+  above; authenticated hosted reply testing remains separate and unverified.
+  Readiness commit `836d2aed` is pushed. Render deployment
+  `dep-db1rpbdg1s2s73a1etq0` reports Deploy succeeded/Live with that source commit;
+  startup logs confirm the normal 14-table schema preflight passed. Read-only
+  public health after deployment returned HTTP 200, atomic replies true and
+  recovery false at that checkpoint. The subsequent approval was for activation
+  only, excluding synthetic hosted reply writes.
 
 - On 2026-10-05, the approved empty clinic-reply receipt table was installed in
   live Supabase project `mycdrjyxvypmkvnljmlc` (OrthoGuide/main Production).
