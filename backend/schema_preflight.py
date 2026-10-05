@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 
 from db import get_connection
 from booking_idempotency import enabled as booking_idempotency_enabled
+from clinic_reply_receipts import enabled as clinic_reply_idempotency_enabled
 
 
 load_dotenv(Path(__file__).with_name(".env"))
@@ -113,6 +114,8 @@ def required_columns():
     required = dict(REQUIRED_COLUMNS)
     if booking_idempotency_enabled():
         required['booking_request_receipts'] = {'key_hash', 'payload_hash', 'appointment_id', 'expires_at', 'created_at'}
+    if clinic_reply_idempotency_enabled():
+        required['clinic_reply_receipts'] = {'key_hash', 'payload_hash', 'actor_id', 'appointment_id', 'message_id', 'expires_at', 'created_at'}
     return required
 
 
@@ -132,6 +135,30 @@ BOOKING_RECEIPT_PK_QUERY = """
 def booking_receipt_pk_issues(row):
     if not row or not row['is_primary'] or not row['is_valid'] or not row['is_ready'] or list(row['key_columns']) != ['key_hash']:
         return ['missing or invalid booking receipt primary key: public.booking_request_receipts']
+    return []
+
+
+REPLY_RECEIPT_PK_QUERY = BOOKING_RECEIPT_PK_QUERY.replace("'booking_request_receipts'", "'clinic_reply_receipts'")
+REPLY_RECEIPT_ACCESS_QUERY = """
+    select exists(select 1 from pg_policies where schemaname='public'
+                  and tablename='clinic_reply_receipts') as has_policies,
+           has_table_privilege('anon', 'public.clinic_reply_receipts', 'SELECT,INSERT,UPDATE,DELETE') as anon_access,
+           has_table_privilege('authenticated', 'public.clinic_reply_receipts', 'SELECT,INSERT,UPDATE,DELETE') as authenticated_access,
+           has_table_privilege('service_role', 'public.clinic_reply_receipts', 'SELECT')
+             and has_table_privilege('service_role', 'public.clinic_reply_receipts', 'INSERT')
+             and has_table_privilege('service_role', 'public.clinic_reply_receipts', 'DELETE') as backend_access
+"""
+
+
+def reply_receipt_pk_issues(row):
+    if not row or not row['is_primary'] or not row['is_valid'] or not row['is_ready'] or list(row['key_columns']) != ['key_hash']:
+        return ['missing or invalid clinic reply receipt primary key: public.clinic_reply_receipts']
+    return []
+
+
+def reply_receipt_access_issues(row):
+    if not row or row['has_policies'] or row['anon_access'] or row['authenticated_access'] or not row['backend_access']:
+        return ['unsafe clinic reply receipt privileges: public.clinic_reply_receipts']
     return []
 
 
@@ -192,6 +219,12 @@ def inspect_schema(connection_factory=get_connection):
             if booking_idempotency_enabled():
                 cursor.execute(BOOKING_RECEIPT_PK_QUERY)
                 issues.extend(booking_receipt_pk_issues(cursor.fetchone()))
+            if clinic_reply_idempotency_enabled():
+                cursor.execute(REPLY_RECEIPT_PK_QUERY)
+                issues.extend(reply_receipt_pk_issues(cursor.fetchone()))
+                if not any('public.clinic_reply_receipts' in issue for issue in issues):
+                    cursor.execute(REPLY_RECEIPT_ACCESS_QUERY)
+                    issues.extend(reply_receipt_access_issues(cursor.fetchone()))
             return issues
 
 

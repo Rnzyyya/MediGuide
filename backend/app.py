@@ -35,6 +35,12 @@ from booking_idempotency import (
     prepare_receipt, lock_and_find_receipt, save_receipt,
 )
 from retention_cleanup import read_batch, preview_result, preview_token, clean_batch
+from clinic_reply_receipts import (
+    ReplyRetryError, enabled as clinic_reply_idempotency_enabled,
+    prepare_receipt as prepare_reply_receipt,
+    lock_and_find_receipt as find_reply_receipt,
+    save_receipt as save_reply_receipt,
+)
 
 
 load_dotenv()
@@ -244,6 +250,7 @@ def add_security_headers(response):
         "/api/directions",
         "/api/security",
         "/api/appointments",
+        "/api/clinic-messages",
     )):
         response.headers["Cache-Control"] = "no-store"
     limit_info = getattr(g, "rate_limit", None)
@@ -1211,6 +1218,7 @@ def health():
         "nlp_trained": mediguide_nlp.is_trained,
         "document_storage_configured": all(supabase_storage_config()),
         "clinic_reply_atomic": True,
+        "clinic_reply_retry_enabled": clinic_reply_idempotency_enabled(),
         "training": mediguide_nlp.training_summary(),
     })
 
@@ -4340,9 +4348,26 @@ def create_clinic_message():
     if len(message) > 2000:
         return jsonify({"error": "Message must be 2000 characters or fewer"}), 400
 
+    receipt = None
+    request_key = request.headers.get("Idempotency-Key", "")
+    if request_key:
+        if sender != "clinic":
+            return jsonify({"error": "Reply request keys are for authenticated clinic replies only"}), 400
+        if not clinic_reply_idempotency_enabled():
+            return jsonify({"error": "Clinic reply retry protection is not enabled", "code": "clinic_reply_retry_unavailable"}), 503
+        try:
+            receipt = prepare_reply_receipt(request_key, admin_user.get("id"), {
+                "appointment_id": appointment_id, "message": message,
+            }, access_code_pepper())
+        except ReplyRetryError as exc:
+            return jsonify({"error": str(exc), "code": exc.code}), exc.status
+        except RuntimeError:
+            return jsonify({"error": "Clinic reply retry protection is not configured", "code": "clinic_reply_retry_unavailable"}), 503
+
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
+                previous = find_reply_receipt(cursor, receipt) if receipt else None
                 if sender == "user":
                     appointment, error_response = verify_patient_access(
                         cursor,
@@ -4363,6 +4388,16 @@ def create_clinic_message():
                     """, (appointment_id,))
                     if not cursor.fetchone():
                         return jsonify({"error": "Active appointment not found"}), 404
+                if previous:
+                    if str(previous["appointment_id"]) != appointment_id:
+                        raise ReplyRetryError("The original reply does not match this appointment", "clinic_reply_key_conflict")
+                    cursor.execute("""select id, appointment_id, sender, message, created_at
+                        from clinic_messages where id=%s and appointment_id=%s and sender='clinic'
+                        for share""", (previous["message_id"], appointment_id))
+                    saved = cursor.fetchone()
+                    if not saved:
+                        raise ReplyRetryError("The original reply is no longer available. Verify the conversation with the clinic.", "clinic_reply_gone", 410)
+                    return jsonify({"message": row_to_json(saved), "retry_protected": True, "replayed": True}), 200
                 cursor.execute("""
                     insert into clinic_messages (
                         appointment_id, sender, message, created_at
@@ -4384,11 +4419,55 @@ def create_clinic_message():
                     write_audit_log(cursor, "reply", "appointment", appointment_id, {
                         "message_id": saved_message["id"],
                     })
+                    if receipt:
+                        save_reply_receipt(cursor, receipt, appointment_id, saved_message["id"])
 
-        return jsonify({"message": saved_message}), 201
+        result = {"message": saved_message}
+        if receipt:
+            result.update(retry_protected=True, replayed=False)
+        return jsonify(result), 201
+    except ReplyRetryError as exc:
+        return jsonify({"error": str(exc), "code": exc.code}), exc.status
     except Exception as exc:
         logging.exception("Create clinic message failed: %s", exc)
         return jsonify({"error": "Unable to send clinic message"}), 500
+
+
+@app.route("/api/clinic-messages/receipt", methods=["GET"])
+@require_admin
+def clinic_message_receipt():
+    """Read-only recovery: an absent receipt never authorizes a new write."""
+    if not clinic_reply_idempotency_enabled():
+        return jsonify({"error": "Clinic reply retry protection is not enabled", "code": "clinic_reply_retry_unavailable"}), 503
+    limited = enforce_rate_limit("clinic_reply_receipt", 60, 60)
+    if limited is not None:
+        return limited
+    try:
+        receipt = prepare_reply_receipt(request.headers.get("Idempotency-Key", ""), g.admin_user.get("id"))
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                previous = find_reply_receipt(cursor, receipt)
+                if not previous:
+                    return jsonify({"reply_receipt": {"status": "not_confirmed"}})
+                appointment_id = str(previous["appointment_id"])
+                doctor_error = require_assigned_doctor_appointment(cursor, g.admin_user, appointment_id)
+                if doctor_error:
+                    return doctor_error
+                cursor.execute("select 1 from appointments where id=%s and archived_at is null for share", (appointment_id,))
+                if not cursor.fetchone():
+                    return jsonify({"error": "Active appointment not found"}), 404
+                cursor.execute("select id from clinic_messages where id=%s and appointment_id=%s and sender='clinic' for share", (previous["message_id"], appointment_id))
+                if not cursor.fetchone():
+                    raise ReplyRetryError("The original reply is no longer available. Verify the conversation with the clinic.", "clinic_reply_gone", 410)
+                return jsonify({"reply_receipt": {
+                    "status": "saved", "appointment_id": appointment_id,
+                    "message_id": str(previous["message_id"]),
+                }})
+    except ReplyRetryError as exc:
+        return jsonify({"error": str(exc), "code": exc.code}), exc.status
+    except Exception:
+        logging.error("Clinic reply receipt lookup unavailable")
+        return jsonify({"error": "Unable to verify the earlier reply. Do not resend it yet."}), 503
 
 
 APPOINTMENT_DOCUMENT_BUCKET = "appointment-documents"

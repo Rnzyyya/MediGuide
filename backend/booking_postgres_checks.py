@@ -30,6 +30,7 @@ MIGRATIONS = (
     "supabase_schema.sql", "patient_records_migration.sql",
     "clinical_amendments_migration.sql", "appointment_documents_migration.sql",
     "booking_idempotency_migration.sql",
+    "clinic_reply_receipts_migration.sql",
 )
 
 
@@ -193,7 +194,7 @@ class BookingPostgresChecks(unittest.TestCase):
     def setUp(self):
         with self.connect() as connection:
             with connection.cursor() as cursor:
-                cursor.execute("truncate booking_request_receipts, appointments, patient_profiles, doctors, chatbot_feedback, audit_logs cascade")
+                cursor.execute("truncate clinic_reply_receipts, booking_request_receipts, appointments, patient_profiles, doctors, chatbot_feedback, audit_logs cascade")
                 cursor.execute("insert into doctors(name) values('Synthetic Concurrency Doctor') returning id")
                 self.doctor = str(cursor.fetchone()["id"])
                 cursor.execute("""
@@ -236,11 +237,11 @@ class BookingPostgresChecks(unittest.TestCase):
                     (select count(*) from booking_request_receipts) as receipts""")
                 return dict(cursor.fetchone())
 
-    def clinic_reply(self, appointment_id, message="Synthetic clinic reply"):
+    def clinic_reply(self, appointment_id, message="Synthetic clinic reply", key=None):
         with self.api.app.test_client() as client:
             response = client.post("/api/clinic-messages", json={
                 "appointment_id": appointment_id, "sender": "clinic", "message": message,
-            })
+            }, headers={"Idempotency-Key": key} if key else {})
             return response.status_code, response.get_json()
 
     def reply_state(self, appointment_id):
@@ -259,6 +260,224 @@ class BookingPostgresChecks(unittest.TestCase):
         return {"id": str(uuid4()), "email": "synthetic@example.invalid",
                 "clinic_role": "doctor" if doctor_id else "secretary",
                 "clinic_staff_doctor_id": doctor_id}
+
+    def reply_receipt(self, key):
+        with self.api.app.test_client() as client:
+            response = client.get("/api/clinic-messages/receipt", headers={"Idempotency-Key": key})
+            self.assertEqual(response.headers.get("Cache-Control"), "no-store")
+            return response.status_code, response.get_json()
+
+    def reply_receipt_count(self):
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("select count(*) as total from clinic_reply_receipts")
+                return cursor.fetchone()["total"]
+
+    def test_keyed_reply_replay_and_lookup_never_rewrite_later_summary(self):
+        appointment_id = self.post()[1]["appointment"]["id"]
+        key = self.new_key()
+        with patch.object(self.api, "authenticate_admin_request", return_value=(self.reply_actor(), None)):
+            saved = self.clinic_reply(appointment_id, key=key)
+            self.assertEqual(saved[0], 201, saved[1])
+            self.assertTrue(saved[1]["retry_protected"])
+            before = self.reply_state(appointment_id)
+            lookup = self.reply_receipt(key)
+            self.assertEqual(lookup, (200, {"reply_receipt": {"status": "saved", "appointment_id": appointment_id, "message_id": saved[1]["message"]["id"]}}))
+            self.assertEqual(self.reply_state(appointment_id), before)
+            self.assertNotIn("Synthetic clinic reply", str(lookup))
+            later = self.clinic_reply(appointment_id, "Later synthetic reply", self.new_key())
+            self.assertEqual(later[0], 201)
+            replay = self.clinic_reply(appointment_id, key=key)
+            self.assertEqual(replay[0], 200, replay[1])
+            self.assertTrue(replay[1]["replayed"])
+            self.assertEqual(replay[1]["message"], saved[1]["message"])
+            conflict = self.clinic_reply(appointment_id, "Changed synthetic reply", key)
+            self.assertEqual(conflict[0], 409)
+            self.assertEqual(conflict[1]["code"], "clinic_reply_key_conflict")
+        summary, messages, audits = self.reply_state(appointment_id)
+        self.assertEqual(summary, "Later synthetic reply")
+        self.assertEqual(len(messages), 2)
+        self.assertEqual(len(audits), 2)
+        self.assertEqual(self.reply_receipt_count(), 2)
+
+    def test_overlapping_keyed_replies_and_lookup_do_not_duplicate_processing_write(self):
+        appointment_id = self.post()[1]["appointment"]["id"]
+        key = self.new_key()
+        inserted, release = Event(), Event()
+        original = self.api.save_reply_receipt
+
+        def hold(*args):
+            original(*args)
+            inserted.set()
+            if not release.wait(5):
+                raise RuntimeError("Synthetic receipt hold timed out")
+
+        with patch.object(self.api, "authenticate_admin_request", return_value=(self.reply_actor(self.doctor), None)), \
+             patch.object(self.api, "save_reply_receipt", side_effect=hold), ThreadPoolExecutor(max_workers=1) as workers:
+            first = workers.submit(self.clinic_reply, appointment_id, "Synthetic clinic reply", key)
+            try:
+                self.assertTrue(inserted.wait(5))
+                for result in (self.clinic_reply(appointment_id, key=key), self.reply_receipt(key)):
+                    self.assertEqual(result[0], 409, result[1])
+                    self.assertEqual(result[1]["code"], "clinic_reply_in_progress")
+                self.assertEqual(self.reply_receipt_count(), 0)
+            finally:
+                release.set()
+            saved = first.result(timeout=10)
+            self.assertEqual(saved[0], 201, saved[1])
+            self.assertEqual(self.reply_receipt(key)[1]["reply_receipt"]["status"], "saved")
+            self.assertEqual(self.clinic_reply(appointment_id, key=key)[0], 200)
+        self.assertEqual(self.reply_receipt_count(), 1)
+        self.assertEqual(len(self.reply_state(appointment_id)[1]), 1)
+        self.assertEqual(len(self.reply_state(appointment_id)[2]), 1)
+
+    def test_real_receipt_insert_failure_rolls_back_reply_message_summary_and_audit(self):
+        appointment_id = self.post()[1]["appointment"]["id"]
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""create function synthetic_reply_receipt_failure() returns trigger language plpgsql
+                    as $$ begin raise exception 'Synthetic receipt failure'; end $$;
+                    create trigger synthetic_reply_receipt_failure before insert on clinic_reply_receipts
+                    for each row execute function synthetic_reply_receipt_failure();""")
+        try:
+            with patch.object(self.api, "authenticate_admin_request", return_value=(self.reply_actor(), None)), self.assertLogs(level="ERROR"):
+                failure = self.clinic_reply(appointment_id, key=self.new_key())
+            self.assertEqual(failure[0], 500, failure[1])
+            self.assertEqual(self.reply_state(appointment_id), (None, [], []))
+            self.assertEqual(self.reply_receipt_count(), 0)
+        finally:
+            with self.connect() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute("drop trigger synthetic_reply_receipt_failure on clinic_reply_receipts; drop function synthetic_reply_receipt_failure();")
+
+    def test_receipt_lookup_is_bound_to_actor_and_absence_does_not_confirm_failure(self):
+        appointment_id = self.post()[1]["appointment"]["id"]
+        key = self.new_key()
+        with patch.object(self.api, "authenticate_admin_request", return_value=(self.reply_actor(), None)):
+            self.assertEqual(self.clinic_reply(appointment_id, key=key)[0], 201)
+        before = self.reply_state(appointment_id)
+        for role in ("doctor", "secretary", "clinic_admin", "super_admin"):
+            actor = {**self.reply_actor(self.doctor), "clinic_role": role}
+            with patch.object(self.api, "authenticate_admin_request", return_value=(actor, None)):
+                self.assertEqual(self.reply_receipt(key), (200, {"reply_receipt": {"status": "not_confirmed"}}))
+        self.assertEqual(self.reply_state(appointment_id), before)
+        self.assertEqual(self.reply_receipt_count(), 1)
+
+    def test_existing_receipt_does_not_bypass_current_doctor_link_assignment_or_archive(self):
+        appointment_id = self.post()[1]["appointment"]["id"]
+        key = self.new_key()
+        actor = self.reply_actor(self.doctor)
+        with patch.object(self.api, "authenticate_admin_request", return_value=(actor, None)):
+            self.assertEqual(self.clinic_reply(appointment_id, key=key)[0], 201)
+        before = self.reply_state(appointment_id)
+        for mutation in ("unlink", "reassign", "archive"):
+            with self.subTest(mutation=mutation):
+                with self.connect() as connection:
+                    with connection.cursor() as cursor:
+                        cursor.execute("update appointments set archived_at=null, doctor_id=%s where id=%s", (self.doctor, appointment_id))
+                        if mutation == "reassign":
+                            cursor.execute("insert into doctors(name) values('Other Synthetic Receipt Doctor') returning id")
+                            cursor.execute("update appointments set doctor_id=%s where id=%s", (cursor.fetchone()["id"], appointment_id))
+                        elif mutation == "archive":
+                            cursor.execute("update appointments set archived_at=now() where id=%s", (appointment_id,))
+                user = {**actor, "clinic_staff_doctor_id": None} if mutation == "unlink" else actor
+                with patch.object(self.api, "authenticate_admin_request", return_value=(user, None)):
+                    self.assertEqual(self.reply_receipt(key)[0], 403 if mutation == "unlink" else 404)
+                    self.assertEqual(self.clinic_reply(appointment_id, key=key)[0], 403 if mutation == "unlink" else 404)
+                self.assertEqual(self.reply_state(appointment_id), before)
+        self.assertEqual(self.reply_receipt_count(), 1)
+
+    def test_deleted_message_leaves_receipt_tombstone_and_never_recreates_reply(self):
+        appointment_id = self.post()[1]["appointment"]["id"]
+        key = self.new_key()
+        with patch.object(self.api, "authenticate_admin_request", return_value=(self.reply_actor(), None)):
+            saved = self.clinic_reply(appointment_id, key=key)
+            self.assertEqual(saved[0], 201)
+            with self.connect() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute("delete from clinic_messages where id=%s", (saved[1]["message"]["id"],))
+                    cursor.execute("select message_id from clinic_reply_receipts")
+                    self.assertIsNone(cursor.fetchone()["message_id"])
+            for result in (self.reply_receipt(key), self.clinic_reply(appointment_id, key=key)):
+                self.assertEqual(result[0], 410, result[1])
+                self.assertEqual(result[1]["code"], "clinic_reply_gone")
+        self.assertEqual(len(self.reply_state(appointment_id)[1]), 0)
+        self.assertEqual(len(self.reply_state(appointment_id)[2]), 1)
+        self.assertEqual(self.reply_receipt_count(), 1)
+
+    def test_reply_receipt_preflight_and_browser_grants_fail_closed(self):
+        from schema_preflight import inspect_schema
+        self.assertEqual(inspect_schema(self.backend_connection), [])
+        for role in ("anon", "authenticated"):
+            with self.connect() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(f"set role {role}")
+                    with self.assertRaises(psycopg2.errors.InsufficientPrivilege):
+                        cursor.execute("select * from clinic_reply_receipts")
+                connection.rollback()
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("grant select on clinic_reply_receipts to authenticated")
+        try:
+            self.assertIn("unsafe clinic reply receipt privileges: public.clinic_reply_receipts", inspect_schema(self.backend_connection))
+        finally:
+            with self.connect() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute("revoke select on clinic_reply_receipts from authenticated")
+
+    def test_deleted_appointment_receipt_cannot_recreate_reply_or_recover_links(self):
+        appointment_id = self.post()[1]["appointment"]["id"]
+        key = self.new_key()
+        with patch.object(self.api, "authenticate_admin_request", return_value=(self.reply_actor(), None)):
+            saved = self.clinic_reply(appointment_id, key=key)
+            self.assertEqual(saved[0], 201, saved[1])
+            with self.connect() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute("delete from appointments where id=%s", (appointment_id,))
+                    cursor.execute("select appointment_id, message_id from clinic_reply_receipts")
+                    tombstone = cursor.fetchone()
+                    self.assertIsNone(tombstone["appointment_id"])
+                    # The existing schema retains orphaned messages on appointment deletion.
+                    self.assertEqual(str(tombstone["message_id"]), saved[1]["message"]["id"])
+            for result in (self.reply_receipt(key), self.clinic_reply(appointment_id, key=key)):
+                self.assertEqual(result[0], 410, result[1])
+                self.assertEqual(result[1]["code"], "clinic_reply_gone")
+                self.assertNotIn("reply_receipt", result[1])
+            self.assertEqual(self.reply_receipt_count(), 1)
+            self.assertEqual(self.counts()["appointments"], 0)
+
+    def test_expired_receipt_metadata_cleanup_runs_only_on_protected_writes(self):
+        appointment_id = self.post()[1]["appointment"]["id"]
+        old_key = self.new_key()
+        with patch.object(self.api, "authenticate_admin_request", return_value=(self.reply_actor(), None)):
+            self.assertEqual(self.clinic_reply(appointment_id, key=old_key)[0], 201)
+            with self.connect() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute("update clinic_reply_receipts set expires_at=now()-interval '1 day'")
+            self.assertEqual(self.reply_receipt(old_key), (200, {"reply_receipt": {"status": "not_confirmed"}}))
+            self.assertEqual(self.reply_receipt_count(), 1)
+            self.assertEqual(self.clinic_reply(appointment_id, "New synthetic reply", self.new_key())[0], 201)
+            self.assertEqual(self.reply_receipt_count(), 1)
+
+    def test_disabled_reply_recovery_needs_no_migration_and_preserves_legacy_send(self):
+        from schema_preflight import inspect_schema
+        appointment_id = self.post()[1]["appointment"]["id"]
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("alter table clinic_reply_receipts rename to synthetic_hidden_reply_receipts")
+        try:
+            with patch.dict(os.environ, {"CLINIC_REPLY_IDEMPOTENCY_ENABLED": "false"}), \
+                 patch.object(self.api, "authenticate_admin_request", return_value=(self.reply_actor(), None)):
+                self.assertEqual(inspect_schema(self.backend_connection), [])
+                self.assertEqual(self.clinic_reply(appointment_id)[0], 201)
+                self.assertEqual(self.clinic_reply(appointment_id, key=self.new_key())[0], 503)
+                self.assertEqual(self.reply_receipt(self.new_key())[0], 503)
+        finally:
+            with self.connect() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute("alter table synthetic_hidden_reply_receipts rename to clinic_reply_receipts")
+        self.assertEqual(self.reply_receipt_count(), 0)
+        self.assertEqual(len(self.reply_state(appointment_id)[1]), 1)
 
     def wait_for_reply_lock(self):
         deadline = time.monotonic() + 4
@@ -677,6 +896,7 @@ def run(binary_directory):
         # Overrides precede importing app/.env so production preflight and DSNs cannot run.
         with patch.dict(os.environ, {
             "FLASK_ENV": "development", "BOOKING_IDEMPOTENCY_ENABLED": "true",
+            "CLINIC_REPLY_IDEMPOTENCY_ENABLED": "true",
             "PATIENT_ACCESS_PEPPER": "synthetic-local-booking-pepper",
             "SUPABASE_DB_URL": "", "DATABASE_URL": "",
         }):

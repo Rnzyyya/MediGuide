@@ -14,6 +14,21 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-05, the server-backed clinic reply recovery foundation was added
+  behind `CLINIC_REPLY_IDEMPOTENCY_ENABLED` (default false). Staff-bound,
+  short-lived hashed receipts commit atomically with replies; identical keyed
+  replays do not duplicate messages or overwrite later summaries. Read-only
+  receipt lookup rechecks current doctor access, has no-store headers and a
+  bounded rate limit. Deleted links reject recovery rather than recreate replies.
+  The additive migration is prepared but NOT applied live; no flag was enabled
+  and the current UI still uses its existing unkeyed atomic reply flow.
+  All 347 backend and 359 frontend checks, 32 disposable PostgreSQL checks and
+  production build pass. Disabled compatibility also passes with no receipt
+  table. No live accounts/appointments/messages were changed for these tests.
+  See `CLINIC_REPLY_RECOVERY.md`. Next: capability-gated staff "Check reply" UI,
+  protected database setup and activation verification, with no automatic resend.
+  Hosted authenticated reply recovery remains unverified.
+
 - On 2026-10-05, clinic replies became one atomic API operation. The existing
   POST `/api/clinic-messages` locks the active appointment and commits the
   conversation message, latest reply summary and content-free audit together.
