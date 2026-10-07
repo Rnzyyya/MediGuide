@@ -2,12 +2,13 @@
 
 Updated: 2026-10-07. Backend and capability-gated staff UI implemented.
 The protected live table is installed and verified. Recovery is now enabled
-with explicit approval; hosted startup/public boundary checks pass. No
-authenticated hosted reply test has been performed in this phase. On 2026-10-07,
-the user approved one named synthetic appointment and exactly one test clinic
-reply, with read-only verification and no record/account deletion. Execution
-is pending an authenticated browser session; activation approval alone did not
-authorize this test.
+with explicit approval; hosted startup/public boundary checks pass. On 2026-10-07,
+the approved single synthetic appointment and authenticated clinic reply were
+completed. Read-only database checks confirm one message, one matching protected
+receipt and one reply audit. The conversation survives refresh with one message.
+Authenticated receipt GET, hosted response-loss recovery, keyed replay and
+cross-doctor receipt isolation remain unverified; receipt persistence is not
+proof of those workflows. See Authenticated hosted persistence check below.
 
 ## Scope and contract
 
@@ -164,13 +165,13 @@ or authenticated hosted recovery workflow.
 
 Next:
 
-1. Use the 2026-10-07 approval only for one "Reply Recovery Test" synthetic
-   appointment and exactly one test clinic reply using an existing test account.
-   Preserve it and all accounts. The browser was signed out at preparation;
-   await user sign-in rather than retrieve credentials or bypass authentication.
-2. Verify one persisted reply, correct receipt access and no automatic resend
-   before calling the authenticated hosted workflow live-tested. Preserve the
-   uncertain-write lock and manual review fallback throughout.
+1. The 2026-10-07 one-appointment/one-reply approval has been used. Preserve the
+   named test record, its shift and all accounts; do not send another reply or
+   create another appointment under that approval.
+2. Plan a supported, controlled response-loss test and doctor receipt-access
+   checks. Obtain new, focused approval before additional live writes or changes
+   to test accounts. Do not extract browser credentials or receipt keys from
+   hidden application state. Preserve uncertain-write locks and manual review.
 
 Backend commit `b57be6fa` is pushed. Render deployment
 `dep-db1qrulg1s2s73a00tg0` was observed as Deploy succeeded/Live with that source
@@ -298,3 +299,61 @@ rtk proxy npm.cmd run verify:reply-recovery -- https://orthoguide-api.onrender.c
 The command does not write records, use authentication, submit messages, create
 receipts or test actor isolation/lost confirmation. Its output explicitly keeps
 authenticated recovery unverified. Do not use it as continuous uptime traffic.
+
+## Authenticated hosted persistence check
+
+On 2026-10-07, after user sign-in, the live super-admin Requests UI sent exactly
+one clinic reply for the explicitly approved synthetic appointment. The user
+also separately approved one future test-doctor shift and a guarded correction
+of that newly created shift. All earlier accounts and records were preserved.
+
+- Existing doctor: Test Doctor. Shift: October 8, 2026, 09:00-09:30, Manila time.
+- Synthetic appointment: Reply Recovery Test, October 8 at 09:00, pending.
+- Reason explicitly states a technical test only, with no consultation requested.
+  No real patient data, email, documents or medical advice were submitted.
+- Exactly one reply button click sent "Synthetic reply test only." The draft
+  cleared and the timestamped conversation showed one message.
+- Refresh appointment records was used for a subsequent read, not another reply.
+
+Read-only SQL was restricted to the synthetic name/ID. Baseline: no appointment
+with that name; after booking: one appointment, zero messages and zero receipts.
+After the reply:
+
+| Check | Result |
+| --- | --- |
+| Test appointment | one, pending, approved shift/date/time |
+| Reply summary equals the test message | true |
+| Conversation messages | 1 |
+| Protected receipts | 1 |
+| Reply audit records | 1 |
+| Unexpired receipt links to the exact message and same audit actor | 1 |
+| Conversation after read-only refresh | same single message |
+
+Synthetic identifiers, for avoiding accidental duplicate tests:
+
+- Shift: `d209bcb9-e4e9-4743-9c82-f9abddfd307b`.
+- Appointment: `21c135fe-0adc-4ba8-be77-a3e28a2027e3`.
+
+No receipt hashes, raw keys, access codes, passwords or auth tokens were exported.
+The booking also creates its normal synthetic patient profile. The shift,
+appointment, profile, message, receipts and audit records were retained. No
+existing appointment/account was edited, archived or deleted; no role, schema,
+feature flag or secret changed during this test.
+
+During automated shift entry, date/time values displayed the approved values
+but the submission saved the defaults (October 7, 09:00-10:00). Testing stopped.
+After separate explicit approval, the new shift was identified by its exact ID,
+creation timestamp and Test Doctor linkage, and verified to have zero bookings.
+A bounded transaction locked that row, rechecked all guards and absence of
+bookings, corrected only its date/time, and added a content-free correction audit
+attributed to the original creation actor. The corrected row was verified before
+booking. Native keyboard events then updated the booking's controlled date input
+and showed the expected available slot. This is an automation input discrepancy,
+not proof that ordinary manual date/time entry is defective; do not claim a
+product fix without a separate reproduction and regression test.
+
+This test verifies authenticated live reply creation and durable receipt
+persistence only. It did not lose a response, click Check reply, replay a POST,
+switch doctors or test the authenticated receipt endpoint. Local regression
+coverage for those cases remains separate from hosted evidence. The approved
+one-reply scope is exhausted; further live mutations need new focused approval.

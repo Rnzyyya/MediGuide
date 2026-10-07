@@ -14,6 +14,27 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-07, after user sign-in, the approved single synthetic hosted booking
+  and clinic reply were completed through the live UI. One Reply Recovery Test
+  appointment is pending for Test Doctor on October 8 at 09:00 Manila time.
+  The user separately approved its one 09:00-09:30 test shift and correction of
+  only that newly created shift after automated input saved default date/time.
+  The guarded correction verified exact ID/timestamp, doctor and zero bookings,
+  locked the row and added a content-free audit. Native keyboard events then
+  produced the expected booking date/slot. No ordinary manual-input defect or
+  product fix is claimed. Exactly one reply, "Synthetic reply test only.", saved;
+  the draft cleared. Scoped read-only SQL verifies one message, one matching
+  unexpired receipt and one reply audit with the same actor; summary matches.
+  Read-only UI refresh retains one message. All earlier accounts/records stay
+  untouched; new synthetic profile/shift/appointment/message/receipts/audits are
+  retained. No hashes, raw keys, access codes or credentials were exported.
+  Shift ID: `d209bcb9-e4e9-4743-9c82-f9abddfd307b`; appointment ID:
+  `21c135fe-0adc-4ba8-be77-a3e28a2027e3`. Do not repeat creation/reply under the
+  used approval. Authenticated receipt GET, lost-response recovery, keyed replay
+  and cross-doctor receipt isolation remain hosted-unverified. Next: supported
+  controlled response-loss and receipt access checks, with new focused approval
+  before any further live writes. See `CLINIC_REPLY_RECOVERY.md`.
+
 - On 2026-10-07, a repeatable public recovery verifier was added:
   `npm.cmd run verify:reply-recovery -- <api-origin> <frontend-origin>`.
   Its four credential-free GET/OPTIONS requests passed against the live site:
@@ -28,7 +49,9 @@ the current doctor specialties.
   accounts and records, including the test record. Browser sign-in is required:
   the existing session was signed out. Do not retrieve credentials, create a
   second test record/reply, delete test data or claim hosted recovery tested
-  without execution evidence. See `CLINIC_REPLY_RECOVERY.md`.
+  without execution evidence. That preparation checkpoint was subsequently
+  followed by the approved persistence test recorded above; it is not full hosted
+  receipt/lost-response recovery evidence. See `CLINIC_REPLY_RECOVERY.md`.
 
 - On 2026-10-05, the user explicitly approved enabling reply recovery only,
   excluding live test replies. Only `CLINIC_REPLY_IDEMPOTENCY_ENABLED=true` was
