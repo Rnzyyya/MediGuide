@@ -1,6 +1,6 @@
 # MediGuide handoff
 
-Updated: 2026-10-05. This document preserves the working plan for Codex tasks
+Updated: 2026-10-07. This document preserves the working plan for Codex tasks
 started on another computer. Verify the repository state and any claims below
 before continuing.
 
@@ -13,6 +13,22 @@ The supported branch is San Pablo City. Physician and Orthopedic Specialist are
 the current doctor specialties.
 
 ## Confirmed progress
+
+- On 2026-10-07, a repeatable public recovery verifier was added:
+  `npm.cmd run verify:reply-recovery -- <api-origin> <frontend-origin>`.
+  Its four credential-free GET/OPTIONS requests passed against the live site:
+  enabled atomic/recovery capabilities, receipt 401/no-store, exact frontend
+  CORS/headers/GET and unrelated-origin denial. No live records were written.
+  URL validation, no redirects, bounded timeouts, sanitized failures and no
+  retries limit its scope. It explicitly does not verify authenticated recovery.
+  All 425 frontend checks (including 25 verifier checks) and the production build
+  passed. Backend application code/schema/settings were not changed.
+  The user separately approved one "Reply Recovery Test" synthetic appointment
+  and exactly one test clinic reply with read-only verification, preserving all
+  accounts and records, including the test record. Browser sign-in is required:
+  the existing session was signed out. Do not retrieve credentials, create a
+  second test record/reply, delete test data or claim hosted recovery tested
+  without execution evidence. See `CLINIC_REPLY_RECOVERY.md`.
 
 - On 2026-10-05, the user explicitly approved enabling reply recovery only,
   excluding live test replies. Only `CLINIC_REPLY_IDEMPOTENCY_ENABLED=true` was

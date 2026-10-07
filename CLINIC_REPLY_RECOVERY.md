@@ -1,9 +1,13 @@
 # Clinic reply recovery
 
-Updated: 2026-10-05. Backend and capability-gated staff UI implemented.
+Updated: 2026-10-07. Backend and capability-gated staff UI implemented.
 The protected live table is installed and verified. Recovery is now enabled
 with explicit approval; hosted startup/public boundary checks pass. No
-authenticated hosted reply test has been authorized or performed in this phase.
+authenticated hosted reply test has been performed in this phase. On 2026-10-07,
+the user approved one named synthetic appointment and exactly one test clinic
+reply, with read-only verification and no record/account deletion. Execution
+is pending an authenticated browser session; activation approval alone did not
+authorize this test.
 
 ## Scope and contract
 
@@ -160,8 +164,10 @@ or authenticated hosted recovery workflow.
 
 Next:
 
-1. Obtain focused approval for a named synthetic hosted reply workflow. Activation
-   approval did not include creating or sending test replies or removing accounts.
+1. Use the 2026-10-07 approval only for one "Reply Recovery Test" synthetic
+   appointment and exactly one test clinic reply using an existing test account.
+   Preserve it and all accounts. The browser was signed out at preparation;
+   await user sign-in rather than retrieve credentials or bypass authentication.
 2. Verify one persisted reply, correct receipt access and no automatic resend
    before calling the authenticated hosted workflow live-tested. Preserve the
    uncertain-write lock and manual review fallback throughout.
@@ -272,3 +278,23 @@ If activation fails readiness or reply confirmation checks:
    checks. Expired or missing receipts never authorize an automatic resend.
 
 Live flag changes and synthetic hosted reply writes require focused approval.
+
+## Repeatable public verification
+
+On 2026-10-07, `scripts/verify-reply-recovery.mjs` passed against the approved
+live API/frontend origins. It makes four credential-free GET/OPTIONS requests:
+enabled atomic/recovery capabilities, receipt HTTP 401 with no-store, exact
+frontend CORS with GET and required headers, and unrelated-origin denial.
+Redirects are refused, URLs must be origin-only, requests have bounded timeouts,
+errors are sanitized, and no failed request is automatically repeated.
+All 425 frontend checks, including 25 verifier regressions with real loopback HTTP
+and redirect refusal, and the production build passed. Backend code, schema and
+live settings were unchanged.
+
+```powershell
+rtk proxy npm.cmd run verify:reply-recovery -- https://orthoguide-api.onrender.com https://medi-guide-opal.vercel.app
+```
+
+The command does not write records, use authentication, submit messages, create
+receipts or test actor isolation/lost confirmation. Its output explicitly keeps
+authenticated recovery unverified. Do not use it as continuous uptime traffic.

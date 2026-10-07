@@ -214,12 +214,28 @@ Changing these variables requires a Render redeploy.
 Run:
 
 ```powershell
-.\scripts\verify-production.ps1 `
+rtk proxy powershell -NoProfile -File scripts/verify-production.ps1 `
   -FrontendUrl "https://YOUR-PROJECT.vercel.app" `
   -ApiUrl "https://YOUR-API.onrender.com"
 ```
 
-Then manually verify:
+For the enabled clinic-reply recovery deployment, also run:
+
+```powershell
+rtk proxy npm.cmd run verify:reply-recovery -- https://orthoguide-api.onrender.com https://medi-guide-opal.vercel.app
+```
+
+This makes four credential-free GET/OPTIONS requests only. It checks literal
+enabled capabilities, unauthenticated receipt denial with no-store, allowed
+frontend receipt headers/method and denial of an unrelated origin. Redirects
+are refused and failed requests are not retried. It does not sign in, submit
+messages or confirm authenticated recovery. Use origin-only HTTPS URLs, without
+credentials, paths, query strings or fragments; HTTP is limited to loopback
+fixtures. This is a deliberate deployment check, not an uptime poll or scan.
+
+The following manual checks can change live records. Obtain explicit approval
+for the named synthetic records and operations before running them on the live
+site. Do not submit real patient data:
 
 1. Install the PWA from a mobile browser.
 2. Send one English and one Filipino/Tagalog orthopedic symptom.
@@ -230,7 +246,8 @@ Then manually verify:
 7. Cancel the test appointment and confirm the slot becomes available.
 8. Verify directions from the clinic page.
 
-Delete all test appointments and messages after validation.
+Preserve test accounts and records unless the user separately authorizes cleanup.
+Do not automatically delete appointments or messages after validation.
 
 ## Free-Tier Limitations
 
