@@ -14,6 +14,34 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-07, a local-only controlled reply-loss tool was prepared and checked.
+  It uses the unchanged application requester/recovery modules, pins the live API
+  and existing synthetic appointment, allows only one exact reply, refuses all
+  other writes, drops its confirmation and permits explicit receipt GET. Default
+  forwarding is disabled; explicit arming, same-origin/Host checks, current
+  super-admin verification, bounded budgets/timeouts and a 15-minute lifetime
+  constrain live use. Before dispatch it rejects an already-existing identical
+  test reply, including after restart. Credentials/keys stay in memory and are
+  not logged; response data is minimized. 141 focused recovery checks (20 new
+  relay checks), build and synthetic browser recovery passed; desktop/mobile
+  widths showed no horizontal overflow. No production application code/settings
+  changed. The user explicitly approved ONE additional reply:
+  "Synthetic lost-confirmation test only." on appointment
+  `21c135fe-0adc-4ba8-be77-a3e28a2027e3`, preserving all accounts/records.
+  After the approved sign-in, that exact reply was sent ONCE against the hosted
+  API. The relay received a valid protected HTTP 201, deliberately withheld its
+  confirmation, and the shared recovery controller locked resend. One explicit
+  Check reply GET confirmed the matching receipt and resolved uncertainty.
+  Scoped conversation counts verify exactly one additional matching message
+  (baseline one, final two); the relay confirms one dispatch and withheld saved
+  confirmation. Browser PASS screenshot contains no credentials/keys. This is
+  local verification UI against the real hosted API, not loss injection in the
+  deployed workspace UI. The additional one-reply approval is now USED: do not
+  resend or create another test. No account/settings/schema changes. The relay
+  and temporary tab are stopped/closed after verification. Next: separately
+  scoped cross-doctor receipt isolation checks; those and live keyed POST replay
+  remain unverified. See `CLINIC_REPLY_RECOVERY.md`.
+
 - On 2026-10-07, after user sign-in, the approved single synthetic hosted booking
   and clinic reply were completed through the live UI. One Reply Recovery Test
   appointment is pending for Test Doctor on October 8 at 09:00 Manila time.

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reply recovery verification</title>
+<link rel="stylesheet" href="/tool.css">
+<main>
+  <h1>Reply recovery verification</h1>
+  <p>Local test tool, not the live clinic workspace. Uses the existing hosted API.</p>
+  <p>Target: <strong>Reply Recovery Test</strong>. Fixed reply: <q>Synthetic lost-confirmation test only.</q></p>
+  <p>One reply only. Its confirmation is withheld, then Check reply performs a read-only receipt lookup. Do not restart or reload to send again.</p>
+  <form id="login">
+    <label>Email <input name="email" type="email" autocomplete="username" required></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+    <label><input id="show" type="checkbox"> Show password</label>
+    <button>Sign in</button>
+  </form>
+  <button id="send" disabled>Send one synthetic reply</button>
+  <button id="check" disabled>Check reply</button>
+  <output id="status" role="status" aria-live="polite">Sign in manually to begin the approved test.</output>
+</main>
+<script type="module" src="/tool.js"></script>
+</html>

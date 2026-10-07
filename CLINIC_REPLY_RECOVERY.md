@@ -357,3 +357,89 @@ persistence only. It did not lose a response, click Check reply, replay a POST,
 switch doctors or test the authenticated receipt endpoint. Local regression
 coverage for those cases remains separate from hosted evidence. The approved
 one-reply scope is exhausted; further live mutations need new focused approval.
+
+## Controlled loss verification tool
+
+Prepared on 2026-10-07. The user separately approved one additional reply,
+"Synthetic lost-confirmation test only.", on the existing synthetic appointment
+above, using a local verification tool against the live API. This approval does
+not permit a second appointment, another reply, account changes or deletion.
+The subsequent authenticated run below used that additional approval once.
+
+`scripts/reply-loss-relay.mjs` is NOT a deployed feature or general proxy. It
+serves a small local page and the existing requester/recovery modules, listens
+only on `127.0.0.1:5188`, and refuses live forwarding by default. With explicit
+arming it permits only the fixed API origin, three bounded login attempts with
+current super-admin verification, health reads, the exact synthetic conversation,
+one pinned keyed clinic reply and its matching receipt reads. Unknown paths,
+other writes, other payloads/keys, foreign origins/Host values and redirects are
+rejected. No cookies or caller-supplied proxy headers go upstream.
+
+The reply budget is consumed BEFORE dispatch and never restored after failure,
+timeout or disconnect. A scoped pre-dispatch conversation read also rejects an
+already-existing exact test reply, preventing a normal tool restart from sending
+another copy. Do not restart to retry any uncertain write. The server stops after
+15 minutes; expiry never authorizes a resend. This tool intentionally has no
+replay or cross-doctor mode.
+
+Tokens, passwords and raw request keys are transient in memory only, never
+printed or written to files/storage. Login discards refresh tokens; the relay
+keeps only hashed token/key bindings and content-free counters. The UI keeps
+the access token and recovery context in memory, not browser storage. Receipt
+responses expose only status/appointment/message IDs; conversation responses
+expose IDs/sender and whether a message is the exact synthetic test string, not
+the text. The tool uses self-only CSP, no-store and no external assets.
+
+The relay withholds the POST confirmation. Check reply uses the unchanged
+application recovery controller's explicit GET and resolves only the matching
+receipt. The final PASS additionally requires one dispatched write, a withheld
+valid HTTP 201 confirmation, one matching synthetic reply and exactly one more
+conversation message than the baseline. A passing local fixture is NOT evidence
+of hosted recovery or the deployed workspace UI.
+
+```powershell
+# Synthetic tests only; no live API requests or credentials.
+rtk proxy node --test scripts/test-reply-loss-relay.mjs
+rtk proxy node scripts/reply-loss-browser-fixture.mjs
+# Unarmed preview; no live forwarding.
+rtk proxy node scripts/reply-loss-relay.mjs
+# Only with focused approval and manual sign-in; not for deployment.
+rtk proxy node scripts/reply-loss-relay.mjs --allow-one-synthetic-reply
+```
+
+20 relay checks and the related existing recovery checks passed (141 total),
+plus production build. A browser exercise against the synthetic-only transport
+verified password visibility, lost-confirmation resend locking and explicit
+receipt recovery. Desktop 1280px and mobile 390px had no horizontal overflow.
+The synthetic fixture was stopped and its tab closed before the live run.
+
+### Authenticated controlled loss result
+
+On 2026-10-07, the existing super-admin account signed in through the local tool
+to the existing hosted authentication endpoint. The verified session permitted
+the scoped conversation baseline read: one existing message, zero matches for
+the new exact test string. Send was clicked exactly once. The relay received the
+hosted API's HTTP 201 with `retry_protected: true`, `replayed: false` and matching
+appointment/sender/message/valid message ID; it then discarded that confirmation
+and returned a synthetic HTTP 503 to the unchanged application requester.
+
+The recovery controller kept the reply uncertain and locked resend. One Check
+reply click made an authenticated receipt GET with the original in-memory key;
+the matching saved receipt resolved the uncertainty. The final read-only
+conversation count was two messages, with exactly one match for the new string.
+Content-free relay counters required one reply dispatch, a withheld valid saved
+confirmation and a receipt lookup before the visible PASS. No automatic or
+manual resend, replay POST, new appointment, account edit or deletion occurred.
+The existing test shift/appointment/profile and both synthetic replies are kept.
+The deployed Requests UI was then refreshed read-only; it shows each of the two
+exact synthetic reply strings once. No message was sent from that refresh.
+
+This verifies the actual hosted reply/receipt endpoints with the production
+requester/recovery modules under controlled response loss. The UI was the local
+verification page, not fault injection in the deployed workspace. It does not
+prove cross-doctor receipt isolation, live keyed replay, or arbitrary network
+failure behavior. Existing automated coverage remains separate evidence.
+Credentials/raw keys were not exported in evidence or stored in project files.
+The temporary relay was stopped and its tab closed after proof capture. The
+additional one-reply scope is exhausted. Next: separately scoped read-only
+cross-doctor receipt-access testing; no further live writes are authorized here.
