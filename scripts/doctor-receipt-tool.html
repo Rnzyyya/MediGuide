@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Doctor receipt verification</title>
+  <link rel="stylesheet" href="/tool.css">
+  <script type="module" src="/tool.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Doctor receipt verification</h1>
+    <p>Existing Reply Recovery Test appointment. One approved synthetic reply only.
+      Sessions expire after 15 minutes. Do not restart or resend after sending.</p>
+    <form id="sender-form">
+      <h2>Assigned Test Doctor</h2>
+      <p>Use the existing assigned doctor account configured for this test.</p>
+      <label>Test Doctor password<input id="sender-password" type="password" autocomplete="off" required></label>
+      <label><input type="checkbox" id="sender-show"> Show Test Doctor password</label>
+      <button type="submit">Sign in Test Doctor</button>
+      <output id="sender-status" aria-live="polite">Not signed in</output>
+    </form>
+    <form id="other-form">
+      <h2>Other doctor</h2>
+      <p>Use the existing other doctor account configured for this test.</p>
+      <label>Other doctor password<input id="other-password" type="password" autocomplete="off" required></label>
+      <label><input type="checkbox" id="other-show"> Show other doctor password</label>
+      <button type="submit">Sign in other doctor</button>
+      <output id="other-status" aria-live="polite">Not signed in</output>
+    </form>
+    <p>Reply: Synthetic doctor receipt isolation test only.</p>
+    <button id="send" disabled>Send one approved test reply</button>
+    <button id="verify" disabled>Check both doctors (read-only)</button>
+    <output id="result" aria-live="polite">Sign in with both existing doctor accounts.</output>
+  </main>
+</body>
+</html>

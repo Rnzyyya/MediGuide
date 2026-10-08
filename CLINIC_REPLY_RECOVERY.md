@@ -446,6 +446,53 @@ The temporary relay was stopped and its tab closed after proof capture. The
 additional one-reply scope is exhausted. Next: separately scoped read-only
 cross-doctor receipt-access testing; no further live writes are authorized here.
 
+## Two-doctor hosted verification tool
+
+Prepared on 2026-10-08; hosted result pending manual sign-in. The user approved
+one new exact reply, "Synthetic doctor receipt isolation test only.", on the
+existing Reply Recovery Test appointment. Preserve every account and record.
+Do not reuse the earlier one-reply permissions or create another appointment.
+
+`scripts/doctor-receipt-relay.mjs` is separate from the used loss-test tool.
+It binds loopback only, is disabled by default, expires after 15 minutes and
+accepts only fixed same-origin routes. It pins the assigned Test Doctor and
+other doctor emails, verifies their distinct authoritative doctor roles and
+rechecks both before sending. Preflight checks active recovery, assigned
+conversation access, other-doctor 404/no-store and absence of the exact test
+reply. Its one write budget is consumed before preflight, including failures;
+no replay, arbitrary target/payload, account change or deletion is allowed.
+Sessions and raw key stay only in relay memory, never logs/browser storage.
+Live doctor email bindings come from process environment, not committed source;
+the default bindings are non-deliverable synthetic fixture addresses.
+Passwords are cleared after each sign-in; provider errors are sanitized.
+
+After its one send, explicit verification forwards only receipt/conversation
+GETs. Both actors receive the same raw key but separate authentication. PASS
+requires protected HTTP 201, a matching sender receipt, exact other-doctor
+not_confirmed without links, exactly one new test reply and no-store. An absent
+or uncertain result is never permission to resend. The relay permits at most
+two read-only verification attempts; the UI offers one.
+
+27 new relay tests plus the 20 existing loss-relay tests passed (47 total).
+They cover origin/Host controls, pinned identity/role, token minimization,
+expiry during preflight, concurrency, restart duplicates, uncertain writes,
+receipt mismatch/disclosure and false-PASS prevention. A synthetic browser
+exercise reached PASS, cleared password fields and kept Send locked, with no
+horizontal overflow at the observed desktop viewport. These are local tests,
+not hosted cross-doctor evidence.
+
+```powershell
+rtk proxy node --test scripts/test-doctor-receipt-relay.mjs scripts/test-reply-loss-relay.mjs
+# Only after focused approval; have the user sign in manually with both doctors.
+$env:DOCTOR_RECEIPT_SENDER_EMAIL = Read-Host 'Approved assigned doctor email'
+$env:DOCTOR_RECEIPT_OTHER_EMAIL = Read-Host 'Approved other doctor email'
+rtk proxy node scripts/doctor-receipt-relay.mjs --allow-one-doctor-reply
+```
+
+Local URL: `http://127.0.0.1:5189`. Do not deploy this tool or retain credentials,
+raw keys, message bodies or hashes in evidence. Stop it and close its temporary
+tab after verification; retain the approved synthetic record.
+
 ## Cross-staff receipt authorization: local evidence
 
 On 2026-10-08, `backend/test_reply_receipt_access.py` added 14 endpoint tests.

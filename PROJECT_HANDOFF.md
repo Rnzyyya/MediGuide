@@ -14,6 +14,22 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-08, a separate loopback-only two-doctor receipt verification tool
+  was prepared. The user approved ONE new reply, "Synthetic doctor receipt
+  isolation test only.", by the assigned Test Doctor on the existing Reply
+  Recovery Test appointment. Approval is not used until dispatch; do not repeat
+  creation or earlier replies. The tool pins the two existing doctor emails,
+  target and payload, verifies current authoritative doctor sessions, checks
+  sender conversation access and other-doctor 404, consumes one write budget
+  before preflight and prevents restart duplicates by checking the exact reply.
+  Tokens and receipt key stay server-memory-only; passwords clear after sign-in.
+  Both receipt GETs use the same key with different actors. PASS requires the
+  matching sender receipt, exact other-doctor not_confirmed, one additional
+  reply, one dispatch and no-store. 47 synthetic relay checks and the synthetic
+  browser flow passed. No hosted reply or cross-doctor result is claimed yet;
+  manual sign-in with both doctor accounts is the next step. The local tool is
+  never deployed. See `CLINIC_REPLY_RECOVERY.md` for the bounded procedure.
+
 - On 2026-10-08, cross-staff receipt-access coverage was expanded with 14 direct
   endpoint tests using actual authentication/authoritative role resolution,
   actor-bound key hashing and access gates; only Auth HTTP/SQL transports are
