@@ -14,6 +14,29 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-08, the separately approved two-doctor hosted receipt check passed
+  after the user manually signed in with both existing doctor accounts. The
+  assigned Test Doctor sent "Synthetic doctor receipt isolation test only."
+  ONCE on the existing Reply Recovery Test appointment. Preflight verified both
+  authoritative doctor roles, sender conversation access, other-doctor 404,
+  active recovery and absence of that exact reply. The hosted API returned a
+  protected HTTP 201. Explicit read-only receipt GETs with the same memory-only
+  key returned the matching saved receipt for the sender and exact not_confirmed
+  without record links for the other doctor. A scoped conversation GET confirmed
+  exactly one additional matching reply; all earlier message IDs remain present.
+  PASS also required one dispatch and no-store. This proves this hosted
+  sender/other-doctor boundary, not live deactivation/reassignment, other staff
+  roles, keyed POST replay or complete OWASP coverage. The one-reply approval is
+  USED: do not resend, restart to repeat, or create another reply. All accounts,
+  roles, shifts and existing records were preserved; only the approved reply and
+  its normal summary/receipt/audit writes were added. Password fields were clear;
+  the temporary tab closed and its verified relay process stopped, discarding
+  sessions and raw key. Screenshot evidence is local and contains no credentials
+  or keys. No production app/settings/schema changes. Next: return to the
+  remaining chatbot keyboard/mobile and accessible-response UX audit while
+  independent clinician review and additional staff-account prerequisites remain
+  pending. Live keyed POST replay remains unverified and needs separate scope.
+
 - On 2026-10-08, a separate loopback-only two-doctor receipt verification tool
   was prepared. The user approved ONE new reply, "Synthetic doctor receipt
   isolation test only.", by the assigned Test Doctor on the existing Reply
@@ -26,8 +49,8 @@ the current doctor specialties.
   Both receipt GETs use the same key with different actors. PASS requires the
   matching sender receipt, exact other-doctor not_confirmed, one additional
   reply, one dispatch and no-store. 47 synthetic relay checks and the synthetic
-  browser flow passed. No hosted reply or cross-doctor result is claimed yet;
-  manual sign-in with both doctor accounts is the next step. The local tool is
+  browser flow passed. Hosted execution was initially pending; the separately
+  authorized completion is recorded above. The local tool is
   never deployed. See `CLINIC_REPLY_RECOVERY.md` for the bounded procedure.
 
 - On 2026-10-08, cross-staff receipt-access coverage was expanded with 14 direct

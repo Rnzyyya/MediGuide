@@ -9,8 +9,10 @@ receipt and one reply audit. The conversation survives refresh with one message.
 The subsequent approved local-tool run against the actual hosted API verified
 authenticated receipt GET after a withheld successful confirmation, with exactly
 one additional reply and no resend. This is not fault injection in the deployed
-workspace UI. Live keyed replay and cross-doctor receipt isolation remain
-unverified. See Authenticated controlled loss result below.
+workspace UI. On 2026-10-08, a separately approved doctor-authored reply and
+sender/other-doctor receipt GETs verified hosted receipt isolation with exactly
+one additional reply and no resend. Live keyed POST replay remains unverified.
+See Authenticated controlled loss result and Two-doctor hosted result below.
 
 ## Scope and contract
 
@@ -448,7 +450,8 @@ cross-doctor receipt-access testing; no further live writes are authorized here.
 
 ## Two-doctor hosted verification tool
 
-Prepared on 2026-10-08; hosted result pending manual sign-in. The user approved
+Prepared on 2026-10-08; hosted run subsequently completed as recorded below.
+The user approved
 one new exact reply, "Synthetic doctor receipt isolation test only.", on the
 existing Reply Recovery Test appointment. Preserve every account and record.
 Do not reuse the earlier one-reply permissions or create another appointment.
@@ -492,6 +495,38 @@ rtk proxy node scripts/doctor-receipt-relay.mjs --allow-one-doctor-reply
 Local URL: `http://127.0.0.1:5189`. Do not deploy this tool or retain credentials,
 raw keys, message bodies or hashes in evidence. Stop it and close its temporary
 tab after verification; retain the approved synthetic record.
+
+## Two-doctor hosted result
+
+Completed on 2026-10-08 against the actual hosted API, through the bounded local
+tool, after the user manually signed in as both existing doctors. The approved
+reply, "Synthetic doctor receipt isolation test only.", was sent ONCE by the
+assigned Test Doctor on the existing synthetic appointment. No new appointment,
+shift, account or role was created or changed.
+
+- Both authoritative doctor sessions passed verification before dispatch.
+- Sender conversation GET succeeded; the other doctor received 404 with the
+  exact non-disclosing error and no-store before the reply was sent.
+- POST returned protected 201, replayed=false, with the exact target/payload.
+- Sender receipt GET returned saved with the same appointment and message ID.
+- Other-doctor GET using the same raw key returned exactly
+  `{ "reply_receipt": { "status": "not_confirmed" } }`, without record links.
+- A sender conversation GET confirmed exactly one additional matching clinic
+  reply, while all baseline message IDs remained present. Dispatch count was one.
+- Receipt and conversation responses were no-store; the browser showed PASS
+  and kept Send locked. Password inputs were cleared.
+
+The local screenshot `hosted-doctor-receipt-isolation-2026-10-08.jpg` records the
+minimized result without credentials or receipt keys. The temporary browser tab
+was closed and the verified relay process stopped, discarding sessions and the
+raw key. All earlier accounts/roles/records and the approved synthetic reply
+remain in place. The one-reply approval is USED; do not repeat under that scope.
+
+This verifies the specific hosted sender/other-doctor receipt and conversation
+boundary. It does not establish live deactivation/unlinking/reassignment checks,
+other staff-role receipt isolation, keyed POST replay, deployed UI fault injection
+or complete OWASP coverage. Those local regression results remain distinct from
+this live evidence. A not_confirmed result never authorizes resending.
 
 ## Cross-staff receipt authorization: local evidence
 
@@ -543,9 +578,11 @@ rtk proxy .\backend\flask_env\Scripts\python.exe -B backend\booking_postgres_che
 
 No hosted writes, credentials, account changes, schema/flag changes or production
 application changes were made for this phase. This is automated local evidence,
-not a completed live two-doctor test. The previous raw reply key was deliberately
+not itself a completed live two-doctor test; the separately approved live result
+is documented above. The previous raw reply key was deliberately
 not retained and must not be extracted/reconstructed from browser internals or
-protected hashes. A live positive sender-versus-other-doctor test therefore needs
-a separately approved doctor-authored synthetic reply with a short-lived,
-memory-only key, followed by two explicit GETs using the two existing test doctor
-accounts. Preserve the existing accounts and both prior synthetic replies.
+protected hashes. The positive sender-versus-other-doctor test required a new,
+separately approved doctor-authored reply with a short-lived memory-only key;
+that live scope is now completed above. Its raw key was also discarded after
+verification. Any further live write needs new approval. Preserve the existing
+accounts and all prior synthetic replies.
