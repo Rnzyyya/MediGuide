@@ -19,6 +19,59 @@ import {
 import { affirmedText, generalEmergency, laterality, requestedLanguage, retractSymptoms } from '../src/services/chatText.js'
 import { classifyDuration, getSeverityGuidance } from '../src/services/orthopedicKnowledge.js'
 
+const filipinoBreathingPhrases = [
+  'hirap huminga', 'hirap ako huminga', 'hirap akong huminga',
+  'nahihirapan huminga', 'nahihirapang huminga',
+  'nahihirapan ako huminga', 'nahihirapan akong huminga',
+]
+
+test('Filipino chest and breathing grammar escalates before fresh or completed assessment routing', () => {
+  for (const phrase of filipinoBreathingPhrases) {
+    for (const message of [`Masakit ang dibdib ko at ${phrase}`, `${phrase}. Masakit ang dibdib ko`]) {
+      assert.equal(generalEmergency(message), true, message)
+      for (const stage of ['ASK_SYMPTOMS', 'GUIDANCE']) {
+        const result = fallbackOrthopedicReply(message, {
+          stage, language: 'filipino', preferred_language: 'filipino',
+          original_message: 'Masakit ang tuhod ko 5/10 ilang araw na',
+        })
+        assert.equal(result.isEmergency, true, `${stage}: ${message}`)
+        assert.deepEqual(result.newState, {
+          schema_version: 1, stage: 'ASK_SYMPTOMS', language: 'filipino', preferred_language: 'filipino',
+        })
+        assert.equal(result.navigateTo, null)
+      }
+    }
+    for (const denial of [
+      `Masakit ang dibdib ko pero hindi ako ${phrase}`,
+      `Masakit ang dibdib ko pero di ako ${phrase}`,
+      `Masakit tuhod ko. Walang pananakit ng dibdib o ${phrase}`,
+    ]) {
+      assert.equal(generalEmergency(denial), false, denial)
+      assert.equal(affirmedText(affirmedText(denial)), affirmedText(denial), denial)
+    }
+    assert.equal(generalEmergency(`Masakit ang dibdib ko ${'ordinary context '.repeat(10)}${phrase}`), false)
+  }
+  assert.equal(generalEmergency('Hindi ako nahihirapang huminga pero masakit ang dibdib ko at hirap akong huminga'), true)
+  assert.equal(generalEmergency('Walang pananakit ng dibdib pero hindi ako makahinga'), true)
+})
+
+test('Filipino chest and breathing warning bypasses the API and completed guidance locally', async () => {
+  const originalFetch = globalThis.fetch
+  let calls = 0
+  globalThis.fetch = async () => { calls += 1; throw new Error('API must not be called') }
+  try {
+    const result = await sendMessageToAPI('Masakit ang dibdib ko at hirap akong huminga', {
+      stage: 'GUIDANCE', language: 'filipino', preferred_language: 'filipino',
+      original_message: 'Masakit ang binti ko katamtaman isang linggo na',
+    })
+    assert.equal(result.isEmergency, true)
+    assert.equal(result.newState.stage, 'ASK_SYMPTOMS')
+    assert.equal(calls, 0)
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
 test('warning resets preserve only the explicit language preference and keep it on followups', () => {
   for (const language of ['english', 'filipino']) {
     for (const message of [

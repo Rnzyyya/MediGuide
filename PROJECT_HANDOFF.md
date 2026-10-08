@@ -14,6 +14,31 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-08, the local chatbot keyboard/mobile audit repaired shrinking
+  header controls, wrapped quick replies that consumed history space, ancestor
+  scrolling and reduced-motion handling. Controls now keep 44 px targets;
+  suggestions use a keyboard-scrollable single row. A history ResizeObserver
+  keeps the latest reply visible when already at the bottom, without pulling
+  readers away from older messages. Both native chat dialogs now guard Tab and
+  Shift+Tab boundaries; Escape and focus return remain intact. Local browser
+  checks cover pending drafts, duplicate blocking, stale replies after reset,
+  normal/urgent live-region separation and 320x400, 320x568, 390x844, 640x360,
+  1280x800 framing. Actual screen-reader speech and full WCAG remain unverified.
+  The synthetic audit found "Masakit ang dibdib ko at hirap akong huminga"
+  missed the existing chest/breathing warning. Shared rules now recognize seven
+  first-person breathing forms in both orders, with matching denial removal and
+  the unchanged pairing-distance bound. JS/Python regressions cover fresh and
+  completed assessments, denials, separate affirmed warnings and local API
+  bypass. 249 focused frontend checks (184 chatbot), 366 backend tests, the build,
+  150/150 development conversations / 250/250 turns and the 144-case NLP benchmark
+  pass. Scores are development evidence, not clinical accuracy. Frozen review
+  packets, accounts and hosted records were untouched. Local preview uses a
+  delayed loopback fixture, not the hosted NLP service. Deployment smoke checks
+  remain open. Next: localize the Filipino booking handoff and review dialog;
+  the audit found English booking copy despite a Filipino preference, and the
+  leg summary says "Hita" although the source says "binti". Independent clinician
+  review remains pending. Do not repeat the used hosted reply-test approval.
+
 - On 2026-10-08, the separately approved two-doctor hosted receipt check passed
   after the user manually signed in with both existing doctor accounts. The
   assigned Test Doctor sent "Synthetic doctor receipt isolation test only."

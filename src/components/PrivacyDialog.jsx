@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { X } from 'lucide-react'
 import PrivacyNotice from './PrivacyNotice'
+import { cycleDialogTab } from '../services/dialogKeyboard'
 
 export default function PrivacyDialog({ open, onClose, language, onWithdraw }) {
   const dialogRef = useRef(null)
@@ -18,7 +19,7 @@ export default function PrivacyDialog({ open, onClose, language, onWithdraw }) {
   }, [open])
   if (!open) return null
   return (
-    <dialog ref={dialogRef} className="privacy-dialog" aria-labelledby="privacy-dialog-title" onCancel={(event) => { event.preventDefault(); onClose() }}>
+    <dialog ref={dialogRef} className="privacy-dialog" aria-labelledby="privacy-dialog-title" onKeyDown={cycleDialogTab} onCancel={(event) => { event.preventDefault(); onClose() }}>
       <header>
         <h2 id="privacy-dialog-title">Privacy & Data</h2>
         <button ref={closeRef} type="button" onClick={onClose} aria-label="Close privacy notice" title="Close privacy notice"><X size={20} aria-hidden="true" /></button>

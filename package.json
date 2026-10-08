@@ -19,7 +19,7 @@
     "verify:reply-recovery": "node scripts/verify-reply-recovery.mjs",
     "test:admin-layout": "node --test scripts/test-admin-layout.mjs",
     "test:security-config": "node --test scripts/test-security-config.mjs",
-    "test:accessibility": "node --test scripts/test-accessibility-source.mjs"
+    "test:accessibility": "node --test scripts/test-accessibility-source.mjs scripts/test-dialog-keyboard.mjs"
   },
   "dependencies": {
     "compromise": "^14.15.0",

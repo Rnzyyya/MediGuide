@@ -2,6 +2,9 @@
 import http from 'node:http'
 import { fallbackOrthopedicReply } from '../src/services/chatEngine.js'
 
+const port = Number(process.env.CHAT_FIXTURE_PORT || 5000)
+if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid local fixture port')
+
 const server = http.createServer(async (request, response) => {
   const origin = request.headers.origin
   if (origin && !/^http:\/\/(?:localhost|127\.0\.0\.1):\d+$/.test(origin)) {
@@ -36,6 +39,6 @@ const server = http.createServer(async (request, response) => {
   }
 })
 
-server.listen(5000, '127.0.0.1', () => {
-  console.log('Local delayed chat fixture: http://127.0.0.1:5000 (Ctrl+C to stop)')
+server.listen(port, '127.0.0.1', () => {
+  console.log(`Local delayed chat fixture: http://127.0.0.1:${port} (Ctrl+C to stop)`)
 })

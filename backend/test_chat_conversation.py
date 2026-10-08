@@ -13,6 +13,41 @@ CASES += json.loads((Path(__file__).parent / "data/chat_adversarial_cases.json")
 
 
 class ConversationTests(unittest.TestCase):
+    def test_filipino_chest_breathing_grammar_and_denials(self):
+        from chat_text import affirmed_text, general_emergency
+        for phrase in (
+            "hirap huminga", "hirap ako huminga", "hirap akong huminga",
+            "nahihirapan huminga", "nahihirapang huminga",
+            "nahihirapan ako huminga", "nahihirapan akong huminga",
+        ):
+            for message in (f"Masakit ang dibdib ko at {phrase}", f"{phrase}. Masakit ang dibdib ko"):
+                for stage in ("ASK_SYMPTOMS", "GUIDANCE"):
+                    with self.subTest(message=message, stage=stage):
+                        self.assertTrue(general_emergency(message))
+                        result = process_message(message, {
+                            "stage": stage, "language": "filipino", "preferred_language": "filipino",
+                            "original_message": "Masakit ang tuhod ko 5/10 ilang araw na",
+                        })
+                        self.assertTrue(result["is_emergency"])
+                        self.assertEqual(result["state"], {
+                            "schema_version": 1, "stage": "ASK_SYMPTOMS",
+                            "language": "filipino", "preferred_language": "filipino",
+                        })
+                        self.assertNotIn("navigate_to", result)
+            for denial in (
+                f"Masakit ang dibdib ko pero hindi ako {phrase}",
+                f"Masakit ang dibdib ko pero di ako {phrase}",
+                f"Masakit tuhod ko. Walang pananakit ng dibdib o {phrase}",
+            ):
+                with self.subTest(denial=denial):
+                    self.assertFalse(general_emergency(denial))
+                    clean = affirmed_text(denial)
+                    self.assertEqual(affirmed_text(clean), clean)
+            self.assertFalse(general_emergency("Masakit ang dibdib ko " + "ordinary context " * 10 + phrase))
+        self.assertTrue(general_emergency(
+            "Hindi ako nahihirapang huminga pero masakit ang dibdib ko at hirap akong huminga"))
+        self.assertTrue(general_emergency("Walang pananakit ng dibdib pero hindi ako makahinga"))
+
     def test_warning_resets_preserve_only_explicit_language_preference(self):
         for language in ("english", "filipino"):
             for message in (

@@ -201,6 +201,48 @@ warnings, and urgent announcements with composer focus preserved. Hosted
 deployment verification remains open. The frozen clinician-review packets are
 unchanged; regression results are not clinical or diagnostic accuracy.
 
+### Mobile and keyboard audit follow-up (2026-10-08)
+
+The header controls retain 44 px targets and move below the title on narrow
+screens. Suggested replies stay in one horizontally scrollable row, including
+native keyboard focus scrolling, rather than consuming several rows of history.
+Scrolling targets only the history pane and honors reduced motion. Resizing or
+growing the composer keeps the latest reply visible only when already near the
+bottom; readers scrolled up retain their position. The privacy and booking-review
+dialogs preserve native modality, Escape and focus restoration, with an explicit
+Tab-edge guard for the reproduced Shift+Tab escape to the document body.
+
+Synthetic local checks also found a missed Filipino warning:
+"Masakit ang dibdib ko at hirap akong huminga" returned the assessment menu.
+The shared JSON safety rules now recognize first-person forms of "hirap" and
+"nahihirapan" with or without "ako/akong", including "nahihirapang huminga".
+Matching denials use the same forms, and both phrase orders and the 90-character
+pairing bound remain covered. This repairs language coverage of the existing
+[chest-pain/breathing warning](https://www.nhs.uk/symptoms/chest-pain/), not a new
+diagnostic capability. Both engines check warnings before assessment routing;
+the exact reproduced phrase now bypasses the network and uses the urgent
+Filipino announcement without moving composer focus.
+
+Local browser checks cover 320x400, 320x568, 390x844, 640x360 and 1280x800,
+pending drafts and duplicate blocking, reset/stale-response rejection, dialog
+keyboard loops and normal/urgent announcements. No horizontal page overflow was
+observed. 249 focused frontend tests (184 chatbot, 8 accessibility source guards,
+8 dialog keyboard tests and 49 privacy/booking tests), 366 backend tests, the
+production build, 150/150 development conversations and 250/250 turns pass.
+The unchanged 144-case NLP benchmark also passes its expected checks. These are
+researcher-authored regression results, not independent clinical validation;
+actual assistive-technology speech and full WCAG conformance remain unverified.
+No live appointments, messages or accounts were changed, and frozen review
+packets were not edited. Hosted deployment smoke verification remains open.
+
+The local delayed fixture also accepts `CHAT_FIXTURE_PORT` (1024-65535); configure
+the development frontend's `VITE_API_URL` to the same loopback port. Do not deploy
+this fixture or point synthetic fault checks at real clinic writes.
+
+Next bilingual UX issues: the Filipino booking action still returns English
+copy and the review dialog is not localized; the leg label "Hita" is also
+inconsistent with a "binti" description. These were recorded, not fixed here.
+
 ### Keyboard and reply announcements (2026-10-03)
 
 The composer remains enabled while waiting, allowing a draft for the next turn.

@@ -47,7 +47,6 @@ function Chat() {
   const [hasChatConsent, setHasChatConsent] = useState(
     () => readChatConsent(consentStorage(window)),
   )
-  const messagesEndRef = useRef(null)
   const requestVersion = useRef(0)
   const pendingRef = useRef(false)
   const nearBottomRef = useRef(true)
@@ -123,11 +122,27 @@ function Chat() {
     if (nearBottomRef.current) scrollToBottom()
   }, [messageList, isLoading])
 
+  // Keep the latest reply visible on rotation or composer resize, unless reading history.
+  useEffect(() => {
+    const area = messageListRef.current
+    if (!area) return
+    const observer = new ResizeObserver(() => {
+      if (nearBottomRef.current) area.scrollTo({ top: area.scrollHeight, behavior: 'instant' })
+    })
+    observer.observe(area)
+    return () => observer.disconnect()
+  }, [hasChatConsent])
+
   /**
    * Scroll to bottom of message list
    */
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    const area = messageListRef.current
+    if (!area) return
+    area.scrollTo({
+      top: area.scrollHeight,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    })
   }
 
   /**
@@ -229,6 +244,7 @@ function Chat() {
   const handleReset = () => {
     requestVersion.current += 1
     pendingRef.current = false
+    nearBottomRef.current = true
     setConversationState({ ...INITIAL_STATE })
     const initialMessage = {
       id: Date.now(),
@@ -298,20 +314,22 @@ function Chat() {
           <MessageCircle size={24} aria-hidden="true" />
         </div>
         <h1 className="chat-header__title">Orthopedic Chatbot</h1>
-        <button type="button" className="privacy-header-button" onClick={() => setPrivacyOpen(true)} aria-label="Privacy & Data" title="Privacy & Data"><ShieldCheck size={20} aria-hidden="true" /></button>
-        <select className="chat-language" aria-label="Reply language" value={language} disabled={isLoading} onChange={(event) => setLanguage(event.target.value)}>
-          <option value="">Auto</option>
-          <option value="english">English</option>
-          <option value="filipino">Filipino</option>
-        </select>
-        <button
-          className="chat-header__reset"
-          onClick={handleReset}
-          aria-label="Reset conversation"
-          title="Start new conversation"
-        >
-          <RotateCcw size={20} aria-hidden="true" />
-        </button>
+        <div className="chat-header__controls" role="group" aria-label="Conversation controls">
+          <button type="button" className="privacy-header-button" onClick={() => setPrivacyOpen(true)} aria-label="Privacy & Data" title="Privacy & Data"><ShieldCheck size={20} aria-hidden="true" /></button>
+          <select className="chat-language" aria-label="Reply language" value={language} disabled={isLoading} onChange={(event) => setLanguage(event.target.value)}>
+            <option value="">Auto</option>
+            <option value="english">English</option>
+            <option value="filipino">Filipino</option>
+          </select>
+          <button
+            className="chat-header__reset"
+            onClick={handleReset}
+            aria-label="Reset conversation"
+            title="Start new conversation"
+          >
+            <RotateCcw size={20} aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
       {/* Messages Container — fills remaining space, ONLY this scrolls */}
@@ -394,8 +412,6 @@ function Chat() {
           </div>
         )}
 
-        {/* Scroll anchor */}
-        <div ref={messagesEndRef} />
       </div>
 
       <div className="visually-hidden" role="status" aria-live="polite" aria-atomic="true" lang={isLoading ? ((language || conversationState.language) === 'filipino' ? 'fil' : 'en') : announcement?.language}>
@@ -417,12 +433,7 @@ function Chat() {
       }}>
         {/* Quick reply chips */}
         {showChips && (
-          <div style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: '8px',
-            marginBottom: '8px',
-          }}>
+          <div className="chat-quick-replies" role="group" aria-label="Suggested replies">
             {chips.map((label) => (
               <button
                 key={label}

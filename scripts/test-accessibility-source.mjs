@@ -84,3 +84,47 @@ test('chat announces replies separately without repeating hidden guidance or tim
   assert.match(message, /role="article"/)
   assert.match(message, /dateTime=\{timestamp\.toISOString\(\)\}/)
 })
+
+test('chat scrolls only its history and honors reduced motion', () => {
+  const source = fs.readFileSync(path.join(sourceRoot, 'pages', 'Chat.jsx'), 'utf8')
+  const scrolling = source.slice(source.indexOf('const scrollToBottom'), source.indexOf('const handleSendMessage'))
+  assert.match(scrolling, /const area = messageListRef\.current/)
+  assert.match(scrolling, /area\.scrollTo\(/)
+  assert.match(scrolling, /top: area\.scrollHeight/)
+  assert.match(scrolling, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches \? 'instant' : 'smooth'/)
+  assert.doesNotMatch(source, /scrollIntoView/)
+  assert.match(source, /new ResizeObserver\(\(\) => \{\s*if \(nearBottomRef\.current\) area\.scrollTo\(\{ top: area\.scrollHeight, behavior: 'instant' \}\)/)
+  assert.match(source, /observer\.observe\(area\)/)
+  assert.match(source, /return \(\) => observer\.disconnect\(\)/)
+  const resetting = source.slice(source.indexOf('const handleReset'), source.indexOf('const handleDestination'))
+  assert.match(resetting, /nearBottomRef\.current = true/)
+})
+
+test('chat mobile controls remain a named group with stable touch targets', () => {
+  const source = fs.readFileSync(path.join(sourceRoot, 'pages', 'Chat.jsx'), 'utf8')
+  const css = fs.readFileSync(path.join(sourceRoot, 'pages', 'pages.css'), 'utf8')
+  assert.match(source, /className="chat-header__controls" role="group" aria-label="Conversation controls"/)
+  assert.match(css, /\.chat-header__controls :is\(button, select\)\s*\{[^}]*min-width: 44px;[^}]*min-height: 44px;[^}]*flex-shrink: 0;/)
+  assert.match(css, /@media \(max-width: 480px\)\s*\{\s*\.chat-header\s*\{\s*flex-wrap: wrap;/)
+})
+
+test('suggested replies use a bounded single row without reducing button targets', () => {
+  const source = fs.readFileSync(path.join(sourceRoot, 'pages', 'Chat.jsx'), 'utf8')
+  const css = fs.readFileSync(path.join(sourceRoot, 'pages', 'pages.css'), 'utf8')
+  assert.match(source, /className="chat-quick-replies" role="group" aria-label="Suggested replies"/)
+  const row = css.match(/\.chat-quick-replies\s*\{([^}]+)\}/)[1]
+  assert.match(row, /overflow-x: auto/)
+  assert.doesNotMatch(row, /flex-wrap: wrap/)
+  assert.match(css, /\.chat-quick-replies > \.chat-chip-btn\s*\{[^}]*flex: 0 0 auto;[^}]*min-height: 44px;/)
+  assert.match(css, /\.chat-send-btn\s*\{[^}]*width: 44px;[^}]*height: 44px;/)
+})
+
+test('both chat dialogs preserve native modality and guard Tab boundaries', () => {
+  for (const name of ['PrivacyDialog.jsx', 'ChatBookingReviewDialog.jsx']) {
+    const source = fs.readFileSync(path.join(sourceRoot, 'components', name), 'utf8')
+    assert.match(source, /dialog\.showModal\(\)/)
+    assert.match(source, /onKeyDown=\{cycleDialogTab\}/)
+    assert.match(source, /onCancel=/)
+    assert.match(source, /previousFocus\.focus\(\)/)
+  }
+})

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { ArrowRight, ClipboardCheck, X } from 'lucide-react'
+import { cycleDialogTab } from '../services/dialogKeyboard'
 
 function ChatBookingReviewDialog({ draft, onChange, onCancel, onContinue }) {
   const dialogRef = useRef(null)
@@ -29,6 +30,7 @@ function ChatBookingReviewDialog({ draft, onChange, onCancel, onContinue }) {
       className="chat-booking-dialog"
       aria-labelledby="chat-booking-review-title"
       aria-describedby="chat-booking-review-description"
+      onKeyDown={cycleDialogTab}
       onCancel={(event) => {
         event.preventDefault()
         onCancel()
