@@ -1,14 +1,16 @@
 # Clinic reply recovery
 
-Updated: 2026-10-07. Backend and capability-gated staff UI implemented.
+Updated: 2026-10-08. Backend and capability-gated staff UI implemented.
 The protected live table is installed and verified. Recovery is now enabled
 with explicit approval; hosted startup/public boundary checks pass. On 2026-10-07,
 the approved single synthetic appointment and authenticated clinic reply were
 completed. Read-only database checks confirm one message, one matching protected
 receipt and one reply audit. The conversation survives refresh with one message.
-Authenticated receipt GET, hosted response-loss recovery, keyed replay and
-cross-doctor receipt isolation remain unverified; receipt persistence is not
-proof of those workflows. See Authenticated hosted persistence check below.
+The subsequent approved local-tool run against the actual hosted API verified
+authenticated receipt GET after a withheld successful confirmation, with exactly
+one additional reply and no resend. This is not fault injection in the deployed
+workspace UI. Live keyed replay and cross-doctor receipt isolation remain
+unverified. See Authenticated controlled loss result below.
 
 ## Scope and contract
 
@@ -443,3 +445,60 @@ Credentials/raw keys were not exported in evidence or stored in project files.
 The temporary relay was stopped and its tab closed after proof capture. The
 additional one-reply scope is exhausted. Next: separately scoped read-only
 cross-doctor receipt-access testing; no further live writes are authorized here.
+
+## Cross-staff receipt authorization: local evidence
+
+On 2026-10-08, `backend/test_reply_receipt_access.py` added 14 endpoint tests.
+They use the actual authentication/role-resolution, receipt-key hashing,
+actor-scoped lookup and current doctor-access functions; only the Auth HTTP and
+SQL transports are synthetic. Every synthetic Auth identity claims super-admin
+in metadata, so successful denial also checks the authoritative staff-directory
+role rather than trusting that claim.
+
+| Boundary | Expected outcome |
+| --- | --- |
+| Sender doctor, active and still assigned | saved; only appointment/message IDs |
+| Another doctor/staff role, same raw key | not_confirmed; no original record IDs |
+| Different roles with their own receipts for the same raw key | only their own receipt |
+| Other doctor has own receipt but is not currently assigned | 404 before reading message |
+| Sender's appointment reassigned | 404; new assignee does not inherit sender's receipt |
+| Sender unlinked from doctor profile | 403 |
+| Sender deactivated or unregistered | 403 before receipt query |
+| Missing/invalid authentication | 401 before receipt query |
+| Staff role changed to an unassigned doctor | 404 despite forged privileged metadata |
+| Appointment archived or missing | 404 |
+| Clinic message missing or replaced by patient message | 410, no recovery links |
+| Malformed/expired/unknown key | invalid/expired/not_confirmed; no links |
+| Forged actor/doctor/appointment query parameters | cannot change authenticated receipt scope |
+
+Every endpoint test checks no-store, unchanged synthetic state, SELECT-only SQL,
+and absence of raw keys/message text/payload fingerprints in responses. Another
+staff member's same-key HTTP 200 `not_confirmed` is intentionally not a 403: the
+receipt is actor-private and its existence must not be disclosed. It is never
+permission to resend or proof that the original reply failed.
+
+The disposable PostgreSQL runner also gained an authoritative-directory check:
+two real synthetic doctor/staff rows, a protected doctor reply, sender/other-doctor
+receipt reads, cross-doctor conversation denial, then local-only deactivation,
+unlinking and reassignment. This keeps the real SQL, migrations, receipt hashing,
+transaction and staff-role lookup. Only external Auth HTTP is mocked. It confirms
+one unchanged reply, audit and receipt across reads/revocations. All 34 isolated
+PostgreSQL checks passed; the temporary cluster was stopped and removed.
+All 365 backend unit/regression tests also passed. The initial full run hit seven
+sandbox temporary-file permission errors in review-template tests; the same suite
+passed outside the sandbox. These are test-environment failures, not evidence of
+a production application defect.
+
+```powershell
+rtk proxy .\backend\flask_env\Scripts\python.exe -B -m unittest discover -s backend -p "test_*.py"
+rtk proxy .\backend\flask_env\Scripts\python.exe -B backend\booking_postgres_checks.py --bin-dir "$env:TEMP\orthoguide-postgres-17.11-5\pgsql\bin"
+```
+
+No hosted writes, credentials, account changes, schema/flag changes or production
+application changes were made for this phase. This is automated local evidence,
+not a completed live two-doctor test. The previous raw reply key was deliberately
+not retained and must not be extracted/reconstructed from browser internals or
+protected hashes. A live positive sender-versus-other-doctor test therefore needs
+a separately approved doctor-authored synthetic reply with a short-lived,
+memory-only key, followed by two explicit GETs using the two existing test doctor
+accounts. Preserve the existing accounts and both prior synthetic replies.

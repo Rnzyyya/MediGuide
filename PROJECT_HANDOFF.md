@@ -1,6 +1,6 @@
 # MediGuide handoff
 
-Updated: 2026-10-07. This document preserves the working plan for Codex tasks
+Updated: 2026-10-08. This document preserves the working plan for Codex tasks
 started on another computer. Verify the repository state and any claims below
 before continuing.
 
@@ -13,6 +13,30 @@ The supported branch is San Pablo City. Physician and Orthopedic Specialist are
 the current doctor specialties.
 
 ## Confirmed progress
+
+- On 2026-10-08, cross-staff receipt-access coverage was expanded with 14 direct
+  endpoint tests using actual authentication/authoritative role resolution,
+  actor-bound key hashing and access gates; only Auth HTTP/SQL transports are
+  synthetic. They cover same-key cross-doctor/staff non-disclosure, own-key
+  ownership, reassignment, deactivation, unlinking, role changes despite forged
+  metadata, missing/archived records, missing/non-clinic messages, invalid/expired
+  keys and forged query parameters. Every response checks no-store, no raw key or
+  message disclosure, SELECT-only queries and unchanged fixture state. A new real
+  PostgreSQL check uses authoritative staff-directory rows and real transactions
+  with synthetic Auth HTTP, checking the same doctor-access/revocation boundaries.
+  All 365 backend regressions and 34 disposable PostgreSQL checks passed; its
+  temporary cluster was stopped and removed. The initial full-suite sandbox run
+  failed seven review-template temporary-file permission checks; rerunning outside
+  the sandbox passed, with no product fix needed. No live records, accounts,
+  roles, settings, schema or production app code changed. A foreign actor's key
+  returns 200 not_confirmed without record
+  links; it is not permission to resend. Hosted two-doctor receipt isolation is
+  still unverified: yesterday's raw key was deliberately not retained, and both
+  previous live-reply approvals are used. Next: a separately approved single
+  doctor-authored synthetic reply with a memory-only key, then read-only sender
+  and other-doctor GETs using the existing test accounts. Do not create another
+  reply or change accounts without that focused scope. See
+  `CLINIC_REPLY_RECOVERY.md` for the local authorization matrix and limitations.
 
 - On 2026-10-07, a local-only controlled reply-loss tool was prepared and checked.
   It uses the unchanged application requester/recovery modules, pins the live API

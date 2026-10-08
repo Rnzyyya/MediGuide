@@ -18,7 +18,7 @@ from contextlib import closing, contextmanager
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from threading import Event
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from uuid import uuid4
 
 import psycopg2
@@ -237,11 +237,14 @@ class BookingPostgresChecks(unittest.TestCase):
                     (select count(*) from booking_request_receipts) as receipts""")
                 return dict(cursor.fetchone())
 
-    def clinic_reply(self, appointment_id, message="Synthetic clinic reply", key=None):
+    def clinic_reply(self, appointment_id, message="Synthetic clinic reply", key=None, token=None):
+        headers = {"Idempotency-Key": key} if key else {}
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
         with self.api.app.test_client() as client:
             response = client.post("/api/clinic-messages", json={
                 "appointment_id": appointment_id, "sender": "clinic", "message": message,
-            }, headers={"Idempotency-Key": key} if key else {})
+            }, headers=headers)
             return response.status_code, response.get_json()
 
     def reply_state(self, appointment_id):
@@ -261,9 +264,12 @@ class BookingPostgresChecks(unittest.TestCase):
                 "clinic_role": "doctor" if doctor_id else "secretary",
                 "clinic_staff_doctor_id": doctor_id}
 
-    def reply_receipt(self, key):
+    def reply_receipt(self, key, token=None):
+        headers = {"Idempotency-Key": key}
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
         with self.api.app.test_client() as client:
-            response = client.get("/api/clinic-messages/receipt", headers={"Idempotency-Key": key})
+            response = client.get("/api/clinic-messages/receipt", headers=headers)
             self.assertEqual(response.headers.get("Cache-Control"), "no-store")
             return response.status_code, response.get_json()
 
@@ -272,6 +278,72 @@ class BookingPostgresChecks(unittest.TestCase):
             with connection.cursor() as cursor:
                 cursor.execute("select count(*) as total from clinic_reply_receipts")
                 return cursor.fetchone()["total"]
+
+    def test_real_staff_directory_receipt_isolation_and_revocation(self):
+        appointment_id = self.post()[1]["appointment"]["id"]
+        actors = {name: str(uuid4()) for name in ("doctor-a", "doctor-b")}
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("insert into doctors(name) values('Synthetic Receipt Access Doctor B') returning id")
+                doctor_b = str(cursor.fetchone()["id"])
+                for name, doctor in (("doctor-a", self.doctor), ("doctor-b", doctor_b)):
+                    cursor.execute("""insert into clinic_staff(user_id,email,full_name,doctor_id,role,is_active)
+                        values(%s,%s,'Synthetic Receipt Access Staff',%s,'doctor',true)""",
+                        (actors[name], f"{actors[name]}@example.invalid", doctor))
+
+        def provider(url, headers, timeout):
+            self.assertEqual(url, "https://auth.example.invalid/auth/v1/user")
+            self.assertEqual(timeout, 8)
+            name = headers["Authorization"].removeprefix("Bearer synthetic-")
+            self.assertIn(name, actors)
+            response = Mock(status_code=200)
+            response.json.return_value = {
+                "id": actors[name], "email": f"{actors[name]}@example.invalid",
+                "app_metadata": {"role": "super_admin"},
+            }
+            return response
+
+        key = self.new_key()
+        with patch.object(self.api, "supabase_auth_config", return_value=("https://auth.example.invalid", "synthetic-key")), \
+             patch.object(self.api.requests, "get", side_effect=provider), \
+             patch.object(self.api, "admin_email_allowlist", return_value=set()):
+            saved = self.clinic_reply(appointment_id, key=key, token="synthetic-doctor-a")
+            self.assertEqual(saved[0], 201)
+            before = self.reply_state(appointment_id)
+            expected = {"reply_receipt": {"status": "saved", "appointment_id": appointment_id,
+                                          "message_id": saved[1]["message"]["id"]}}
+            self.assertEqual(self.reply_receipt(key, "synthetic-doctor-a"), (200, expected))
+            self.assertEqual(self.reply_receipt(key, "synthetic-doctor-b"),
+                             (200, {"reply_receipt": {"status": "not_confirmed"}}))
+            self.assertEqual(self.reply_state(appointment_id), before)
+
+            with self.api.app.test_client() as client:
+                cross_doctor = client.get(f"/api/clinic-messages?appointment_id={appointment_id}",
+                                         headers={"Authorization": "Bearer synthetic-doctor-b"})
+                self.assertEqual(cross_doctor.status_code, 404)
+                self.assertEqual(cross_doctor.headers.get("Cache-Control"), "no-store")
+
+            with self.connect() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute("update clinic_staff set is_active=false where user_id=%s", (actors["doctor-a"],))
+            self.assertEqual(self.reply_receipt(key, "synthetic-doctor-a")[0], 403)
+
+            with self.connect() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute("update clinic_staff set is_active=true,doctor_id=null where user_id=%s", (actors["doctor-a"],))
+            unlinked = self.reply_receipt(key, "synthetic-doctor-a")
+            self.assertEqual(unlinked[0], 403)
+            self.assertEqual(unlinked[1]["code"], "doctor_profile_required")
+
+            with self.connect() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute("update clinic_staff set doctor_id=%s where user_id=%s", (self.doctor, actors["doctor-a"]))
+                    cursor.execute("update appointments set doctor_id=%s where id=%s", (doctor_b, appointment_id))
+            self.assertEqual(self.reply_receipt(key, "synthetic-doctor-a")[0], 404)
+            self.assertEqual(self.reply_receipt(key, "synthetic-doctor-b"),
+                             (200, {"reply_receipt": {"status": "not_confirmed"}}))
+        self.assertEqual(self.reply_receipt_count(), 1)
+        self.assertEqual(self.reply_state(appointment_id), before)
 
     def test_keyed_reply_replay_and_lookup_never_rewrite_later_summary(self):
         appointment_id = self.post()[1]["appointment"]["id"]
