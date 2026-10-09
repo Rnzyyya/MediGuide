@@ -14,6 +14,28 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-09, chatbot accuracy work took priority over remaining UI copy.
+  A separate balanced input-language challenge contains 30 conversations / 36
+  turns across English, Filipino and Taglish. The first-run backend conversation
+  scores were 6/10, 3/10, 6/10; fallback scores were 5/10, 3/10, 6/10. Both engines
+  missed two Filipino urgent cases and one Taglish urgent case. Shared bounded
+  rules now cover these chest/exposed-bone wordings with denials and unchanged
+  pairing bounds. Four explicit typo aliases, additional pain morphology,
+  "this morning" onset and body-qualified "dalawang" laterality resolve the
+  remaining failures without changing labels. Both engines pass 30/30
+  conversations / 36/36 turns on this now-used regression set, NOT an independent
+  or unseen holdout. The evaluator separates input cohorts from output language,
+  rejects invalid/unbalanced fixtures and detects exact normalized overlap with
+  existing development turns. Full baseline, limitations and commands are in
+  `CHATBOT_LANGUAGE_CHALLENGE.md`. Frozen clinician packets were not read/edited.
+  288 focused frontend tests, 375 backend tests, build and the unchanged
+  150-conversation / 250-turn evaluation pass. A local browser verified the
+  corrected typo/duration response and immediate urgent warning after completed
+  guidance. No hosted accounts, records or schemas changed. Hosted deployment
+  smoke and independent clinician/language review are pending. Next: expand
+  multi-turn correction/conflicting-detail/language-switch robustness while
+  preserving challenge v1; use a fresh independent set for generalization claims.
+
 - On 2026-10-09, the Filipino booking handoff and review dialog were localized.
   Fallback and Flask booking replies now tell patients to review any available
   summary, without naming a button that may differ by assessment state. Action

@@ -340,6 +340,7 @@ export function normalizeOrthopedicText(text) {
     })
 
   normalized = normalized
+    .replace(/\b(?:hurting|painful|sakit)\b/g, 'pain')
     .replace(/\b(knees|wrists|shoulders|ankles|elbows|fingers|hands|legs|arms|hips|toes|ribs|bones|muscles)\b/g, (word) => word.slice(0, -1))
     .replace(/\bfeet\b/g, 'foot')
     .replace(/\blower back\b/g, 'low back')
@@ -442,7 +443,7 @@ export function classifyDuration(message) {
   const patterns = {
     chronic: /\b(?:\d+\s*)?(?:weeks?|months?|years?)\b|\b(?:chronic|long time|matagal|linggo|buwan|taon|paulit ulit|paulit-ulit)\b/g,
     days: /\b(?:\d+\s*days?|(?:a|one|two|three|four|five|six|seven|several)\s+days?|few days|couple days|ilang araw|mga araw|araw)\b/g,
-    acute: /\b(?:today|yesterday|just now|hours?|kanina(?:ng)?|ngayon(?:g)?|kahapon|oras)\b/g,
+    acute: /\b(?:today|yesterday|just now|this morning|hours?|kanina(?:ng)?|ngayon(?:g)?|kahapon|oras)\b/g,
   }
   const candidates = []
   for (const [label, pattern] of Object.entries(patterns)) {

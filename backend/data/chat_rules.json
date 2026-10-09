@@ -14,25 +14,30 @@
     "tuhud": "tuhod",
     "namamanhed": "namamanhid",
     "kneee": "knee",
+    "knnee": "knee",
     "sholder": "shoulder",
+    "shoudler": "shoulder",
+    "tuhhod": "tuhod",
+    "bailkat": "balikat",
     "ankel": "ankle",
     "sumasakit": "masakit"
   },
   "negation_prefix": "(?:no|without|denies|not having|do not have|don't have|walang|wala palang|wala akong|wala namang|hindi(?: ako)?|di(?: ako)?|not)",
-  "negatable_terms": "(?:recent |sudden |any |a |an )?(?:chest (?:pain|pressure)|(?:severe )?(?:difficulty breathing|trouble breathing)|shortness of breath|short of breath|sweating|pananakit ng dibdib|masakit (?:ang )?dibdib|hirap(?: ako(?:ng)?)? huminga|nahihirapan(?:g| ako(?:ng)?)? huminga|numbness|numb|tingling|injury|injuries|fall|accident|swelling|swollen|fever|bleeding|weakness|weak|pain|painful|severe|moderate|mild|pamamanhid|namamanhid|pamamaga|namamaga|lagnat|panghihina|mahina|aksidente|masakit|napilay)",
+  "negatable_terms": "(?:recent |sudden |any |a |an )?(?:chest (?:pain|pressure)|(?:severe )?(?:difficulty breathing|trouble breathing)|shortness of breath|short of breath|sweating|(?:sakit|pananakit) (?:sa|ng) dibdib|masakit (?:ang )?(?:dibdib|chest)|(?:nakalabas|lumalabas) (?:ang )?buto|buto(?:ng)? (?:ay )?(?:nakalabas|lumalabas)|bone (?:is )?sticking out|hirap(?: ako(?:ng)?)? huminga|nahihirapan(?:g| ako(?:ng)?)? huminga|numbness|numb|tingling|injury|injuries|fall|accident|swelling|swollen|fever|bleeding|weakness|weak|pain|painful|hurting|severe|moderate|mild|pamamanhid|namamanhid|pamamaga|namamaga|lagnat|panghihina|mahina|aksidente|masakit|sakit|napilay)",
   "negation_list_separator": "(?:\\s+|\\s*,\\s*)(?:and|or|nor|at|o)\\s+",
   "emergency_patterns": [
     "\\b(?:sudden(?:ly)?|biglang)\\b[^.!?]{0,65}\\b(?:weakness|weak|nanghina|panghihina)\\b",
     "\\b(?:severe difficulty breathing|gasping|cannot breathe|can't breathe|(?:hindi|di) (?:ako )?makahinga|slurred speech|face drooping|facial droop)\\b",
-    "\\b(?:chest pain|chest pressure|pananakit ng dibdib|masakit ang dibdib)\\b[\\s\\S]{0,90}\\b(?:shortness of breath|short of breath|difficulty breathing|trouble breathing|sweating|hirap(?: ako(?:ng)?)? huminga|nahihirapan(?:g| ako(?:ng)?)? huminga)\\b",
-    "\\b(?:shortness of breath|short of breath|difficulty breathing|trouble breathing|sweating|hirap(?: ako(?:ng)?)? huminga|nahihirapan(?:g| ako(?:ng)?)? huminga)\\b[\\s\\S]{0,90}\\b(?:chest pain|chest pressure|pananakit ng dibdib|masakit ang dibdib)\\b"
+    "\\b(?:chest pain|chest pressure|(?:sakit|pananakit) (?:sa|ng) dibdib|masakit (?:ang )?(?:dibdib|chest))\\b[\\s\\S]{0,90}\\b(?:shortness of breath|short of breath|difficulty breathing|trouble breathing|sweating|hirap(?: ako(?:ng)?)? huminga|nahihirapan(?:g| ako(?:ng)?)? huminga)\\b",
+    "\\b(?:shortness of breath|short of breath|difficulty breathing|trouble breathing|sweating|hirap(?: ako(?:ng)?)? huminga|nahihirapan(?:g| ako(?:ng)?)? huminga)\\b[\\s\\S]{0,90}\\b(?:chest pain|chest pressure|(?:sakit|pananakit) (?:sa|ng) dibdib|masakit (?:ang )?(?:dibdib|chest))\\b"
   ],
   "sources": [
     "https://www.nhs.uk/conditions/stroke/symptoms/",
     "https://www.nhs.uk/symptoms/paralysis/",
     "https://111.wales.nhs.uk/Shortnessofbreath/",
     "https://www.nhs.uk/symptoms/chest-pain/",
-    "https://www.nhs.uk/symptoms/shortness-of-breath/"
+    "https://www.nhs.uk/symptoms/shortness-of-breath/",
+    "https://www.nhs.uk/conditions/broken-leg/"
   ],
   "clinical_review": "pending independent clinician review",
   "orthopedic_safety": {
@@ -73,6 +78,7 @@
       "\\b(?:hindi|di) (?:ko )?maigalaw\\b.{0,35}\\b(?:aksidente|nahulog|nadulas|injury)\\b",
       "\\b(?:tabingi|baluktot).{0,30}\\b(?:aksidente|nahulog|nadulas|injury)\\b",
       "\\b(?:nakalabas|lumalabas) ang buto\\b",
+      "\\bbuto(?:ng)? (?:ay )?(?:nakalabas|lumalabas)\\b",
       "\\bmalakas ang pagdurugo\\b",
       "\\b(?:hindi|di) (?:ko )?(?:maramdaman|makapa)\\b.{0,30}\\b(?:kamay|braso|binti|paa|daliri)\\b",
       "\\b(?:kamay|braso|binti|paa|daliri)\\b.{0,30}\\b(?:namumutla|nangingitim|nanlalamig)\\b",

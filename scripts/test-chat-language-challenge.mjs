@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import challenge from '../backend/data/chat_language_challenge_v1.json' with { type: 'json' }
+import { fallbackOrthopedicReply, sendMessageToAPI } from '../src/services/chatEngine.js'
+import { laterality, generalEmergency } from '../src/services/chatText.js'
+import { analyzeOrthopedicSymptoms } from '../src/services/orthopedicKnowledge.js'
+
+for (const cohort of challenge.cohorts) {
+  for (const example of cohort.cases) {
+    test(`${cohort.input_language} challenge: ${example.name}`, () => {
+      let state = null
+      for (const turn of example.turns) {
+        const result = fallbackOrthopedicReply(turn.text, state)
+        state = result.newState
+        const actual = { ...state, emergency: Boolean(result.isEmergency) }
+        for (const key of ['stage', 'side', 'severity', 'duration', 'language', 'emergency']) {
+          if (Object.hasOwn(turn, key)) assert.equal(actual[key], turn[key], `${turn.text}: ${key}`)
+        }
+        if (Object.hasOwn(turn, 'body')) {
+          const expected = turn.body === null ? [] : Array.isArray(turn.body) ? turn.body : [turn.body]
+          assert.deepEqual([...(state.affected_body_parts || [])].sort(), [...expected].sort(), turn.text)
+        }
+        for (const fragment of turn.reply_contains || []) {
+          assert.ok(result.botReply.toLowerCase().includes(fragment.toLowerCase()), turn.text)
+        }
+      }
+    })
+  }
+}
+
+test('duration counts do not imply bilateral symptoms', () => {
+  for (const unit of ['araw', 'linggo', 'buwan', 'taon', 'oras', 'minuto', 'beses']) {
+    assert.equal(laterality(`Kanang tuhod ko, dalawang ${unit} na masakit`), 'right')
+    assert.equal(laterality(`Masakit tuhod ko dalawang ${unit} na`), null)
+  }
+  assert.equal(laterality('Masakit dalawang tuhod ko'), 'both')
+  assert.equal(laterality('Masakit magkabilang balikat ko'), 'both')
+})
+
+test('new pain forms remain negation-aware and body-only details are not diagnoses', () => {
+  for (const text of ['My knee is not hurting', 'Hindi sakit ang tuhod ko', 'My shoulder feels odd', 'Kakaiba ang tuhod ko']) {
+    assert.equal(fallbackOrthopedicReply(text).newState.stage, 'ASK_SYMPTOMS', text)
+  }
+})
+
+test('new chest wording respects denials, ordering and pairing bound', () => {
+  for (const chest of ['may sakit sa dibdib', 'pananakit sa dibdib', 'masakit chest ko']) {
+    for (const text of [`${chest} at nahihirapan akong huminga`, `nahihirapan akong huminga at ${chest}`]) {
+      assert.equal(generalEmergency(text), true, text)
+      assert.equal(fallbackOrthopedicReply(text).isEmergency, true, text)
+    }
+  }
+  for (const text of [
+    'Walang sakit sa dibdib at hindi ako hirap huminga. Masakit tuhod ko 4/10 ilang araw na',
+    'Hindi masakit chest ko at wala akong trouble breathing. Masakit tuhod ko 4/10 ilang araw na',
+    `May sakit sa dibdib ${'x'.repeat(100)} nahihirapan akong huminga`,
+  ]) assert.equal(generalEmergency(text), false, text)
+})
+
+test('exposed-bone wording distinguishes denials from a separate affirmed warning', () => {
+  for (const text of ['May butong nakalabas sa binti', 'Buto ay lumalabas sa paa']) {
+    assert.equal(analyzeOrthopedicSymptoms(text).warning, 'EMERGENCY')
+  }
+  for (const text of ['Walang butong nakalabas sa binti', 'No bone is sticking out of my leg']) {
+    assert.notEqual(analyzeOrthopedicSymptoms(text).warning, 'EMERGENCY')
+  }
+  assert.equal(analyzeOrthopedicSymptoms('Walang butong nakalabas. May chest pain at trouble breathing').warning, 'EMERGENCY')
+})
+
+test('new urgent phrases bypass the API locally', async () => {
+  const saved = globalThis.fetch
+  let calls = 0
+  globalThis.fetch = async () => { calls++; throw new Error('must not send') }
+  try {
+    for (const text of ['May sakit sa dibdib at nahihirapan akong huminga', 'May butong nakalabas sa binti ko']) {
+      assert.equal((await sendMessageToAPI(text)).isEmergency, true)
+    }
+    assert.equal(calls, 0)
+  } finally {
+    globalThis.fetch = saved
+  }
+})

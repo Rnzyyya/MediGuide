@@ -1,5 +1,28 @@
 # OrthoGuide NLP Evaluation
 
+## Input-language challenge checkpoint (2026-10-09)
+
+`CHATBOT_LANGUAGE_CHALLENGE.md` records a separate 30-conversation / 36-turn
+challenge, balanced across English, Filipino and Taglish input and five scenario
+types. The first-run backend conversation pass counts were 6/10, 3/10 and 6/10;
+fallback counts were 5/10, 3/10 and 6/10. Three urgent wording misses per engine
+were corrected along with bounded typo, onset, pain-form and laterality gaps.
+Each engine now passes 10/10 conversations and 12/12 turns per cohort on the
+unchanged challenge. This is post-fix regression performance, not an unseen or
+clinician-labeled holdout. The challenge does not measure disease diagnosis,
+full translation quality or real-world emergency sensitivity.
+
+All challenge turns explicitly check response language and emergency status;
+input language is grouped separately from output language. A normalized exact
+overlap check covers the six development conversation files, not semantic or
+training-set independence. Frozen clinician materials remain untouched.
+288 focused frontend checks, 375 backend tests, build, and the unchanged
+150/150 development conversations / 250/250 turns pass. Local browser checks
+confirm the corrected typo/duration response and immediate Filipino warning
+after completed guidance. Hosted verification and independent review remain
+pending. Next chatbot priority: multi-turn corrections, conflicting detail and
+language-switch robustness, followed by fresh independently authored testing.
+
 ## Latest Development Checkpoint (2026-10-03)
 
 The safety-language pass adds six researcher-authored shared conversations

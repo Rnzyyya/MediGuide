@@ -721,7 +721,7 @@ class OrthoGuideNLP:
             normalized,
         )
         replacements = [
-            (r"\b(?:aches|aching|ache|sore|painful)\b", "pain"),
+            (r"\b(?:aches|aching|ache|sore|painful|hurting|sakit)\b", "pain"),
             (r"\b(?:swollen|swells)\b", "swelling"),
             (r"\b(?:stiff|tight)\b", "stiffness"),
             (r"\b(?:weak|weakened)\b", "weakness"),

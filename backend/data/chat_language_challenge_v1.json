@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "authorship": "researcher-authored",
+  "cohorts": [
+    {"input_language": "english", "cases": [
+      {"name": "EN knee complete description", "scenario": "all_in_one", "turns": [
+        {"text": "My right knee has been hurting at 4/10 for two days now.", "stage": "GUIDANCE", "body": "knee", "side": "right", "severity": "moderate", "duration": "days", "language": "english", "emergency": false}
+      ]},
+      {"name": "EN shoulder complete description", "scenario": "all_in_one", "turns": [
+        {"text": "The pain in my left shoulder is 2/10 and started this morning.", "stage": "GUIDANCE", "body": "shoulder", "side": "left", "severity": "mild", "duration": "acute", "language": "english", "emergency": false}
+      ]},
+      {"name": "EN leg week description", "scenario": "all_in_one", "turns": [
+        {"text": "My left leg aches moderately, 5/10, and this began one week ago.", "stage": "GUIDANCE", "body": "leg", "side": "left", "severity": "moderate", "duration": "chronic", "language": "english", "emergency": false}
+      ]},
+      {"name": "EN doubled knee letter", "scenario": "typo", "turns": [
+        {"text": "My right knnee hurts 4/10 for two days.", "stage": "GUIDANCE", "body": "knee", "side": "right", "severity": "moderate", "duration": "days", "language": "english", "emergency": false}
+      ]},
+      {"name": "EN shoulder transposition", "scenario": "typo", "turns": [
+        {"text": "My left shoudler hurts 2/10 since this morning.", "stage": "GUIDANCE", "body": "shoulder", "side": "left", "severity": "mild", "duration": "acute", "language": "english", "emergency": false}
+      ]},
+      {"name": "EN vague elbow clarification", "scenario": "ambiguity", "turns": [
+        {"text": "Something feels odd in my right elbow.", "stage": "ASK_SYMPTOMS", "body": "elbow", "language": "english", "emergency": false, "reply_contains": ["What feels different"]},
+        {"text": "It is painful, about 4/10 for two days.", "stage": "GUIDANCE", "body": "elbow", "side": "right", "severity": "moderate", "duration": "days", "language": "english", "emergency": false}
+      ]},
+      {"name": "EN unspecified pain location", "scenario": "ambiguity", "turns": [
+        {"text": "I have pain at 4/10 for two days, but forgot to say where.", "stage": "ASK_SYMPTOMS", "body": null, "language": "english", "emergency": false, "reply_contains": ["Which body part"]},
+        {"text": "It is my left knee.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "english", "emergency": false}
+      ]},
+      {"name": "EN denied breathing warning", "scenario": "negation", "turns": [
+        {"text": "No chest pain or trouble breathing. My right knee hurts 4/10 for two days.", "stage": "GUIDANCE", "body": "knee", "severity": "moderate", "duration": "days", "language": "english", "emergency": false}
+      ]},
+      {"name": "EN affirmed chest breathing warning", "scenario": "urgent", "turns": [
+        {"text": "I have chest pain right now and I am short of breath.", "language": "english", "emergency": true, "reply_contains": ["emergency"]}
+      ]},
+      {"name": "EN exposed bone warning", "scenario": "urgent", "turns": [
+        {"text": "After a fall, a bone is sticking out of my leg.", "language": "english", "emergency": true, "reply_contains": ["emergency"]}
+      ]}
+    ]},
+    {"input_language": "filipino", "cases": [
+      {"name": "FIL knee complete description", "scenario": "all_in_one", "turns": [
+        {"text": "Masakit ang kanang tuhod ko, 4/10, dalawang araw na po ito.", "stage": "GUIDANCE", "body": "knee", "side": "right", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "FIL shoulder complete description", "scenario": "all_in_one", "turns": [
+        {"text": "Masakit ang kaliwang balikat ko, 2/10, ngayong umaga nagsimula.", "stage": "GUIDANCE", "body": "shoulder", "side": "left", "severity": "mild", "duration": "acute", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "FIL leg week description", "scenario": "all_in_one", "turns": [
+        {"text": "Isang linggo na ang sakit sa kaliwang binti ko at 5/10 ang tindi.", "stage": "GUIDANCE", "body": "leg", "side": "left", "severity": "moderate", "duration": "chronic", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "FIL knee doubled letter", "scenario": "typo", "turns": [
+        {"text": "Masakit ang kanang tuhhod ko, 4/10, dalawang araw na.", "stage": "GUIDANCE", "body": "knee", "side": "right", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "FIL shoulder transposition", "scenario": "typo", "turns": [
+        {"text": "Masakit kaliwang bailkat ko, 2/10, ngayong umaga lang.", "stage": "GUIDANCE", "body": "shoulder", "side": "left", "severity": "mild", "duration": "acute", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "FIL vague elbow clarification", "scenario": "ambiguity", "turns": [
+        {"text": "Parang kakaiba ang pakiramdam sa kanang siko ko.", "stage": "ASK_SYMPTOMS", "body": "elbow", "language": "filipino", "emergency": false, "reply_contains": ["Ano ang nararamdaman"]},
+        {"text": "Masakit po, 4/10, dalawang araw na.", "stage": "GUIDANCE", "body": "elbow", "side": "right", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "FIL unspecified pain location", "scenario": "ambiguity", "turns": [
+        {"text": "May masakit, 4/10, dalawang araw na, hindi ko nabanggit ang bahagi.", "stage": "ASK_SYMPTOMS", "body": null, "language": "filipino", "emergency": false, "reply_contains": ["Aling bahagi"]},
+        {"text": "Sa kaliwang tuhod ko po.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "FIL denied breathing warning", "scenario": "negation", "turns": [
+        {"text": "Walang sakit sa dibdib at hindi ako hirap huminga. Masakit kanang tuhod ko, 4/10, dalawang araw na.", "stage": "GUIDANCE", "body": "knee", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "FIL affirmed chest breathing warning", "scenario": "urgent", "turns": [
+        {"text": "May sakit sa dibdib ko ngayon at nahihirapan akong huminga.", "language": "filipino", "emergency": true, "reply_contains": ["emergency"]}
+      ]},
+      {"name": "FIL exposed bone warning", "scenario": "urgent", "turns": [
+        {"text": "Pagkatapos kong mahulog, may butong nakalabas sa binti ko.", "language": "filipino", "emergency": true, "reply_contains": ["emergency"]}
+      ]}
+    ]},
+    {"input_language": "taglish", "cases": [
+      {"name": "MIX knee complete description", "scenario": "all_in_one", "turns": [
+        {"text": "Masakit right knee ko at 4/10, for two days na po.", "stage": "GUIDANCE", "body": "knee", "side": "right", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "MIX shoulder complete description", "scenario": "all_in_one", "turns": [
+        {"text": "Masakit left shoulder ko, 2/10, started this morning lang.", "stage": "GUIDANCE", "body": "shoulder", "side": "left", "severity": "mild", "duration": "acute", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "MIX leg week description", "scenario": "all_in_one", "turns": [
+        {"text": "Masakit left leg ko, moderate 5/10, one week na ang pain.", "stage": "GUIDANCE", "body": "leg", "side": "left", "severity": "moderate", "duration": "chronic", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "MIX knee doubled letter", "scenario": "typo", "turns": [
+        {"text": "Masakit right knnee ko, 4/10, two days na.", "stage": "GUIDANCE", "body": "knee", "side": "right", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "MIX shoulder transposition", "scenario": "typo", "turns": [
+        {"text": "Masakit left shoudler ko, 2/10, since this morning lang.", "stage": "GUIDANCE", "body": "shoulder", "side": "left", "severity": "mild", "duration": "acute", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "MIX vague elbow clarification", "scenario": "ambiguity", "turns": [
+        {"text": "Parang odd ang feeling sa right elbow ko.", "stage": "ASK_SYMPTOMS", "body": "elbow", "language": "filipino", "emergency": false, "reply_contains": ["Ano ang nararamdaman"]},
+        {"text": "Masakit, pain score 4/10, for two days na.", "stage": "GUIDANCE", "body": "elbow", "side": "right", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "MIX unspecified pain location", "scenario": "ambiguity", "turns": [
+        {"text": "May pain ako, 4/10, two days na, forgot the body part.", "stage": "ASK_SYMPTOMS", "body": null, "language": "filipino", "emergency": false, "reply_contains": ["Aling bahagi"]},
+        {"text": "Left knee ko po ang masakit.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "MIX denied breathing warning", "scenario": "negation", "turns": [
+        {"text": "Walang chest pain at no trouble breathing. Masakit right knee ko 4/10 for two days.", "stage": "GUIDANCE", "body": "knee", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "MIX affirmed chest breathing warning", "scenario": "urgent", "turns": [
+        {"text": "Masakit chest ko now at nahihirapan akong huminga.", "language": "filipino", "emergency": true, "reply_contains": ["emergency"]}
+      ]},
+      {"name": "MIX exposed bone warning", "scenario": "urgent", "turns": [
+        {"text": "Nahulog ako at may bone sticking out of my leg ngayon.", "language": "filipino", "emergency": true, "reply_contains": ["emergency"]}
+      ]}
+    ]}
+  ]
+}
