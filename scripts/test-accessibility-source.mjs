@@ -128,3 +128,16 @@ test('both chat dialogs preserve native modality and guard Tab boundaries', () =
     assert.match(source, /previousFocus\.focus\(\)/)
   }
 })
+
+test('booking review uses draft language for visible copy, options and accessible names', () => {
+  const source = fs.readFileSync(path.join(sourceRoot, 'components', 'ChatBookingReviewDialog.jsx'), 'utf8')
+  const chat = fs.readFileSync(path.join(sourceRoot, 'pages', 'Chat.jsx'), 'utf8')
+  assert.match(source, /getChatBookingCopy\(draft\.language\)/)
+  assert.match(source, /lang=\{draft\.language === 'filipino' \? 'fil' : 'en'\}/)
+  assert.match(source, /aria-label=\{copy\.close\}/)
+  assert.match(source, /Object\.entries\(copy\.severityOptions\)/)
+  assert.match(source, /Object\.entries\(copy\.durationOptions\)/)
+  assert.match(source, /<span>\{copy\.concern\} \*<\/span>/)
+  assert.match(chat, /chatDestinationLabel\(message\.navigateTo, Boolean\(message\.bookingDraft\), message\.language\)/)
+  assert.match(chat, /lang=\{message\.language === 'filipino' \? 'fil' : 'en'\}/)
+})

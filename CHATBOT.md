@@ -201,6 +201,39 @@ warnings, and urgent announcements with composer focus preserved. Hosted
 deployment verification remains open. The frozen clinician-review packets are
 unchanged; regression results are not clinical or diagnostic accuracy.
 
+### Bilingual booking review (2026-10-09)
+
+Booking replies in the fallback and Flask engines now follow the conversation
+language and explain the optional summary review without naming a mismatched
+action. English/Filipino action text distinguishes direct booking from review.
+The review dialog localizes all labels, selectable option text and accessible
+close name, and declares `lang="en"` or `lang="fil"`. Native keyboard containment,
+Escape, focus return and the required chief complaint remain unchanged.
+
+Booking drafts carry validated language. Known labels and summary lines are
+localized; severity/duration values remain the same enums. Unknown symptoms,
+patient descriptions and edits are not machine-translated. Only the reviewed
+concern and symptom text enter the existing version-1 booking prefill; no new API
+fields, automatic appointment submission or health-data storage were added.
+Canonical leg guidance now displays "Binti", avoiding the previous incorrect
+inference of "Hita" from the first leg synonym. Explicit descriptions remain in
+the editable summary, rather than introducing new diagnostic categories.
+
+253 focused frontend tests (187 chatbot, 9 accessibility-source guards, 8 dialog
+keyboard tests, 49 privacy/booking tests), 367 backend tests, the build and the
+unchanged 150-conversation / 250-turn development evaluation pass. Local browser
+checks cover English/Filipino review, narrow mobile and desktop layouts,
+Tab/Shift+Tab/Escape, focus return and edited summary transfer to the appointment
+form. No appointment was submitted; the delayed local fixture cannot provide
+real clinic schedules or write booking records. Accounts and frozen review
+packets were unchanged. Independent translation usability, clinician validation,
+actual screen-reader speech and hosted deployment smoke checks remain pending.
+Regression scores are not clinical or diagnostic accuracy.
+
+Next: localize the remaining Filipino clinic-navigation and greeting/reset copy.
+The booking form itself remains English; this change covers the chatbot handoff,
+review dialog and reviewed summary only.
+
 ### Mobile and keyboard audit follow-up (2026-10-08)
 
 The header controls retain 44 px targets and move below the title on narrow

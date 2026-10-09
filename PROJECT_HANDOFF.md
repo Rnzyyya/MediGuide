@@ -1,6 +1,6 @@
 # MediGuide handoff
 
-Updated: 2026-10-08. This document preserves the working plan for Codex tasks
+Updated: 2026-10-09. This document preserves the working plan for Codex tasks
 started on another computer. Verify the repository state and any claims below
 before continuing.
 
@@ -13,6 +13,29 @@ The supported branch is San Pablo City. Physician and Orthopedic Specialist are
 the current doctor specialties.
 
 ## Confirmed progress
+
+- On 2026-10-09, the Filipino booking handoff and review dialog were localized.
+  Fallback and Flask booking replies now tell patients to review any available
+  summary, without naming a button that may differ by assessment state. Action
+  labels, dialog headings, accessible close name, fields, options, cancellation
+  and continue buttons follow the originating response language. Drafts carry
+  validated language; known body/symptom labels and summary lines are localized,
+  while free text, unknown symptoms and patient edits remain untouched. Existing
+  severity/duration enums, prefill version/source and appointment API fields are
+  unchanged; no automatic booking or new storage was introduced. Canonical
+  "leg" uses "Binti" instead of inheriting the more specific "Hita" translation.
+  The source description remains editable. 253 focused frontend tests (187 chat,
+  9 accessibility-source, 8 keyboard, 49 privacy/booking), 367 backend tests, the
+  build and 150/150 development conversations / 250/250 turns pass. Local browser
+  verification covers Filipino/English review, mobile/desktop framing, keyboard
+  containment and Escape focus return. An edited Filipino summary reached the
+  appointment form without submission; the loopback fixture provides no live
+  schedule or booking writes. No accounts, hosted records or frozen clinician
+  packets changed. Translation usability and clinical validation still require
+  independent review; automated scores are not clinical accuracy. Hosted smoke
+  verification is pending. Next: finish Filipino clinic-navigation and
+  greeting/reset copy, which still contains English in places, then verify
+  deployment. Do not repeat the used hosted reply-test approvals.
 
 - On 2026-10-08, the local chatbot keyboard/mobile audit repaired shrinking
   header controls, wrapped quick replies that consumed history space, ancestor

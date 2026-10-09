@@ -5040,8 +5040,8 @@ def _process_message_legacy(message, state, safety_only=False):
         return {
             "reply": pick(
                 language,
-                "Select Book a visit below to request an orthopedic consultation.",
-                "Piliin ang Book a visit sa ibaba para mag-request ng orthopedic consultation.",
+                "Use the booking button below to request an orthopedic consultation. If a symptom summary is available, review it first.",
+                "Piliin ang button sa ibaba para magpa-appointment para sa konsultasyong orthopedic. Kung may buod ng sintomas, suriin muna ito.",
             ),
             "state": {**state, "language": language},
             "chips": [],

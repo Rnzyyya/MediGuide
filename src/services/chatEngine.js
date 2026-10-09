@@ -600,8 +600,10 @@ function legacyFallbackReply(message, conversationState = null) {
 
   if (includesAny(message, APPOINTMENT_PHRASES)) {
     return {
-      botReply: 'Select Book a visit below to request an orthopedic consultation.',
-      newState: conversationState || { stage: 'ASK_SYMPTOMS' },
+      botReply: pickFallback(language,
+        'Use the booking button below to request an orthopedic consultation. If a symptom summary is available, review it first.',
+        'Piliin ang button sa ibaba para magpa-appointment para sa konsultasyong orthopedic. Kung may buod ng sintomas, suriin muna ito.'),
+      newState: { ...conversationState, stage, language },
       showChips: [],
       navigateTo: '/appointments',
       error: false,

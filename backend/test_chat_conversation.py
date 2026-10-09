@@ -13,6 +13,18 @@ CASES += json.loads((Path(__file__).parent / "data/chat_adversarial_cases.json")
 
 
 class ConversationTests(unittest.TestCase):
+    def test_bilingual_booking_preserves_context_and_review_instruction(self):
+        for language in ("english", "filipino"):
+            assessment = process_message("My knee hurts 5/10 for 3 days", {"preferred_language": language})
+            for state in ({"stage": "ASK_SYMPTOMS", "preferred_language": language}, assessment["state"]):
+                with self.subTest(language=language, stage=state["stage"]):
+                    result = process_message("Magpa-appointment", state)
+                    self.assertEqual(result["navigate_to"], "/appointments")
+                    self.assertEqual(result["state"]["language"], language)
+                    self.assertEqual(result["state"]["preferred_language"], language)
+                    self.assertEqual(result["state"].get("original_message"), state.get("original_message"))
+                    self.assertIn("suriin muna ito" if language == "filipino" else "review it first", result["reply"])
+
     def test_filipino_chest_breathing_grammar_and_denials(self):
         from chat_text import affirmed_text, general_emergency
         for phrase in (

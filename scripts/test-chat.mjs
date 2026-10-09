@@ -18,6 +18,61 @@ import {
 } from '../src/services/chatFeedback.js'
 import { affirmedText, generalEmergency, laterality, requestedLanguage, retractSymptoms } from '../src/services/chatText.js'
 import { classifyDuration, getSeverityGuidance } from '../src/services/orthopedicKnowledge.js'
+import { analyzeOrthopedicSymptoms } from '../src/services/orthopedicKnowledge.js'
+import { chatDestinationLabel, getChatBookingCopy } from '../src/services/chatBookingCopy.js'
+
+test('booking responses and actions follow the selected language before and after assessment', () => {
+  for (const language of ['english', 'filipino']) {
+    for (const state of [
+      { stage: 'ASK_SYMPTOMS', preferred_language: language },
+      fallbackOrthopedicReply('My knee hurts 5/10 for 3 days', { preferred_language: language }).newState,
+    ]) {
+      const result = fallbackOrthopedicReply('Magpa-appointment', state)
+      assert.equal(result.navigateTo, '/appointments')
+      assert.equal(result.newState.language, language)
+      assert.equal(result.newState.preferred_language, language)
+      assert.equal(result.newState.original_message, state.original_message)
+      assert.match(result.botReply, language === 'filipino' ? /suriin muna ito/ : /review it first/)
+      const label = chatDestinationLabel(result.navigateTo, Boolean(createChatBookingDraft(result.newState)), language)
+      assert.equal(label, state.stage === 'GUIDANCE' ? getChatBookingCopy(language).reviewAction : getChatBookingCopy(language).bookAction)
+    }
+  }
+})
+
+test('Filipino booking review localizes labels and canonical values, preserving editable descriptions', () => {
+  const state = fallbackOrthopedicReply('Masakit ang kanang binti ko 5/10 isang linggo na', { preferred_language: 'filipino' }).newState
+  const draft = createChatBookingDraft(state)
+  assert.equal(draft.language, 'filipino')
+  assert.equal(draft.affectedArea, 'Kanang binti')
+  assert.equal(draft.symptoms, 'sakit')
+  assert.equal(draft.severity, 'moderate')
+  assert.equal(draft.duration, 'chronic')
+  assert.equal(draft.description, state.original_message)
+  const edited = { ...draft, concern: 'Binagong reklamo', description: 'Ako mismo ang nagwasto nito.', severity: 'uncertain' }
+  const prefill = createAppointmentPrefill(edited)
+  assert.equal(prefill.concern, edited.concern)
+  assert.match(prefill.symptom_description, /Apektadong bahagi: Kanang binti/)
+  assert.match(prefill.symptom_description, /Tindi: Hindi sigurado/)
+  assert.match(prefill.symptom_description, /Tagal: Isang linggo o higit pa, o paulit-ulit/)
+  assert.match(prefill.symptom_description, /Paglalarawan ng pasyente: Ako mismo ang nagwasto nito/)
+  assert.deepEqual(Object.keys(prefill).sort(), ['concern', 'source', 'symptom_description', 'version'])
+  assert.equal(createChatBookingDraft({ ...state, preferred_language: 'english' }).language, 'english')
+  assert.equal(createChatBookingDraft({ ...state, preferred_language: 'invalid' }).language, 'filipino')
+  assert.equal(getChatBookingCopy('invalid'), getChatBookingCopy('english'))
+  assert.equal(chatDestinationLabel('/map', false, 'filipino'), 'Tingnan ang klinika')
+  const unknown = createChatBookingDraft({ language: 'filipino', symptoms: ['custom symptom', 'constructor'], affected_body_parts: ['toString'] })
+  assert.equal(unknown.symptoms, 'custom symptom, constructor')
+  assert.equal(unknown.affectedArea, 'Tostring')
+})
+
+test('general leg labels do not invent a thigh location', () => {
+  for (const message of ['Masakit ang binti ko 5/10 ilang araw na', 'My leg hurts 5/10 for 3 days']) {
+    assert.equal(analyzeOrthopedicSymptoms(message).affectedParts.find(p => p.key === 'leg').labelFil, 'Binti')
+    const result = fallbackOrthopedicReply(message, { preferred_language: 'filipino' })
+    assert.match(result.botReply, /Binti/)
+    assert.doesNotMatch(result.botReply, /Hita/)
+  }
+})
 
 const filipinoBreathingPhrases = [
   'hirap huminga', 'hirap ako huminga', 'hirap akong huminga',
@@ -173,7 +228,8 @@ test('all-in-one week descriptions keep context and use an inclusive duration la
     assert.ok(result.newState.affected_body_parts.includes('leg'))
     assert.ok(result.botReply.includes(duration))
     const prefill = createAppointmentPrefill(createChatBookingDraft(result.newState))
-    assert.ok(prefill.symptom_description.includes('Duration: A week or longer, or recurring'))
+    assert.ok(prefill.symptom_description.includes(language === 'filipino'
+      ? 'Tagal: Isang linggo o higit pa, o paulit-ulit' : 'Duration: A week or longer, or recurring'))
     assert.ok(!result.botReply.includes('More than a week'))
     assert.ok(!result.botReply.includes('Mahigit isang linggo'))
   }
@@ -431,6 +487,7 @@ test('chat assessment becomes an editable booking draft', () => {
 
   assert.deepEqual(draft, {
     version: 1,
+    language: 'english',
     concern: 'Right knee: knee pain',
     affectedArea: 'Right knee',
     symptoms: 'knee pain',

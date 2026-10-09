@@ -373,7 +373,7 @@ export function analyzeOrthopedicSymptoms(text) {
       if (parts.some((part) => part.key.includes(term))) return parts
       const tagalog = Object.values(TAGALOG_BODY_PARTS)
         .find((part) => part.english === term)
-      parts.push({ key: term, label, labelFil: tagalog?.labelFil || label })
+      parts.push({ key: term, label, labelFil: term === 'leg' ? 'Binti' : tagalog?.labelFil || label })
       return parts
     }, [])
   const matches = Object.entries(ORTHOPEDIC_CATEGORIES)

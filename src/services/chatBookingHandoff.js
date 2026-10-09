@@ -1,3 +1,5 @@
+import { getChatBookingCopy } from './chatBookingCopy.js'
+
 const BODY_PART_LABELS = {
   ankle: 'Ankle',
   arm: 'Arm',
@@ -23,6 +25,26 @@ const BODY_PART_LABELS = {
   wrist: 'Wrist',
 }
 
+const FILIPINO_BODY_PART_LABELS = {
+  ankle: 'Bukong-bukong', arm: 'Braso', back: 'Likod', bone: 'Buto',
+  elbow: 'Siko', finger: 'Daliri', foot: 'Paa', hand: 'Kamay', heel: 'Sakong',
+  hip: 'Balakang', jaw: 'Panga', 'jaw joint': 'Panga', joint: 'Kasukasuan',
+  knee: 'Tuhod', leg: 'Binti', 'low back': 'Ibabang likod', muscle: 'Kalamnan',
+  neck: 'Leeg', rib: 'Tadyang', shoulder: 'Balikat', thigh: 'Hita',
+  toe: 'Daliri ng paa', wrist: 'Pulso',
+}
+
+const FILIPINO_SYMPTOM_LABELS = {
+  pain: 'sakit', swelling: 'pamamaga', stiffness: 'paninigas',
+  numbness: 'pamamanhid', weakness: 'panghihina', tingling: 'pangingilig',
+}
+
+const FILIPINO_CATEGORY_LABELS = {
+  bone: 'Concern sa buto', injury: 'Orthopedic injury o pamamaga',
+  joint: 'Concern sa kasukasuan', muscle: 'Concern sa kalamnan o soft tissue',
+  nerve: 'Concern na may kaugnayan sa nerve', spine: 'Concern sa likod o leeg',
+}
+
 const CATEGORY_LABELS = {
   bone: 'Bone concern',
   injury: 'Orthopedic injury or swelling',
@@ -32,22 +54,8 @@ const CATEGORY_LABELS = {
   spine: 'Back or neck concern',
 }
 
-const SEVERITY_LABELS = {
-  mild: 'Mild',
-  moderate: 'Moderate',
-  severe: 'Severe',
-  uncertain: 'Not sure',
-}
-
-const DURATION_LABELS = {
-  acute: 'Today or recent',
-  days: 'A few days',
-  chronic: 'A week or longer, or recurring',
-  uncertain: 'Not sure',
-}
-
-const VALID_SEVERITIES = new Set(Object.keys(SEVERITY_LABELS))
-const VALID_DURATIONS = new Set(Object.keys(DURATION_LABELS))
+const VALID_SEVERITIES = new Set(Object.keys(getChatBookingCopy('english').severityOptions))
+const VALID_DURATIONS = new Set(Object.keys(getChatBookingCopy('english').durationOptions))
 
 function cleanText(value, limit) {
   if (typeof value !== 'string') return ''
@@ -58,14 +66,18 @@ function titleCase(value) {
   return value.replace(/\b\w/g, (letter) => letter.toUpperCase())
 }
 
-function bodyPartLabel(value) {
+function bodyPartLabel(value, language) {
   const clean = cleanText(value, 40).toLowerCase()
-  return BODY_PART_LABELS[clean] || titleCase(clean.replaceAll('_', ' '))
+  const labels = language === 'filipino' ? FILIPINO_BODY_PART_LABELS : BODY_PART_LABELS
+  return Object.hasOwn(labels, clean) ? labels[clean] : titleCase(clean.replaceAll('_', ' '))
 }
 
-function affectedAreaLabel(parts, side) {
-  const uniqueParts = [...new Set(parts.map(bodyPartLabel).filter(Boolean))]
-  const sideLabel = { left: 'Left', right: 'Right', both: 'Both sides' }[side] || ''
+function affectedAreaLabel(parts, side, language) {
+  const uniqueParts = [...new Set(parts.map((part) => bodyPartLabel(part, language)).filter(Boolean))]
+  const sides = language === 'filipino'
+    ? { left: 'Kaliwang', right: 'Kanang', both: 'Magkabilang panig' }
+    : { left: 'Left', right: 'Right', both: 'Both sides' }
+  const sideLabel = sides[side] || ''
   if (!uniqueParts.length) return ''
   const body = uniqueParts.join(', ')
   if (side === 'both') return `${sideLabel}: ${body}`
@@ -75,33 +87,39 @@ function affectedAreaLabel(parts, side) {
 
 export function createChatBookingDraft(state) {
   if (!state || typeof state !== 'object') return null
+  const preference = ['english', 'filipino'].includes(state.preferred_language) ? state.preferred_language : state.language
+  const language = preference === 'filipino' ? 'filipino' : 'english'
 
   const parts = Array.isArray(state.affected_body_parts)
     ? state.affected_body_parts.filter((part) => typeof part === 'string').slice(0, 6)
     : []
-  const affectedArea = affectedAreaLabel(parts, state.side)
+  const affectedArea = affectedAreaLabel(parts, state.side, language)
   const symptomItems = Array.isArray(state.symptoms)
     ? [...new Set(state.symptoms.map((item) => cleanText(item, 80)).filter(Boolean))].slice(0, 8)
     : []
-  const symptoms = symptomItems.join(', ')
+  const displaySymptoms = symptomItems.map((item) => language === 'filipino'
+    ? Object.hasOwn(FILIPINO_SYMPTOM_LABELS, item.toLowerCase()) ? FILIPINO_SYMPTOM_LABELS[item.toLowerCase()] : item
+    : item)
+  const symptoms = displaySymptoms.join(', ')
   const description = cleanText(state.original_message || state.originalMessage, 1000)
-  const category = CATEGORY_LABELS[state.care_category] || ''
+  const categories = language === 'filipino' ? FILIPINO_CATEGORY_LABELS : CATEGORY_LABELS
+  const category = Object.hasOwn(categories, state.care_category) ? categories[state.care_category] : ''
 
   if (!affectedArea && !symptoms && !description && !category) return null
 
-  const leadingSymptom = symptomItems[0] || ''
-  const concern = cleanText(
-    affectedArea && leadingSymptom
-      ? /^(pain|swelling|stiffness|numbness|weakness)$/i.test(leadingSymptom)
-        ? `${affectedArea} ${leadingSymptom}`
-        : `${affectedArea}: ${leadingSymptom}`
-      : affectedArea ? `${affectedArea} concern` : leadingSymptom || category || 'Orthopedic concern',
-    200,
-  )
+  const leadingSymptom = displaySymptoms[0] || ''
+  let concern = leadingSymptom || category || 'Orthopedic concern'
+  if (affectedArea && leadingSymptom) {
+    concern = language === 'english' && /^(pain|swelling|stiffness|numbness|weakness)$/i.test(leadingSymptom)
+      ? `${affectedArea} ${leadingSymptom}` : `${affectedArea}: ${leadingSymptom}`
+  } else if (affectedArea) {
+    concern = language === 'filipino' ? `Concern sa ${affectedArea}` : `${affectedArea} concern`
+  }
 
   return {
     version: 1,
-    concern,
+    language,
+    concern: cleanText(concern, 200),
     affectedArea,
     symptoms,
     severity: state.severity_uncertain
@@ -125,13 +143,14 @@ export function createAppointmentPrefill(draft) {
   const description = cleanText(draft.description, 1000)
   const severity = VALID_SEVERITIES.has(draft.severity) ? draft.severity : ''
   const duration = VALID_DURATIONS.has(draft.duration) ? draft.duration : ''
+  const copy = getChatBookingCopy(draft.language)
   const lines = []
 
-  if (affectedArea) lines.push(`Affected area: ${affectedArea}`)
-  if (symptoms) lines.push(`Reported symptoms: ${symptoms}`)
-  if (severity) lines.push(`Severity: ${SEVERITY_LABELS[severity]}`)
-  if (duration) lines.push(`Duration: ${DURATION_LABELS[duration]}`)
-  if (description) lines.push(`Patient's description: ${description}`)
+  if (affectedArea) lines.push(`${copy.affectedArea}: ${affectedArea}`)
+  if (symptoms) lines.push(`${copy.symptoms}: ${symptoms}`)
+  if (severity) lines.push(`${copy.severity}: ${copy.severityOptions[severity]}`)
+  if (duration) lines.push(`${copy.duration}: ${copy.durationOptions[duration]}`)
+  if (description) lines.push(`${copy.patientDescription}: ${description}`)
 
   return {
     source: 'patient-reviewed-chat-summary',

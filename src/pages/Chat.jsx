@@ -9,6 +9,7 @@ import PrivacyDialog from '../components/PrivacyDialog'
 import { consentStorage, hasChatConsent as readChatConsent, rememberChatConsent, forgetChatConsent } from '../services/chatPrivacy'
 import { sendMessageToAPI } from '../services/chatEngine'
 import { createAppointmentPrefill, createChatBookingDraft } from '../services/chatBookingHandoff'
+import { chatDestinationLabel } from '../services/chatBookingCopy'
 import { createChatFeedbackContext } from '../services/chatFeedback'
 import config from '../config'
 import './pages.css'
@@ -387,10 +388,8 @@ function Chat() {
                 language={message.language}
               />
               {message.feedbackContext && <ChatAssessmentFeedback context={message.feedbackContext} />}
-              {message.navigateTo && <button className="chat-chip-btn" type="button" onClick={() => handleDestination(message)}>
-                {message.navigateTo === '/appointments'
-                  ? message.bookingDraft ? 'Review and book' : 'Book a visit'
-                  : 'View clinic'}
+              {message.navigateTo && <button className="chat-chip-btn" type="button" lang={message.language === 'filipino' ? 'fil' : 'en'} onClick={() => handleDestination(message)}>
+                {chatDestinationLabel(message.navigateTo, Boolean(message.bookingDraft), message.language)}
               </button>}
             </div>
           ))
