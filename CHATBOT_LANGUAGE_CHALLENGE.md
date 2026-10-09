@@ -96,8 +96,9 @@ hosted deployment smoke tests remain pending.
 
 ## Next chatbot work
 
-Expand multi-turn robustness tests for corrections, conflicting details and
-language switching, while preserving this baseline. Independent authors should
+Multi-turn correction/conflict/language-switch work is now recorded separately
+in `CHATBOT_MULTITURN_CHALLENGE.md`; this baseline and labels were preserved.
+Next: multiple-body-part and negated/corrected onset robustness. Independent authors should
 prepare a fresh English/Filipino/Taglish set before any further claim about
 generalization. Clinicians must independently assess guidance and urgency using
 the existing blinded review process; do not tune against their frozen packets.

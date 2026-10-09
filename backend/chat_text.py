@@ -41,6 +41,22 @@ def general_emergency(text):
     return any(re.search(pattern, affirmed_text(text)) for pattern in RULES["emergency_patterns"])
 
 
+def assessment_text(text):
+    return re.sub(RULES["assessment_details"]["denied_score"], " ", affirmed_text(text))
+
+
+def detail_conflicts(text):
+    value = assessment_text(text)
+    conflicts = {}
+    for field in ("severity", "duration"):
+        term = RULES["assessment_details"][f"{field}_value"]
+        # Overlapping pairs include the last alternative in a three-value list.
+        alternatives = re.finditer(rf"(?=\b({term})\s+(?:or|o)\s+({term})\b)", value)
+        conflicts[field] = any(re.sub(r"\s+", "", match[1]) != re.sub(r"\s+", "", match[2])
+                               for match in alternatives)
+    return conflicts
+
+
 def requested_language(text):
     text = " ".join(str(text or "").lower().split())
     return next((language for language, pattern in RULES["language_requests"].items()
@@ -49,6 +65,7 @@ def requested_language(text):
 
 def laterality(text):
     text = affirmed_text(text)
+    text = re.sub(RULES["assessment_details"]["non_anatomical_side"], "", text)
     side_pattern = r"(?:left|right|kaliwa(?:ng)?|kanan(?:g)?)"
     text = re.sub(
         rf"\b(?:not|hindi|di)\s+(?:the |my |ang )?{side_pattern}\b",

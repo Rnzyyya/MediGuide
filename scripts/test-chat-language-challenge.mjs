@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import challenge from '../backend/data/chat_language_challenge_v1.json' with { type: 'json' }
+import multiturn from '../backend/data/chat_multiturn_challenge_v1.json' with { type: 'json' }
 import { fallbackOrthopedicReply, sendMessageToAPI } from '../src/services/chatEngine.js'
-import { laterality, generalEmergency } from '../src/services/chatText.js'
+import { laterality, generalEmergency, detailConflicts } from '../src/services/chatText.js'
 import { analyzeOrthopedicSymptoms } from '../src/services/orthopedicKnowledge.js'
 
-for (const cohort of challenge.cohorts) {
+for (const cohort of [...challenge.cohorts, ...multiturn.cohorts]) {
   for (const example of cohort.cases) {
     test(`${cohort.input_language} challenge: ${example.name}`, () => {
       let state = null
@@ -14,7 +15,7 @@ for (const cohort of challenge.cohorts) {
         state = result.newState
         const actual = { ...state, emergency: Boolean(result.isEmergency) }
         for (const key of ['stage', 'side', 'severity', 'duration', 'language', 'emergency']) {
-          if (Object.hasOwn(turn, key)) assert.equal(actual[key], turn[key], `${turn.text}: ${key}`)
+          if (Object.hasOwn(turn, key)) assert.equal(actual[key] ?? null, turn[key], `${turn.text}: ${key}`)
         }
         if (Object.hasOwn(turn, 'body')) {
           const expected = turn.body === null ? [] : Array.isArray(turn.body) ? turn.body : [turn.body]
@@ -27,6 +28,56 @@ for (const cohort of challenge.cohorts) {
     })
   }
 }
+
+test('conflicts are bounded alternatives, not sequential updates or denied scores', () => {
+  assert.deepEqual(detailConflicts('2/10, not 6/10'), { severity: false, duration: false })
+  assert.deepEqual(detailConflicts('Previously 8/10, now 4/10'), { severity: false, duration: false })
+  assert.deepEqual(detailConflicts('4/10 or 4/10'), { severity: false, duration: false })
+  assert.deepEqual(detailConflicts('4 / 10 or 4/10'), { severity: false, duration: false })
+  assert.deepEqual(detailConflicts('4/10 or 4/10 or 8/10'), { severity: true, duration: false })
+  assert.deepEqual(detailConflicts('mild or severe'), { severity: true, duration: false })
+  assert.deepEqual(detailConflicts('today or a month ago'), { severity: false, duration: true })
+  assert.equal(laterality('which score is right'), null)
+  assert.equal(laterality('right now my left knee hurts'), 'left')
+})
+
+test('repeated conflicting details end in uncertainty and can be corrected', () => {
+  for (const [complaint, conflict, field, answer] of [
+    ['My left knee hurts 4/10 for four days', '4/10 or 8/10', 'severity', '2/10, not 8/10'],
+    ['My left knee hurts 4/10 for four days', 'today or a month ago', 'duration', 'four days'],
+  ]) {
+    let result = fallbackOrthopedicReply(complaint)
+    result = fallbackOrthopedicReply(conflict, result.newState)
+    assert.equal(result.newState.stage, field === 'severity' ? 'ASK_SEVERITY' : 'ASK_DURATION')
+    const original = result.newState.original_message
+    result = fallbackOrthopedicReply(conflict, result.newState)
+    assert.equal(result.newState.original_message, original)
+    result = fallbackOrthopedicReply(conflict, result.newState)
+    assert.equal(result.newState.stage, 'GUIDANCE')
+    assert.equal(result.newState[`${field}_uncertain`], true)
+    assert.equal(result.newState[field], undefined)
+    result = fallbackOrthopedicReply(answer, result.newState)
+    assert.equal(result.newState.stage, 'GUIDANCE')
+    assert.equal(result.newState[`${field}_uncertain`], undefined)
+    assert.equal(result.newState.side, 'left')
+  }
+})
+
+test('emergency warnings take precedence over conflicting scores', () => {
+  const state = fallbackOrthopedicReply('My knee hurts 4/10 for four days').newState
+  assert.equal(fallbackOrthopedicReply('4/10 or 8/10. Chest pain with trouble breathing', state).isEmergency, true)
+})
+
+test('an initial conflicting score keeps the complaint and known onset', () => {
+  let result = fallbackOrthopedicReply('My left knee hurts 4/10 or 8/10 for four days')
+  assert.equal(result.newState.stage, 'ASK_SEVERITY')
+  assert.equal(result.newState.severity, undefined)
+  assert.equal(result.newState.duration, 'days')
+  result = fallbackOrthopedicReply('4/10', result.newState)
+  assert.equal(result.newState.stage, 'GUIDANCE')
+  assert.deepEqual(result.newState.affected_body_parts, ['knee'])
+  assert.equal(result.newState.side, 'left')
+})
 
 test('duration counts do not imply bilateral symptoms', () => {
   for (const unit of ['araw', 'linggo', 'buwan', 'taon', 'oras', 'minuto', 'beses']) {

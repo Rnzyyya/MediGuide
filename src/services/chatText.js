@@ -16,6 +16,21 @@ export function generalEmergency(text) {
   return rules.emergency_patterns.some((pattern) => new RegExp(pattern).test(affirmedText(text)))
 }
 
+export function assessmentText(text) {
+  return affirmedText(text).replace(new RegExp(rules.assessment_details.denied_score, 'g'), ' ')
+}
+
+export function detailConflicts(text) {
+  const value = assessmentText(text)
+  return Object.fromEntries(['severity', 'duration'].map((field) => {
+    const term = rules.assessment_details[`${field}_value`]
+    // Overlapping pairs also detect the last alternative in a three-value list.
+    const alternatives = new RegExp(`(?=\\b(${term})\\s+(?:or|o)\\s+(${term})\\b)`, 'g')
+    const conflict = [...value.matchAll(alternatives)].some((match) => match[1].replace(/\s+/g, '') !== match[2].replace(/\s+/g, ''))
+    return [field, conflict]
+  }))
+}
+
 export function requestedLanguage(value) {
   const text = String(value || '').trim().toLowerCase().replace(/\s+/g, ' ')
   return Object.entries(rules.language_requests).find(([, pattern]) => new RegExp(pattern).test(text))?.[0] || null
@@ -49,7 +64,9 @@ export function orthopedicWarning(text, normalized) {
 }
 
 export function laterality(text) {
-  const value = affirmedText(text).replace(/\b(?:not|hindi|di)\s+(?:the |my |ang )?(?:left|right|kaliwa(?:ng)?|kanan(?:g)?)\b/g, '')
+  const value = affirmedText(text)
+    .replace(new RegExp(rules.assessment_details.non_anatomical_side, 'g'), '')
+    .replace(/\b(?:not|hindi|di)\s+(?:the |my |ang )?(?:left|right|kaliwa(?:ng)?|kanan(?:g)?)\b/g, '')
   if (/\b(?:both|bilateral|pareho|magkabilang)\b|\bdalawang\s+(?:tuhod|balikat|siko|pulso|kamay|braso|binti|paa|sakong|knee|shoulder|elbow|wrist|hand|arm|leg|foot|ankle)s?\b/.test(value)) return 'both'
   const matches = [...value.matchAll(/\b(left|right|kaliwa(?:ng)?|kanan(?:g)?)\b/g)]
   if (!matches.length) return null

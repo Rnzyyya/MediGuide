@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import Mock
 
 from evaluate_language_challenge import DEFAULT_CASES, audit_development_overlap, evaluate_challenge, validate_challenge
-from chat_text import general_emergency, laterality
+from chat_text import general_emergency, laterality, detail_conflicts
 from nlp_engine import mediguide_nlp
 from app import process_message
 
@@ -28,6 +28,64 @@ class LanguageChallengeTests(unittest.TestCase):
 
     def test_challenge_has_no_normalized_exact_development_overlap(self):
         self.assertEqual(audit_development_overlap(self.payload)["normalized_exact_matches"], [])
+
+    def test_multiturn_challenge_both_engines_and_frozen_expectations(self):
+        payload = json.loads(DEFAULT_CASES.with_name("chat_multiturn_challenge_v1.json").read_text(encoding="utf-8"))
+        before = copy.deepcopy(payload)
+        self.assertEqual(audit_development_overlap(payload)["normalized_exact_matches"], [])
+        report = evaluate_challenge(payload)
+        self.assertEqual(report["challenge_sha256"], "0ac5b4af3759477f7666398fdc580ff973b0a6160aee5ccd99cad37e1231c1f4")
+        for cohorts in report["engines"].values():
+            for result in cohorts.values():
+                self.assertEqual(result["passed_conversations"], 6)
+                self.assertEqual(result["passed_turns"], 16)
+                self.assertEqual(result["failures"], [])
+        self.assertEqual(payload, before)
+        payload["version"] = 1
+        with self.assertRaises(ValueError):
+            validate_challenge(payload)
+
+    def test_conflicts_not_sequential_updates_and_non_anatomical_side(self):
+        for text in ("2/10, not 6/10", "Previously 8/10, now 4/10", "4/10 or 4/10", "4 / 10 or 4/10"):
+            self.assertFalse(detail_conflicts(text)["severity"])
+        self.assertTrue(detail_conflicts("4/10 or 4/10 or 8/10")["severity"])
+        self.assertTrue(detail_conflicts("mild or severe")["severity"])
+        self.assertTrue(detail_conflicts("today or a month ago")["duration"])
+        self.assertIsNone(laterality("which score is right"))
+        self.assertEqual(laterality("right now my left knee hurts"), "left")
+
+    def test_repeated_conflicts_are_bounded_and_correctable(self):
+        for conflict, field, answer in (("4/10 or 8/10", "severity", "2/10, not 8/10"),
+                                        ("today or a month ago", "duration", "four days")):
+            result = process_message("My left knee hurts 4/10 for four days", None)
+            result = process_message(conflict, result["state"])
+            self.assertEqual(result["state"]["stage"], "ASK_SEVERITY" if field == "severity" else "ASK_DURATION")
+            original = result["state"]["original_message"]
+            result = process_message(conflict, result["state"])
+            self.assertEqual(result["state"]["original_message"], original)
+            result = process_message(conflict, result["state"])
+            self.assertEqual(result["state"]["stage"], "GUIDANCE")
+            self.assertTrue(result["state"][f"{field}_uncertain"])
+            self.assertNotIn(field, result["state"])
+            result = process_message(answer, result["state"])
+            self.assertEqual(result["state"]["stage"], "GUIDANCE")
+            self.assertNotIn(f"{field}_uncertain", result["state"])
+            self.assertEqual(result["state"]["side"], "left")
+
+    def test_emergency_precedes_conflicting_details(self):
+        state = process_message("My knee hurts 4/10 for four days", None)["state"]
+        result = process_message("4/10 or 8/10. Chest pain with trouble breathing", state)
+        self.assertTrue(result["is_emergency"])
+
+    def test_initial_conflicting_score_preserves_complaint_and_onset(self):
+        result = process_message("My left knee hurts 4/10 or 8/10 for four days", None)
+        self.assertEqual(result["state"]["stage"], "ASK_SEVERITY")
+        self.assertNotIn("severity", result["state"])
+        self.assertEqual(result["state"]["duration"], "days")
+        result = process_message("4/10", result["state"])
+        self.assertEqual(result["state"]["stage"], "GUIDANCE")
+        self.assertEqual(result["state"]["affected_body_parts"], ["knee"])
+        self.assertEqual(result["state"]["side"], "left")
 
     def test_invalid_metadata_and_expectations_fail_before_any_inference(self):
         invalid = []

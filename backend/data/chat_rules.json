@@ -1,5 +1,11 @@
 {
   "version": 1,
+  "assessment_details": {
+    "denied_score": "\\b(?:not|hindi|di)\\s+(?:ang |the )?(?:pain score(?: is)? |score(?: is)? )?(?:10|[0-9])\\s*(?:/|out of)\\s*10\\b",
+    "severity_value": "(?:(?:10|[0-9])\\s*(?:/|out of)\\s*10|mild|moderate|severe|banayad|katamtaman|malubha)",
+    "duration_value": "(?:today|yesterday|ngayon|kahapon|(?:(?:[0-9]+|one|two|three|four|five|six|seven|a|an|isang|dalawang|tatlong|apat|ilang)\\s+)?(?:days?|weeks?|months?|years?|araw|linggo|buwan|taon))(?:\\s+(?:ago|na))?",
+    "non_anatomical_side": "\\b(?:which|what) (?:score|answer|one) is right\\b|\\b(?:right now|all right|you are right|that's right)\\b"
+  },
   "language_requests": {
     "english": "^(?:please (?:reply|respond|speak) in english|(?:reply|respond|speak) in english(?: please)?|english(?: please| po)?)[.!?]*$",
     "filipino": "^(?:please (?:reply|respond|speak) in (?:tagalog|filipino)|(?:reply|respond|speak) in (?:tagalog|filipino)(?: please)?|(?:tagalog|filipino)(?: please| po)?|paki(?:sagot|usap) sa tagalog)[.!?]*$"

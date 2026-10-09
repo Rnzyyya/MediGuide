@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CASES = ROOT / "backend/data/chat_language_challenge_v1.json"
 COHORTS = {"english", "filipino", "taglish"}
 SCENARIOS = {"all_in_one", "typo", "ambiguity", "negation", "urgent"}
+MULTITURN_SCENARIOS = {"correction", "conflict", "language_switch"}
 DEVELOPMENT_FILES = (
     "chat_conversation_cases.json", "chat_correction_cases.json", "chat_retraction_cases.json",
     "chat_bilingual_cases.json", "chat_balanced_cases.json", "chat_adversarial_cases.json",
@@ -29,8 +30,9 @@ def normalize(text):
 def validate_challenge(payload):
     if not isinstance(payload, dict) or set(payload) != {"version", "authorship", "cohorts"}:
         raise ValueError("Challenge needs only version, authorship and cohorts")
-    if type(payload["version"]) is not int or payload["version"] != 1 or payload["authorship"] != "researcher-authored":
+    if type(payload["version"]) is not int or payload["version"] not in (1, 2) or payload["authorship"] != "researcher-authored":
         raise ValueError("Unsupported challenge version or authorship")
+    allowed_scenarios = SCENARIOS if payload["version"] == 1 else MULTITURN_SCENARIOS
     if not isinstance(payload["cohorts"], list) or len(payload["cohorts"]) != 3:
         raise ValueError("Include all three input-language cohorts")
     labels, names, lengths, scenario_counts, initial_texts = set(), set(), [], [], set()
@@ -48,7 +50,7 @@ def validate_challenge(payload):
         for case in cohort["cases"]:
             if not isinstance(case, dict) or set(case) != {"name", "scenario", "turns"}:
                 raise ValueError("Case needs only name, scenario and turns")
-            if not isinstance(case["scenario"], str) or case["scenario"] not in SCENARIOS:
+            if not isinstance(case["scenario"], str) or case["scenario"] not in allowed_scenarios:
                 raise ValueError("Unknown scenario")
             validate_cases([{"name": case["name"], "turns": case["turns"]}])
             if case["name"].strip() in names:
@@ -62,7 +64,7 @@ def validate_challenge(payload):
                 if turn.get("language") not in {"english", "filipino"} or type(turn.get("emergency")) is not bool:
                     raise ValueError("Every turn needs explicit reply-language and emergency expectations")
             scenarios[case["scenario"]] = scenarios.get(case["scenario"], 0) + 1
-        if set(scenarios) != SCENARIOS:
+        if set(scenarios) != allowed_scenarios:
             raise ValueError("Every cohort must cover every scenario")
         scenario_counts.append(scenarios)
     if len(set(lengths)) != 1 or any(counts != scenario_counts[0] for counts in scenario_counts):

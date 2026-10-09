@@ -1,7 +1,7 @@
 """Conversation context without model labels or diagnostic confidence in state."""
 
 import re
-from chat_text import affirmed_text, laterality, retract_symptoms
+from chat_text import affirmed_text, detail_conflicts, laterality, retract_symptoms
 
 
 PAIN_SCORE_WORDS = {
@@ -48,6 +48,7 @@ def prepare_state(message, state, nlp, severity_detector, duration_detector):
             state[field] = source[field]
 
     text = affirmed_text(message)
+    conflicts = detail_conflicts(message)
     normalized = nlp._normalize_for_model(text)
     parts = nlp.extract_body_parts(normalized)
     old_parts = nlp.extract_body_parts(nlp._normalize_for_model(original))
@@ -73,7 +74,7 @@ def prepare_state(message, state, nlp, severity_detector, duration_detector):
             state.pop("safety_screen", None)
             state.pop("safety_screened", None)
             state.pop("safety_clarifications", None)
-    elif text.strip():
+    elif text.strip() and (not original or not any(conflicts.values())):
         original = f"{original}. {text}".strip(". ")[-2000:]
 
     state["original_message"] = original
@@ -88,19 +89,23 @@ def prepare_state(message, state, nlp, severity_detector, duration_detector):
         elif short_score in PAIN_SCORE_WORDS:
             severity = severity_detector(f"{PAIN_SCORE_WORDS[short_score]}/10")
     duration = duration_detector(text)
-    if severity:
+    for field, conflicting in conflicts.items():
+        if conflicting:
+            state.pop(field, None)
+            state.pop(f"{field}_uncertain", None)
+    if severity and not conflicts["severity"]:
         state["severity"] = severity
         state.pop("severity_uncertain", None)
         state.pop("severity_clarifications", None)
-    if duration != "unknown":
+    if duration != "unknown" and not conflicts["duration"]:
         state["duration"] = duration
         state.pop("duration_uncertain", None)
         state.pop("duration_clarifications", None)
     if UNCERTAIN_ANSWER.search(text):
-        if stage == "ASK_SEVERITY":
+        if stage == "ASK_SEVERITY" and not conflicts["severity"]:
             state["severity_uncertain"] = True
             state.pop("severity_clarifications", None)
-        elif stage == "ASK_DURATION":
+        elif stage == "ASK_DURATION" and not conflicts["duration"]:
             state["duration_uncertain"] = True
             state.pop("duration_clarifications", None)
 

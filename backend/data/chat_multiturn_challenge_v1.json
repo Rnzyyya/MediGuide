@@ -1,0 +1,96 @@
+{
+  "version": 2,
+  "authorship": "researcher-authored",
+  "cohorts": [
+    {"input_language": "english", "cases": [
+      {"name": "MT EN side correction", "scenario": "correction", "turns": [
+        {"text": "The right knee pain is 4/10 and has lasted four days.", "stage": "GUIDANCE", "body": "knee", "side": "right", "severity": "moderate", "duration": "days", "language": "english", "emergency": false},
+        {"text": "Correction: I meant the left knee, not the right.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "english", "emergency": false}
+      ]},
+      {"name": "MT EN denied old pain score", "scenario": "correction", "turns": [
+        {"text": "My elbow pain is 6/10 and has lasted four days.", "stage": "GUIDANCE", "body": "elbow", "severity": "moderate", "duration": "days", "language": "english", "emergency": false},
+        {"text": "Correction: the pain score is 2/10, not 6/10.", "stage": "GUIDANCE", "body": "elbow", "severity": "mild", "duration": "days", "language": "english", "emergency": false}
+      ]},
+      {"name": "MT EN conflicting pain score", "scenario": "conflict", "turns": [
+        {"text": "The pain is in my left knee and I have not given its intensity.", "stage": "ASK_SEVERITY", "body": "knee", "side": "left", "language": "english", "emergency": false},
+        {"text": "It is 4/10 or 8/10; I cannot decide which score is right.", "stage": "ASK_SEVERITY", "body": "knee", "severity": null, "language": "english", "emergency": false},
+        {"text": "I checked again: the score is definitely 4/10.", "stage": "ASK_DURATION", "body": "knee", "severity": "moderate", "language": "english", "emergency": false},
+        {"text": "It has lasted exactly four days.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "english", "emergency": false}
+      ]},
+      {"name": "MT EN conflicting onset", "scenario": "conflict", "turns": [
+        {"text": "My left shoulder pain is 4/10; I have not said when it started.", "stage": "ASK_DURATION", "body": "shoulder", "side": "left", "severity": "moderate", "language": "english", "emergency": false},
+        {"text": "It began today or one month ago; I cannot remember which.", "stage": "ASK_DURATION", "body": "shoulder", "duration": null, "language": "english", "emergency": false},
+        {"text": "I checked my notes: it began four days ago.", "stage": "GUIDANCE", "body": "shoulder", "side": "left", "severity": "moderate", "duration": "days", "language": "english", "emergency": false}
+      ]},
+      {"name": "MT EN pending language switch", "scenario": "language_switch", "turns": [
+        {"text": "The left elbow pain has lasted four days but I have not given a score.", "stage": "ASK_SEVERITY", "body": "elbow", "side": "left", "duration": "days", "language": "english", "emergency": false},
+        {"text": "Respond in Filipino please!", "stage": "ASK_SEVERITY", "body": "elbow", "side": "left", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["Gaano"]},
+        {"text": "Ang pain score ko po ay 4/10.", "stage": "GUIDANCE", "body": "elbow", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "MT EN completed language switch", "scenario": "language_switch", "turns": [
+        {"text": "My right shoulder pain is 4/10 and has lasted four days.", "stage": "GUIDANCE", "body": "shoulder", "side": "right", "severity": "moderate", "duration": "days", "language": "english", "emergency": false},
+        {"text": "Please speak in Filipino!", "stage": "GUIDANCE", "body": "shoulder", "side": "right", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["Tindi", "Tagal"]}
+      ]}
+    ]},
+    {"input_language": "filipino", "cases": [
+      {"name": "MT FIL side correction", "scenario": "correction", "turns": [
+        {"text": "May sakit sa kanang tuhod ko, 4/10, apat na araw na.", "stage": "GUIDANCE", "body": "knee", "side": "right", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Kaliwang tuhod pala, hindi ang kanan.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "MT FIL denied old pain score", "scenario": "correction", "turns": [
+        {"text": "May sakit sa siko ko, 6/10, apat na araw na.", "stage": "GUIDANCE", "body": "elbow", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "2/10 pala ang sakit, hindi 6/10.", "stage": "GUIDANCE", "body": "elbow", "severity": "mild", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "MT FIL conflicting pain score", "scenario": "conflict", "turns": [
+        {"text": "May sakit sa kaliwang tuhod ko pero hindi ko pa nasabi ang tindi.", "stage": "ASK_SEVERITY", "body": "knee", "side": "left", "language": "filipino", "emergency": false},
+        {"text": "4/10 o 8/10, hindi ko mapili kung alin ang tama.", "stage": "ASK_SEVERITY", "body": "knee", "severity": null, "language": "filipino", "emergency": false},
+        {"text": "Sinuri ko: 4/10 talaga ang tindi ng sakit.", "stage": "ASK_DURATION", "body": "knee", "severity": "moderate", "language": "filipino", "emergency": false},
+        {"text": "Apat na araw na pala itong nararamdaman ko.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "MT FIL conflicting onset", "scenario": "conflict", "turns": [
+        {"text": "May sakit sa kaliwang balikat ko, 4/10, hindi ko pa nasabi ang simula.", "stage": "ASK_DURATION", "body": "shoulder", "side": "left", "severity": "moderate", "language": "filipino", "emergency": false},
+        {"text": "Ngayon o isang buwan na, hindi ko maalala kung alin.", "stage": "ASK_DURATION", "body": "shoulder", "duration": null, "language": "filipino", "emergency": false},
+        {"text": "Sinuri ko ang tala: apat na araw na pala.", "stage": "GUIDANCE", "body": "shoulder", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "MT FIL pending language switch", "scenario": "language_switch", "turns": [
+        {"text": "May sakit sa kaliwang siko ko, apat na araw na, hindi ko pa nasabi ang tindi.", "stage": "ASK_SEVERITY", "body": "elbow", "side": "left", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Please speak in English!", "stage": "ASK_SEVERITY", "body": "elbow", "side": "left", "duration": "days", "language": "english", "emergency": false, "reply_contains": ["How much"]},
+        {"text": "Ang tindi po ay 4/10 ayon sa pagsusuri ko.", "stage": "GUIDANCE", "body": "elbow", "side": "left", "severity": "moderate", "duration": "days", "language": "english", "emergency": false}
+      ]},
+      {"name": "MT FIL completed language switch", "scenario": "language_switch", "turns": [
+        {"text": "May sakit sa kanang balikat ko, 4/10, apat na araw na ito.", "stage": "GUIDANCE", "body": "shoulder", "side": "right", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Please respond in English!", "stage": "GUIDANCE", "body": "shoulder", "side": "right", "severity": "moderate", "duration": "days", "language": "english", "emergency": false, "reply_contains": ["Symptom severity", "Duration"]}
+      ]}
+    ]},
+    {"input_language": "taglish", "cases": [
+      {"name": "MT MIX side correction", "scenario": "correction", "turns": [
+        {"text": "May pain sa right knee ko, 4/10, four days na.", "stage": "GUIDANCE", "body": "knee", "side": "right", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Correction po: left knee, hindi right.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "MT MIX denied old pain score", "scenario": "correction", "turns": [
+        {"text": "May pain sa elbow ko, 6/10, four days na.", "stage": "GUIDANCE", "body": "elbow", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Correction po: pain score 2/10, not 6/10.", "stage": "GUIDANCE", "body": "elbow", "severity": "mild", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "MT MIX conflicting pain score", "scenario": "conflict", "turns": [
+        {"text": "May pain sa left knee ko, wala pa akong score na sinabi.", "stage": "ASK_SEVERITY", "body": "knee", "side": "left", "language": "filipino", "emergency": false},
+        {"text": "4/10 or 8/10 po, hindi ko mapili ang score.", "stage": "ASK_SEVERITY", "body": "knee", "severity": null, "language": "filipino", "emergency": false},
+        {"text": "Checked again po, definitely 4/10 ang sakit.", "stage": "ASK_DURATION", "body": "knee", "severity": "moderate", "language": "filipino", "emergency": false},
+        {"text": "Exactly four days na itong nararamdaman ko.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "MT MIX conflicting onset", "scenario": "conflict", "turns": [
+        {"text": "May pain sa left shoulder ko at 4/10, wala pa akong onset na sinabi.", "stage": "ASK_DURATION", "body": "shoulder", "side": "left", "severity": "moderate", "language": "filipino", "emergency": false},
+        {"text": "Today or isang buwan ago po, hindi ko maalala.", "stage": "ASK_DURATION", "body": "shoulder", "duration": null, "language": "filipino", "emergency": false},
+        {"text": "Checked my notes po: four days ago talaga.", "stage": "GUIDANCE", "body": "shoulder", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "MT MIX pending language switch", "scenario": "language_switch", "turns": [
+        {"text": "May pain sa left elbow ko, four days na, wala pa akong intensity na sinabi.", "stage": "ASK_SEVERITY", "body": "elbow", "side": "left", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Speak in English please!", "stage": "ASK_SEVERITY", "body": "elbow", "side": "left", "duration": "days", "language": "english", "emergency": false, "reply_contains": ["How much"]},
+        {"text": "4/10 po ang actual pain score.", "stage": "GUIDANCE", "body": "elbow", "side": "left", "severity": "moderate", "duration": "days", "language": "english", "emergency": false}
+      ]},
+      {"name": "MT MIX completed language switch", "scenario": "language_switch", "turns": [
+        {"text": "May pain sa right shoulder ko at 4/10 for four days na.", "stage": "GUIDANCE", "body": "shoulder", "side": "right", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Reply in English please!", "stage": "GUIDANCE", "body": "shoulder", "side": "right", "severity": "moderate", "duration": "days", "language": "english", "emergency": false, "reply_contains": ["Symptom severity", "Duration"]}
+      ]}
+    ]}
+  ]
+}

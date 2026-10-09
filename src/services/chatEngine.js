@@ -6,7 +6,7 @@ import {
   getAssessmentSelfCare,
   getSeverityGuidance,
 } from './orthopedicKnowledge.js'
-import { affirmedText, generalEmergency, laterality, retractSymptoms, requestedLanguage } from './chatText.js'
+import { affirmedText, detailConflicts, generalEmergency, laterality, retractSymptoms, requestedLanguage } from './chatText.js'
 
 const CHAT_API_TIMEOUT_MS = 3500
 const BACKEND_RETRY_DELAY_MS = 30000
@@ -290,6 +290,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   const source = preference ? { ...conversationState, preferred_language: preference } : (conversationState || {})
   const language = fallbackLanguage(message, source)
   const clean = affirmedText(message)
+  const conflicts = detailConflicts(message)
   let original = String(source.original_message || source.originalMessage || '').slice(0, 2000)
   if (!original && Array.isArray(source.symptoms)) original = source.symptoms.filter((s) => typeof s === 'string').slice(0, 10).join(' ').slice(0, 2000)
   const originalBeforeMessage = original
@@ -394,8 +395,9 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
     || classifyDuration(clean)
     || laterality(message)
     || symptomRetracted
+    || conflicts.severity || conflicts.duration
   )
-  if (source?.stage === 'GUIDANCE' && !hasAssessmentUpdate) {
+  if (source?.stage === 'GUIDANCE' && !hasAssessmentUpdate && !preference) {
     return {
       botReply: source.scope_redirected === true ? scopeInvitation(language) : pickFallback(
         language,
@@ -426,7 +428,9 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
     if (newConcern && !correction) context = { schema_version: 1, language, stage: 'ASK_SYMPTOMS', ...(context.preferred_language ? { preferred_language: context.preferred_language } : {}) }
     context.original_message = original
   } else {
-    original = `${original}. ${clean}`.replace(/^\. /, '').slice(-2000)
+    if (!original || (!conflicts.severity && !conflicts.duration)) {
+      original = `${original}. ${clean}`.replace(/^\. /, '').slice(-2000)
+    }
     context.original_message = original
   }
   const side = laterality(message)
@@ -439,22 +443,28 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
       : clean
   const severity = classifySeverity(scoreText)
   const duration = classifyDuration(clean)
-  if (severity) {
+  for (const field of ['severity', 'duration']) {
+    if (conflicts[field]) {
+      delete context[field]
+      delete context[`${field}_uncertain`]
+    }
+  }
+  if (severity && !conflicts.severity) {
     context.severity = severity
     delete context.severity_uncertain
     delete context.severity_clarifications
   }
-  if (duration) {
+  if (duration && !conflicts.duration) {
     context.duration = duration
     delete context.duration_uncertain
     delete context.duration_clarifications
   }
   if (includesAny(clean, UNCERTAIN_ANSWERS)) {
-    if (context.stage === 'ASK_SEVERITY') {
+    if (context.stage === 'ASK_SEVERITY' && !conflicts.severity) {
       context.severity_uncertain = true
       delete context.severity_clarifications
     }
-    if (context.stage === 'ASK_DURATION') {
+    if (context.stage === 'ASK_DURATION' && !conflicts.duration) {
       context.duration_uncertain = true
       delete context.duration_clarifications
     }

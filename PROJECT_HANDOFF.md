@@ -14,6 +14,27 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-09, multi-turn chatbot robustness added a separate, balanced
+  18-conversation / 48-turn challenge for corrections, conflicts and language
+  switches. Initial-input cohorts each had a 2/6 first-run conversation score
+  in both engines; English turns passed 11/16 and Filipino/Taglish 12/16.
+  Shared bounded rules now discard explicitly denied numeric scores, identify
+  explicit alternatives instead of guessing and exclude non-anatomical "right".
+  State retains the complaint and other known fields, bounds repeated conflicts,
+  and lets definite answers clear uncertainty. Language requests after guidance
+  restate the assessment without dropping context. Both engines now pass 18/18
+  conversations / 48/48 turns on unchanged labels, NOT an unseen holdout.
+  The original language challenge and development fixtures remain unchanged.
+  310 focused frontend checks, 380 backend tests, build and the unchanged
+  150-conversation / 250-turn evaluation pass. Local browser checks cover a
+  conflicting Filipino score, correction and English switch via the synthetic
+  loopback fixture. Frozen clinician packets and all hosted accounts/records
+  are untouched; hosted deployment smoke remains pending. Details and baseline
+  are in `CHATBOT_MULTITURN_CHALLENGE.md`. Next: multiple-body-part and
+  negated/corrected onset robustness, still prioritizing the chatbot. Fresh
+  independent bilingual testing and specialist review remain open. Do not repeat
+  consumed live reply-test approvals or remove test accounts.
+
 - On 2026-10-09, chatbot accuracy work took priority over remaining UI copy.
   A separate balanced input-language challenge contains 30 conversations / 36
   turns across English, Filipino and Taglish. The first-run backend conversation

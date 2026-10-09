@@ -24,6 +24,8 @@ from db import get_connection, row_to_json, rows_to_json
 from nlp_engine import mediguide_nlp
 from chat_text import (
     affirmed_text,
+    assessment_text,
+    detail_conflicts,
     general_emergency,
     laterality,
     requested_language,
@@ -837,7 +839,7 @@ def is_appointment_request(text):
 
 
 def detect_severity(text):
-    lower = affirmed_text(text)
+    lower = assessment_text(text)
     candidates = []
 
     def score_label(score):
@@ -1198,7 +1200,8 @@ def build_guidance_response(state):
 <dl class="chat-assessment-summary">
 <div><dt>Orthopedic concern</dt><dd>{html.escape(label)}</dd></div>
 <div><dt>Your symptoms</dt><dd>{html.escape(symptoms_text)}</dd></div>
-<div><dt>Severity and duration</dt><dd>{severity_label(severity, language)} | {duration_label(duration, language)}</dd></div>
+<div><dt>Symptom severity</dt><dd>{severity_label(severity, language)}</dd></div>
+<div><dt>Duration</dt><dd>{duration_label(duration, language)}</dd></div>
 <div><dt>Recommended doctor</dt><dd>{html.escape(doctor)}</dd></div>
 </dl>
 <details class="chat-guidance-details">
@@ -4794,6 +4797,7 @@ def process_message(message, state):
             )
 
     symptom_retracted = retract_symptoms(previous, message) != previous
+    conflicts = detail_conflicts(message)
     has_assessment_update = bool(
         mediguide_nlp.has_orthopedic_signal(normalized_clean)
         or mediguide_nlp.extract_body_parts(normalized_clean)
@@ -4801,8 +4805,9 @@ def process_message(message, state):
         or detect_duration(clean) != "unknown"
         or laterality(message)
         or symptom_retracted
+        or any(conflicts.values())
     )
-    if source.get("stage") == "GUIDANCE" and not has_assessment_update:
+    if source.get("stage") == "GUIDANCE" and not has_assessment_update and not preference:
         context, _ = prepare_state("", source, mediguide_nlp, detect_severity, detect_duration)
         context["language"] = language
         return {

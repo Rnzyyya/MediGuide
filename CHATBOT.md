@@ -12,6 +12,12 @@ Filipino accuracy; independent clinical and language review remain pending.
 
 ## Architecture
 
+The separate 2026-10-09 multi-turn challenge fixes denied old pain scores,
+conflicting alternatives, non-anatomical "right", and completed assessment
+language switches. Both engines pass its unchanged 18 conversations / 48 turns;
+this is post-fix regression evidence, not overall bilingual accuracy. See
+`CHATBOT_MULTITURN_CHALLENGE.md` for the first-run comparison and limitations.
+
 - `src/pages/Chat.jsx`: consent, language selection, starter prompts, transient
   conversation state, accessible message log, and explicit booking/map actions.
 - `src/services/chatEngine.js`: 3.5-second request timeout, 30-second failure

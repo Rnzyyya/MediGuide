@@ -1,4 +1,4 @@
-import { affirmedText, orthopedicWarning } from './chatText.js'
+import { affirmedText, assessmentText, orthopedicWarning } from './chatText.js'
 import priorityCopy from '../../backend/data/chat_priority_copy.json' with { type: 'json' }
 
 export const ORTHOPEDIC_CATEGORIES = {
@@ -411,7 +411,7 @@ export function analyzeOrthopedicSymptoms(text) {
 }
 
 export function classifySeverity(message, selectedSeverity) {
-  const normalized = normalizeOrthopedicText(`${message} ${selectedSeverity || ''}`)
+  const normalized = normalizeOrthopedicText(assessmentText(`${message} ${selectedSeverity || ''}`))
   const candidates = []
   const scoreLabel = (score) => {
     if (score >= 7) return 'severe'
