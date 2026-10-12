@@ -25,8 +25,10 @@ from nlp_engine import mediguide_nlp
 from chat_text import (
     affirmed_text,
     assessment_text,
+    denied_onset,
     detail_conflicts,
     general_emergency,
+    has_separate_details,
     laterality,
     requested_language,
     retract_symptoms,
@@ -939,7 +941,7 @@ def detect_severity(text):
 
 
 def detect_duration(text):
-    lower = text.lower()
+    lower = assessment_text(text)
     patterns = (
         ("chronic", r"\b(?:\d+\s*)?(?:weeks?|months?|years?)\b|\b(?:chronic|long time|matagal|linggo|buwan|taon|paulit ulit|paulit-ulit)\b"),
         ("days", r"\b(?:\d+\s*days?|(?:a|one|two|three|four|five|six|seven|several)\s+days?|few days|couple days|ilang araw|mga araw|araw)\b"),
@@ -4732,6 +4734,22 @@ def scope_invitation(language):
     )
 
 
+def focus_question(language, source, parts):
+    labels = [FILIPINO_BODY_PART_LABELS.get(part, part) if language == "filipino" else part
+              for part in parts if part not in {"bone", "muscle", "joint"}]
+    context = {**reset_conversation_state(language, source),
+               "original_message": str(source.get("original_message", ""))[:2000],
+               "affected_body_parts": parts, "focus_required": True}
+    if type(source.get("focus_clarifications")) is int and source["focus_clarifications"] == 1:
+        context["focus_clarifications"] = 1
+    return {
+        "reply": pick(language,
+            "I heard different details for more than one body part. Describe one concern first, including its body part, symptom, intensity and when it started, so I do not mix them.",
+            "May magkakaibang detalye para sa higit sa isang bahagi ng katawan. Ilarawan muna ang isang concern: bahagi ng katawan, sintomas, tindi at kailan nagsimula, para hindi ko mapaghalo ang mga ito."),
+        "state": context, "chips": labels,
+    }
+
+
 def process_message(message, state):
     source = state if isinstance(state, dict) else {}
     preference = requested_language(message)
@@ -4769,6 +4787,27 @@ def process_message(message, state):
 
     # A language-only request is not an answer to the pending assessment question.
     state_message = "" if preference else message
+    current_parts = mediguide_nlp.extract_body_parts(normalized_clean)
+    old_parts = mediguide_nlp.extract_body_parts(mediguide_nlp._normalize_for_model(previous))
+    specific_current = [part for part in current_parts if part not in {"bone", "muscle", "joint"}]
+    specific_old = [part for part in old_parts if part not in {"bone", "muscle", "joint"}]
+    if source.get("focus_required") is True and len(specific_old) > 1:
+        if preference:
+            return focus_question(language, source, old_parts)
+        if len(specific_current) == 1:
+            source = reset_conversation_state(language, source)
+            previous = ""
+        elif type(source.get("focus_clarifications")) is int and source["focus_clarifications"] == 1:
+            return {
+                "reply": pick(language,
+                    "I cannot reliably combine these separate details. Please describe one body part and its symptoms, or contact the clinic for assessment.",
+                    "Hindi ko maaasahang pagsamahin ang magkahiwalay na detalye. Ilarawan ang isang bahagi ng katawan at mga sintomas nito, o makipag-ugnayan sa clinic para masuri."),
+                "state": reset_conversation_state(language, source), "chips": [],
+            }
+        else:
+            return focus_question(language, {**source, "focus_clarifications": 1}, old_parts)
+    if len(specific_current) > 1 and has_separate_details(message):
+        return focus_question(language, {**source, "original_message": clean}, current_parts)
     if source.get("stage") == "ASK_SAFETY" and source.get("safety_screen") in SAFETY_SCREEN_COPY:
         screen = source["safety_screen"]
         if preference:
@@ -4806,6 +4845,7 @@ def process_message(message, state):
         or laterality(message)
         or symptom_retracted
         or any(conflicts.values())
+        or denied_onset(message)
     )
     if source.get("stage") == "GUIDANCE" and not has_assessment_update and not preference:
         context, _ = prepare_state("", source, mediguide_nlp, detect_severity, detect_duration)

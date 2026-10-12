@@ -1,7 +1,7 @@
 """Conversation context without model labels or diagnostic confidence in state."""
 
 import re
-from chat_text import affirmed_text, detail_conflicts, laterality, retract_symptoms
+from chat_text import affirmed_text, denied_onset, detail_conflicts, laterality, retract_symptoms
 
 
 PAIN_SCORE_WORDS = {
@@ -89,6 +89,9 @@ def prepare_state(message, state, nlp, severity_detector, duration_detector):
         elif short_score in PAIN_SCORE_WORDS:
             severity = severity_detector(f"{PAIN_SCORE_WORDS[short_score]}/10")
     duration = duration_detector(text)
+    if duration == "unknown" and denied_onset(message):
+        state.pop("duration", None)
+        state.pop("duration_uncertain", None)
     for field, conflicting in conflicts.items():
         if conflicting:
             state.pop(field, None)

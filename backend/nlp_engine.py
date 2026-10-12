@@ -745,6 +745,8 @@ class OrthoGuideNLP:
         normalized = re.sub(rf"\b({body_pattern}) is swollen\b", r"\1 swelling", normalized)
         normalized = re.sub(rf"\bmy ({body_pattern}) feels weak\b", r"\1 weakness", normalized)
         normalized = re.sub(rf"\b({body_pattern}) feels weak\b", r"\1 weakness", normalized)
+        if re.search(r"\bit hurts?\b", normalized) and self.extract_body_parts(normalized):
+            normalized = re.sub(r"\bit hurts?\b", "pain", normalized)
 
         normalized = re.sub(r"[^a-z0-9\s]", " ", normalized)
         return normalize_spaces(normalized)

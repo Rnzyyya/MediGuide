@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import Mock
 
 from evaluate_language_challenge import DEFAULT_CASES, audit_development_overlap, evaluate_challenge, validate_challenge
-from chat_text import general_emergency, laterality, detail_conflicts
+from chat_text import general_emergency, laterality, detail_conflicts, denied_onset, has_separate_details
 from nlp_engine import mediguide_nlp
 from app import process_message
 
@@ -44,6 +44,70 @@ class LanguageChallengeTests(unittest.TestCase):
         payload["version"] = 1
         with self.assertRaises(ValueError):
             validate_challenge(payload)
+
+    def test_detail_challenge_both_engines_and_frozen_expectations(self):
+        payload = json.loads(DEFAULT_CASES.with_name("chat_detail_challenge_v1.json").read_text(encoding="utf-8"))
+        before = copy.deepcopy(payload)
+        self.assertEqual(audit_development_overlap(payload)["normalized_exact_matches"], [])
+        report = evaluate_challenge(payload)
+        self.assertEqual(report["challenge_sha256"], "e6b06c44bdb61609e8db01325c287d0ec9c0fee2ba4355a05f0ce2cf3b5e2ced")
+        for cohorts in report["engines"].values():
+            for result in cohorts.values():
+                self.assertEqual(result["passed_conversations"], 4)
+                self.assertEqual(result["passed_turns"], 8)
+                self.assertEqual(result["failures"], [])
+        self.assertEqual(payload, before)
+        for version in (1, 2, 4, True):
+            payload["version"] = version
+            with self.assertRaises(ValueError):
+                validate_challenge(payload)
+
+    def test_onset_denial_scope_and_affirmed_details(self):
+        for text in ("not today", "hindi kahapon", "not one month ago", "hindi apat na araw"):
+            self.assertTrue(denied_onset(text))
+        for text in ("I cannot remember when it started", "Hindi ko alam kung kailan nagsimula", "not painful today"):
+            self.assertFalse(denied_onset(text))
+        state = process_message("My left elbow hurts 4/10 for one month", None)["state"]
+        corrected = process_message("Correction: four days, not one month", state)["state"]
+        self.assertEqual(corrected["duration"], "days")
+        self.assertEqual(corrected["severity"], "moderate")
+
+    def test_body_focus_language_budget_and_no_assumed_symptom(self):
+        text = "My left knee hurts 2/10 for four days; right shoulder pain 6/10 for a month"
+        self.assertTrue(has_separate_details(text))
+        self.assertFalse(has_separate_details("same 4/10 and 4 / 10 for four days"))
+        initial = process_message(text, None)["state"]
+        self.assertTrue(initial["focus_required"])
+        switched = process_message("Reply in Filipino please", initial)["state"]
+        self.assertTrue(switched["focus_required"])
+        self.assertNotIn("focus_clarifications", switched)
+        self.assertEqual(switched["original_message"], initial["original_message"])
+        selected = process_message("Knee", switched)["state"]
+        self.assertEqual(selected["stage"], "ASK_SYMPTOMS")
+        for field in ("severity", "duration", "focus_required"):
+            self.assertNotIn(field, selected)
+        self.assertEqual(selected["affected_body_parts"], ["knee"])
+        unclear = process_message("not sure", initial)["state"]
+        self.assertEqual(unclear["focus_clarifications"], 1)
+        malformed_counter = process_message("not sure", {**initial, "focus_clarifications": True})["state"]
+        self.assertEqual(malformed_counter["focus_clarifications"], 1)
+        self.assertTrue(malformed_counter["focus_required"])
+        exhausted = process_message("not sure", unclear)["state"]
+        self.assertNotIn("focus_required", exhausted)
+        self.assertNotIn("original_message", exhausted)
+
+    def test_focus_emergency_precedence_and_safety_screen_reset(self):
+        text = "My left knee hurts 2/10 for four days; right shoulder pain 6/10 for a month"
+        state = process_message(text, None)["state"]
+        self.assertTrue(process_message("I cannot breathe", state)["is_emergency"])
+        self.assertTrue(process_message(text + ". I cannot breathe", None)["is_emergency"])
+        selected = process_message("My wrist is numb 4/10 for four days", {**state, "safety_screened": "nerve"})
+        self.assertEqual(selected["state"]["stage"], "ASK_SAFETY")
+
+    def test_anaphoric_hurts_requires_anatomical_context_and_is_not_inferred_from_denial(self):
+        self.assertFalse(mediguide_nlp.has_orthopedic_signal(mediguide_nlp._normalize_for_model("it hurts")))
+        self.assertEqual(process_message("My knee: it hurts 4/10 for four days", None)["state"]["stage"], "GUIDANCE")
+        self.assertEqual(process_message("My knee: it is not hurting", None)["state"]["stage"], "ASK_SYMPTOMS")
 
     def test_conflicts_not_sequential_updates_and_non_anatomical_side(self):
         for text in ("2/10, not 6/10", "Previously 8/10, now 4/10", "4/10 or 4/10", "4 / 10 or 4/10"):

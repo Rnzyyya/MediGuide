@@ -6,7 +6,7 @@ import {
   getAssessmentSelfCare,
   getSeverityGuidance,
 } from './orthopedicKnowledge.js'
-import { affirmedText, detailConflicts, generalEmergency, laterality, retractSymptoms, requestedLanguage } from './chatText.js'
+import { affirmedText, deniedOnset, detailConflicts, generalEmergency, hasSeparateDetails, laterality, retractSymptoms, requestedLanguage } from './chatText.js'
 
 const CHAT_API_TIMEOUT_MS = 3500
 const BACKEND_RETRY_DELAY_MS = 30000
@@ -285,9 +285,27 @@ function buildFallbackGuidance(state, durationText) {
     }
 }
 
+function focusQuestion(language, source, analysis) {
+  return {
+    botReply: pickFallback(language,
+      'I heard different details for more than one body part. Describe one concern first, including its body part, symptom, intensity and when it started, so I do not mix them.',
+      'May magkakaibang detalye para sa higit sa isang bahagi ng katawan. Ilarawan muna ang isang concern: bahagi ng katawan, sintomas, tindi at kailan nagsimula, para hindi ko mapaghalo ang mga ito.'),
+    newState: {
+      ...resetConversationState(language, source),
+      original_message: String(source.original_message || '').slice(0, 2000),
+      affected_body_parts: analysis.affectedParts.map((part) => part.key),
+      focus_required: true,
+      ...(source.focus_clarifications === 1 ? { focus_clarifications: 1 } : {}),
+    },
+    showChips: analysis.affectedParts.filter((part) => !['bone', 'muscle', 'joint'].includes(part.key))
+      .map((part) => language === 'filipino' ? part.labelFil : part.label),
+    source: 'fallback',
+  }
+}
+
 export function fallbackOrthopedicReply(message, conversationState = null) {
   const preference = requestedLanguage(message)
-  const source = preference ? { ...conversationState, preferred_language: preference } : (conversationState || {})
+  let source = preference ? { ...conversationState, preferred_language: preference } : (conversationState || {})
   const language = fallbackLanguage(message, source)
   const clean = affirmedText(message)
   const conflicts = detailConflicts(message)
@@ -360,6 +378,25 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
           && ['ASK_SYMPTOMS', undefined].includes(source?.stage))) {
     return legacyFallbackReply(message, context)
   }
+  const specificParts = (analysis) => analysis.affectedParts.filter((part) => !['bone', 'muscle', 'joint'].includes(part.key))
+  if (source.focus_required === true && specificParts(old).length > 1) {
+    if (preference) return focusQuestion(language, source, old)
+    if (specificParts(current).length === 1) {
+      source = resetConversationState(language, source)
+      context = { ...source }
+      original = ''
+    } else if (source.focus_clarifications === 1) {
+      return {
+        botReply: pickFallback(language,
+          'I cannot reliably combine these separate details. Please describe one body part and its symptoms, or contact the clinic for assessment.',
+          'Hindi ko maaasahang pagsamahin ang magkahiwalay na detalye. Ilarawan ang isang bahagi ng katawan at mga sintomas nito, o makipag-ugnayan sa clinic para masuri.'),
+        newState: resetConversationState(language, source), showChips: [], source: 'fallback',
+      }
+    } else return focusQuestion(language, { ...source, focus_clarifications: 1 }, old)
+  }
+  if (specificParts(current).length > 1 && hasSeparateDetails(message)) {
+    return focusQuestion(language, { ...source, original_message: clean }, current)
+  }
   let safetyCleared = false
   if (source?.stage === 'ASK_SAFETY' && Object.hasOwn(SAFETY_SCREEN_COPY, source.safety_screen)) {
     const screen = source.safety_screen
@@ -396,6 +433,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
     || laterality(message)
     || symptomRetracted
     || conflicts.severity || conflicts.duration
+    || deniedOnset(message)
   )
   if (source?.stage === 'GUIDANCE' && !hasAssessmentUpdate && !preference) {
     return {
@@ -443,6 +481,10 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
       : clean
   const severity = classifySeverity(scoreText)
   const duration = classifyDuration(clean)
+  if (!duration && deniedOnset(message)) {
+    delete context.duration
+    delete context.duration_uncertain
+  }
   for (const field of ['severity', 'duration']) {
     if (conflicts[field]) {
       delete context[field]

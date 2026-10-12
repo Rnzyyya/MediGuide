@@ -3,7 +3,9 @@
   "assessment_details": {
     "denied_score": "\\b(?:not|hindi|di)\\s+(?:ang |the )?(?:pain score(?: is)? |score(?: is)? )?(?:10|[0-9])\\s*(?:/|out of)\\s*10\\b",
     "severity_value": "(?:(?:10|[0-9])\\s*(?:/|out of)\\s*10|mild|moderate|severe|banayad|katamtaman|malubha)",
-    "duration_value": "(?:today|yesterday|ngayon|kahapon|(?:(?:[0-9]+|one|two|three|four|five|six|seven|a|an|isang|dalawang|tatlong|apat|ilang)\\s+)?(?:days?|weeks?|months?|years?|araw|linggo|buwan|taon))(?:\\s+(?:ago|na))?",
+    "duration_value": "(?:today|yesterday|just now|this morning|ngayon|kahapon|kanina|(?:(?:[0-9]+|one|two|three|four|five|six|seven|a|an|few|several|couple|isang|dalawang|tatlong|apat|ilang)\\s+(?:na\\s+)?)?(?:hours?|days?|weeks?|months?|years?|oras|araw|linggo|buwan|taon))(?:\\s+(?:ago|na))?",
+    "detail_denial_prefix": "\\b(?:not|hindi|di)\\s+(?:ang |the )?",
+    "side_value": "(?:left|right|kaliwa(?:ng)?|kanan(?:g)?)",
     "non_anatomical_side": "\\b(?:which|what) (?:score|answer|one) is right\\b|\\b(?:right now|all right|you are right|that's right)\\b"
   },
   "language_requests": {

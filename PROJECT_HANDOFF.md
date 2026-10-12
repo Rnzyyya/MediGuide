@@ -1,6 +1,6 @@
 # MediGuide handoff
 
-Updated: 2026-10-09. This document preserves the working plan for Codex tasks
+Updated: 2026-10-12. This document preserves the working plan for Codex tasks
 started on another computer. Verify the repository state and any claims below
 before continuing.
 
@@ -13,6 +13,28 @@ The supported branch is San Pablo City. Physician and Orthopedic Specialist are
 the current doctor specialties.
 
 ## Confirmed progress
+
+- On 2026-10-12, the chatbot body/onset task added a separate balanced
+  12-conversation / 24-turn detail challenge. Both engines initially passed
+  1/4 conversations and 4/8 turns per English/Filipino/Taglish cohort. Labels
+  remain unchanged; both now pass 12/12 conversations / 24/24 turns. Known
+  denied onset phrases no longer override a definite correction, and denial
+  without replacement clears duration for clarification. Differing explicit
+  scores, times or sides across multiple specific body parts trigger one-concern
+  clarification, not a combined last-value assessment. Shared descriptions
+  continue to work. Transient focus_required/focus_clarifications fields preserve
+  language, bound retry loops and clear unrelated detail/safety state on focus.
+  Body-only answers do not invent pain; backend anatomical "it hurts" wording
+  is recognized without changing warning precedence. 325 focused frontend
+  checks, 385 backend tests, build, unchanged 150/150 development conversations
+  / 250/250 turns, the 144-case NLP benchmark and earlier challenge sets pass.
+  Local browser uses only a synthetic delayed fixture; hosted smoke remains
+  pending. No live data/accounts, clinical advice, triage thresholds or frozen
+  clinician packets changed. See `CHATBOT_DETAIL_CHALLENGE.md` for baseline,
+  fingerprint and limits. Scores are regressions, NOT clinical accuracy.
+  Next: context-aware follow-ups on an existing assessment, with bilingual tests
+  and researched non-diagnostic wording. Independent language and specialist
+  review remain open. Preserve test doctors/accounts and consumed live approvals.
 
 - On 2026-10-09, multi-turn chatbot robustness added a separate, balanced
   18-conversation / 48-turn challenge for corrections, conflicts and language

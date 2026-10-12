@@ -2,11 +2,12 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import challenge from '../backend/data/chat_language_challenge_v1.json' with { type: 'json' }
 import multiturn from '../backend/data/chat_multiturn_challenge_v1.json' with { type: 'json' }
+import details from '../backend/data/chat_detail_challenge_v1.json' with { type: 'json' }
 import { fallbackOrthopedicReply, sendMessageToAPI } from '../src/services/chatEngine.js'
-import { laterality, generalEmergency, detailConflicts } from '../src/services/chatText.js'
+import { laterality, generalEmergency, detailConflicts, deniedOnset, hasSeparateDetails } from '../src/services/chatText.js'
 import { analyzeOrthopedicSymptoms } from '../src/services/orthopedicKnowledge.js'
 
-for (const cohort of [...challenge.cohorts, ...multiturn.cohorts]) {
+for (const cohort of [...challenge.cohorts, ...multiturn.cohorts, ...details.cohorts]) {
   for (const example of cohort.cases) {
     test(`${cohort.input_language} challenge: ${example.name}`, () => {
       let state = null
@@ -28,6 +29,54 @@ for (const cohort of [...challenge.cohorts, ...multiturn.cohorts]) {
     })
   }
 }
+
+test('onset denial is scoped and preserves separately affirmed details', () => {
+  for (const message of ['not today', 'hindi kahapon', 'not one month ago', 'hindi apat na araw']) {
+    assert.equal(deniedOnset(message), true)
+  }
+  for (const message of ['I cannot remember when it started', 'Hindi ko alam kung kailan nagsimula', 'not painful today']) {
+    assert.equal(deniedOnset(message), false)
+  }
+  const initial = fallbackOrthopedicReply('My left elbow hurts 4/10 for one month').newState
+  const corrected = fallbackOrthopedicReply('Correction: four days, not one month', initial).newState
+  assert.equal(corrected.duration, 'days')
+  assert.equal(corrected.severity, 'moderate')
+})
+
+test('mixed body focus is bounded, supports language changes, and never invents pain', () => {
+  const message = 'My left knee hurts 2/10 for four days; right shoulder pain 6/10 for a month'
+  assert.equal(hasSeparateDetails(message), true)
+  assert.equal(hasSeparateDetails('same 4/10 and 4 / 10 for four days'), false)
+  let result = fallbackOrthopedicReply(message)
+  const initial = result.newState
+  assert.equal(initial.focus_required, true)
+  result = fallbackOrthopedicReply('Reply in Filipino please', initial)
+  assert.equal(result.newState.focus_required, true)
+  assert.equal(result.newState.focus_clarifications, undefined)
+  assert.equal(result.newState.original_message, initial.original_message)
+  result = fallbackOrthopedicReply('Knee', result.newState)
+  assert.equal(result.newState.stage, 'ASK_SYMPTOMS')
+  assert.equal(result.newState.severity, undefined)
+  assert.equal(result.newState.duration, undefined)
+  assert.equal(result.newState.focus_required, undefined)
+  assert.deepEqual(result.newState.affected_body_parts, ['knee'])
+  result = fallbackOrthopedicReply('not sure', initial)
+  assert.equal(result.newState.focus_clarifications, 1)
+  const malformed = fallbackOrthopedicReply('not sure', { ...initial, focus_clarifications: true }).newState
+  assert.equal(malformed.focus_clarifications, 1)
+  assert.equal(malformed.focus_required, true)
+  result = fallbackOrthopedicReply('not sure', result.newState)
+  assert.equal(result.newState.focus_required, undefined)
+  assert.equal(result.newState.original_message, undefined)
+})
+
+test('body focus cannot hide emergency wording or reuse a completed safety screen', () => {
+  const result = fallbackOrthopedicReply('My left knee hurts 2/10 for four days; right shoulder pain 6/10 for a month')
+  assert.equal(fallbackOrthopedicReply('I cannot breathe', result.newState).isEmergency, true)
+  assert.equal(fallbackOrthopedicReply('My left knee hurts 2/10; right shoulder pain 6/10. I cannot breathe').isEmergency, true)
+  const selected = fallbackOrthopedicReply('My wrist is numb 4/10 for four days', { ...result.newState, safety_screened: 'nerve' })
+  assert.equal(selected.newState.stage, 'ASK_SAFETY')
+})
 
 test('conflicts are bounded alternatives, not sequential updates or denied scores', () => {
   assert.deepEqual(detailConflicts('2/10, not 6/10'), { severity: false, duration: false })

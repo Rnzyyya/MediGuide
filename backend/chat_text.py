@@ -42,7 +42,28 @@ def general_emergency(text):
 
 
 def assessment_text(text):
-    return re.sub(RULES["assessment_details"]["denied_score"], " ", affirmed_text(text))
+    details = RULES["assessment_details"]
+    value = re.sub(details["denied_score"], " ", affirmed_text(text))
+    return re.sub(rf"{details['detail_denial_prefix']}{details['duration_value']}\b", " ", value)
+
+
+def denied_onset(text):
+    details = RULES["assessment_details"]
+    return bool(re.search(rf"{details['detail_denial_prefix']}{details['duration_value']}\b", affirmed_text(text)))
+
+
+def has_separate_details(text):
+    details = RULES["assessment_details"]
+    value = assessment_text(text)
+    for field in ("severity", "duration"):
+        values = {re.sub(r"\s+", "", match[0]) for match in re.finditer(rf"\b{details[f'{field}_value']}\b", value)}
+        if len(values) > 1:
+            return True
+    side_text = re.sub(details["non_anatomical_side"], "", value)
+    side_text = re.sub(rf"{details['detail_denial_prefix']}{details['side_value']}\b", "", side_text)
+    sides = {"left" if match[0].startswith(("left", "kaliwa")) else "right"
+             for match in re.finditer(rf"\b{details['side_value']}\b", side_text)}
+    return len(sides) > 1
 
 
 def detail_conflicts(text):

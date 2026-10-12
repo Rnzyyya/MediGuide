@@ -17,7 +17,30 @@ export function generalEmergency(text) {
 }
 
 export function assessmentText(text) {
-  return affirmedText(text).replace(new RegExp(rules.assessment_details.denied_score, 'g'), ' ')
+  const details = rules.assessment_details
+  return affirmedText(text)
+    .replace(new RegExp(details.denied_score, 'g'), ' ')
+    .replace(new RegExp(`${details.detail_denial_prefix}${details.duration_value}\\b`, 'g'), ' ')
+}
+
+export function deniedOnset(text) {
+  const details = rules.assessment_details
+  return new RegExp(`${details.detail_denial_prefix}${details.duration_value}\\b`).test(affirmedText(text))
+}
+
+export function hasSeparateDetails(text) {
+  const details = rules.assessment_details
+  const value = assessmentText(text)
+  for (const field of ['severity', 'duration']) {
+    const values = [...value.matchAll(new RegExp(`\\b${details[`${field}_value`]}\\b`, 'g'))]
+      .map((match) => match[0].replace(/\s+/g, ''))
+    if (new Set(values).size > 1) return true
+  }
+  const sideText = value.replace(new RegExp(details.non_anatomical_side, 'g'), '')
+    .replace(new RegExp(`${details.detail_denial_prefix}${details.side_value}\\b`, 'g'), '')
+  const sides = [...sideText.matchAll(new RegExp(`\\b${details.side_value}\\b`, 'g'))]
+    .map((match) => /^(left|kaliwa)/.test(match[0]) ? 'left' : 'right')
+  return new Set(sides).size > 1
 }
 
 export function detailConflicts(text) {

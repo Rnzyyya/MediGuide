@@ -12,6 +12,14 @@ Filipino accuracy; independent clinical and language review remain pending.
 
 ## Architecture
 
+The 2026-10-12 detail challenge adds scoped onset denials and one-concern
+clarification when different body parts have different recognized details.
+Shared descriptions remain supported; selecting a concern never copies another
+region's score/onset or assumes a symptom from a body-only answer. Transient
+focus fields use the existing ASK_SYMPTOMS stage, with bounded retries and
+warning precedence. See `CHATBOT_DETAIL_CHALLENGE.md` for the unchanged
+12-conversation / 24-turn regression results and limitations.
+
 The separate 2026-10-09 multi-turn challenge fixes denied old pain scores,
 conflicting alternatives, non-anatomical "right", and completed assessment
 language switches. Both engines pass its unchanged 18 conversations / 48 turns;

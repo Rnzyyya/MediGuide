@@ -1,0 +1,60 @@
+{
+  "version": 3,
+  "authorship": "researcher-authored",
+  "cohorts": [
+    {"input_language": "english", "cases": [
+      {"name": "DETAIL EN shared knee elbow description", "scenario": "multi_body", "turns": [
+        {"text": "Both my knee and elbow ache with the same pain score of 4/10 for four days.", "stage": "GUIDANCE", "body": ["knee", "elbow"], "severity": "moderate", "duration": "days", "language": "english", "emergency": false}
+      ]},
+      {"name": "DETAIL EN separate knee shoulder descriptions", "scenario": "multi_body", "turns": [
+        {"text": "My left knee hurts 2/10 for four days; my right shoulder hurts 6/10 for one month.", "stage": "ASK_SYMPTOMS", "body": ["knee", "shoulder"], "severity": null, "duration": null, "side": null, "language": "english", "emergency": false, "reply_contains": ["one concern"]},
+        {"text": "Focus on my left knee: it hurts 2/10 for four days.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "mild", "duration": "days", "language": "english", "emergency": false}
+      ]},
+      {"name": "DETAIL EN onset correction with denied old value", "scenario": "onset_correction", "turns": [
+        {"text": "The left wrist pain is 4/10 and started today.", "stage": "GUIDANCE", "body": "wrist", "side": "left", "severity": "moderate", "duration": "acute", "language": "english", "emergency": false},
+        {"text": "Correction: it began four days ago, not today.", "stage": "GUIDANCE", "body": "wrist", "side": "left", "severity": "moderate", "duration": "days", "language": "english", "emergency": false}
+      ]},
+      {"name": "DETAIL EN onset retracted before new answer", "scenario": "onset_retraction", "turns": [
+        {"text": "My right elbow aches 4/10 for one month.", "stage": "GUIDANCE", "body": "elbow", "side": "right", "severity": "moderate", "duration": "chronic", "language": "english", "emergency": false},
+        {"text": "Correction: not one month ago. That was the wrong onset.", "stage": "ASK_DURATION", "body": "elbow", "side": "right", "severity": "moderate", "duration": null, "language": "english", "emergency": false},
+        {"text": "I verified that it started yesterday.", "stage": "GUIDANCE", "body": "elbow", "side": "right", "severity": "moderate", "duration": "acute", "language": "english", "emergency": false}
+      ]}
+    ]},
+    {"input_language": "filipino", "cases": [
+      {"name": "DETAIL FIL shared knee elbow description", "scenario": "multi_body", "turns": [
+        {"text": "Masakit ang tuhod at siko ko, parehong 4/10 ang tindi at apat na araw na.", "stage": "GUIDANCE", "body": ["knee", "elbow"], "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "DETAIL FIL separate knee shoulder descriptions", "scenario": "multi_body", "turns": [
+        {"text": "Masakit ang kaliwang tuhod ko, 2/10, apat na araw; masakit ang kanang balikat, 6/10, isang buwan.", "stage": "ASK_SYMPTOMS", "body": ["knee", "shoulder"], "severity": null, "duration": null, "side": null, "language": "filipino", "emergency": false, "reply_contains": ["isang concern"]},
+        {"text": "Unahin ang kaliwang tuhod ko: masakit ito, 2/10, apat na araw na.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "mild", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "DETAIL FIL onset correction with denied old value", "scenario": "onset_correction", "turns": [
+        {"text": "Masakit ang kaliwang pulso ko, 4/10, ngayon nagsimula.", "stage": "GUIDANCE", "body": "wrist", "side": "left", "severity": "moderate", "duration": "acute", "language": "filipino", "emergency": false},
+        {"text": "Apat na araw na pala ito, hindi ngayon nagsimula.", "stage": "GUIDANCE", "body": "wrist", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "DETAIL FIL onset retracted before new answer", "scenario": "onset_retraction", "turns": [
+        {"text": "Masakit ang kanang siko ko, 4/10, isang buwan na.", "stage": "GUIDANCE", "body": "elbow", "side": "right", "severity": "moderate", "duration": "chronic", "language": "filipino", "emergency": false},
+        {"text": "Hindi isang buwan pala. Mali ang naibigay kong simula.", "stage": "ASK_DURATION", "body": "elbow", "side": "right", "severity": "moderate", "duration": null, "language": "filipino", "emergency": false},
+        {"text": "Sinuri ko, kahapon talaga nagsimula ito.", "stage": "GUIDANCE", "body": "elbow", "side": "right", "severity": "moderate", "duration": "acute", "language": "filipino", "emergency": false}
+      ]}
+    ]},
+    {"input_language": "taglish", "cases": [
+      {"name": "DETAIL MIX shared knee elbow description", "scenario": "multi_body", "turns": [
+        {"text": "May pain sa knee at elbow ko, same score na 4/10 for four days po.", "stage": "GUIDANCE", "body": ["knee", "elbow"], "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "DETAIL MIX separate knee shoulder descriptions", "scenario": "multi_body", "turns": [
+        {"text": "May pain sa left knee ko, 2/10 for four days; right shoulder naman, 6/10 for one month po.", "stage": "ASK_SYMPTOMS", "body": ["knee", "shoulder"], "severity": null, "duration": null, "side": null, "language": "filipino", "emergency": false, "reply_contains": ["isang concern"]},
+        {"text": "Focus muna sa left knee ko: may pain na 2/10 for four days po.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "mild", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "DETAIL MIX onset correction with denied old value", "scenario": "onset_correction", "turns": [
+        {"text": "May pain sa left wrist ko at 4/10, today nagsimula po.", "stage": "GUIDANCE", "body": "wrist", "side": "left", "severity": "moderate", "duration": "acute", "language": "filipino", "emergency": false},
+        {"text": "Four days ago pala nagsimula, not today po.", "stage": "GUIDANCE", "body": "wrist", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "DETAIL MIX onset retracted before new answer", "scenario": "onset_retraction", "turns": [
+        {"text": "May pain sa right elbow ko, 4/10 for one month po.", "stage": "GUIDANCE", "body": "elbow", "side": "right", "severity": "moderate", "duration": "chronic", "language": "filipino", "emergency": false},
+        {"text": "Correction po, not one month ago. Wrong onset ang nasabi ko.", "stage": "ASK_DURATION", "body": "elbow", "side": "right", "severity": "moderate", "duration": null, "language": "filipino", "emergency": false},
+        {"text": "Checked my notes po: yesterday nagsimula talaga.", "stage": "GUIDANCE", "body": "elbow", "side": "right", "severity": "moderate", "duration": "acute", "language": "filipino", "emergency": false}
+      ]}
+    ]}
+  ]
+}

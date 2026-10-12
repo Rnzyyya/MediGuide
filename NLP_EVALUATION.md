@@ -1,5 +1,25 @@
 # OrthoGuide NLP Evaluation
 
+## Body/onset checkpoint (2026-10-12)
+
+`CHATBOT_DETAIL_CHALLENGE.md` records 12 synthetic conversations / 24 turns
+balanced across English, Filipino and Taglish initial input. Both engines
+initially passed 1/4 conversations and 4/8 turns per cohort; after scoped detail
+and focus-state fixes, each passes 12/12 conversations / 24/24 turns on unchanged
+expectations. The first-run table, fingerprint, reproduction command and limits
+are recorded separately; the strict wrapper supports schema 3 while earlier
+fixtures remain intact. This now-used set is regression evidence, not unseen,
+independent, clinical or complete bilingual accuracy.
+
+325 focused frontend checks, 385 backend tests, build, the unchanged
+150-conversation / 250-turn development set, the 144-case NLP benchmark and
+both earlier language challenge sets pass. Local browser checks use only a
+synthetic delayed fixture; hosted deployment verification remains open.
+No clinical advice/triage thresholds or frozen clinician packets changed.
+The new set has no positive emergency examples, so its sensitivity is not
+estimable. Independent bilingual authors and clinician review remain necessary.
+Next: context-aware follow-up questions on completed assessments.
+
 ## Multi-turn challenge checkpoint (2026-10-09)
 
 `CHATBOT_MULTITURN_CHALLENGE.md` records 18 conversations / 48 turns balanced
