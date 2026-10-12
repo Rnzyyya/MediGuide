@@ -1,5 +1,5 @@
 import config from '../config.js'
-import { followupIntent, followupReply } from './chatFollowup.js'
+import { followupIntent, followupReply, followupRequest } from './chatFollowup.js'
 import {
   analyzeOrthopedicSymptoms,
   classifyDuration,
@@ -304,13 +304,35 @@ function focusQuestion(language, source, analysis) {
   }
 }
 
+function completedFollowup(topic, language, context, analysis) {
+  const screen = context.safety_screened
+  if (Object.hasOwn(SAFETY_SCREEN_COPY, screen)) {
+    if (['urgent', 'uncertain'].includes(context.safety_outcome)) {
+      return safetyScreenResult(screen, language, context, context.safety_outcome === 'uncertain')
+    }
+    if (context.safety_outcome !== 'clear') return safetyQuestion(screen, language, context)
+  }
+  context.display_label = analysis.primary.label
+  const categoryKey = { joint: 'joint_pain', muscle: 'muscle_strain', injury: 'swelling_injury', bone: 'bone_concern', spine: 'back_neck', nerve: 'nerve_concern' }[context.care_category] || analysis.primary.key
+  const selfCare = getAssessmentSelfCare(categoryKey, analysis.affectedParts.map((part) => part.key), analysis.normalized, language)
+  const uncertain = Boolean(context.severity_uncertain || context.duration_uncertain || !context.severity || !context.duration)
+  return {
+    botReply: followupReply(topic, language, affectedPartText(analysis, language), selfCare, getSeverityGuidance(context.severity, false, language).message, uncertain),
+    newState: { ...context, stage: 'GUIDANCE' },
+    showChips: language === 'filipino' ? ['Magpa-appointment', 'Impormasyon ng klinika', 'Bagong sintomas'] : ['Book appointment', 'Clinic info', 'Describe new symptoms'],
+    source: 'fallback',
+  }
+}
+
 export function fallbackOrthopedicReply(message, conversationState = null) {
   const preference = requestedLanguage(message)
   let source = preference ? { ...conversationState, preferred_language: preference } : (conversationState || {})
   const language = fallbackLanguage(message, source)
-  const clean = affirmedText(message)
-  const topic = followupIntent(message)
-  const conflicts = detailConflicts(message)
+  let clean = affirmedText(message)
+  let topic = followupIntent(message)
+  const requestParts = followupRequest(message)
+  let mixedTopic = null
+  let conflicts = detailConflicts(message)
   let original = String(source.original_message || source.originalMessage || '').slice(0, 2000)
   if (!original && Array.isArray(source.symptoms)) original = source.symptoms.filter((s) => typeof s === 'string').slice(0, 10).join(' ').slice(0, 2000)
   const originalBeforeMessage = original
@@ -343,9 +365,9 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   if (['joint', 'muscle', 'injury', 'bone', 'spine', 'nerve'].includes(source.care_category)) {
     context.care_category = source.care_category
   }
-  const current = analyzeOrthopedicSymptoms(clean)
+  let current = analyzeOrthopedicSymptoms(clean)
   const old = analyzeOrthopedicSymptoms(original)
-  const safetyText = original && (!['ASK_SYMPTOMS', 'GUIDANCE'].includes(context.stage) || (topic && context.stage === 'GUIDANCE')) ? `${original} ${clean}` : clean
+  const safetyText = original && (!['ASK_SYMPTOMS', 'GUIDANCE'].includes(context.stage) || (requestParts && context.stage === 'GUIDANCE')) ? `${original} ${clean}` : clean
   const safety = analyzeOrthopedicSymptoms(safetyText)
   if (safety.redFlags.length || safety.urgentFlags.length) {
     const result = legacyFallbackReply(safetyText, context)
@@ -356,6 +378,27 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
       'This may be a medical emergency. Call 911 or seek emergency care now. Do not wait for a clinic appointment or drive yourself. Ask someone nearby to help.',
       'Maaaring medical emergency ito. Tumawag sa 911 o humingi agad ng emergency care. Huwag maghintay ng clinic appointment o magmaneho. Humingi ng tulong sa taong malapit sa iyo.')
     return { ...result, showChips: safety.redFlags.length ? [] : result.showChips, isEmergency: safety.redFlags.length > 0, isUrgent: safety.urgentFlags.length > 0 }
+  }
+  if (requestParts?.facts) {
+    const facts = requestParts.facts
+    const factAnalysis = analyzeOrthopedicSymptoms(facts)
+    const shortAnswer = facts.trim().toLowerCase()
+    const pendingAnswer = (source.stage === 'ASK_SEVERITY' && (/^(10|[0-9])$/.test(shortAnswer) || Object.hasOwn(PAIN_SCORE_WORDS, shortAnswer)))
+      || (['ASK_SEVERITY', 'ASK_DURATION'].includes(source.stage) && includesAny(shortAnswer, UNCERTAIN_ANSWERS))
+    const hasUpdate = Boolean(factAnalysis.primary || factAnalysis.affectedParts.length
+      || classifySeverity(facts) || classifyDuration(facts) || deniedOnset(facts)
+      || laterality(facts) || retractSymptoms(original, facts) !== original
+      || pendingAnswer
+      || (source.stage === 'ASK_SAFETY' && safetyAnswer(facts)))
+    if (hasUpdate) {
+      // Safety used the whole input above; only facts update the assessment.
+      mixedTopic = requestParts.topic
+      message = facts
+      clean = affirmedText(facts)
+      topic = null
+      current = factAnalysis
+      conflicts = detailConflicts(facts)
+    }
   }
   if (includesAny(message, [
     'start over', 'reset', 'new conversation', 'new symptoms',
@@ -386,16 +429,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
     }
   }
   if (topic && source.stage === 'GUIDANCE' && old.primary && old.affectedParts.length) {
-    context.display_label = old.primary.label
-    const categoryKey = { joint: 'joint_pain', muscle: 'muscle_strain', injury: 'swelling_injury', bone: 'bone_concern', spine: 'back_neck', nerve: 'nerve_concern' }[context.care_category] || old.primary.key
-    const selfCare = getAssessmentSelfCare(categoryKey, old.affectedParts.map((part) => part.key), old.normalized, language)
-    const uncertain = Boolean(context.severity_uncertain || context.duration_uncertain || !context.severity || !context.duration)
-    return {
-      botReply: followupReply(topic, language, affectedPartText(old, language), selfCare, getSeverityGuidance(context.severity, false, language).message, uncertain),
-      newState: context,
-      showChips: language === 'filipino' ? ['Magpa-appointment', 'Impormasyon ng klinika', 'Bagong sintomas'] : ['Book appointment', 'Clinic info', 'Describe new symptoms'],
-      source: 'fallback',
-    }
+    return completedFollowup(topic, language, context, old)
   }
   if (includesAny(message, [...APPOINTMENT_PHRASES, ...NAVIGATION_PHRASES, 'impormasyon ng klinika'])
       || (!current.primary && includesAny(message, GREETING_PHRASES)
@@ -628,6 +662,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   }
   const safetyScreen = safetyScreenFor(context, analysis)
   if (safetyScreen) return safetyQuestion(safetyScreen, language, context, acknowledgment)
+  if (mixedTopic) return completedFollowup(mixedTopic, language, context, analysis)
   if (context.severity_uncertain || context.duration_uncertain) return {
     botReply: acknowledgment + knownDetailSummary(context, language) + pickFallback(language,
       'Some details are uncertain, so I cannot reliably assess the urgency. Please contact a healthcare professional for assessment. Seek immediate help for severe or rapidly worsening symptoms, sudden weakness, or breathing difficulty. You can add or correct details here. This is not a diagnosis.',

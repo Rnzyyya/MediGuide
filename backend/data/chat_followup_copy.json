@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "review_status": "researcher-authored; independent language and clinical review pending",
   "sources": [
     "https://www.nhs.uk/symptoms/knee-pain/",
@@ -7,9 +7,9 @@
     "https://www.nhs.uk/conditions/sprains-and-strains/"
   ],
   "patterns": {
-    "self_care": "^(?:please )?(?:what can i do(?: for (?:the pain|it|this))?|how can i manage (?:this|the pain)|how can i help (?:it|this)|ano ang (?:maaari|pwede) kong gawin(?: para (?:dito|sa sakit))?|ano (?:ang )?pwedeng gawin)(?: po| please)?[.!?]*$",
-    "avoid": "^(?:please )?(?:what should i avoid|what activities should i avoid|can i exercise|ano ang (?:dapat kong|kailangan kong) iwasan|ano (?:ang )?bawal gawin|pwede ba akong mag exercise)(?: po| please)?[.!?]*$",
-    "seek_care": "^(?:please )?(?:when should i (?:see a doctor|seek care|get medical help|book an appointment)|do i need to see a doctor|kailan (?:ako )?dapat (?:magpatingin|magpa appointment)|kailangan ko bang magpatingin)(?: po| please)?[.!?]*$"
+    "self_care": "^(?:please[, ]+|could you (?:please )?tell me )?(?:what can i do(?: for (?:the pain|it|this))?|how (?:can|should) i (?:manage (?:this|the pain)|help (?:it|this)|look after (?:it|this)|care for (?:it|this))|ano(?: po)?(?: ang)? (?:maaari|pwede|puwede) kong gawin(?: para (?:dito|sa sakit))?|ano (?:ang )?pwedeng gawin|paano ko (?:aalagaan|maaalagaan) ito)(?: (?:now|for now|at the moment|ngayon|sa ngayon|muna))?(?: po| please)?[.!?]*$",
+    "avoid": "^(?:please[, ]+|could you (?:please )?tell me )?(?:what should i avoid|what activities should i avoid|what (?:activities )?i should avoid|can i exercise|ano(?: po)? ang (?:dapat kong|kailangan kong) iwasan|aling mga aktibidad ang dapat kong iwasan|ano (?:ang )?bawal gawin|pwede ba akong mag exercise)(?: (?:now|for now|ngayon|sa ngayon|muna))?(?: po| please)?[.!?]*$",
+    "seek_care": "^(?:please[, ]+|could you (?:please )?tell me )?(?:when should i (?:see a doctor|seek care|get medical help|book an appointment)|do i need to see a doctor|should i get (?:this|it) checked(?: by a doctor)?|kailan (?:ako )?dapat (?:magpatingin|magpa appointment)|kailangan ko bang magpatingin)(?: (?:now|for now|ngayon|sa ngayon|muna))?(?: po| please)?[.!?]*$"
   },
   "english": {
     "heading": "About the symptoms you described in your {body}:",

@@ -14,6 +14,25 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-12, broader polite English/Filipino/Taglish questions and bounded
+  mixed fact/question requests now work in both chatbot engines. Facts update
+  the normal assessment once; full-input warning checks occur before splitting.
+  Question-only "now/ngayon" preserves onset. Pending scores, uncertainty and
+  safety answers remain usable; clear completion returns GUIDANCE. Urgent or
+  uncertain outcomes cannot become routine advice. An 18-conversation / 39-turn
+  challenge initially passed 2/6 conversations and 9/13 turns per cohort in both
+  engines; it now passes 18/18 and 39/39 on unchanged expectations. Warning cases
+  already passed at baseline. 361 focused frontend checks, 395 backend tests,
+  production build, unchanged 150/150 conversations / 250/250 turns and earlier
+  language suites pass. Local synthetic browser checks cover English/Taglish
+  corrected-score follow-ups; hosted smoke remains pending. No hosted records,
+  accounts, schema, clinical copy/thresholds or frozen review packets changed.
+  Baseline, fingerprint and limits: `CHATBOT_MIXED_FOLLOWUPS.md`. Scores are
+  software regressions, not clinical or overall bilingual accuracy.
+  Next: multiple follow-up questions and explicit body-part references without
+  mixing concerns. Independent bilingual/clinical review remains open. Preserve
+  all test accounts and consumed live approvals.
+
 - On 2026-10-12, completed-assessment follow-ups now answer bounded self-care,
   avoidance and care-timing questions using existing concern/body-specific
   advice and priority copy. They preserve corrected context without appending

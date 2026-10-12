@@ -4,13 +4,14 @@ import challenge from '../backend/data/chat_language_challenge_v1.json' with { t
 import multiturn from '../backend/data/chat_multiturn_challenge_v1.json' with { type: 'json' }
 import details from '../backend/data/chat_detail_challenge_v1.json' with { type: 'json' }
 import followups from '../backend/data/chat_followup_challenge_v1.json' with { type: 'json' }
+import mixedFollowups from '../backend/data/chat_mixed_followup_challenge_v1.json' with { type: 'json' }
 import { fallbackOrthopedicReply, sendMessageToAPI } from '../src/services/chatEngine.js'
 import { laterality, generalEmergency, detailConflicts, deniedOnset, hasSeparateDetails } from '../src/services/chatText.js'
 import { analyzeOrthopedicSymptoms } from '../src/services/orthopedicKnowledge.js'
-import { followupIntent, followupReply } from '../src/services/chatFollowup.js'
+import { followupIntent, followupReply, followupRequest } from '../src/services/chatFollowup.js'
 import { createChatFeedbackContext } from '../src/services/chatFeedback.js'
 
-for (const cohort of [...challenge.cohorts, ...multiturn.cohorts, ...details.cohorts, ...followups.cohorts]) {
+for (const cohort of [...challenge.cohorts, ...multiturn.cohorts, ...details.cohorts, ...followups.cohorts, ...mixedFollowups.cohorts]) {
   for (const example of cohort.cases) {
     test(`${cohort.input_language} challenge: ${example.name}`, () => {
       let state = null
@@ -32,6 +33,84 @@ for (const cohort of [...challenge.cohorts, ...multiturn.cohorts, ...details.coh
     })
   }
 }
+
+test('mixed question parser keeps decimal facts and rejects ambiguous or oversized requests', () => {
+  for (const text of ['Pain is 4.5/10. What can I do?', 'What can I do? Pain is 4.5/10.']) {
+    assert.deepEqual(followupRequest(text), { topic: 'self_care', question: 'What can I do', facts: 'Pain is 4.5/10' })
+  }
+  for (const text of ['What can I do? What should I avoid? Pain is 4/10', `${'x'.repeat(2000)}. What can I do?`, `${'Fact. '.repeat(8)}What can I do?`]) {
+    assert.equal(followupRequest(text), null, text)
+  }
+  assert.equal(followupIntent(`${' '.repeat(2001)}What can I do?`), null)
+})
+
+test('mixed detail answers complete only when missing details are supplied, without mutating source', () => {
+  const initial = fallbackOrthopedicReply('My left knee hurts').newState
+  const saved = structuredClone(initial)
+  for (const answer of ['4', 'four', 'apat']) {
+    const short = fallbackOrthopedicReply(`${answer}. What can I do?`, initial)
+    assert.equal(short.newState.stage, 'ASK_DURATION')
+    assert.equal(short.newState.severity, 'moderate')
+    assert.doesNotMatch(short.newState.original_message, /What can I do/)
+  }
+  const score = fallbackOrthopedicReply('4/10. What can I do?', initial)
+  assert.equal(score.newState.stage, 'ASK_DURATION')
+  assert.equal(score.newState.severity, 'moderate')
+  assert.deepEqual(initial, saved)
+  const result = fallbackOrthopedicReply('Six days. What should I avoid?', score.newState)
+  assert.equal(result.newState.stage, 'GUIDANCE')
+  assert.equal(result.newState.duration, 'days')
+  assert.equal(result.newState.side, 'left')
+  assert.doesNotMatch(result.newState.original_message, /What can I do|What should I avoid/)
+  assert.match(result.botReply, /Reduce running/)
+  assert.equal(createChatFeedbackContext(result.newState, 'fallback', result.botReply), null)
+  const uncertain = fallbackOrthopedicReply("I'm not sure. What should I avoid?", score.newState)
+  assert.equal(uncertain.newState.stage, 'GUIDANCE')
+  assert.equal(uncertain.newState.duration_uncertain, true)
+  assert.match(uncertain.botReply, /still uncertain/)
+  assert.doesNotMatch(uncertain.botReply, /Reduce running/)
+})
+
+test('mixed safety answers retain warning outcomes and clear answers finish guidance', () => {
+  const pending = fallbackOrthopedicReply('My knee is swollen 4/10 for six days').newState
+  for (const [answer, outcome] of [['Yes', 'urgent'], ["I'm not sure", 'uncertain'], ['No', 'clear']]) {
+    const result = fallbackOrthopedicReply(`${answer}. What can I do?`, pending)
+    assert.equal(result.newState.stage, 'GUIDANCE')
+    assert.equal(result.newState.safety_outcome, outcome)
+    if (outcome === 'clear') assert.match(result.botReply, /Reduce load on the swollen joint/)
+    else {
+      assert.match(result.botReply, /today/)
+      assert.doesNotMatch(result.botReply, /Reduce load on the swollen joint/)
+      const changed = fallbackOrthopedicReply('Pain is 2/10. What should I avoid?', result.newState)
+      assert.equal(changed.newState.safety_outcome, outcome)
+      assert.match(changed.botReply, /today/)
+    }
+  }
+  const spine = fallbackOrthopedicReply('My back hurts 4/10 for six days').newState
+  assert.equal(fallbackOrthopedicReply('Yes. What can I do?', spine).isEmergency, true)
+})
+
+test('mixed follow-up preserves the raw warning pairing bound instead of rechecking shortened facts', () => {
+  const question = 'Could you please tell me what activities I should avoid' + ' '.repeat(60)
+  const text = `May sakit sa dibdib. ${question}? nahihirapan akong huminga`
+  const request = followupRequest(text)
+  assert.ok(request)
+  assert.equal(generalEmergency(text), false)
+  assert.equal(generalEmergency(request.facts), true)
+  assert.notEqual(fallbackOrthopedicReply(text).isEmergency, true)
+  assert.notEqual(fallbackOrthopedicReply('What can I do? Walang sakit sa dibdib at hindi ako hirap huminga').isEmergency, true)
+  assert.equal(fallbackOrthopedicReply('What can I do? Walang sakit sa dibdib. I cannot breathe').isEmergency, true)
+})
+
+test('mixed emergency follow-up bypasses the API before facts are extracted', async () => {
+  const saved = globalThis.fetch
+  let calls = 0
+  globalThis.fetch = async () => { calls++; throw new Error('must not send') }
+  try {
+    assert.equal((await sendMessageToAPI('What can I do? I cannot breathe')).isEmergency, true)
+    assert.equal(calls, 0)
+  } finally { globalThis.fetch = saved }
+})
 
 test('follow-up routing is bounded and preserves new facts, booking commands and scope', () => {
   assert.equal(followupIntent('When should I book an appointment?'), 'seek_care')

@@ -21,10 +21,12 @@ an explicit activity-clearance limitation; seeking care uses existing priority
 and assessment criteria. Body labels and dynamic items are HTML-escaped. No
 patient text or question is appended to the symptom description, and corrected
 severity/duration/side remain intact. Follow-ups omit the final-assessment
-feedback marker, so they do not produce another feedback form. A mixed question
-with a new symptom or instruction does not match a full-string question pattern
-and stays in the existing symptom/safety pipeline. Phrase coverage is bounded,
-not general natural-language question answering.
+feedback marker, so they do not produce another feedback form. The subsequent
+mixed-message task separates exactly one recognized question from known facts,
+updates the assessment once and prioritizes safety/missing details before its
+answer. See `CHATBOT_MIXED_FOLLOWUPS.md`. Unrecognized mixtures remain in the
+existing symptom/safety pipeline. Phrase coverage is bounded, not general
+natural-language question answering.
 
 ## Sources and safety
 

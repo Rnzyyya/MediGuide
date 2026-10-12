@@ -7,7 +7,7 @@ from evaluate_language_challenge import DEFAULT_CASES, audit_development_overlap
 from chat_text import general_emergency, laterality, detail_conflicts, denied_onset, has_separate_details
 from nlp_engine import mediguide_nlp
 from app import process_message
-from chat_followup import followup_intent, followup_reply
+from chat_followup import followup_intent, followup_reply, followup_request
 
 
 class LanguageChallengeTests(unittest.TestCase):
@@ -29,6 +29,84 @@ class LanguageChallengeTests(unittest.TestCase):
 
     def test_challenge_has_no_normalized_exact_development_overlap(self):
         self.assertEqual(audit_development_overlap(self.payload)["normalized_exact_matches"], [])
+
+    def test_mixed_followup_challenge_both_engines_and_frozen_labels(self):
+        payload = json.loads(DEFAULT_CASES.with_name("chat_mixed_followup_challenge_v1.json").read_text(encoding="utf-8"))
+        before = copy.deepcopy(payload)
+        self.assertEqual(audit_development_overlap(payload)["normalized_exact_matches"], [])
+        report = evaluate_challenge(payload)
+        self.assertEqual(report["challenge_sha256"], "c77756ba906ec2bd09f4c70cf66d794d940c2957f9eb78d613c6d62afa696cc7")
+        for cohorts in report["engines"].values():
+            for result in cohorts.values():
+                self.assertEqual(result["passed_conversations"], 6)
+                self.assertEqual(result["passed_turns"], 13)
+                self.assertEqual(result["failures"], [])
+        self.assertEqual(payload, before)
+        for version in (1, 2, 3, 4, True):
+            payload["version"] = version
+            with self.assertRaises(ValueError):
+                validate_challenge(payload)
+
+    def test_mixed_parser_bounds_ambiguity_and_decimal_facts(self):
+        for text in ("Pain is 4.5/10. What can I do?", "What can I do? Pain is 4.5/10."):
+            self.assertEqual(followup_request(text), {"topic": "self_care", "question": "What can I do", "facts": "Pain is 4.5/10"})
+        for text in ("What can I do? What should I avoid? Pain is 4/10", "x" * 2000 + ". What can I do?",
+                     "Fact. " * 8 + "What can I do?"):
+            self.assertIsNone(followup_request(text))
+        self.assertIsNone(followup_intent(" " * 2001 + "What can I do?"))
+
+    def test_mixed_detail_answers_complete_without_mutation_or_question_contamination(self):
+        initial = process_message("My left knee hurts", None)["state"]
+        saved = copy.deepcopy(initial)
+        for answer in ("4", "four", "apat"):
+            short = process_message(f"{answer}. What can I do?", initial)
+            self.assertEqual(short["state"]["stage"], "ASK_DURATION")
+            self.assertEqual(short["state"]["severity"], "moderate")
+            self.assertNotIn("What can I do", short["state"]["original_message"])
+        score = process_message("4/10. What can I do?", initial)
+        self.assertEqual(score["state"]["stage"], "ASK_DURATION")
+        self.assertEqual(score["state"]["severity"], "moderate")
+        self.assertEqual(initial, saved)
+        result = process_message("Six days. What should I avoid?", score["state"])
+        self.assertEqual(result["state"]["stage"], "GUIDANCE")
+        self.assertEqual(result["state"]["duration"], "days")
+        self.assertEqual(result["state"]["side"], "left")
+        self.assertNotRegex(result["state"]["original_message"], "What can I do|What should I avoid")
+        self.assertIn("Reduce running", result["reply"])
+        self.assertNotIn("chat-assessment-summary", result["reply"])
+        uncertain = process_message("I'm not sure. What should I avoid?", score["state"])
+        self.assertEqual(uncertain["state"]["stage"], "GUIDANCE")
+        self.assertTrue(uncertain["state"]["duration_uncertain"])
+        self.assertIn("still uncertain", uncertain["reply"])
+        self.assertNotIn("Reduce running", uncertain["reply"])
+
+    def test_mixed_safety_answers_keep_outcome_and_complete_clear_guidance(self):
+        pending = process_message("My knee is swollen 4/10 for six days", None)["state"]
+        for answer, outcome in (("Yes", "urgent"), ("I'm not sure", "uncertain"), ("No", "clear")):
+            result = process_message(f"{answer}. What can I do?", pending)
+            self.assertEqual(result["state"]["stage"], "GUIDANCE")
+            self.assertEqual(result["state"]["safety_outcome"], outcome)
+            if outcome == "clear":
+                self.assertIn("Reduce load on the swollen joint", result["reply"])
+            else:
+                self.assertIn("today", result["reply"])
+                self.assertNotIn("Reduce load on the swollen joint", result["reply"])
+                changed = process_message("Pain is 2/10. What should I avoid?", result["state"])
+                self.assertEqual(changed["state"]["safety_outcome"], outcome)
+                self.assertIn("today", changed["reply"])
+        spine = process_message("My back hurts 4/10 for six days", None)["state"]
+        self.assertTrue(process_message("Yes. What can I do?", spine)["is_emergency"])
+
+    def test_mixed_warning_uses_original_pairing_bound_not_shortened_facts(self):
+        question = "Could you please tell me what activities I should avoid" + " " * 60
+        text = f"May sakit sa dibdib. {question}? nahihirapan akong huminga"
+        request = followup_request(text)
+        self.assertIsNotNone(request)
+        self.assertFalse(general_emergency(text))
+        self.assertTrue(general_emergency(request["facts"]))
+        self.assertFalse(process_message(text, None).get("is_emergency", False))
+        self.assertFalse(process_message("What can I do? Walang sakit sa dibdib at hindi ako hirap huminga", None).get("is_emergency", False))
+        self.assertTrue(process_message("What can I do? Walang sakit sa dibdib. I cannot breathe", None)["is_emergency"])
 
     def test_followup_challenge_both_engines_and_frozen_labels(self):
         payload = json.loads(DEFAULT_CASES.with_name("chat_followup_challenge_v1.json").read_text(encoding="utf-8"))

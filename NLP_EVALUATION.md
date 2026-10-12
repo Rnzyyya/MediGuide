@@ -1,5 +1,23 @@
 # OrthoGuide NLP Evaluation
 
+## Mixed follow-up checkpoint (2026-10-12)
+
+`CHATBOT_MIXED_FOLLOWUPS.md` records 18 synthetic conversations / 39 turns,
+balanced across initial English/Filipino/Taglish input. Each cohort initially
+passed 2/6 conversations / 9/13 turns in both engines; each now passes 6/6 and
+13/13 on unchanged labels. Both warning cases per cohort passed at baseline.
+Schema 5 adds these scenarios without altering earlier fixtures. This now-used
+set is regression evidence, not unseen, independent or clinical accuracy.
+
+361 focused frontend checks, 395 backend tests, build and unchanged
+150-conversation / 250-turn development evaluation pass. Guards cover raw
+warning precedence, preserved pairing bounds, pending answers, source mutation,
+parser bounds and question-free complaint state. Local browser checks use a
+synthetic delayed fixture; hosted smoke remains pending. Clinical copy/thresholds
+and frozen packets are untouched. The three positive emergency turns are too
+few to support real-world sensitivity claims. Next: multiple questions and
+explicit body references. Independent bilingual/clinical review remains open.
+
 ## Follow-up checkpoint (2026-10-12)
 
 `CHATBOT_FOLLOWUPS.md` records nine synthetic conversations / 21 turns covering

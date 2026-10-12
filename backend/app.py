@@ -33,8 +33,8 @@ from chat_text import (
     requested_language,
     retract_symptoms,
 )
-from chat_conversation import prepare_state
-from chat_followup import followup_intent, followup_reply
+from chat_conversation import PAIN_SCORE_WORDS, UNCERTAIN_ANSWER, prepare_state
+from chat_followup import followup_intent, followup_reply, followup_request
 from booking_idempotency import (
     BookingRetryError, enabled as booking_idempotency_enabled,
     prepare_receipt, lock_and_find_receipt, save_receipt,
@@ -4753,6 +4753,28 @@ def focus_question(language, source, parts):
     }
 
 
+def completed_followup(topic, language, context):
+    screen = context.get("safety_screened")
+    outcome = context.get("safety_outcome")
+    if screen in SAFETY_SCREEN_COPY:
+        if outcome in {"urgent", "uncertain"}:
+            return safety_screen_result(screen, language, context, uncertain=outcome == "uncertain")
+        if outcome != "clear":
+            return safety_question(screen, language, context)
+    uncertain = (context.get("severity_uncertain") or context.get("duration_uncertain")
+                 or not context.get("severity") or not context.get("duration"))
+    original = context.get("original_message", "")
+    care = mediguide_nlp.guidance_for(context["care_category"], language,
+                                    context["affected_body_parts"], original)
+    urgency = mediguide_nlp.determine_urgency(context["care_category"], original,
+                                           context.get("severity", "severe"))
+    body = ", ".join(FILIPINO_BODY_PART_LABELS.get(part, part) if language == "filipino" else part
+                     for part in context["affected_body_parts"])
+    return {"reply": followup_reply(topic, language, body, care,
+                                    CHAT_PRIORITY_COPY["backend"][urgency][language]["message"], uncertain),
+            "state": {**context, "stage": "GUIDANCE"}, "chips": next_step_chips(language)}
+
+
 def process_message(message, state):
     source = state if isinstance(state, dict) else {}
     preference = requested_language(message)
@@ -4761,12 +4783,14 @@ def process_message(message, state):
     language = language_for(message, source)
     clean = affirmed_text(message)
     topic = followup_intent(message)
+    request_parts = followup_request(message)
+    mixed_topic = None
     previous = source.get("original_message", source.get("originalMessage", ""))
     previous = previous[:2000] if isinstance(previous, str) else ""
     combined = f"{previous} {clean}"
     warning = mediguide_nlp.check_emergency(clean)
     if not warning and (source.get("stage") not in {None, "ASK_SYMPTOMS", "GUIDANCE"}
-                        or (topic and source.get("stage") == "GUIDANCE")):
+                        or (request_parts and source.get("stage") == "GUIDANCE")):
         warning = mediguide_nlp.check_emergency(combined)
     if warning:
         # Safety is evaluated before greetings, booking intents, and every follow-up.
@@ -4782,6 +4806,30 @@ def process_message(message, state):
         response["is_emergency"] = warning in {"EMERGENCY", "MENTAL_HEALTH_CRISIS"}
         return response
 
+    if request_parts and request_parts["facts"]:
+        facts = request_parts["facts"]
+        normalized_facts = mediguide_nlp._normalize_for_model(affirmed_text(facts))
+        short_answer = facts.strip().casefold()
+        pending_answer = (
+            source.get("stage") == "ASK_SEVERITY"
+            and (re.fullmatch(r"10|[0-9]", short_answer) or short_answer in PAIN_SCORE_WORDS)
+        ) or (source.get("stage") in {"ASK_SEVERITY", "ASK_DURATION"} and UNCERTAIN_ANSWER.search(short_answer))
+        has_update = bool(
+            mediguide_nlp.has_orthopedic_signal(normalized_facts)
+            or mediguide_nlp.extract_body_parts(normalized_facts)
+            or detect_severity(facts) or detect_duration(facts) != "unknown"
+            or denied_onset(facts) or laterality(facts)
+            or retract_symptoms(previous, facts) != previous
+            or pending_answer
+            or (source.get("stage") == "ASK_SAFETY" and safety_answer(facts) is not None)
+        )
+        if has_update:
+            # Safety used the whole input above; only facts update the assessment.
+            mixed_topic = request_parts["topic"]
+            message = facts
+            clean = affirmed_text(facts)
+            topic = None
+
     if (topic or preference) and source.get("stage") == "GUIDANCE":
         context, result = prepare_state("", source, mediguide_nlp, detect_severity, detect_duration)
         context["language"] = language
@@ -4794,17 +4842,7 @@ def process_message(message, state):
                 if outcome != "clear" and topic:
                     return safety_question(screen, language, context)
         if topic and result and context.get("affected_body_parts"):
-            uncertain = (context.get("severity_uncertain") or context.get("duration_uncertain")
-                         or not context.get("severity") or not context.get("duration"))
-            care = mediguide_nlp.guidance_for(context["care_category"], language,
-                                             context["affected_body_parts"], previous)
-            urgency = mediguide_nlp.determine_urgency(context["care_category"], previous,
-                                                     context.get("severity", "severe"))
-            body = ", ".join(FILIPINO_BODY_PART_LABELS.get(part, part) if language == "filipino" else part
-                             for part in context["affected_body_parts"])
-            return {"reply": followup_reply(topic, language, body, care,
-                                            CHAT_PRIORITY_COPY["backend"][urgency][language]["message"], uncertain),
-                    "state": context, "chips": next_step_chips(language)}
+            return completed_followup(topic, language, context)
 
     if is_reset(message) or is_navigation(message) or is_appointment_request(message) or is_goodbye(message):
         return _process_message_legacy(message, source)
@@ -4972,6 +5010,8 @@ def process_message(message, state):
     screen = safety_screen_for(context)
     if screen:
         return safety_question(screen, language, context, acknowledgment)
+    if mixed_topic:
+        return completed_followup(mixed_topic, language, context)
     if context.get("severity_uncertain") or context.get("duration_uncertain"):
         known_details = []
         if context.get("severity") and not context.get("severity_uncertain"):

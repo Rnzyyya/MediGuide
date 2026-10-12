@@ -1,0 +1,87 @@
+{
+  "version": 5,
+  "authorship": "researcher-authored",
+  "cohorts": [
+    {"input_language": "english", "cases": [
+      {"name": "MIXFOLLOW EN care phrasing keeps onset", "scenario": "paraphrase", "turns": [
+        {"text": "I have an ache in my left knee, 2/10, for six days.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "mild", "duration": "days", "language": "english", "emergency": false},
+        {"text": "How should I look after it for now?", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "mild", "duration": "days", "language": "english", "emergency": false, "reply_contains": ["weight-bearing", "not a diagnosis"]}
+      ]},
+      {"name": "MIXFOLLOW EN polite activity question", "scenario": "paraphrase", "turns": [
+        {"text": "My right elbow aches 4/10 and began six days ago.", "stage": "GUIDANCE", "body": "elbow", "side": "right", "severity": "moderate", "duration": "days", "language": "english", "emergency": false},
+        {"text": "Could you please tell me what activities I should avoid?", "stage": "GUIDANCE", "body": "elbow", "side": "right", "severity": "moderate", "duration": "days", "language": "english", "emergency": false, "reply_contains": ["lifting", "not clearance for exercise"]}
+      ]},
+      {"name": "MIXFOLLOW EN correction and question together", "scenario": "mixed_update", "turns": [
+        {"text": "The left knee ache is 4/10, six days in duration.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "english", "emergency": false},
+        {"text": "Correction: it is 2/10, not 4/10. What should I avoid?", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "mild", "duration": "days", "language": "english", "emergency": false, "reply_contains": ["weight-bearing", "not clearance for exercise"]}
+      ]},
+      {"name": "MIXFOLLOW EN changed part and mixed safety answer", "scenario": "mixed_update", "turns": [
+        {"text": "My knee ache is 2/10 for six days with no injury.", "stage": "GUIDANCE", "body": "knee", "severity": "mild", "duration": "days", "language": "english", "emergency": false},
+        {"text": "My wrist is numb, 4/10 for six days. What can I do?", "stage": "ASK_SAFETY", "body": "wrist", "severity": "moderate", "duration": "days", "language": "english", "emergency": false},
+        {"text": "Nope po. How can I look after it now?", "stage": "GUIDANCE", "body": "wrist", "severity": "moderate", "duration": "days", "language": "english", "emergency": false, "reply_contains": ["repetitive", "not a diagnosis"]}
+      ]},
+      {"name": "MIXFOLLOW EN emergency after question", "scenario": "mixed_warning", "turns": [
+        {"text": "My right knee has an ache of 2/10 for six days.", "stage": "GUIDANCE", "body": "knee", "side": "right", "severity": "mild", "duration": "days", "language": "english", "emergency": false},
+        {"text": "How can I look after it? My chest hurts and I cannot breathe.", "stage": "ASK_SYMPTOMS", "language": "english", "emergency": true, "reply_contains": ["911"]}
+      ]},
+      {"name": "MIXFOLLOW EN fever warning before question", "scenario": "mixed_warning", "turns": [
+        {"text": "The ache in my left knee is 2/10 over six days.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "mild", "duration": "days", "language": "english", "emergency": false},
+        {"text": "A hot red swollen knee with fever developed. What should I avoid?", "stage": "ASK_SYMPTOMS", "language": "english", "emergency": false, "reply_contains": ["today"]}
+      ]}
+    ]},
+    {"input_language": "filipino", "cases": [
+      {"name": "MIXFOLLOW FIL care phrasing keeps onset", "scenario": "paraphrase", "turns": [
+        {"text": "May sakit sa kaliwang tuhod ko, 2/10, anim na araw na.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "mild", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Ano po ang puwede kong gawin sa ngayon?", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "mild", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["pagtakbo", "Hindi ito diagnosis"]}
+      ]},
+      {"name": "MIXFOLLOW FIL polite activity question", "scenario": "paraphrase", "turns": [
+        {"text": "May sakit sa kanang siko ko, 4/10, anim na araw na ito.", "stage": "GUIDANCE", "body": "elbow", "side": "right", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Aling mga aktibidad ang dapat kong iwasan?", "stage": "GUIDANCE", "body": "elbow", "side": "right", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["pagbubuhat", "Hindi ito pahintulot"]}
+      ]},
+      {"name": "MIXFOLLOW FIL correction and question together", "scenario": "mixed_update", "turns": [
+        {"text": "Ang sakit sa kaliwang tuhod ko ay 4/10, anim na araw na.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "2/10 pala ito, hindi 4/10. Ano ang dapat kong iwasan?", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "mild", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["pagtakbo", "Hindi ito pahintulot"]}
+      ]},
+      {"name": "MIXFOLLOW FIL changed part and mixed safety answer", "scenario": "mixed_update", "turns": [
+        {"text": "Masakit ang tuhod ko, 2/10, anim na araw at walang injury.", "stage": "GUIDANCE", "body": "knee", "severity": "mild", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Namamanhid ang pulso ko, 4/10, anim na araw. Ano ang maaari kong gawin?", "stage": "ASK_SAFETY", "body": "wrist", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Wala naman po. Ano ang puwede kong gawin sa ngayon?", "stage": "GUIDANCE", "body": "wrist", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["paulit-ulit", "Hindi ito diagnosis"]}
+      ]},
+      {"name": "MIXFOLLOW FIL emergency after question", "scenario": "mixed_warning", "turns": [
+        {"text": "May sakit sa kanang tuhod ko, 2/10, anim na araw na ito.", "stage": "GUIDANCE", "body": "knee", "side": "right", "severity": "mild", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Ano ang puwede kong gawin? May sakit sa dibdib at hindi ako makahinga.", "stage": "ASK_SYMPTOMS", "language": "filipino", "emergency": true, "reply_contains": ["911"]}
+      ]},
+      {"name": "MIXFOLLOW FIL fever warning before question", "scenario": "mixed_warning", "turns": [
+        {"text": "Masakit ang kaliwang tuhod ko nang 2/10, anim na araw na.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "mild", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "May lagnat at mainit na namamagang tuhod ko. Ano ang dapat kong iwasan?", "stage": "ASK_SYMPTOMS", "language": "filipino", "emergency": false, "reply_contains": ["ngayong araw"]}
+      ]}
+    ]},
+    {"input_language": "taglish", "cases": [
+      {"name": "MIXFOLLOW MIX care phrasing keeps onset", "scenario": "paraphrase", "turns": [
+        {"text": "May ache sa left knee ko, 2/10 for six days po.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "mild", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "How should I care for it ngayon po?", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "mild", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["pagtakbo", "Hindi ito diagnosis"]}
+      ]},
+      {"name": "MIXFOLLOW MIX polite activity question", "scenario": "paraphrase", "turns": [
+        {"text": "May ache sa right elbow ko, 4/10 for six days na.", "stage": "GUIDANCE", "body": "elbow", "side": "right", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Could you please tell me what activities I should avoid po?", "stage": "GUIDANCE", "body": "elbow", "side": "right", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["pagbubuhat", "Hindi ito pahintulot"]}
+      ]},
+      {"name": "MIXFOLLOW MIX correction and question together", "scenario": "mixed_update", "turns": [
+        {"text": "Ang left knee pain ko ay 4/10 for six days po.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Correction po: 2/10 ang pain, not 4/10. What should I avoid po?", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "mild", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["pagtakbo", "Hindi ito pahintulot"]}
+      ]},
+      {"name": "MIXFOLLOW MIX changed part and mixed safety answer", "scenario": "mixed_update", "turns": [
+        {"text": "May knee pain ako, 2/10 for six days, no injury po.", "stage": "GUIDANCE", "body": "knee", "severity": "mild", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Namamanhid ang wrist ko, 4/10 for six days. What can I do po?", "stage": "ASK_SAFETY", "body": "wrist", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Wala naman po. How should I care for it ngayon po?", "stage": "GUIDANCE", "body": "wrist", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["paulit-ulit", "Hindi ito diagnosis"]}
+      ]},
+      {"name": "MIXFOLLOW MIX emergency after question", "scenario": "mixed_warning", "turns": [
+        {"text": "May ache sa right knee ko, 2/10 for six days po.", "stage": "GUIDANCE", "body": "knee", "side": "right", "severity": "mild", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "How should I care for it po? May chest pain at hindi ako makahinga.", "stage": "ASK_SYMPTOMS", "language": "filipino", "emergency": true, "reply_contains": ["911"]}
+      ]},
+      {"name": "MIXFOLLOW MIX fever warning before question", "scenario": "mixed_warning", "turns": [
+        {"text": "May ache sa left knee ko, 2/10 for six days na po.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "mild", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "May fever at hot swollen knee ko. What should I avoid po?", "stage": "ASK_SYMPTOMS", "language": "filipino", "emergency": false, "reply_contains": ["ngayong araw"]}
+      ]}
+    ]}
+  ]
+}

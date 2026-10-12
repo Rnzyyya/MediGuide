@@ -5,8 +5,23 @@ const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
 }[char]))
 
 export function followupIntent(message) {
+  if (String(message || '').length > 2000) return null
   const value = String(message || '').toLowerCase().trim().replace(/\s+/g, ' ')
   return Object.entries(copy.patterns).find(([, pattern]) => new RegExp(pattern).test(value))?.[0] || null
+}
+
+export function followupRequest(message) {
+  const value = String(message || '').trim()
+  if (value.length > 2000) return null
+  const topic = followupIntent(value)
+  if (topic) return { topic, question: value, facts: '' }
+  // Periods inside decimal scores are not sentence boundaries.
+  const clauses = value.split(/[!?;]+|\.(?=\s|$)/).map((part) => part.trim()).filter(Boolean)
+  if (clauses.length < 2 || clauses.length > 8) return null
+  const questions = clauses.map((question, index) => ({ index, topic: followupIntent(question) })).filter((item) => item.topic)
+  if (questions.length !== 1) return null
+  const question = questions[0]
+  return { topic: question.topic, question: clauses[question.index], facts: clauses.filter((_, index) => index !== question.index).join('. ') }
 }
 
 export function followupReply(topic, language, body, selfCare, priority, uncertain = false) {
