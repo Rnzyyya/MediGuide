@@ -1,5 +1,21 @@
 # OrthoGuide NLP Evaluation
 
+## Question-scope checkpoint (2026-10-12)
+
+`CHATBOT_QUESTION_SCOPE.md` records nine synthetic conversations / 21 turns for
+multiple questions, explicit body references and warning precedence. Original
+labels/first-run reports remain intact. A separate v2 changes one overly specific
+"clinic" keyword per cohort to accept the existing persistence/worsening priority
+copy; both engines pass 9/9 and 21/21 on v2. Do not portray this as an unchanged-
+label improvement or clinical accuracy. The original post-fix backend still fails
+that keyword, as documented. Other guards assert complete existing priority copy.
+
+400 backend tests, 374 focused frontend checks, build, unchanged 150/150
+development conversations / 250/250 turns and the existing 144-case NLP benchmark
+pass. Hosted smoke and independent bilingual/clinical review remain open.
+No clinical advice/triage thresholds or frozen packets changed. Next: informal,
+unpunctuated mixed messages and ambiguity handling, using a fresh baseline.
+
 ## Mixed follow-up checkpoint (2026-10-12)
 
 `CHATBOT_MIXED_FOLLOWUPS.md` records 18 synthetic conversations / 39 turns,

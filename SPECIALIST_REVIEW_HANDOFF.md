@@ -40,6 +40,11 @@ limitations in `backend/data/chat_followup_copy.json`. A future versioned Phase 
 packet must include these answers and retained-screening responses. They are not
 covered by old packets or approvals. Do not edit the frozen packet to add them.
 
+The later question-scope task also introduces a bilingual clarification prompt
+for unknown/mismatched body references and combines existing follow-up answers.
+Include these presentations in a future versioned review; language/usability
+review remains pending. Existing packets and approvals must not be overwritten.
+
 ## Coordinator Archive
 
 Keep these items in protected study records outside the public repository:

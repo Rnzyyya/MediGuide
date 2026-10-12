@@ -34,7 +34,7 @@ from chat_text import (
     retract_symptoms,
 )
 from chat_conversation import PAIN_SCORE_WORDS, UNCERTAIN_ANSWER, prepare_state
-from chat_followup import followup_intent, followup_reply, followup_request
+from chat_followup import followup_intent, followup_reply, followup_request, reference_mismatch_reply
 from booking_idempotency import (
     BookingRetryError, enabled as booking_idempotency_enabled,
     prepare_receipt, lock_and_find_receipt, save_receipt,
@@ -4753,7 +4753,7 @@ def focus_question(language, source, parts):
     }
 
 
-def completed_followup(topic, language, context):
+def completed_followup(topic, language, context, references=()):
     screen = context.get("safety_screened")
     outcome = context.get("safety_outcome")
     if screen in SAFETY_SCREEN_COPY:
@@ -4761,6 +4761,13 @@ def completed_followup(topic, language, context):
             return safety_screen_result(screen, language, context, uncertain=outcome == "uncertain")
         if outcome != "clear":
             return safety_question(screen, language, context)
+    for reference in references:
+        parts = mediguide_nlp.extract_body_parts(mediguide_nlp._normalize_for_model(reference))
+        side = laterality(reference)
+        if (len(parts) != 1 or parts != context.get("affected_body_parts")
+                or (side and side != context.get("side"))):
+            return {"reply": reference_mismatch_reply(language), "state": {**context, "stage": "GUIDANCE"},
+                    "chips": next_step_chips(language)}
     uncertain = (context.get("severity_uncertain") or context.get("duration_uncertain")
                  or not context.get("severity") or not context.get("duration"))
     original = context.get("original_message", "")
@@ -4784,6 +4791,8 @@ def process_message(message, state):
     clean = affirmed_text(message)
     topic = followup_intent(message)
     request_parts = followup_request(message)
+    if request_parts and not request_parts["facts"]:
+        topic = request_parts["topic"]
     mixed_topic = None
     previous = source.get("original_message", source.get("originalMessage", ""))
     previous = previous[:2000] if isinstance(previous, str) else ""
@@ -4842,7 +4851,11 @@ def process_message(message, state):
                 if outcome != "clear" and topic:
                     return safety_question(screen, language, context)
         if topic and result and context.get("affected_body_parts"):
-            return completed_followup(topic, language, context)
+            return completed_followup(topic, language, context, request_parts.get("references", ()))
+
+    if request_parts and not request_parts["facts"]:
+        message = ""
+        clean = ""
 
     if is_reset(message) or is_navigation(message) or is_appointment_request(message) or is_goodbye(message):
         return _process_message_legacy(message, source)
@@ -5011,7 +5024,7 @@ def process_message(message, state):
     if screen:
         return safety_question(screen, language, context, acknowledgment)
     if mixed_topic:
-        return completed_followup(mixed_topic, language, context)
+        return completed_followup(mixed_topic, language, context, request_parts.get("references", ()))
     if context.get("severity_uncertain") or context.get("duration_uncertain"):
         known_details = []
         if context.get("severity") and not context.get("severity_uncertain"):

@@ -1,0 +1,318 @@
+{
+  "version": 5,
+  "authorship": "researcher-authored",
+  "cohorts": [
+    {
+      "input_language": "english",
+      "cases": [
+        {
+          "name": "SCOPE EN multiple follow-ups",
+          "scenario": "paraphrase",
+          "turns": [
+            {
+              "text": "An ache in my left knee has lasted five days, rated 3/10.",
+              "stage": "GUIDANCE",
+              "body": "knee",
+              "side": "left",
+              "severity": "mild",
+              "duration": "days",
+              "language": "english",
+              "emergency": false
+            },
+            {
+              "text": "What can I do for now? What should I avoid? When should I seek care?",
+              "stage": "GUIDANCE",
+              "body": "knee",
+              "side": "left",
+              "severity": "mild",
+              "duration": "days",
+              "language": "english",
+              "emergency": false,
+              "reply_contains": [
+                "weight-bearing",
+                "not clearance for exercise",
+                "persist"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "SCOPE EN named matching and different part",
+          "scenario": "mixed_update",
+          "turns": [
+            {
+              "text": "There is pain in my right elbow, 3/10, for five days.",
+              "stage": "GUIDANCE",
+              "body": "elbow",
+              "side": "right",
+              "severity": "mild",
+              "duration": "days",
+              "language": "english",
+              "emergency": false
+            },
+            {
+              "text": "What should I avoid for my right elbow?",
+              "stage": "GUIDANCE",
+              "body": "elbow",
+              "side": "right",
+              "severity": "mild",
+              "duration": "days",
+              "language": "english",
+              "emergency": false,
+              "reply_contains": [
+                "lifting",
+                "not clearance for exercise"
+              ]
+            },
+            {
+              "text": "What can I do for my left knee?",
+              "stage": "GUIDANCE",
+              "body": "elbow",
+              "side": "right",
+              "severity": "mild",
+              "duration": "days",
+              "language": "english",
+              "emergency": false,
+              "reply_contains": [
+                "describe",
+                "separate concern"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "SCOPE EN warnings before several questions",
+          "scenario": "mixed_warning",
+          "turns": [
+            {
+              "text": "My knee has mild pain, 3/10, lasting five days without trauma.",
+              "stage": "GUIDANCE",
+              "body": "knee",
+              "severity": "mild",
+              "duration": "days",
+              "language": "english",
+              "emergency": false
+            },
+            {
+              "text": "What can I do? What should I avoid? I cannot breathe.",
+              "stage": "ASK_SYMPTOMS",
+              "language": "english",
+              "emergency": true,
+              "reply_contains": [
+                "911"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "input_language": "filipino",
+      "cases": [
+        {
+          "name": "SCOPE FIL multiple follow-ups",
+          "scenario": "paraphrase",
+          "turns": [
+            {
+              "text": "May pananakit sa kaliwang tuhod ko nang limang araw, 3/10.",
+              "stage": "GUIDANCE",
+              "body": "knee",
+              "side": "left",
+              "severity": "mild",
+              "duration": "days",
+              "language": "filipino",
+              "emergency": false
+            },
+            {
+              "text": "Ano ang puwede kong gawin sa ngayon? Ano ang dapat kong iwasan? Kailan dapat magpatingin?",
+              "stage": "GUIDANCE",
+              "body": "knee",
+              "side": "left",
+              "severity": "mild",
+              "duration": "days",
+              "language": "filipino",
+              "emergency": false,
+              "reply_contains": [
+                "pagtakbo",
+                "Hindi ito pahintulot",
+                "lumalala"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "SCOPE FIL named matching and different part",
+          "scenario": "mixed_update",
+          "turns": [
+            {
+              "text": "May pananakit sa kanang siko ko nang limang araw, 3/10.",
+              "stage": "GUIDANCE",
+              "body": "elbow",
+              "side": "right",
+              "severity": "mild",
+              "duration": "days",
+              "language": "filipino",
+              "emergency": false
+            },
+            {
+              "text": "Ano ang dapat kong iwasan sa kanang siko ko?",
+              "stage": "GUIDANCE",
+              "body": "elbow",
+              "side": "right",
+              "severity": "mild",
+              "duration": "days",
+              "language": "filipino",
+              "emergency": false,
+              "reply_contains": [
+                "pagbubuhat",
+                "Hindi ito pahintulot"
+              ]
+            },
+            {
+              "text": "Ano ang puwede kong gawin sa kaliwang tuhod ko?",
+              "stage": "GUIDANCE",
+              "body": "elbow",
+              "side": "right",
+              "severity": "mild",
+              "duration": "days",
+              "language": "filipino",
+              "emergency": false,
+              "reply_contains": [
+                "Ilarawan",
+                "hiwalay na concern"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "SCOPE FIL warnings before several questions",
+          "scenario": "mixed_warning",
+          "turns": [
+            {
+              "text": "May sakit sa tuhod ko nang limang araw, 3/10, walang injury.",
+              "stage": "GUIDANCE",
+              "body": "knee",
+              "severity": "mild",
+              "duration": "days",
+              "language": "filipino",
+              "emergency": false
+            },
+            {
+              "text": "Ano ang puwede kong gawin? Ano ang dapat kong iwasan? Hindi ako makahinga.",
+              "stage": "ASK_SYMPTOMS",
+              "language": "filipino",
+              "emergency": true,
+              "reply_contains": [
+                "911"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "input_language": "taglish",
+      "cases": [
+        {
+          "name": "SCOPE MIX multiple follow-ups",
+          "scenario": "paraphrase",
+          "turns": [
+            {
+              "text": "May ache sa left knee ko for five days, rated 3/10 po.",
+              "stage": "GUIDANCE",
+              "body": "knee",
+              "side": "left",
+              "severity": "mild",
+              "duration": "days",
+              "language": "filipino",
+              "emergency": false
+            },
+            {
+              "text": "What can I do ngayon po? What should I avoid po? When should I seek care po?",
+              "stage": "GUIDANCE",
+              "body": "knee",
+              "side": "left",
+              "severity": "mild",
+              "duration": "days",
+              "language": "filipino",
+              "emergency": false,
+              "reply_contains": [
+                "pagtakbo",
+                "Hindi ito pahintulot",
+                "lumalala"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "SCOPE MIX named matching and different part",
+          "scenario": "mixed_update",
+          "turns": [
+            {
+              "text": "May pain sa right elbow ko for five days, 3/10 po.",
+              "stage": "GUIDANCE",
+              "body": "elbow",
+              "side": "right",
+              "severity": "mild",
+              "duration": "days",
+              "language": "filipino",
+              "emergency": false
+            },
+            {
+              "text": "What should I avoid sa kanang siko ko?",
+              "stage": "GUIDANCE",
+              "body": "elbow",
+              "side": "right",
+              "severity": "mild",
+              "duration": "days",
+              "language": "filipino",
+              "emergency": false,
+              "reply_contains": [
+                "pagbubuhat",
+                "Hindi ito pahintulot"
+              ]
+            },
+            {
+              "text": "What can I do for my left knee po?",
+              "stage": "GUIDANCE",
+              "body": "elbow",
+              "side": "right",
+              "severity": "mild",
+              "duration": "days",
+              "language": "filipino",
+              "emergency": false,
+              "reply_contains": [
+                "Ilarawan",
+                "hiwalay na concern"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "SCOPE MIX warnings before several questions",
+          "scenario": "mixed_warning",
+          "turns": [
+            {
+              "text": "May knee pain ako for five days, 3/10, walang trauma po.",
+              "stage": "GUIDANCE",
+              "body": "knee",
+              "severity": "mild",
+              "duration": "days",
+              "language": "filipino",
+              "emergency": false
+            },
+            {
+              "text": "What can I do po? What should I avoid po? Hindi ako makahinga.",
+              "stage": "ASK_SYMPTOMS",
+              "language": "filipino",
+              "emergency": true,
+              "reply_contains": [
+                "911"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

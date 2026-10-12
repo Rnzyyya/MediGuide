@@ -8,6 +8,7 @@ from chat_text import general_emergency, laterality, detail_conflicts, denied_on
 from nlp_engine import mediguide_nlp
 from app import process_message
 from chat_followup import followup_intent, followup_reply, followup_request
+from app import CHAT_PRIORITY_COPY
 
 
 class LanguageChallengeTests(unittest.TestCase):
@@ -50,10 +51,74 @@ class LanguageChallengeTests(unittest.TestCase):
     def test_mixed_parser_bounds_ambiguity_and_decimal_facts(self):
         for text in ("Pain is 4.5/10. What can I do?", "What can I do? Pain is 4.5/10."):
             self.assertEqual(followup_request(text), {"topic": "self_care", "question": "What can I do", "facts": "Pain is 4.5/10"})
-        for text in ("What can I do? What should I avoid? Pain is 4/10", "x" * 2000 + ". What can I do?",
+        for text in ("What can I do? What should I avoid? When should I seek care? What can I do?", "x" * 2000 + ". What can I do?",
                      "Fact. " * 8 + "What can I do?"):
             self.assertIsNone(followup_request(text))
         self.assertIsNone(followup_intent(" " * 2001 + "What can I do?"))
+
+    def test_question_scope_v2_both_engines_with_explicit_expectation_correction(self):
+        original = json.loads(DEFAULT_CASES.with_name("chat_question_scope_challenge_v1.json").read_text(encoding="utf-8"))
+        payload = json.loads(DEFAULT_CASES.with_name("chat_question_scope_challenge_v2.json").read_text(encoding="utf-8"))
+        corrected = copy.deepcopy(original)
+        for cohort in corrected["cohorts"]:
+            cohort["cases"][0]["turns"][1]["reply_contains"][2] = "persist" if cohort["input_language"] == "english" else "lumalala"
+        self.assertEqual(payload, corrected)
+        self.assertEqual(audit_development_overlap(payload)["normalized_exact_matches"], [])
+        report = evaluate_challenge(payload)
+        self.assertEqual(report["challenge_sha256"], "8fd994fc9af749d375b1de229028abbd20495964ad383207456cfb46a01b63fe")
+        for cohorts in report["engines"].values():
+            for result in cohorts.values():
+                self.assertEqual(result["passed_conversations"], 3)
+                self.assertEqual(result["passed_turns"], 7)
+                self.assertEqual(result["failures"], [])
+
+    def test_multiple_questions_deduplicate_existing_priority_and_preserve_facts(self):
+        state = process_message("My left knee hurts 4/10 for five days", None)["state"]
+        saved = copy.deepcopy(state)
+        result = process_message("Correction: it is 2/10. What can I do? What should I avoid? When should I seek care?", state)
+        self.assertEqual(result["state"]["severity"], "mild")
+        self.assertEqual(result["state"]["duration"], "days")
+        self.assertNotRegex(result["state"]["original_message"], "What can I do|What should I avoid|When should I seek care")
+        self.assertIn(CHAT_PRIORITY_COPY["backend"]["LOW"]["english"]["message"], result["reply"])
+        self.assertLessEqual(result["reply"].count("<li>"), 6)
+        self.assertEqual(result["reply"].count("<em>"), 1)
+        self.assertNotIn("chat-assessment-summary", result["reply"])
+        self.assertEqual(state, saved)
+        self.assertEqual(followup_request("What can I do? What can I do?")["topic"], "self_care")
+
+    def test_body_reference_does_not_copy_details_to_another_part_or_side(self):
+        state = process_message("My right elbow hurts 3/10 for five days", None)["state"]
+        for question in ("What can I do for my left elbow?", "What should I avoid for my knee?",
+                         "What can I do for my right elbow? What should I avoid for my knee?"):
+            result = process_message(question, state)
+            self.assertIn("separate concern", result["reply"])
+            self.assertNotRegex(result["reply"], "Pause lifting|Reduce running")
+            for field in ("side", "severity", "duration", "original_message", "care_category", "affected_body_parts"):
+                self.assertEqual(result["state"][field], state[field])
+        unspecified = process_message("My knee hurts 3/10 for five days", None)["state"]
+        self.assertIn("separate concern", process_message("What can I do for my right knee?", unspecified)["reply"])
+        shared = process_message("My knee and elbow hurt 3/10 for five days", None)["state"]
+        self.assertIn("separate concern", process_message("What can I do for my knee?", shared)["reply"])
+
+    def test_qualified_questions_preserve_pending_details_and_urgent_outcome(self):
+        pending = process_message("My knee hurts", None)["state"]
+        result = process_message("What can I do for my knee? What should I avoid?", pending)
+        self.assertEqual(result["state"]["stage"], "ASK_SEVERITY")
+        self.assertNotIn("duration", result["state"])
+        self.assertEqual(result["state"]["original_message"], pending["original_message"])
+        screen = process_message("My knee is swollen 3/10 for five days", None)["state"]
+        urgent = process_message("Yes", screen)["state"]
+        kept = process_message("What can I do for my elbow? What should I avoid?", urgent)
+        self.assertEqual(kept["state"]["safety_outcome"], "urgent")
+        self.assertIn("assessment today", kept["reply"])
+        self.assertNotRegex(kept["reply"], "Reduce running|Pause lifting")
+        self.assertIsNone(followup_request("What can I do for a headache?"))
+
+    def test_pananakit_alias_preserves_denial_and_separate_warnings(self):
+        self.assertEqual(process_message("May pananakit sa tuhod ko, 3/10, limang araw na", None)["state"]["stage"], "GUIDANCE")
+        self.assertEqual(process_message("Walang pananakit sa tuhod ko", None)["state"]["stage"], "ASK_SYMPTOMS")
+        self.assertFalse(general_emergency("Walang pananakit sa dibdib at hindi ako hirap huminga"))
+        self.assertTrue(process_message("Walang pananakit sa tuhod. May pananakit sa dibdib at hirap huminga", None)["is_emergency"])
 
     def test_mixed_detail_answers_complete_without_mutation_or_question_contamination(self):
         initial = process_message("My left knee hurts", None)["state"]

@@ -19,20 +19,41 @@ def followup_request(message):
     value = str(message or "").strip()
     if len(value) > 2000:
         return None
-    topic = followup_intent(value)
-    if topic:
-        return {"topic": topic, "question": value, "facts": ""}
+    def question_details(clause):
+        topic = followup_intent(clause)
+        if topic:
+            return topic, None
+        match = re.fullmatch(COPY["body_reference"], " ".join(clause.lower().split()))
+        if match:
+            topic = followup_intent(match.group(1))
+            if topic:
+                return topic, match.group(2)
+        return None
+
+    direct = question_details(value)
+    if direct:
+        topic, reference = direct
+        return {"topic": topic, "question": value, "facts": "",
+                **({"references": [reference]} if reference else {})}
     # Periods inside decimal scores are not sentence boundaries.
     clauses = [part.strip() for part in re.split(r"[!?;]+|\.(?=\s|$)", value) if part.strip()]
     if not 2 <= len(clauses) <= 8:
         return None
-    questions = [(index, followup_intent(clause)) for index, clause in enumerate(clauses)]
-    questions = [(index, topic) for index, topic in questions if topic]
-    if len(questions) != 1:
+    questions = [(index, question_details(clause)) for index, clause in enumerate(clauses)]
+    questions = [(index, details) for index, details in questions if details]
+    if not 1 <= len(questions) <= 3:
         return None
-    index, topic = questions[0]
-    return {"topic": topic, "question": clauses[index],
-            "facts": ". ".join(clause for position, clause in enumerate(clauses) if position != index)}
+    indices = {index for index, _ in questions}
+    topics = list(dict.fromkeys(details[0] for _, details in questions))
+    references = list(dict.fromkeys(details[1] for _, details in questions if details[1]))
+    return {"topic": topics[0] if len(topics) == 1 else topics,
+            "question": "? ".join(clauses[index] for index, _ in questions),
+            "facts": ". ".join(clause for position, clause in enumerate(clauses) if position not in indices),
+            **({"references": references} if references else {})}
+
+
+def reference_mismatch_reply(language):
+    return f"<p>{html.escape(COPY[language]['reference_mismatch'])}</p>"
 
 
 def followup_reply(topic, language, body, self_care, priority, uncertain=False):
@@ -41,7 +62,9 @@ def followup_reply(topic, language, body, self_care, priority, uncertain=False):
     if uncertain:
         content = f"<p>{html.escape(copy['uncertain'])}</p>"
     else:
-        items = self_care[:3] if topic == "self_care" else (
-            [self_care[0], copy["activity_limit"]] if topic == "avoid" else [priority, self_care[-1]])
+        topics = topic if isinstance(topic, list) else [topic]
+        choices = {"self_care": self_care[:3], "avoid": [self_care[0], copy["activity_limit"]],
+                   "seek_care": [priority, self_care[-1]]}
+        items = list(dict.fromkeys(item for name in topics for item in choices[name]))[:6]
         content = "<ul>" + "".join(f"<li>{html.escape(item)}</li>" for item in items) + "</ul>"
     return f"<p><strong>{heading}</strong></p>{content}<p><em>{html.escape(copy['disclaimer'])}</em></p>"

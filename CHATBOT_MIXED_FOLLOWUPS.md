@@ -5,6 +5,10 @@ validation, diagnostic accuracy or complete bilingual understanding.
 
 ## Behavior
 
+Subsequent scope work supports up to three recognized question clauses and
+qualified body references. See `CHATBOT_QUESTION_SCOPE.md` for current behavior;
+the single-question description and results below record this earlier checkpoint.
+
 Both engines recognize more bounded English/Filipino/Taglish self-care, avoidance
 and care-timing questions, including polite wording. Question-only "for now"
 and "sa ngayon" no longer replace stored onset. Exactly one recognized question

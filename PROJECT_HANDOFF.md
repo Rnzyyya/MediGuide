@@ -14,6 +14,25 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-12, up to three recognized follow-up questions now share a bounded,
+  deduplicated answer. Explicit body/side references must match a single existing
+  assessment; unknown/mismatched references prompt clarification without copying
+  details. Warning and urgent/uncertain-screen precedence remain intact. The
+  shared pananakit->sakit alias preserves denials. A nine-conversation / 21-turn
+  original challenge initially passed 1/3 conversations per cohort in both engines;
+  English/Taglish turns passed 4/7 and Filipino 2/7. The original file is retained;
+  its current backend score is 2/3 and 6/7 because one keyword expectation per
+  cohort incorrectly demands "clinic" instead of accepting the existing "doctor"
+  priority message. A separately versioned correction passes 9/9 and 21/21 in
+  both engines; this is NOT an unchanged-label before/after comparison or clinical
+  accuracy. Provenance: `CHATBOT_QUESTION_SCOPE.md`. 400 backend tests, 374 focused
+  frontend checks, build, unchanged 150/150 conversations / 250/250 turns, existing
+  144-case NLP benchmark and earlier language suites pass. Local browser uses only
+  a delayed synthetic fixture. Hosted smoke and independent review remain open.
+  No hosted records/accounts, schema, clinical advice/thresholds or frozen packets
+  changed. Next: informal/unpunctuated mixed messages with a fresh balanced
+  baseline and ambiguity guards. Preserve test accounts and consumed approvals.
+
 - On 2026-10-12, broader polite English/Filipino/Taglish questions and bounded
   mixed fact/question requests now work in both chatbot engines. Facts update
   the normal assessment once; full-input warning checks occur before splitting.
