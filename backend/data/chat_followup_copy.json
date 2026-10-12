@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "review_status": "researcher-authored; independent language and clinical review pending",
+  "sources": [
+    "https://www.nhs.uk/symptoms/knee-pain/",
+    "https://www.nhs.uk/conditions/back-pain/",
+    "https://www.nhs.uk/conditions/sprains-and-strains/"
+  ],
+  "patterns": {
+    "self_care": "^(?:please )?(?:what can i do(?: for (?:the pain|it|this))?|how can i manage (?:this|the pain)|how can i help (?:it|this)|ano ang (?:maaari|pwede) kong gawin(?: para (?:dito|sa sakit))?|ano (?:ang )?pwedeng gawin)(?: po| please)?[.!?]*$",
+    "avoid": "^(?:please )?(?:what should i avoid|what activities should i avoid|can i exercise|ano ang (?:dapat kong|kailangan kong) iwasan|ano (?:ang )?bawal gawin|pwede ba akong mag exercise)(?: po| please)?[.!?]*$",
+    "seek_care": "^(?:please )?(?:when should i (?:see a doctor|seek care|get medical help|book an appointment)|do i need to see a doctor|kailan (?:ako )?dapat (?:magpatingin|magpa appointment)|kailangan ko bang magpatingin)(?: po| please)?[.!?]*$"
+  },
+  "english": {
+    "heading": "About the symptoms you described in your {body}:",
+    "activity_limit": "Do not force activity that increases symptoms. This answer is not clearance for exercise, work, or sport.",
+    "uncertain": "Some assessment details are still uncertain. I cannot suggest a personal activity plan; please contact a healthcare professional for assessment.",
+    "disclaimer": "This is general information, not a diagnosis or clearance to resume activity."
+  },
+  "filipino": {
+    "heading": "Tungkol sa mga sintomas na inilarawan mo sa {body}:",
+    "activity_limit": "Huwag pilitin ang aktibidad na nagpapalala ng sintomas. Hindi ito pahintulot para sa ehersisyo, trabaho, o sports.",
+    "uncertain": "May hindi pa tiyak na detalye sa assessment. Hindi ako makapagbibigay ng personal na plano sa aktibidad; makipag-ugnayan sa healthcare professional para masuri.",
+    "disclaimer": "Pangkalahatang impormasyon lamang. Hindi ito diagnosis o pahintulot na bumalik sa mabigat na gawain."
+  }
+}

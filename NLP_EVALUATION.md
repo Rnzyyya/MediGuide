@@ -1,5 +1,25 @@
 # OrthoGuide NLP Evaluation
 
+## Follow-up checkpoint (2026-10-12)
+
+`CHATBOT_FOLLOWUPS.md` records nine synthetic conversations / 21 turns covering
+self-care, activity avoidance and care-timing questions after an assessment.
+Each initial English/Filipino/Taglish cohort initially passed 0/3 conversations
+and 4/7 turns in both engines. After implementation, each passes 3/3 conversations
+and 7/7 turns on unchanged expectations. Schema 4 enables these scenarios; earlier
+fixture versions and labels remain unchanged. This now-used set is regression
+evidence, not independent linguistic/clinical validation or diagnostic accuracy.
+
+338 focused frontend checks, 390 backend tests, build, the unchanged
+150-conversation / 250-turn evaluation and earlier language challenge sets pass.
+Additional guards cover urgent/uncertain screening, language switching, legacy
+re-screening, new warnings, corrected context, feedback, scope and HTML escaping.
+The new set has no positive emergencies, so its recall is not estimable. New
+wrappers need separate review in a future versioned specialist packet; frozen
+clinician packets remain untouched. Local browser uses a synthetic delayed
+fixture; hosted smoke verification remains pending. Next: broader paraphrases
+and mixed follow-up/new-symptom questions.
+
 ## Body/onset checkpoint (2026-10-12)
 
 `CHATBOT_DETAIL_CHALLENGE.md` records 12 synthetic conversations / 24 turns

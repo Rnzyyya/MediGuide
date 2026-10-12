@@ -1,4 +1,5 @@
 import config from '../config.js'
+import { followupIntent, followupReply } from './chatFollowup.js'
 import {
   analyzeOrthopedicSymptoms,
   classifyDuration,
@@ -175,7 +176,7 @@ function safetyScreenResult(screen, language, state, uncertain = false) {
       'Because the warning signs are uncertain, please arrange prompt in-person assessment today. Go to an emergency room now if any listed warning sign is present or symptoms rapidly worsen. This is not a diagnosis.',
       'Dahil hindi tiyak ang mga babalang palatandaan, magpasuri nang personal ngayong araw. Pumunta agad sa emergency room kung mayroon sa mga nabanggit o mabilis lumalala ang sintomas. Hindi ito diagnosis.',
     ),
-    newState: nextState,
+    newState: { ...nextState, safety_outcome: 'uncertain' },
     showChips: language === 'filipino'
       ? ['Magpa-appointment', 'Bagong sintomas', 'Impormasyon ng klinika', 'Ulit']
       : ['Book appointment', 'Describe new symptoms', 'Clinic info', 'Start over'],
@@ -187,7 +188,7 @@ function safetyScreenResult(screen, language, state, uncertain = false) {
       'A hot or red swollen joint with fever or chills needs urgent in-person assessment today. Contact the clinic or go to an urgent-care or emergency facility, especially if symptoms worsen. This is not a diagnosis.',
       'Ang mainit o mapulang namamagang kasukasuan na may lagnat o panginginig ay kailangang masuri nang personal ngayong araw. Makipag-ugnayan sa clinic o pumunta sa urgent-care o emergency facility, lalo na kung lumalala. Hindi ito diagnosis.',
     ),
-    newState: nextState,
+    newState: { ...nextState, safety_outcome: 'urgent' },
     showChips: language === 'filipino'
       ? ['Magpa-appointment', 'Bagong sintomas', 'Impormasyon ng klinika', 'Ulit']
       : ['Book appointment', 'Describe new symptoms', 'Clinic info', 'Start over'],
@@ -308,6 +309,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   let source = preference ? { ...conversationState, preferred_language: preference } : (conversationState || {})
   const language = fallbackLanguage(message, source)
   const clean = affirmedText(message)
+  const topic = followupIntent(message)
   const conflicts = detailConflicts(message)
   let original = String(source.original_message || source.originalMessage || '').slice(0, 2000)
   if (!original && Array.isArray(source.symptoms)) original = source.symptoms.filter((s) => typeof s === 'string').slice(0, 10).join(' ').slice(0, 2000)
@@ -323,6 +325,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   for (const field of ['safety_screen', 'safety_screened']) {
     if (Object.hasOwn(SAFETY_SCREEN_COPY, source[field])) context[field] = source[field]
   }
+  if (['clear', 'urgent', 'uncertain'].includes(source.safety_outcome)) context.safety_outcome = source.safety_outcome
   for (const [key, values] of Object.entries({ severity: ['mild', 'moderate', 'severe'], duration: ['acute', 'days', 'chronic'], side: ['left', 'right', 'both'] })) {
     if (values.includes(source[key])) context[key] = source[key]
   }
@@ -342,7 +345,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   }
   const current = analyzeOrthopedicSymptoms(clean)
   const old = analyzeOrthopedicSymptoms(original)
-  const safetyText = original && !['ASK_SYMPTOMS', 'GUIDANCE'].includes(context.stage) ? `${original} ${clean}` : clean
+  const safetyText = original && (!['ASK_SYMPTOMS', 'GUIDANCE'].includes(context.stage) || (topic && context.stage === 'GUIDANCE')) ? `${original} ${clean}` : clean
   const safety = analyzeOrthopedicSymptoms(safetyText)
   if (safety.redFlags.length || safety.urgentFlags.length) {
     const result = legacyFallbackReply(safetyText, context)
@@ -370,6 +373,27 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
       showChips: language === 'filipino'
         ? ['Masakit ang tuhod', 'Masakit ang likod', 'Napilay', 'Masakit ang balikat']
         : ['Knee pain', 'Back pain', 'Twisted ankle', 'Shoulder pain'],
+      source: 'fallback',
+    }
+  }
+  if ((topic || preference) && source.stage === 'GUIDANCE' && old.primary && old.affectedParts.length) {
+    const screen = context.safety_screened
+    if (Object.hasOwn(SAFETY_SCREEN_COPY, screen)) {
+      if (['urgent', 'uncertain'].includes(context.safety_outcome)) {
+        return safetyScreenResult(screen, language, context, context.safety_outcome === 'uncertain')
+      }
+      if (context.safety_outcome !== 'clear' && topic) return safetyQuestion(screen, language, context)
+    }
+  }
+  if (topic && source.stage === 'GUIDANCE' && old.primary && old.affectedParts.length) {
+    context.display_label = old.primary.label
+    const categoryKey = { joint: 'joint_pain', muscle: 'muscle_strain', injury: 'swelling_injury', bone: 'bone_concern', spine: 'back_neck', nerve: 'nerve_concern' }[context.care_category] || old.primary.key
+    const selfCare = getAssessmentSelfCare(categoryKey, old.affectedParts.map((part) => part.key), old.normalized, language)
+    const uncertain = Boolean(context.severity_uncertain || context.duration_uncertain || !context.severity || !context.duration)
+    return {
+      botReply: followupReply(topic, language, affectedPartText(old, language), selfCare, getSeverityGuidance(context.severity, false, language).message, uncertain),
+      newState: context,
+      showChips: language === 'filipino' ? ['Magpa-appointment', 'Impormasyon ng klinika', 'Bagong sintomas'] : ['Book appointment', 'Clinic info', 'Describe new symptoms'],
       source: 'fallback',
     }
   }
@@ -405,6 +429,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
     if (answer === 'yes') return safetyScreenResult(screen, language, source)
     if (answer === 'no') {
       context.safety_screened = screen
+      context.safety_outcome = 'clear'
       delete context.safety_screen
       delete context.safety_clarifications
       safetyCleared = true
@@ -535,6 +560,9 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   context.care_category = { joint_pain: 'joint', muscle_strain: 'muscle', swelling_injury: 'injury', bone_concern: 'bone', back_neck: 'spine', nerve_concern: 'nerve' }[analysis.primary.key] || 'joint'
   context.symptoms = analysis.primary.matchedTerms
   context.display_label = analysis.primary.label
+  if (Object.hasOwn(SAFETY_SCREEN_COPY, context.safety_screened) && ['urgent', 'uncertain'].includes(context.safety_outcome)) {
+    return safetyScreenResult(context.safety_screened, language, context, context.safety_outcome === 'uncertain')
+  }
   const sideLabel = language === 'filipino' ? { left: 'kaliwa', right: 'kanan', both: 'magkabilang' }[context.side] : context.side
   const body = [sideLabel, affectedPartText(analysis, language)].filter(Boolean).join(' ')
   const acknowledgment = body ? pickFallback(language, `<strong>Affected body part:</strong> ${body}. `, `<strong>Apektadong bahagi:</strong> ${body}. `) : ''

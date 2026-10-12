@@ -1,0 +1,51 @@
+{
+  "version": 4,
+  "authorship": "researcher-authored",
+  "cohorts": [
+    {"input_language": "english", "cases": [
+      {"name": "FOLLOW EN knee activity question", "scenario": "avoid", "turns": [
+        {"text": "My left knee aches with a score of 4/10 for five days now.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "english", "emergency": false},
+        {"text": "What should I avoid?", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "english", "emergency": false, "reply_contains": ["weight-bearing", "not a diagnosis"]}
+      ]},
+      {"name": "FOLLOW EN screened back self care", "scenario": "self_care", "turns": [
+        {"text": "My low back aches 4/10 and started five days ago.", "stage": "ASK_SAFETY", "body": "low back", "severity": "moderate", "duration": "days", "language": "english", "emergency": false},
+        {"text": "Nope", "stage": "GUIDANCE", "body": "low back", "severity": "moderate", "duration": "days", "language": "english", "emergency": false},
+        {"text": "What can I do for the pain?", "stage": "GUIDANCE", "body": "low back", "severity": "moderate", "duration": "days", "language": "english", "emergency": false, "reply_contains": ["Stay gently active", "bed rest", "not a diagnosis"]}
+      ]},
+      {"name": "FOLLOW EN elbow care timing", "scenario": "seek_care", "turns": [
+        {"text": "The pain in my right elbow is 4/10 and has lasted five days.", "stage": "GUIDANCE", "body": "elbow", "side": "right", "severity": "moderate", "duration": "days", "language": "english", "emergency": false},
+        {"text": "When should I see a doctor?", "stage": "GUIDANCE", "body": "elbow", "side": "right", "severity": "moderate", "duration": "days", "language": "english", "emergency": false, "reply_contains": ["assessment", "persist", "not a diagnosis"]}
+      ]}
+    ]},
+    {"input_language": "filipino", "cases": [
+      {"name": "FOLLOW FIL knee activity question", "scenario": "avoid", "turns": [
+        {"text": "Masakit ang kaliwang tuhod ko, 4/10 ang tindi, limang araw na ito.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Ano ang dapat kong iwasan?", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["pagtakbo", "Hindi ito diagnosis"]}
+      ]},
+      {"name": "FOLLOW FIL screened back self care", "scenario": "self_care", "turns": [
+        {"text": "Masakit ang likod ko, 4/10 ang tindi at limang araw na.", "stage": "ASK_SAFETY", "body": "back", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Wala po", "stage": "GUIDANCE", "body": "back", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Ano ang maaari kong gawin para dito?", "stage": "GUIDANCE", "body": "back", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["banayad na aktibo", "kama", "Hindi ito diagnosis"]}
+      ]},
+      {"name": "FOLLOW FIL elbow care timing", "scenario": "seek_care", "turns": [
+        {"text": "Masakit ang kanang siko ko, 4/10, limang araw na ito.", "stage": "GUIDANCE", "body": "elbow", "side": "right", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Kailan ako dapat magpatingin?", "stage": "GUIDANCE", "body": "elbow", "side": "right", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["Magpasuri", "nagpapatuloy", "Hindi ito diagnosis"]}
+      ]}
+    ]},
+    {"input_language": "taglish", "cases": [
+      {"name": "FOLLOW MIX knee activity question", "scenario": "avoid", "turns": [
+        {"text": "May pain sa left knee ko, score 4/10 for five days po.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "What should I avoid po?", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["pagtakbo", "Hindi ito diagnosis"]}
+      ]},
+      {"name": "FOLLOW MIX screened back self care", "scenario": "self_care", "turns": [
+        {"text": "May pain sa low back ko, 4/10 for five days po.", "stage": "ASK_SAFETY", "body": "low back", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Wala po", "stage": "GUIDANCE", "body": "low back", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "What can I do for the pain po?", "stage": "GUIDANCE", "body": "low back", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["banayad na aktibo", "kama", "Hindi ito diagnosis"]}
+      ]},
+      {"name": "FOLLOW MIX elbow care timing", "scenario": "seek_care", "turns": [
+        {"text": "May pain sa right elbow ko, score 4/10 for five days na po.", "stage": "GUIDANCE", "body": "elbow", "side": "right", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "When should I see a doctor po?", "stage": "GUIDANCE", "body": "elbow", "side": "right", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["Magpasuri", "nagpapatuloy", "Hindi ito diagnosis"]}
+      ]}
+    ]}
+  ]
+}

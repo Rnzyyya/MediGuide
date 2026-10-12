@@ -46,6 +46,8 @@ def prepare_state(message, state, nlp, severity_detector, duration_detector):
     for field in ("safety_screen", "safety_screened"):
         if source.get(field) in safety_screens:
             state[field] = source[field]
+    if source.get("safety_outcome") in ("clear", "urgent", "uncertain"):
+        state["safety_outcome"] = source["safety_outcome"]
 
     text = affirmed_text(message)
     conflicts = detail_conflicts(message)
@@ -74,6 +76,7 @@ def prepare_state(message, state, nlp, severity_detector, duration_detector):
             state.pop("safety_screen", None)
             state.pop("safety_screened", None)
             state.pop("safety_clarifications", None)
+            state.pop("safety_outcome", None)
     elif text.strip() and (not original or not any(conflicts.values())):
         original = f"{original}. {text}".strip(". ")[-2000:]
 

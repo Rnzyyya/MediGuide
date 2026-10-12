@@ -34,6 +34,7 @@ from chat_text import (
     retract_symptoms,
 )
 from chat_conversation import prepare_state
+from chat_followup import followup_intent, followup_reply
 from booking_idempotency import (
     BookingRetryError, enabled as booking_idempotency_enabled,
     prepare_receipt, lock_and_find_receipt, save_receipt,
@@ -1092,6 +1093,7 @@ def safety_screen_result(screen, language, state, uncertain=False):
     next_state.pop("safety_screen", None)
     next_state.pop("safety_clarifications", None)
     if uncertain:
+        next_state["safety_outcome"] = "uncertain"
         return {
             "reply": pick(
                 language,
@@ -1102,6 +1104,7 @@ def safety_screen_result(screen, language, state, uncertain=False):
             "chips": next_step_chips(language),
         }
     if screen == "joint_infection":
+        next_state["safety_outcome"] = "urgent"
         return {
             "reply": pick(
                 language,
@@ -4757,11 +4760,13 @@ def process_message(message, state):
         source = {**source, "preferred_language": preference}
     language = language_for(message, source)
     clean = affirmed_text(message)
+    topic = followup_intent(message)
     previous = source.get("original_message", source.get("originalMessage", ""))
     previous = previous[:2000] if isinstance(previous, str) else ""
     combined = f"{previous} {clean}"
     warning = mediguide_nlp.check_emergency(clean)
-    if not warning and source.get("stage") not in {None, "ASK_SYMPTOMS", "GUIDANCE"}:
+    if not warning and (source.get("stage") not in {None, "ASK_SYMPTOMS", "GUIDANCE"}
+                        or (topic and source.get("stage") == "GUIDANCE")):
         warning = mediguide_nlp.check_emergency(combined)
     if warning:
         # Safety is evaluated before greetings, booking intents, and every follow-up.
@@ -4776,6 +4781,30 @@ def process_message(message, state):
         response = _process_message_legacy(combined, {**source, "language": language}, safety_only=True)
         response["is_emergency"] = warning in {"EMERGENCY", "MENTAL_HEALTH_CRISIS"}
         return response
+
+    if (topic or preference) and source.get("stage") == "GUIDANCE":
+        context, result = prepare_state("", source, mediguide_nlp, detect_severity, detect_duration)
+        context["language"] = language
+        if result and context.get("affected_body_parts"):
+            screen = context.get("safety_screened")
+            outcome = context.get("safety_outcome")
+            if screen in SAFETY_SCREEN_COPY:
+                if outcome in {"urgent", "uncertain"}:
+                    return safety_screen_result(screen, language, context, uncertain=outcome == "uncertain")
+                if outcome != "clear" and topic:
+                    return safety_question(screen, language, context)
+        if topic and result and context.get("affected_body_parts"):
+            uncertain = (context.get("severity_uncertain") or context.get("duration_uncertain")
+                         or not context.get("severity") or not context.get("duration"))
+            care = mediguide_nlp.guidance_for(context["care_category"], language,
+                                             context["affected_body_parts"], previous)
+            urgency = mediguide_nlp.determine_urgency(context["care_category"], previous,
+                                                     context.get("severity", "severe"))
+            body = ", ".join(FILIPINO_BODY_PART_LABELS.get(part, part) if language == "filipino" else part
+                             for part in context["affected_body_parts"])
+            return {"reply": followup_reply(topic, language, body, care,
+                                            CHAT_PRIORITY_COPY["backend"][urgency][language]["message"], uncertain),
+                    "state": context, "chips": next_step_chips(language)}
 
     if is_reset(message) or is_navigation(message) or is_appointment_request(message) or is_goodbye(message):
         return _process_message_legacy(message, source)
@@ -4816,7 +4845,7 @@ def process_message(message, state):
         if answer == "yes":
             return safety_screen_result(screen, language, source)
         if answer == "no":
-            source = {**source, "safety_screened": screen}
+            source = {**source, "safety_screened": screen, "safety_outcome": "clear"}
             source.pop("safety_screen", None)
             source.pop("safety_clarifications", None)
             state_message = ""
@@ -4862,6 +4891,9 @@ def process_message(message, state):
 
     context, result = prepare_state(state_message, source, mediguide_nlp, detect_severity, detect_duration)
     context["language"] = language
+    if context.get("safety_screened") in SAFETY_SCREEN_COPY and context.get("safety_outcome") in {"urgent", "uncertain"}:
+        return safety_screen_result(context["safety_screened"], language, context,
+                                    uncertain=context["safety_outcome"] == "uncertain")
     if not context.get("affected_body_parts") and re.search(r"\b(pain|swelling|numbness|stiffness|injury|sprain)\b", mediguide_nlp._normalize_for_model(context["original_message"])):
         return {"reply": pick(language, "Which body part is affected? You can also tell me whether it is on the left, right, or both sides.", "Aling bahagi ng katawan ang apektado? Maaari mong sabihin kung kaliwa, kanan, o magkabilang panig."),
                 "state": {**context, "stage": "ASK_SYMPTOMS"},

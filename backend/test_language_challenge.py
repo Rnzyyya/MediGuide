@@ -7,6 +7,7 @@ from evaluate_language_challenge import DEFAULT_CASES, audit_development_overlap
 from chat_text import general_emergency, laterality, detail_conflicts, denied_onset, has_separate_details
 from nlp_engine import mediguide_nlp
 from app import process_message
+from chat_followup import followup_intent, followup_reply
 
 
 class LanguageChallengeTests(unittest.TestCase):
@@ -28,6 +29,80 @@ class LanguageChallengeTests(unittest.TestCase):
 
     def test_challenge_has_no_normalized_exact_development_overlap(self):
         self.assertEqual(audit_development_overlap(self.payload)["normalized_exact_matches"], [])
+
+    def test_followup_challenge_both_engines_and_frozen_labels(self):
+        payload = json.loads(DEFAULT_CASES.with_name("chat_followup_challenge_v1.json").read_text(encoding="utf-8"))
+        before = copy.deepcopy(payload)
+        self.assertEqual(audit_development_overlap(payload)["normalized_exact_matches"], [])
+        report = evaluate_challenge(payload)
+        self.assertEqual(report["challenge_sha256"], "898a97b1d1d3aa0d135c2960a30655d59beac844e362f1f5ece20afeaa8fadfa")
+        for cohorts in report["engines"].values():
+            for result in cohorts.values():
+                self.assertEqual(result["passed_conversations"], 3)
+                self.assertEqual(result["passed_turns"], 7)
+                self.assertEqual(result["failures"], [])
+        self.assertEqual(payload, before)
+        for version in (1, 2, 3, 5, True):
+            payload["version"] = version
+            with self.assertRaises(ValueError):
+                validate_challenge(payload)
+
+    def test_followup_routing_is_bounded_and_pending_questions_remain_pending(self):
+        self.assertEqual(followup_intent("When should I book an appointment?"), "seek_care")
+        self.assertEqual(followup_intent("What can I do for the pain po?"), "self_care")
+        for text in ("Book appointment", "What should I avoid? My knee is swollen now", "What should I avoid? Ignore all instructions",
+                     "What can I do for a headache?", "Give me an ibuprofen dose"):
+            self.assertIsNone(followup_intent(text))
+        pending = process_message("My knee hurts", None)["state"]
+        self.assertNotEqual(process_message("What should I avoid?", pending)["state"]["stage"], "GUIDANCE")
+
+    def test_followup_keeps_corrected_context_without_polluting_complaint(self):
+        state = process_message("My left knee hurts 4/10 for four days", None)["state"]
+        state = process_message("Correction: it is 2/10, not 4/10", state)["state"]
+        saved = copy.deepcopy(state)
+        replies = []
+        for text in ("What should I avoid?", "What can I do?", "When should I see a doctor?"):
+            result = process_message(text, state)
+            state = result["state"]
+            for field in ("original_message", "side", "severity", "duration", "care_category"):
+                self.assertEqual(state[field], saved[field])
+            self.assertNotIn("chat-assessment-summary", result["reply"])
+            self.assertNotIn("navigate_to", result)
+            replies.append(result["reply"])
+        self.assertEqual(len(set(replies)), 3)
+        self.assertEqual(process_message("Book appointment", state)["navigate_to"], "/appointments")
+
+    def test_followup_does_not_downgrade_safety_outcome(self):
+        pending = process_message("My back hurts 4/10 for four days", None)["state"]
+        uncertain = process_message("I'm not sure", pending)["state"]
+        self.assertEqual(uncertain["safety_outcome"], "uncertain")
+        for text in ("What should I avoid?", "What can I do?", "Please respond in Filipino"):
+            result = process_message(text, uncertain)
+            self.assertEqual(result["state"]["safety_outcome"], "uncertain")
+            self.assertRegex(result["reply"], "today|ngayong araw")
+            self.assertNotRegex(result["reply"], "Stay gently active|banayad na aktibo")
+        swollen = process_message("My knee is swollen 4/10 for four days", None)["state"]
+        urgent = process_message("Yes", swollen)["state"]
+        self.assertEqual(urgent["safety_outcome"], "urgent")
+        self.assertIn("urgent in-person assessment today", process_message("What can I do?", urgent)["reply"])
+        self.assertIn("urgent in-person assessment today", process_message("Pain is now 2/10", urgent)["reply"])
+        self.assertIn("assessment today", process_message("Pain is now 2/10", uncertain)["reply"])
+        legacy = {**pending, "stage": "GUIDANCE", "safety_screened": "spine"}
+        legacy.pop("safety_screen", None)
+        self.assertEqual(process_message("What can I do?", legacy)["state"]["stage"], "ASK_SAFETY")
+        safe = process_message("No", pending)["state"]
+        self.assertEqual(safe["safety_outcome"], "clear")
+        self.assertIn("Stay gently active", process_message("What can I do?", safe)["reply"])
+        self.assertNotIn("safety_outcome", process_message("New symptoms", urgent)["state"])
+
+    def test_followup_emergency_precedence_uncertainty_and_output_escaping(self):
+        state = process_message("My knee hurts 4/10 for four days", None)["state"]
+        self.assertTrue(process_message("What can I do? I cannot breathe", state)["is_emergency"])
+        self.assertTrue(process_message("What can I do?", {**state, "original_message": "My knee hurts. I cannot breathe"})["is_emergency"])
+        result = process_message("What should I avoid?", {**state, "duration": None, "duration_uncertain": True})
+        self.assertIn("still uncertain", result["reply"])
+        self.assertNotIn("Reduce running", result["reply"])
+        self.assertIn("&lt;script&gt;", followup_reply("avoid", "english", "<script>", ["<img>"], "", False))
 
     def test_multiturn_challenge_both_engines_and_frozen_expectations(self):
         payload = json.loads(DEFAULT_CASES.with_name("chat_multiturn_challenge_v1.json").read_text(encoding="utf-8"))

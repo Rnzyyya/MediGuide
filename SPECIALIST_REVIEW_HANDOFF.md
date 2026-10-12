@@ -35,6 +35,11 @@ Do not start Phase 2 until both Phase 1 files are returned and locked.
    generate a new versioned packet. Old approval does not transfer to changed
    content.
 
+The 2026-10-12 assessment follow-ups introduce new reply wrappers and activity
+limitations in `backend/data/chat_followup_copy.json`. A future versioned Phase 2
+packet must include these answers and retained-screening responses. They are not
+covered by old packets or approvals. Do not edit the frozen packet to add them.
+
 ## Coordinator Archive
 
 Keep these items in protected study records outside the public repository:

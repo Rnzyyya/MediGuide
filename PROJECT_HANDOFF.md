@@ -14,6 +14,28 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-12, completed-assessment follow-ups now answer bounded self-care,
+  avoidance and care-timing questions using existing concern/body-specific
+  advice and priority copy. They preserve corrected context without appending
+  questions, repeating a full assessment or adding another feedback form.
+  Exact booking commands remain separate from timing questions. A balanced
+  nine-conversation / 21-turn challenge initially passed 0/3 conversations,
+  4/7 turns per English/Filipino/Taglish cohort in both engines; both now pass
+  9/9 conversations / 21/21 turns on unchanged labels. Shared follow-up wrappers
+  are researcher-authored and need independent clinical/language review.
+  Transient safety_outcome records clear/urgent/uncertain screening, preventing
+  routine advice from downgrading a prior warning after a question, language
+  switch or pain-score change. Legacy unknown outcomes are re-screened.
+  338 focused frontend checks, 390 backend tests, build, unchanged 150/150
+  development conversations / 250/250 turns and earlier challenge sets pass.
+  Local browser uses a synthetic delayed fixture; hosted smoke remains pending.
+  Accounts, live records, schema and frozen review packets are untouched.
+  Sources, baseline, fingerprint and limits are in `CHATBOT_FOLLOWUPS.md`.
+  Future versioned clinician packets must include these new reply wrappers;
+  old approval does not transfer. Scores are regressions, not clinical accuracy.
+  Next: broader bilingual paraphrases and mixed follow-up/new-symptom questions,
+  prioritizing warning detection. Preserve all test accounts and used approvals.
+
 - On 2026-10-12, the chatbot body/onset task added a separate balanced
   12-conversation / 24-turn detail challenge. Both engines initially passed
   1/4 conversations and 4/8 turns per English/Filipino/Taglish cohort. Labels

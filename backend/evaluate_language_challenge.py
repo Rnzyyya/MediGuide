@@ -18,6 +18,7 @@ COHORTS = {"english", "filipino", "taglish"}
 SCENARIOS = {"all_in_one", "typo", "ambiguity", "negation", "urgent"}
 MULTITURN_SCENARIOS = {"correction", "conflict", "language_switch"}
 DETAIL_SCENARIOS = {"multi_body", "onset_correction", "onset_retraction"}
+FOLLOWUP_SCENARIOS = {"self_care", "avoid", "seek_care"}
 DEVELOPMENT_FILES = (
     "chat_conversation_cases.json", "chat_correction_cases.json", "chat_retraction_cases.json",
     "chat_bilingual_cases.json", "chat_balanced_cases.json", "chat_adversarial_cases.json",
@@ -31,9 +32,9 @@ def normalize(text):
 def validate_challenge(payload):
     if not isinstance(payload, dict) or set(payload) != {"version", "authorship", "cohorts"}:
         raise ValueError("Challenge needs only version, authorship and cohorts")
-    if type(payload["version"]) is not int or payload["version"] not in (1, 2, 3) or payload["authorship"] != "researcher-authored":
+    if type(payload["version"]) is not int or payload["version"] not in (1, 2, 3, 4) or payload["authorship"] != "researcher-authored":
         raise ValueError("Unsupported challenge version or authorship")
-    allowed_scenarios = {1: SCENARIOS, 2: MULTITURN_SCENARIOS, 3: DETAIL_SCENARIOS}[payload["version"]]
+    allowed_scenarios = {1: SCENARIOS, 2: MULTITURN_SCENARIOS, 3: DETAIL_SCENARIOS, 4: FOLLOWUP_SCENARIOS}[payload["version"]]
     if not isinstance(payload["cohorts"], list) or len(payload["cohorts"]) != 3:
         raise ValueError("Include all three input-language cohorts")
     labels, names, lengths, scenario_counts, initial_texts = set(), set(), [], [], set()
