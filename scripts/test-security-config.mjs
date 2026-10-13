@@ -67,3 +67,8 @@ test('hashed assets keep long-lived immutable caching', async () => {
   const headers = await headersFor('/assets/(.*)')
   assert.equal(headers['cache-control'], 'public, max-age=31536000, immutable')
 })
+
+test('public release identity is not cached while assets remain immutable', async () => {
+  const headers = await headersFor('/release.json')
+  assert.equal(headers['cache-control'], 'no-store')
+})

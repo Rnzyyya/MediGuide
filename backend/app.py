@@ -22,6 +22,7 @@ from flask_cors import CORS
 
 from db import get_connection, row_to_json, rows_to_json
 from nlp_engine import mediguide_nlp
+from release_metadata import backend_release
 from chat_text import (
     affirmed_text,
     assessment_text,
@@ -1222,7 +1223,7 @@ def build_guidance_response(state):
 
 @app.route("/api/health", methods=["GET"])
 def health():
-    return jsonify({
+    response = jsonify({
         "status": "ok",
         "message": "OrthoGuide API running",
         "nlp_trained": mediguide_nlp.is_trained,
@@ -1230,7 +1231,10 @@ def health():
         "clinic_reply_atomic": True,
         "clinic_reply_retry_enabled": clinic_reply_idempotency_enabled(),
         "training": mediguide_nlp.training_summary(),
+        "release": backend_release(),
     })
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.route("/api/security/password-exposure", methods=["POST"])

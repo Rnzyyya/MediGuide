@@ -14,6 +14,23 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-13, frontend builds emit an allowlisted public release manifest and
+  API health includes strict full-commit Render metadata. Both are no-store; the
+  existing health contract and immutable asset caching remain intact. Unknown
+  identity does not break the app, and local dirty source is disclosed. A read-only
+  verifier requires matching expected full commits, healthy API and uncached JSON,
+  with at most two credential-free GETs, no redirects/retries and bounded responses.
+  PWA caching bypasses only these two version endpoints. 16 release/PWA tests,
+  six header tests, 428 backend tests, 375 frontend chatbot tests,
+  seven hosted-chat verifier tests and production build pass. The local manifest
+  correctly reports dirty source before commit. Hosted commit matching remains
+  pending deployment at this checkpoint; this is reported release identity, not
+  cryptographic attestation or clinical accuracy. `DEPLOYMENT_VERSIONS.md` records
+  repeat commands and limits. No chatbot logic, advice, training data, accounts,
+  clinic records, schema or frozen review packets changed. Next: check the pushed
+  hosted versions, then controlled chatbot fallback/context-continuity checks.
+  Preserve all accounts/records and consumed live-write approval boundaries.
+
 - On 2026-10-13, public hosted chatbot health passed and a capped, opt-in verifier
   passed six fixed synthetic conversations / 15 turns against the live API.
   English/Filipino/Taglish spot checks cover trend reassessment, preserved onset,

@@ -79,6 +79,11 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
+  // Version checks must not read or populate the offline application cache.
+  if (url.pathname === '/release.json' || url.pathname === '/api/health') {
+    return
+  }
+
   // Handle different asset types with appropriate strategies
   event.respondWith(handleFetch(request))
 })

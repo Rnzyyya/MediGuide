@@ -11,6 +11,11 @@ OrthoGuide uses three services:
 Do not store database passwords, access tokens, admin passwords, or
 `PATIENT_ACCESS_PEPPER` in Git or in a `VITE_` variable.
 
+Use `DEPLOYMENT_VERSIONS.md` to check the public frontend manifest and backend
+health release against the expected full Git commit after deployment. This uses
+only two credential-free GETs and rejects unknown, stale or dirty version metadata.
+It is separate from chatbot behavior and clinical validation.
+
 ## 1. Prepare GitHub
 
 The deployment services build from the GitHub repository. Before connecting

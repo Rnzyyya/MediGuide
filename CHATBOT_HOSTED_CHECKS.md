@@ -95,3 +95,8 @@ account, test doctor and existing record, and prior consumed live-test approvals
 
 Next: add exact deployment-version checks so the live frontend and API can be
 matched to the GitHub commit without relying only on behavior or bundle names.
+
+Subsequent checkpoint: `DEPLOYMENT_VERSIONS.md` describes the added public
+metadata and read-only commit checker. The absence of metadata above describes
+this original spot-check release, not all later releases. Do not retroactively
+claim an exact version for the earlier chat traffic.

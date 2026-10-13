@@ -1,8 +1,9 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { releaseManifestPlugin } from './scripts/build-release.mjs'
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), releaseManifestPlugin()],
   server: {
     host: true,
     port: 5173,
