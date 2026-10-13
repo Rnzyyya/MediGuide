@@ -5,6 +5,10 @@ independent bilingual testing, clinical validation or diagnostic accuracy.
 
 ## Behavior and limits
 
+Subsequent informal-message routing accepts bounded unpunctuated questions.
+See `CHATBOT_INFORMAL_MESSAGES.md` for current behavior; the punctuation constraint
+below records the earlier question-scope checkpoint.
+
 Both engines accept up to three recognized follow-up question clauses in one
 message. Self-care, avoidance and care-timing answers reuse existing advice and
 priority wording. Repeated topics/items are deduplicated, with at most six items,

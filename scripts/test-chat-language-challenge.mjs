@@ -6,6 +6,7 @@ import details from '../backend/data/chat_detail_challenge_v1.json' with { type:
 import followups from '../backend/data/chat_followup_challenge_v1.json' with { type: 'json' }
 import mixedFollowups from '../backend/data/chat_mixed_followup_challenge_v1.json' with { type: 'json' }
 import questionScope from '../backend/data/chat_question_scope_challenge_v2.json' with { type: 'json' }
+import informal from '../backend/data/chat_informal_challenge_v1.json' with { type: 'json' }
 import priorityCopy from '../backend/data/chat_priority_copy.json' with { type: 'json' }
 import { fallbackOrthopedicReply, sendMessageToAPI } from '../src/services/chatEngine.js'
 import { laterality, generalEmergency, detailConflicts, deniedOnset, hasSeparateDetails } from '../src/services/chatText.js'
@@ -13,7 +14,7 @@ import { analyzeOrthopedicSymptoms } from '../src/services/orthopedicKnowledge.j
 import { followupIntent, followupReply, followupRequest } from '../src/services/chatFollowup.js'
 import { createChatFeedbackContext } from '../src/services/chatFeedback.js'
 
-for (const cohort of [...challenge.cohorts, ...multiturn.cohorts, ...details.cohorts, ...followups.cohorts, ...mixedFollowups.cohorts, ...questionScope.cohorts]) {
+for (const cohort of [...challenge.cohorts, ...multiturn.cohorts, ...details.cohorts, ...followups.cohorts, ...mixedFollowups.cohorts, ...questionScope.cohorts, ...informal.cohorts]) {
   for (const example of cohort.cases) {
     test(`${cohort.input_language} challenge: ${example.name}`, () => {
       let state = null
@@ -35,6 +36,87 @@ for (const cohort of [...challenge.cohorts, ...multiturn.cohorts, ...details.coh
     })
   }
 }
+
+test('informal parser only splits complete known questions and retains factual negations', () => {
+  const result = followupRequest('2/10 not 4/10 and what can I do for now and what should I avoid')
+  assert.equal(result.facts, '2/10 not 4/10')
+  assert.deepEqual(result.topic, ['self_care', 'avoid'])
+  assert.equal(followupRequest('what can I do at what should I avoid').facts, '')
+  for (const text of ['what can I do and how can I cook', 'what can I do and can I take pills', 'what can I do for a headache',
+    'what can I do and what should I avoid and when should I seek care and what can I do',
+    `${' '.repeat(2001)}what can I do`, `${'Fact. '.repeat(6)}4/10 what can I do and what should I avoid`]) {
+    assert.equal(followupRequest(text), null, text)
+  }
+  assert.equal(followupRequest('Pain is 4.5/10 what can I do').facts, 'Pain is 4.5/10')
+})
+
+test('informal correction and question-only time modifiers preserve context and source', () => {
+  const state = fallbackOrthopedicReply('My left elbow hurts 4/10 for six days').newState
+  const saved = structuredClone(state)
+  const corrected = fallbackOrthopedicReply('2/10 not 4/10 and what can I do for now and what should I avoid', state)
+  assert.equal(corrected.newState.severity, 'mild')
+  assert.equal(corrected.newState.duration, 'days')
+  assert.equal(corrected.newState.side, 'left')
+  assert.doesNotMatch(corrected.newState.original_message, /what can i do|what should i avoid/i)
+  assert.equal(createChatFeedbackContext(corrected.newState, 'fallback', corrected.botReply), null)
+  assert.deepEqual(state, saved)
+  const pure = fallbackOrthopedicReply('what can I do ngayon po at ano ang dapat kong iwasan', state)
+  assert.equal(pure.newState.duration, 'days')
+  assert.equal(pure.newState.original_message, state.original_message)
+})
+
+test('informal questions cannot bypass missing details or combine separate body histories', () => {
+  const pending = fallbackOrthopedicReply('My knee hurts').newState
+  const score = fallbackOrthopedicReply('four what can I do and what should I avoid', pending)
+  assert.equal(score.newState.stage, 'ASK_DURATION')
+  assert.equal(score.newState.severity, 'moderate')
+  assert.equal(score.newState.duration, undefined)
+  const focus = fallbackOrthopedicReply('my left knee hurts 2/10 for six days and my right shoulder hurts 6/10 for a month what can I do and what should I avoid')
+  assert.equal(focus.newState.focus_required, true)
+  assert.equal(focus.newState.stage, 'ASK_SYMPTOMS')
+  assert.equal(focus.newState.severity, undefined)
+  assert.doesNotMatch(focus.newState.original_message, /what can i do|what should i avoid/i)
+  const original = fallbackOrthopedicReply('My left elbow hurts 3/10 for six days').newState
+  const mismatch = fallbackOrthopedicReply('what can I do for my left elbow and what should I avoid for my right knee', original)
+  assert.match(mismatch.botReply, /separate concern/)
+  assert.deepEqual(mismatch.newState.affected_body_parts, ['elbow'])
+  const oldScreen = fallbackOrthopedicReply('My left knee is swollen 4/10 for six days').newState
+  const cleared = fallbackOrthopedicReply('No', oldScreen).newState
+  const changed = fallbackOrthopedicReply('my wrist is numb 4/10 for three days and what should I avoid', cleared).newState
+  assert.equal(changed.stage, 'ASK_SAFETY')
+  assert.deepEqual(changed.affected_body_parts, ['wrist'])
+  assert.equal(changed.side, undefined)
+  assert.equal(changed.safety_screened, undefined)
+  assert.equal(changed.safety_outcome, undefined)
+  assert.doesNotMatch(changed.original_message, /knee|what should i avoid/i)
+})
+
+test('informal safety answers retain urgent or uncertain outcomes instead of routine advice', () => {
+  const screen = fallbackOrthopedicReply('My knee is swollen 4/10 for six days').newState
+  for (const [answer, outcome] of [['yes', 'urgent'], ['not sure', 'uncertain'], ['no', 'clear']]) {
+    const result = fallbackOrthopedicReply(`${answer} what can I do and what should I avoid`, screen)
+    assert.equal(result.newState.safety_outcome, outcome)
+    assert.equal(result.newState.stage, 'GUIDANCE')
+    if (outcome !== 'clear') {
+      assert.match(result.botReply, /today/)
+      assert.doesNotMatch(result.botReply, /Reduce load/)
+    }
+  }
+  const denied = fallbackOrthopedicReply('No chest pain and no trouble breathing. My knee hurts 4/10 for six days what can I do')
+  assert.notEqual(denied.isEmergency, true)
+  assert.equal(denied.newState.stage, 'GUIDANCE')
+})
+
+test('informal emergency warning bypasses the API before question extraction', async () => {
+  const saved = globalThis.fetch
+  let calls = 0
+  globalThis.fetch = async () => { calls++; throw new Error('must not send') }
+  try {
+    const result = await sendMessageToAPI('I cannot breathe what can I do and what should I avoid')
+    assert.equal(result.isEmergency, true)
+    assert.equal(calls, 0)
+  } finally { globalThis.fetch = saved }
+})
 
 test('mixed question parser keeps decimal facts and rejects ambiguous or oversized requests', () => {
   for (const text of ['Pain is 4.5/10. What can I do?', 'What can I do? Pain is 4.5/10.']) {

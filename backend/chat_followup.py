@@ -16,9 +16,10 @@ def followup_intent(message):
 
 
 def followup_request(message):
-    value = str(message or "").strip()
+    value = str(message or "")
     if len(value) > 2000:
         return None
+    value = value.strip()
     def question_details(clause):
         topic = followup_intent(clause)
         if topic:
@@ -36,7 +37,29 @@ def followup_request(message):
         return {"topic": topic, "question": value, "facts": "",
                 **({"references": [reference]} if reference else {})}
     # Periods inside decimal scores are not sentence boundaries.
-    clauses = [part.strip() for part in re.split(r"[!?;]+|\.(?=\s|$)", value) if part.strip()]
+    raw_clauses = [part.strip() for part in re.split(r"[!?;]+|\.(?=\s|$)", value) if part.strip()]
+    if len(raw_clauses) > 8:
+        return None
+    clauses = []
+    for clause in raw_clauses:
+        if question_details(clause):
+            clauses.append(clause)
+            continue
+        starts = [match.start() for match in re.finditer(COPY["informal_question_start"], clause, re.IGNORECASE)]
+        if not 1 <= len(starts) <= 3:
+            clauses.append(clause)
+            continue
+        # Every candidate must match a complete known question; never take a partial prefix.
+        ends = starts[1:] + [len(clause)]
+        candidates = [re.sub(COPY["question_connector"], "", clause[start:end].strip(), flags=re.IGNORECASE).strip()
+                      for start, end in zip(starts, ends)]
+        if not all(question_details(candidate) for candidate in candidates):
+            clauses.append(clause)
+            continue
+        prefix = re.sub(COPY["question_connector"], "", clause[:starts[0]].strip(), flags=re.IGNORECASE).strip()
+        if prefix:
+            clauses.append(prefix)
+        clauses.extend(candidates)
     if not 2 <= len(clauses) <= 8:
         return None
     questions = [(index, question_details(clause)) for index, clause in enumerate(clauses)]

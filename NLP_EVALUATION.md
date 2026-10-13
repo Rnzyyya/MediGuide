@@ -1,5 +1,21 @@
 # OrthoGuide NLP Evaluation
 
+## Informal-message checkpoint (2026-10-13)
+
+`CHATBOT_INFORMAL_MESSAGES.md` records 12 synthetic conversations / 24 turns,
+balanced across initial English/Filipino/Taglish input. Both engines initially
+passed 1/4 conversations and 5/8 turns per cohort; both now pass 4/4 and 8/8 on
+unchanged text and expectations. Schema 6 adds scenarios without changing earlier
+fixtures. Existing warnings passed at baseline. This is now regression evidence,
+not an unseen holdout, independent bilingual evaluation or clinical accuracy.
+
+405 backend tests, 391 focused frontend checks, build, unchanged 150/150
+development conversations / 250/250 turns, the existing 144-case NLP benchmark
+and earlier language suites pass. Local browser uses a delayed synthetic fixture;
+hosted smoke and independent review remain open. No clinical copy/thresholds,
+model training data or frozen packets changed. Next: resolved symptoms and stale
+context, without automatically dismissing retained urgent warnings.
+
 ## Question-scope checkpoint (2026-10-12)
 
 `CHATBOT_QUESTION_SCOPE.md` records nine synthetic conversations / 21 turns for

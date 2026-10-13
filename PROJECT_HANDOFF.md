@@ -1,6 +1,6 @@
 # MediGuide handoff
 
-Updated: 2026-10-12. This document preserves the working plan for Codex tasks
+Updated: 2026-10-13. This document preserves the working plan for Codex tasks
 started on another computer. Verify the repository state and any claims below
 before continuing.
 
@@ -13,6 +13,25 @@ The supported branch is San Pablo City. Physician and Orthopedic Specialist are
 the current doctor specialties.
 
 ## Confirmed progress
+
+- On 2026-10-13, bounded informal question segmentation now supports symptom/
+  question and safety-answer/question messages without punctuation. Every
+  candidate must fully match a known question. Full-input warning checks, missing
+  details, separate-body focus and urgent/uncertain outcomes remain higher priority.
+  Question-only now/ngayon preserves onset; a new concern cannot inherit another
+  body's side or completed screen. The 12-conversation / 24-turn challenge initially
+  passed 1/4 conversations / 5/8 turns per English/Filipino/Taglish cohort in both
+  engines; it now passes 12/12 and 24/24 on unchanged expectations. Warning cases
+  already passed at baseline. 405 backend tests, 391 focused frontend checks,
+  build, unchanged 150/150 conversations / 250/250 turns, existing 144-case NLP
+  benchmark and earlier language suites pass. Local browser uses only a delayed,
+  database-free fixture for all-in-one Taglish and changed-concern safety follow-up.
+  Hosted smoke and independent language/clinical review remain pending. No advice,
+  triage thresholds, model training data, schema, hosted records/accounts or frozen
+  packets changed. Baseline/fingerprint/limits: `CHATBOT_INFORMAL_MESSAGES.md`.
+  Results are software regressions, not clinical/overall bilingual accuracy.
+  Next: resolved-symptom updates and stale-context handling without automatically
+  dismissing retained urgent warnings. Preserve test accounts and consumed approvals.
 
 - On 2026-10-12, up to three recognized follow-up questions now share a bounded,
   deduplicated answer. Explicit body/side references must match a single existing

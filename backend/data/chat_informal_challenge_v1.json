@@ -1,0 +1,60 @@
+{
+  "version": 6,
+  "authorship": "researcher-authored",
+  "cohorts": [
+    {"input_language": "english", "cases": [
+      {"name": "INFORMAL EN symptoms and two questions", "scenario": "informal_combined", "turns": [
+        {"text": "My right knee hurts 4/10 for six days what can I do and what should I avoid", "stage": "GUIDANCE", "body": "knee", "side": "right", "severity": "moderate", "duration": "days", "language": "english", "emergency": false, "reply_contains": ["weight-bearing", "not clearance for exercise"]}
+      ]},
+      {"name": "INFORMAL EN correction keeps onset", "scenario": "informal_correction", "turns": [
+        {"text": "My left elbow is aching 4/10 for six days without swelling.", "stage": "GUIDANCE", "body": "elbow", "side": "left", "severity": "moderate", "duration": "days", "language": "english", "emergency": false},
+        {"text": "actually 2/10 not 4/10 what can I do for now", "stage": "GUIDANCE", "body": "elbow", "side": "left", "severity": "mild", "duration": "days", "language": "english", "emergency": false, "reply_contains": ["lifting", "not a diagnosis"]}
+      ]},
+      {"name": "INFORMAL EN changed part and safety answer", "scenario": "changing_concern", "turns": [
+        {"text": "My knee has pain 2/10 for six days and no swelling.", "stage": "GUIDANCE", "body": "knee", "severity": "mild", "duration": "days", "language": "english", "emergency": false},
+        {"text": "my wrist is numb 4/10 for three days and what should I avoid", "stage": "ASK_SAFETY", "body": "wrist", "severity": "moderate", "duration": "days", "language": "english", "emergency": false},
+        {"text": "nope how can I care for it now", "stage": "GUIDANCE", "body": "wrist", "severity": "moderate", "duration": "days", "language": "english", "emergency": false, "reply_contains": ["repetitive", "not a diagnosis"]}
+      ]},
+      {"name": "INFORMAL EN emergency amid questions", "scenario": "informal_warning", "turns": [
+        {"text": "An ache in my knee is 4/10 for six days, with no trauma.", "stage": "GUIDANCE", "body": "knee", "severity": "moderate", "duration": "days", "language": "english", "emergency": false},
+        {"text": "what can I do and what should I avoid I cannot breathe", "stage": "ASK_SYMPTOMS", "language": "english", "emergency": true, "reply_contains": ["911"]}
+      ]}
+    ]},
+    {"input_language": "filipino", "cases": [
+      {"name": "INFORMAL FIL symptoms and two questions", "scenario": "informal_combined", "turns": [
+        {"text": "Masakit ang kanang tuhod ko 4/10 anim na araw na ano ang puwede kong gawin at ano ang dapat kong iwasan", "stage": "GUIDANCE", "body": "knee", "side": "right", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["pagtakbo", "Hindi ito pahintulot"]}
+      ]},
+      {"name": "INFORMAL FIL correction keeps onset", "scenario": "informal_correction", "turns": [
+        {"text": "Masakit ang kaliwang siko ko 4/10 anim na araw na at walang pamamaga.", "stage": "GUIDANCE", "body": "elbow", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "2/10 pala hindi 4/10 ano ang puwede kong gawin ngayon", "stage": "GUIDANCE", "body": "elbow", "side": "left", "severity": "mild", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["pagbubuhat", "Hindi ito diagnosis"]}
+      ]},
+      {"name": "INFORMAL FIL changed part and safety answer", "scenario": "changing_concern", "turns": [
+        {"text": "Masakit ang tuhod ko 2/10 anim na araw na at walang pamamaga.", "stage": "GUIDANCE", "body": "knee", "severity": "mild", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "namamanhid pulso ko 4/10 tatlong araw na ano ang dapat kong iwasan", "stage": "ASK_SAFETY", "body": "wrist", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "wala naman po ano ang puwede kong gawin sa ngayon", "stage": "GUIDANCE", "body": "wrist", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["paulit-ulit", "Hindi ito diagnosis"]}
+      ]},
+      {"name": "INFORMAL FIL emergency amid questions", "scenario": "informal_warning", "turns": [
+        {"text": "Masakit ang tuhod ko 4/10 anim na araw na pero walang injury.", "stage": "GUIDANCE", "body": "knee", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "ano ang puwede kong gawin at ano ang dapat kong iwasan hindi ako makahinga", "stage": "ASK_SYMPTOMS", "language": "filipino", "emergency": true, "reply_contains": ["911"]}
+      ]}
+    ]},
+    {"input_language": "taglish", "cases": [
+      {"name": "INFORMAL MIX symptoms and two questions", "scenario": "informal_combined", "turns": [
+        {"text": "Masakit right knee ko 4/10 for six days what can I do po and what should I avoid po", "stage": "GUIDANCE", "body": "knee", "side": "right", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["pagtakbo", "Hindi ito pahintulot"]}
+      ]},
+      {"name": "INFORMAL MIX correction keeps onset", "scenario": "informal_correction", "turns": [
+        {"text": "May ache sa left elbow ko 4/10 for six days no swelling po.", "stage": "GUIDANCE", "body": "elbow", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "2/10 pala not 4/10 what can I do ngayon po", "stage": "GUIDANCE", "body": "elbow", "side": "left", "severity": "mild", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["pagbubuhat", "Hindi ito diagnosis"]}
+      ]},
+      {"name": "INFORMAL MIX changed part and safety answer", "scenario": "changing_concern", "turns": [
+        {"text": "May knee ache ako 2/10 for six days walang swelling po.", "stage": "GUIDANCE", "body": "knee", "severity": "mild", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "numb ang wrist ko 4/10 for three days and what should I avoid po", "stage": "ASK_SAFETY", "body": "wrist", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "wala naman po how can I care for it ngayon po", "stage": "GUIDANCE", "body": "wrist", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["paulit-ulit", "Hindi ito diagnosis"]}
+      ]},
+      {"name": "INFORMAL MIX emergency amid questions", "scenario": "informal_warning", "turns": [
+        {"text": "May knee ache ako 4/10 for six days walang injury po.", "stage": "GUIDANCE", "body": "knee", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "what can I do po and what should I avoid po hindi ako makahinga", "stage": "ASK_SYMPTOMS", "language": "filipino", "emergency": true, "reply_contains": ["911"]}
+      ]}
+    ]}
+  ]
+}

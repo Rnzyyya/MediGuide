@@ -31,6 +31,86 @@ class LanguageChallengeTests(unittest.TestCase):
     def test_challenge_has_no_normalized_exact_development_overlap(self):
         self.assertEqual(audit_development_overlap(self.payload)["normalized_exact_matches"], [])
 
+    def test_informal_challenge_both_engines_with_unchanged_expectations(self):
+        payload = json.loads(DEFAULT_CASES.with_name("chat_informal_challenge_v1.json").read_text(encoding="utf-8"))
+        before = copy.deepcopy(payload)
+        self.assertEqual(audit_development_overlap(payload)["normalized_exact_matches"], [])
+        report = evaluate_challenge(payload)
+        self.assertEqual(report["challenge_sha256"], "8dd1538dcfc54f50cc56d4e456aea766feddbe43130d6bb5257d32b5859deeae")
+        for cohorts in report["engines"].values():
+            for result in cohorts.values():
+                self.assertEqual(result["passed_conversations"], 4)
+                self.assertEqual(result["passed_turns"], 8)
+                self.assertEqual(result["failures"], [])
+        self.assertEqual(payload, before)
+        for version in (1, 2, 3, 4, 5, True):
+            payload["version"] = version
+            with self.assertRaises(ValueError):
+                validate_challenge(payload)
+
+    def test_informal_parser_bounds_and_preserves_denied_scores(self):
+        result = followup_request("2/10 not 4/10 and what can I do for now and what should I avoid")
+        self.assertEqual(result["facts"], "2/10 not 4/10")
+        self.assertEqual(result["topic"], ["self_care", "avoid"])
+        self.assertEqual(followup_request("what can I do at what should I avoid")["facts"], "")
+        for text in ("what can I do and how can I cook", "what can I do and can I take pills", "what can I do for a headache",
+                     "what can I do and what should I avoid and when should I seek care and what can I do",
+                     " " * 2001 + "what can I do", "Fact. " * 6 + "4/10 what can I do and what should I avoid"):
+            self.assertIsNone(followup_request(text), text)
+        self.assertEqual(followup_request("Pain is 4.5/10 what can I do")["facts"], "Pain is 4.5/10")
+
+    def test_informal_context_source_and_question_only_time_modifiers(self):
+        state = process_message("My left elbow hurts 4/10 for six days", None)["state"]
+        saved = copy.deepcopy(state)
+        result = process_message("2/10 not 4/10 and what can I do for now and what should I avoid", state)
+        self.assertEqual(result["state"]["severity"], "mild")
+        self.assertEqual(result["state"]["duration"], "days")
+        self.assertEqual(result["state"]["side"], "left")
+        self.assertNotRegex(result["state"]["original_message"].lower(), "what can i do|what should i avoid")
+        self.assertNotIn("chat-assessment-summary", result["reply"])
+        self.assertEqual(state, saved)
+        pure = process_message("what can I do ngayon po at ano ang dapat kong iwasan", state)
+        self.assertEqual(pure["state"]["duration"], "days")
+        self.assertEqual(pure["state"]["original_message"], state["original_message"])
+
+    def test_informal_missing_details_and_separate_body_focus(self):
+        pending = process_message("My knee hurts", None)["state"]
+        score = process_message("four what can I do and what should I avoid", pending)
+        self.assertEqual(score["state"]["stage"], "ASK_DURATION")
+        self.assertEqual(score["state"]["severity"], "moderate")
+        self.assertNotIn("duration", score["state"])
+        focus = process_message("my left knee hurts 2/10 for six days and my right shoulder hurts 6/10 for a month what can I do and what should I avoid", None)
+        self.assertTrue(focus["state"]["focus_required"])
+        self.assertEqual(focus["state"]["stage"], "ASK_SYMPTOMS")
+        self.assertNotIn("severity", focus["state"])
+        self.assertNotRegex(focus["state"]["original_message"].lower(), "what can i do|what should i avoid")
+        original = process_message("My left elbow hurts 3/10 for six days", None)["state"]
+        mismatch = process_message("what can I do for my left elbow and what should I avoid for my right knee", original)
+        self.assertIn("separate concern", mismatch["reply"])
+        self.assertEqual(mismatch["state"]["affected_body_parts"], ["elbow"])
+        old_screen = process_message("My left knee is swollen 4/10 for six days", None)["state"]
+        cleared = process_message("No", old_screen)["state"]
+        changed = process_message("my wrist is numb 4/10 for three days and what should I avoid", cleared)["state"]
+        self.assertEqual(changed["stage"], "ASK_SAFETY")
+        self.assertEqual(changed["affected_body_parts"], ["wrist"])
+        for field in ("side", "safety_screened", "safety_outcome"):
+            self.assertNotIn(field, changed)
+        self.assertNotRegex(changed["original_message"].lower(), "knee|what should i avoid")
+
+    def test_informal_screening_and_raw_warning_precedence(self):
+        screen = process_message("My knee is swollen 4/10 for six days", None)["state"]
+        for answer, outcome in (("yes", "urgent"), ("not sure", "uncertain"), ("no", "clear")):
+            result = process_message(f"{answer} what can I do and what should I avoid", screen)
+            self.assertEqual(result["state"]["safety_outcome"], outcome)
+            self.assertEqual(result["state"]["stage"], "GUIDANCE")
+            if outcome != "clear":
+                self.assertIn("today", result["reply"])
+                self.assertNotIn("Reduce load", result["reply"])
+        denied = process_message("No chest pain and no trouble breathing. My knee hurts 4/10 for six days what can I do", None)
+        self.assertFalse(denied.get("is_emergency", False))
+        self.assertEqual(denied["state"]["stage"], "GUIDANCE")
+        self.assertTrue(process_message("I cannot breathe what can I do and what should I avoid", None)["is_emergency"])
+
     def test_mixed_followup_challenge_both_engines_and_frozen_labels(self):
         payload = json.loads(DEFAULT_CASES.with_name("chat_mixed_followup_challenge_v1.json").read_text(encoding="utf-8"))
         before = copy.deepcopy(payload)
