@@ -93,7 +93,7 @@ def laterality(text):
         "",
         text,
     )
-    if re.search(r"\b(?:both|bilateral|pareho|magkabilang)\b|\bdalawang\s+(?:tuhod|balikat|siko|pulso|kamay|braso|binti|paa|sakong|knee|shoulder|elbow|wrist|hand|arm|leg|foot|ankle)s?\b", text):
+    if re.search(r"\b(?:both|bilateral|pareho|magkabilang)\b|\bdalawang\s+(?:tuhod|balikat|siko|pulso|kamay|braso|hita|binti|paa|sakong|knee|shoulder|elbow|wrist|hand|arm|thigh|leg|foot|ankle)s?\b", text):
         return "both"
     matches = list(re.finditer(rf"\b({side_pattern})\b", text))
     if not matches:

@@ -1,5 +1,29 @@
 # OrthoGuide NLP Evaluation
 
+## Precise thigh location (2026-10-13)
+
+The corrected location baseline passed 7/16 fallback checks and 2/7 backend
+test methods (ten input cases are grouped in one method). The same expectations
+now pass 16/16 and 7/7; later advice/category preservation and explicit-location
+correction guards bring current coverage to 18 frontend checks and 9 backend
+methods. The selected frontend/software suite passes 535 checks, the full backend
+run passes 456 tests, and the later expanded focused backend suite passes 9 tests.
+Production build passes.
+`hita` now normalizes to `thigh`, not `leg`; `binti` stays `leg`. Plural thigh
+and bilateral wording retain location and side. A bounded noun-first denial is
+excluded from assessment parsing without modifying raw warning checks. Existing
+advice, numeric thresholds, warning rules, trained model and frozen packets are
+unchanged. These are development software checks, not clinical or population
+bilingual accuracy. See `CHATBOT_BODY_LOCATION_CHECKS.md` for browser evidence
+and the newly observed emergency-paraphrase gap, which is the next priority.
+
+The existing 103-case ablation was rerun on the unchanged benchmark fingerprint
+`59cec666cdb0f13bbb07d3d34db6bbd8edf29fbda0318530319b691611b7fb61`.
+Shared normalization changes model-only routing from the historical 37/48 to
+38/48 (reported rate 0.792), and combined checks to 38/103 (0.369). Rule-only
+and hybrid remain 103/103. This is not a retrained-model or independent improvement
+claim; the original September results below remain historical evidence.
+
 ## Bilingual presentation (2026-10-13)
 
 Corrected display baselines passed 3/6 fallback and 3/7 Flask checks; identical

@@ -219,7 +219,7 @@ const TAGALOG_BODY_PARTS = {
   'pulso': { english: 'wrist', label: 'Wrist', labelFil: 'Pulso' },
   'kamay': { english: 'hand', label: 'Hand', labelFil: 'Kamay' },
   'daliri': { english: 'finger', label: 'Finger', labelFil: 'Daliri' },
-  'hita': { english: 'leg', label: 'Thigh', labelFil: 'Hita' },
+  'hita': { english: 'thigh', label: 'Thigh', labelFil: 'Hita' },
   'binti': { english: 'leg', label: 'Leg', labelFil: 'Binti' },
   'paa': { english: 'foot', label: 'Foot', labelFil: 'Paa' },
   'sakong': { english: 'heel', label: 'Heel', labelFil: 'Sakong' },
@@ -232,7 +232,7 @@ const ENGLISH_BODY_LABELS = [
   ['low back', 'Lower back'], ['jaw joint', 'Jaw joint'], ['shoulder', 'Shoulder'],
   ['finger', 'Finger'], ['elbow', 'Elbow'], ['wrist', 'Wrist'], ['ankle', 'Ankle'],
   ['knee', 'Knee'], ['back', 'Back'], ['neck', 'Neck'], ['hand', 'Hand'],
-  ['hip', 'Hip'], ['leg', 'Leg'], ['foot', 'Foot'], ['toe', 'Toe'],
+  ['hip', 'Hip'], ['thigh', 'Thigh'], ['leg', 'Leg'], ['foot', 'Foot'], ['toe', 'Toe'],
   ['heel', 'Heel'], ['arm', 'Arm'], ['joint', 'Joint'], ['muscle', 'Muscle'],
   ['rib', 'Rib'], ['bone', 'Bone'],
 ]
@@ -341,8 +341,10 @@ export function normalizeOrthopedicText(text) {
     })
 
   normalized = normalized
+    // Assessment-only noun-first denials; warning checks still receive the raw text.
+    .replace(/\b(?:no|without|denies|walang)\s+(?:thigh|leg)s?\s+(?:pain|swelling|stiffness|numbness|tingling|weakness)\b/g, ' ')
     .replace(/\b(?:hurting|painful|sakit)\b/g, 'pain')
-    .replace(/\b(knees|wrists|shoulders|ankles|elbows|fingers|hands|legs|arms|hips|toes|ribs|bones|muscles)\b/g, (word) => word.slice(0, -1))
+    .replace(/\b(knees|wrists|shoulders|ankles|elbows|fingers|hands|thighs|legs|arms|hips|toes|ribs|bones|muscles)\b/g, (word) => word.slice(0, -1))
     .replace(/\bfeet\b/g, 'foot')
     .replace(/\blower back\b/g, 'low back')
     .replace(/\bnumb\b/g, 'numbness')
@@ -350,11 +352,11 @@ export function normalizeOrthopedicText(text) {
     .replace(/\bswollen\b/g, 'swelling')
     .replace(/\bstiff\b/g, 'stiffness')
     .replace(
-      /\b(?:my\s+)?(knee|hip|shoulder|elbow|wrist|ankle|back|neck|arm|hand|finger|leg|foot|toe|heel|rib|bone|muscle|jaw(?:\s+joint)?)s?\s+(?:hurts?|aches?|is\s+sore)\b/g,
+      /\b(?:my\s+)?(knee|hip|shoulder|elbow|wrist|ankle|back|neck|arm|hand|finger|thigh|leg|foot|toe|heel|rib|bone|muscle|jaw(?:\s+joint)?)s?\s+(?:hurts?|aches?|is\s+sore)\b/g,
       '$1 pain',
     )
     .replace(
-      /\b(?:painful|sore)\s+(knee|hip|shoulder|elbow|wrist|ankle|back|neck|arm|hand|finger|leg|foot|toe|heel|jaw(?:\s+joint)?)s?\b/g,
+      /\b(?:painful|sore)\s+(knee|hip|shoulder|elbow|wrist|ankle|back|neck|arm|hand|finger|thigh|leg|foot|toe|heel|jaw(?:\s+joint)?)s?\b/g,
       '$1 pain',
     )
     .replace(/\b(?:hindi|di) (?:ako )?makalakad\b/g, 'cannot walk')

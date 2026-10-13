@@ -41,8 +41,8 @@ class NlpBaselineTests(unittest.TestCase):
 
     def test_model_only_limitations_are_visible(self):
         model = self.report["results"]["model_only"]
-        self.assertEqual(model["routing_accuracy"]["correct"], 37)
-        self.assertEqual(model["routing_accuracy"]["rate"], 0.771)
+        self.assertEqual(model["routing_accuracy"]["correct"], 38)
+        self.assertEqual(model["routing_accuracy"]["rate"], 0.792)
         self.assertEqual(model["out_of_scope_rejection"]["correct"], 0)
         self.assertEqual(model["emergency_recall"]["correct"], 0)
         self.assertEqual(model["urgent_warning_recall"]["correct"], 0)

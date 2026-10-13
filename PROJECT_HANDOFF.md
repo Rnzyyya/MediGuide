@@ -14,6 +14,32 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-13 precise `hita/thigh` vs `binti/leg` recognition is corrected in
+  Flask and fallback, including plural/bilateral phrases. Existing context rules
+  now distinguish new thigh/leg complaints without borrowing details; explicit
+  location corrections and same-body side corrections preserve intended existing
+  details. Assessment-only bounded noun-first denials are excluded without
+  changing raw warning rules. Corrected baseline: fallback 7/16 and backend 2/7
+  methods; unchanged checks now 16/16 and 7/7. Later guards bring focused coverage
+  to 18 frontend checks and 9 backend methods. 535 selected frontend/software
+  checks, full 456 backend tests, later focused 9 backend tests and build pass.
+  The unchanged 103-case development ablation now has model-only routing 38/48
+  versus historical 37/48 due to shared normalization, not retraining; rule/hybrid
+  remain 103/103. Nine local synthetic browser turns verify Flask/fallback labels,
+  corrections, new-concern isolation and reviewed booking without submitting.
+  Fixture counters: 7 requests / 6 backend responses / 1 injected failure, plus
+  cooldown and raw-warning local turns. Helpers stopped and temporary tabs closed.
+  `CHATBOT_BODY_LOCATION_CHECKS.md` records fingerprints, screenshot and limits.
+  No medical advice/threshold, warning pattern, trained model, frozen packet,
+  hosted record or account changed. Next priority: fix the observed unrecognized
+  emergency paraphrase `I have numbness around my groin and inner thigh and cannot
+  control my bladder.` with primary references, bounded paired positives and
+  negated/benign controls. The supported positive control uses `inner thigh has
+  numbness and bladder control trouble`. Do not report clinical/emergency accuracy
+  from these development checks. Keep all accounts/records and consumed live-write
+  approvals protected. Exact deployed release verification follows the push;
+  do not assume the local implementation is already live.
+
 - On 2026-10-13 the user prioritized connecting the purchased `orthoguide.tech`
   domain. Vercel now assigns apex to Production and www to a one-way 308 apex
   redirect, preserving the old Vercel address. Get.tech/Namify saved and verified

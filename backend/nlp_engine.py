@@ -71,7 +71,7 @@ BODY_PARTS_TL = {
     "kamay": "hand",
     "daliri": "finger",
     "balakang": "hip",
-    "hita": "leg",
+    "hita": "thigh",
     "binti": "leg",
     "bukong bukong": "ankle",
     "bukong-bukong": "ankle",
@@ -193,6 +193,7 @@ BODY_TERMS = [
     "ankle",
     "foot",
     "toe",
+    "thigh",
     "leg",
     "arm",
     "joint",
@@ -693,6 +694,12 @@ class OrthoGuideNLP:
         translated, _ = self.translate_tagalog(affirmed_text(text))
         normalized = translated.replace("-", " ")
         normalized = normalized.replace("lower back", "low back")
+        # Assessment-only noun-first denials; check_emergency still uses raw text.
+        normalized = re.sub(
+            r"\b(?:no|without|denies|walang)\s+(?:thigh|leg)s?\s+"
+            r"(?:pain|swelling|stiffness|numbness|tingling|weakness)\b",
+            " ", normalized,
+        )
         normalized = re.sub(
             r"\b(?:no|without|walang) (?:recent )?(?:injury|fall|accident)\b",
             " ",
@@ -700,7 +707,7 @@ class OrthoGuideNLP:
         )
         normalized = re.sub(
             r"\b(fingers|hands|wrists|elbows|shoulders|knees|ankles|feet|toes|"
-            r"legs|arms|hips|joints|muscles|bones|ribs)\b",
+            r"thighs|legs|arms|hips|joints|muscles|bones|ribs)\b",
             lambda match: {
                 "fingers": "finger",
                 "hands": "hand",
@@ -711,6 +718,7 @@ class OrthoGuideNLP:
                 "ankles": "ankle",
                 "feet": "foot",
                 "toes": "toe",
+                "thighs": "thigh",
                 "legs": "leg",
                 "arms": "arm",
                 "hips": "hip",
@@ -738,7 +746,7 @@ class OrthoGuideNLP:
 
         body_pattern = (
             "knee|back|low back|neck|shoulder|arm|elbow|wrist|hand|finger|"
-            "hip|leg|ankle|foot|toe|heel|jaw joint|jaw|joint|muscle|bone|rib"
+            "hip|thigh|leg|ankle|foot|toe|heel|jaw joint|jaw|joint|muscle|bone|rib"
         )
         normalized = re.sub(rf"\bmy ({body_pattern}) hurts\b", r"\1 pain", normalized)
         normalized = re.sub(rf"\b({body_pattern}) hurts?\b", r"\1 pain", normalized)
