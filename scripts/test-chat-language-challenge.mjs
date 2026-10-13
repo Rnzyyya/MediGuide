@@ -9,6 +9,8 @@ import questionScope from '../backend/data/chat_question_scope_challenge_v2.json
 import informal from '../backend/data/chat_informal_challenge_v1.json' with { type: 'json' }
 import resolutions from '../backend/data/chat_resolution_challenge_v1.json' with { type: 'json' }
 import qualifiedResolutions from '../backend/data/chat_qualified_resolution_challenge_v1.json' with { type: 'json' }
+import trends from '../backend/data/chat_trend_challenge_v1.json' with { type: 'json' }
+import { trendRequest } from '../src/services/chatTrend.js'
 import { resolutionIntent, qualifiedResolution } from '../src/services/chatResolution.js'
 import priorityCopy from '../backend/data/chat_priority_copy.json' with { type: 'json' }
 import { fallbackOrthopedicReply, sendMessageToAPI } from '../src/services/chatEngine.js'
@@ -17,7 +19,7 @@ import { analyzeOrthopedicSymptoms } from '../src/services/orthopedicKnowledge.j
 import { followupIntent, followupReply, followupRequest } from '../src/services/chatFollowup.js'
 import { createChatFeedbackContext } from '../src/services/chatFeedback.js'
 
-for (const cohort of [...challenge.cohorts, ...multiturn.cohorts, ...details.cohorts, ...followups.cohorts, ...mixedFollowups.cohorts, ...questionScope.cohorts, ...informal.cohorts, ...resolutions.cohorts, ...qualifiedResolutions.cohorts]) {
+for (const cohort of [...challenge.cohorts, ...multiturn.cohorts, ...details.cohorts, ...followups.cohorts, ...mixedFollowups.cohorts, ...questionScope.cohorts, ...informal.cohorts, ...resolutions.cohorts, ...qualifiedResolutions.cohorts, ...trends.cohorts]) {
   for (const example of cohort.cases) {
     test(`${cohort.input_language} challenge: ${example.name}`, () => {
       let state = null
@@ -39,6 +41,120 @@ for (const cohort of [...challenge.cohorts, ...multiturn.cohorts, ...details.coh
     })
   }
 }
+
+test('trend grammar is bounded, requires a comparative fact and validates the score suffix', () => {
+  assert.deepEqual(trendRequest('Less painful now for my left knee, 2/10'), { direction: 'improving', score: '2/10', reference: 'left knee' })
+  assert.deepEqual(trendRequest('Mas masakit ngayon po 7/10'), { direction: 'worsening', score: '7/10', reference: null })
+  for (const text of ['What if the pain is worse now', 'The pain is not worse now', 'Is the pain worse now?',
+    'Less painful now but my wrist is numb', 'The pain is worse now 11/10', 'The pain is worse now 2/10 or 7/10',
+    'The pain is worse now for my right answer', `${' '.repeat(2001)}less painful now`]) assert.equal(trendRequest(text), null, text)
+})
+
+test('trend recollects severity without storing comparative time words or mutating source', () => {
+  const original = { ...fallbackOrthopedicReply('My left knee hurts 5/10 for six days').newState, preferred_language: 'filipino' }
+  const saved = structuredClone(original)
+  const result = fallbackOrthopedicReply('Less painful ngayon po what can I do', original)
+  assert.equal(result.newState.stage, 'ASK_SEVERITY')
+  assert.equal(result.newState.preferred_language, 'filipino')
+  assert.equal(result.newState.duration, 'days')
+  assert.equal(result.newState.side, 'left')
+  assert.equal(result.newState.severity, undefined)
+  assert.doesNotMatch(result.newState.original_message, /less painful|ngayon|what can/)
+  assert.deepEqual(original, saved)
+  const next = fallbackOrthopedicReply('3', result.newState)
+  assert.equal(next.newState.stage, 'GUIDANCE')
+  assert.equal(next.newState.severity, 'mild')
+  assert.equal(next.newState.duration, 'days')
+  const unknownOnset = { ...original, duration_uncertain: true }
+  delete unknownOnset.duration
+  const unsure = fallbackOrthopedicReply('the pain is worse now', unknownOnset).newState
+  assert.equal(unsure.duration, undefined)
+  assert.equal(unsure.duration_uncertain, true)
+  assert.equal(unsure.severity, undefined)
+})
+
+test('trend scope uses canonical prior body and refuses ambiguous or mismatched references', () => {
+  const one = fallbackOrthopedicReply('My left knee hurts 5/10 for six days').newState
+  assert.equal(fallbackOrthopedicReply('Less painful now for my left knee', one).newState.stage, 'ASK_SEVERITY')
+  for (const text of ['Less painful now for my right knee', 'Less painful now for my right wrist',
+    'Less painful now what can I do for my right wrist']) {
+    const result = fallbackOrthopedicReply(text, one)
+    assert.match(result.botReply, /separate assessment/)
+    assert.equal(result.newState.severity, 'moderate')
+    assert.deepEqual(result.newState.affected_body_parts, ['knee'])
+  }
+  const multiple = fallbackOrthopedicReply('My knee and elbow hurt 5/10 for six days').newState
+  assert.match(fallbackOrthopedicReply('Less painful now', multiple).botReply, /not copy/)
+  const absent = fallbackOrthopedicReply('Less painful now')
+  assert.equal(absent.newState.stage, 'ASK_SYMPTOMS')
+  assert.equal(absent.newState.severity, undefined)
+  const forged = { ...one, affected_body_parts: ['wrist'] }
+  assert.deepEqual(fallbackOrthopedicReply('Less painful now', forged).newState.affected_body_parts, ['knee'])
+})
+
+test('trend cannot dismiss pending, legacy, uncertain or urgent screens and worsening rescreens', () => {
+  const pending = fallbackOrthopedicReply('My knee is swollen 5/10 for six days').newState
+  const update = 'The pain is less now, 2/10'
+  assert.equal(fallbackOrthopedicReply(update, pending).newState.stage, 'ASK_SAFETY')
+  const currentScore = fallbackOrthopedicReply('The pain is worse now, 7/10', pending).newState
+  assert.equal(currentScore.stage, 'ASK_SAFETY')
+  assert.equal(currentScore.severity, 'severe')
+  assert.equal(currentScore.duration, 'days')
+  assert.equal(fallbackOrthopedicReply('No', currentScore).newState.severity, 'severe')
+  const unspecified = fallbackOrthopedicReply('The pain is worse now', pending).newState
+  assert.equal(unspecified.severity, undefined)
+  assert.equal(fallbackOrthopedicReply('No', unspecified).newState.stage, 'ASK_SEVERITY')
+  const legacy = { ...pending, stage: 'GUIDANCE', safety_screened: 'joint_infection' }
+  delete legacy.safety_screen
+  assert.equal(fallbackOrthopedicReply(update, legacy).newState.stage, 'ASK_SAFETY')
+  for (const answer of ['yes', 'not sure']) {
+    const warned = fallbackOrthopedicReply(answer, pending).newState
+    const result = fallbackOrthopedicReply(update, warned)
+    assert.match(result.botReply, /today/)
+    assert.equal(result.newState.safety_outcome, answer === 'yes' ? 'urgent' : 'uncertain')
+    assert.equal(result.newState.severity, 'moderate')
+  }
+  const clear = fallbackOrthopedicReply('No', pending).newState
+  const improving = fallbackOrthopedicReply(update, clear).newState
+  assert.equal(improving.stage, 'GUIDANCE')
+  assert.equal(improving.safety_outcome, 'clear')
+  assert.equal(improving.severity, 'mild')
+  const worse = fallbackOrthopedicReply('The pain is worse now', clear).newState
+  assert.equal(worse.stage, 'ASK_SEVERITY')
+  assert.equal(worse.safety_screened, undefined)
+  assert.equal(fallbackOrthopedicReply('7', worse).newState.stage, 'ASK_SAFETY')
+})
+
+test('trend keeps known follow-up questions after an explicit score and raw emergency priority', async () => {
+  const state = fallbackOrthopedicReply('My left knee hurts 5/10 for six days').newState
+  const result = fallbackOrthopedicReply('Less painful now, 2/10 what should I avoid', state)
+  assert.equal(result.newState.stage, 'GUIDANCE')
+  assert.equal(result.newState.severity, 'mild')
+  assert.equal(result.newState.duration, 'days')
+  assert.doesNotMatch(result.botReply, /chat-assessment-summary/)
+  const retained = { ...state, original_message: 'My back hurts. I cannot breathe' }
+  assert.equal(fallbackOrthopedicReply('Less painful now', retained).isEmergency, true)
+  const saved = globalThis.fetch
+  let calls = 0
+  globalThis.fetch = async () => { calls++; throw new Error('must not send') }
+  try {
+    assert.equal((await sendMessageToAPI('Less painful now but I cannot breathe', state)).isEmergency, true)
+    assert.equal(calls, 0)
+  } finally { globalThis.fetch = saved }
+})
+
+test('repeated comparative answers use the existing bounded severity clarification budget', () => {
+  let state = fallbackOrthopedicReply('My knee hurts 5/10 for six days').newState
+  state = fallbackOrthopedicReply('Less painful now', state).newState
+  assert.equal(state.stage, 'ASK_SEVERITY')
+  state = fallbackOrthopedicReply('Less painful now', state).newState
+  assert.equal(state.severity_clarifications, 1)
+  const result = fallbackOrthopedicReply('Less painful now', state)
+  assert.equal(result.newState.stage, 'GUIDANCE')
+  assert.equal(result.newState.severity_uncertain, true)
+  assert.equal(result.newState.severity, undefined)
+  assert.match(result.botReply, /uncertain/)
+})
 
 test('qualified resolution grammar is bounded to an exact resolution and one factual contrast', () => {
   assert.deepEqual(qualifiedResolution('The pain is gone now, but my knee is still swollen.'), { kind: 'pain', remaining: 'my knee is still swollen.' })

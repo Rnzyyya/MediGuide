@@ -1,6 +1,7 @@
 import config from '../config.js'
 import { followupIntent, followupReply, followupRequest, referenceMismatchReply } from './chatFollowup.js'
 import { resolutionIntent, partialResolution, resolutionReply, qualifiedResolution, remainingStatement } from './chatResolution.js'
+import { trendRequest, currentTrendDetails } from './chatTrend.js'
 import {
   analyzeOrthopedicSymptoms,
   classifyDuration,
@@ -344,6 +345,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   const requestParts = followupRequest(message)
   const resolved = String(message).length <= 2000 ? resolutionIntent(requestParts?.facts || message) : null
   const qualified = qualifiedResolution(message)
+  const trend = String(message).length <= 2000 ? trendRequest(requestParts?.facts || message) : null
   if (requestParts && !requestParts.facts) topic = requestParts.topic
   let mixedTopic = null
   let conflicts = detailConflicts(message)
@@ -381,7 +383,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   }
   let current = analyzeOrthopedicSymptoms(clean)
   const old = analyzeOrthopedicSymptoms(original)
-  const safetyText = original && (!['ASK_SYMPTOMS', 'GUIDANCE'].includes(context.stage) || ((requestParts || resolved || qualified) && context.stage === 'GUIDANCE')) ? `${original} ${clean}` : clean
+  const safetyText = original && (!['ASK_SYMPTOMS', 'GUIDANCE'].includes(context.stage) || ((requestParts || resolved || qualified || trend) && context.stage === 'GUIDANCE')) ? `${original} ${clean}` : clean
   const safety = analyzeOrthopedicSymptoms(safetyText)
   if (safety.redFlags.length || safety.urgentFlags.length) {
     const result = legacyFallbackReply(safetyText, context)
@@ -393,15 +395,49 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
       'Maaaring medical emergency ito. Tumawag sa 911 o humingi agad ng emergency care. Huwag maghintay ng clinic appointment o magmaneho. Humingi ng tulong sa taong malapit sa iyo.')
     return { ...result, showChips: safety.redFlags.length ? [] : result.showChips, isEmergency: safety.redFlags.length > 0, isUrgent: safety.urgentFlags.length > 0 }
   }
-  if (resolved || qualified) {
+  if (resolved || qualified || trend) {
+    let trendScope = false
+    if (trend) {
+      const parts = old.affectedParts.map((part) => part.key)
+      context.affected_body_parts = parts
+      const references = [...(trend.reference ? [trend.reference] : []), ...(requestParts?.references || [])]
+      trendScope = Boolean(old.primary && parts.length === 1 && !['bone', 'muscle', 'joint'].includes(parts[0])
+        && references.every((reference) => {
+          const namedParts = analyzeOrthopedicSymptoms(reference).affectedParts.map((part) => part.key)
+          const side = laterality(reference)
+          return namedParts.length === 1 && namedParts[0] === parts[0] && (!side || side === context.side)
+        }))
+    }
     const screen = context.safety_screen || context.safety_screened
     if (Object.hasOwn(SAFETY_SCREEN_COPY, screen)) {
       if (['urgent', 'uncertain'].includes(context.safety_outcome)) return safetyScreenResult(screen, language, context, context.safety_outcome === 'uncertain')
-      if (context.safety_screen || context.safety_outcome !== 'clear') return safetyQuestion(screen, language, context)
+      if (context.safety_screen || context.safety_outcome !== 'clear') {
+        if (trendScope) context = currentTrendDetails(context, trend.score, classifySeverity)
+        return safetyQuestion(screen, language, context)
+      }
     }
     context.care_category = { joint_pain: 'joint', muscle_strain: 'muscle', swelling_injury: 'injury', bone_concern: 'bone', back_neck: 'spine', nerve_concern: 'nerve' }[old.primary?.key]
     const neededScreen = safetyScreenFor(context, old)
-    if (neededScreen) return safetyQuestion(neededScreen, language, context)
+    if (neededScreen) {
+      if (trendScope) context = currentTrendDetails(context, trend.score, classifySeverity)
+      return safetyQuestion(neededScreen, language, context)
+    }
+    if (trend) {
+      if (!trendScope) return {
+        botReply: referenceMismatchReply(language), newState: old.primary ? context : resetConversationState(language, source),
+        showChips: [], source: 'fallback',
+      }
+      const repeating = source.stage === 'ASK_SEVERITY' && !trend.score
+      context = currentTrendDetails(context, trend.score, classifySeverity, repeating)
+      if (trend.direction === 'worsening' && context.safety_outcome === 'clear') {
+        delete context.safety_screened
+        delete context.safety_outcome
+      }
+      context.stage = repeating ? 'ASK_SEVERITY' : 'ASK_SYMPTOMS'
+      // Reuse normal detail/safety routing without treating now/ngayon as a new onset.
+      const answer = `${trend.score || ''} ${requestParts?.question || ''}`.trim()
+      return fallbackOrthopedicReply(answer, context)
+    }
     if (qualified) {
       const currentRemaining = analyzeOrthopedicSymptoms(qualified.remaining)
       const oldParts = old.affectedParts.filter((part) => !['bone', 'muscle', 'joint'].includes(part.key)).map((part) => part.key)

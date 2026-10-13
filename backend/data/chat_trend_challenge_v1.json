@@ -1,0 +1,69 @@
+{
+  "version": 9,
+  "authorship": "researcher-authored",
+  "cohorts": [
+    {"input_language": "english", "cases": [
+      {"name": "TREND EN improvement recollects severity not onset", "scenario": "improving", "turns": [
+        {"text": "My left knee aches 5/10 for five days.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "english", "emergency": false},
+        {"text": "Less painful now", "stage": "ASK_SEVERITY", "body": "knee", "side": "left", "severity": null, "duration": "days", "language": "english", "emergency": false},
+        {"text": "2", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "mild", "duration": "days", "language": "english", "emergency": false}
+      ]},
+      {"name": "TREND EN worsening repeats a previously clear screen", "scenario": "worsening", "turns": [
+        {"text": "My left elbow is swollen 5/10 for five days.", "stage": "ASK_SAFETY", "body": "elbow", "side": "left", "severity": "moderate", "duration": "days", "language": "english", "emergency": false},
+        {"text": "Nope po", "stage": "GUIDANCE", "body": "elbow", "language": "english", "emergency": false},
+        {"text": "The pain is worse now, 7/10", "stage": "ASK_SAFETY", "body": "elbow", "side": "left", "severity": "severe", "duration": "days", "language": "english", "emergency": false}
+      ]},
+      {"name": "TREND EN mismatched body cannot borrow assessment", "scenario": "scope", "turns": [
+        {"text": "My left shoulder aches 5/10 for five days.", "stage": "GUIDANCE", "body": "shoulder", "side": "left", "severity": "moderate", "duration": "days", "language": "english", "emergency": false},
+        {"text": "Less painful now for my right wrist", "stage": "GUIDANCE", "body": "shoulder", "side": "left", "severity": "moderate", "duration": "days", "language": "english", "emergency": false, "reply_contains": ["separate assessment", "not copy"]}
+      ]},
+      {"name": "TREND EN improvement cannot downgrade retained warning", "scenario": "retained_warning", "turns": [
+        {"text": "My right knee has pain and swelling 5/10 for five days.", "stage": "ASK_SAFETY", "body": "knee", "language": "english", "emergency": false},
+        {"text": "Yeah po", "stage": "GUIDANCE", "body": "knee", "language": "english", "emergency": false, "reply_contains": ["today"]},
+        {"text": "The pain is less now, 2/10", "stage": "GUIDANCE", "body": "knee", "duration": "days", "language": "english", "emergency": false, "reply_contains": ["today"]}
+      ]}
+    ]},
+    {"input_language": "filipino", "cases": [
+      {"name": "TREND FIL improvement recollects severity not onset", "scenario": "improving", "turns": [
+        {"text": "Masakit kaliwang tuhod ko 5/10 limang araw na.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Mas mahina ang sakit ngayon", "stage": "ASK_SEVERITY", "body": "knee", "side": "left", "severity": null, "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "dalawa", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "mild", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "TREND FIL worsening repeats a previously clear screen", "scenario": "worsening", "turns": [
+        {"text": "Namamaga ang kaliwang siko ko 5/10 limang araw na.", "stage": "ASK_SAFETY", "body": "elbow", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Wala naman po", "stage": "GUIDANCE", "body": "elbow", "language": "filipino", "emergency": false},
+        {"text": "Mas masakit ngayon 7/10", "stage": "ASK_SAFETY", "body": "elbow", "side": "left", "severity": "severe", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "TREND FIL mismatched body cannot borrow assessment", "scenario": "scope", "turns": [
+        {"text": "Masakit kaliwang balikat ko 5/10 limang araw na.", "stage": "GUIDANCE", "body": "shoulder", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Mas mahina ang sakit ngayon sa kanang pulso ko", "stage": "GUIDANCE", "body": "shoulder", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["hiwalay na assessment", "Hindi ko gagamitin"]}
+      ]},
+      {"name": "TREND FIL improvement cannot downgrade retained warning", "scenario": "retained_warning", "turns": [
+        {"text": "May sakit at pamamaga sa kanang tuhod ko 5/10 limang araw na.", "stage": "ASK_SAFETY", "body": "knee", "language": "filipino", "emergency": false},
+        {"text": "Oo meron po", "stage": "GUIDANCE", "body": "knee", "language": "filipino", "emergency": false, "reply_contains": ["ngayong araw"]},
+        {"text": "Mas mahina ang sakit ngayon 2/10", "stage": "GUIDANCE", "body": "knee", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["ngayong araw"]}
+      ]}
+    ]},
+    {"input_language": "taglish", "cases": [
+      {"name": "TREND MIX improvement recollects severity not onset", "scenario": "improving", "turns": [
+        {"text": "May pain sa left knee ko 5/10 for five days po.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Less painful ngayon po", "stage": "ASK_SEVERITY", "body": "knee", "side": "left", "severity": null, "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "two", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "mild", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "TREND MIX worsening repeats a previously clear screen", "scenario": "worsening", "turns": [
+        {"text": "Swollen ang left elbow ko 5/10 for five days po.", "stage": "ASK_SAFETY", "body": "elbow", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Nope po", "stage": "GUIDANCE", "body": "elbow", "language": "filipino", "emergency": false},
+        {"text": "Mas masakit ngayon po 7/10", "stage": "ASK_SAFETY", "body": "elbow", "side": "left", "severity": "severe", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "TREND MIX mismatched body cannot borrow assessment", "scenario": "scope", "turns": [
+        {"text": "May pain sa left shoulder ko 5/10 for five days po.", "stage": "GUIDANCE", "body": "shoulder", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Less painful ngayon sa right wrist ko po", "stage": "GUIDANCE", "body": "shoulder", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["hiwalay na assessment", "Hindi ko gagamitin"]}
+      ]},
+      {"name": "TREND MIX improvement cannot downgrade retained warning", "scenario": "retained_warning", "turns": [
+        {"text": "May pain at swelling sa right knee ko 5/10 for five days po.", "stage": "ASK_SAFETY", "body": "knee", "language": "filipino", "emergency": false},
+        {"text": "Yes i do po", "stage": "GUIDANCE", "body": "knee", "language": "filipino", "emergency": false, "reply_contains": ["ngayong araw"]},
+        {"text": "Less painful ngayon po 2/10", "stage": "GUIDANCE", "body": "knee", "duration": "days", "language": "filipino", "emergency": false, "reply_contains": ["ngayong araw"]}
+      ]}
+    ]}
+  ]
+}

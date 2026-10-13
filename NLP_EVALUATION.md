@@ -1,5 +1,23 @@
 # OrthoGuide NLP Evaluation
 
+## Trend checkpoint (2026-10-13)
+
+`CHATBOT_TRENDS.md` records 12 synthetic conversations / 33 turns, balanced
+across initial English/Filipino/Taglish input. Both engines initially passed
+1/4, 0/4, 0/4 conversations respectively (7/11, 6/11, 6/11 turns); both now pass
+4/4 and 11/11 per cohort on unchanged expectations. Schema 9 adds scenarios
+without modifying earlier fixtures. This is regression evidence, not independent
+clinical or population bilingual accuracy. No positive emergency turns are in
+this fixture, so its emergency recall is not estimable.
+
+424 backend tests, 441 focused frontend checks, build, unchanged 150/150
+development conversations / 250/250 turns and existing 144-case NLP benchmark
+pass. Browser checks use only a cleared database-free synthetic conversation.
+Hosted smoke and independent review remain open. The new re-screening trigger
+needs review; medical copy, numeric thresholds, training datasets, hosted records
+and frozen packets are unchanged. Next: deployed chatbot verification with
+synthetic conversations, preserving all clinic records/accounts.
+
 ## Qualified-resolution checkpoint (2026-10-13)
 
 `CHATBOT_QUALIFIED_RESOLUTION.md` records 12 synthetic conversations / 27 turns,

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "review_status": "researcher-authored conversational grammar; independent language and clinical review pending",
+  "score_suffix": "^(.*?)[,; ]+(10|[0-9])\\s*/\\s*10(?: po)?[.!?]*$",
+  "patterns": {
+    "improving": "^(?:(?:the |my )?pain (?:is less|is getting better|has eased|is easing)|(?:it )?hurts less|(?:it is )?less painful|(?:mas )?(?:gumagaan|humuhupa)(?: (?:ang )?(?:sakit|pain)(?: ko)?)?|(?:mas )?mahina(?: na)? (?:ang )?(?:sakit|pain)(?: ko)?)(?: (?:now|ngayon))?(?: po)?[.!?]*$",
+    "worsening": "^(?:(?:the |my )?pain (?:is worse|is getting worse|has worsened)|(?:it )?hurts more|(?:it is )?more painful|mas (?:masakit|sumasakit)|(?:mas )?lumalala(?: (?:ang )?(?:sakit|pain)(?: ko)?)?)(?: (?:now|ngayon))?(?: po)?[.!?]*$"
+  }
+}

@@ -14,6 +14,26 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-13, bounded improvement/worsening updates now recollect current
+  severity without guessing a score or replacing onset with now/ngayon. Numeric
+  scores update existing categories; one established concrete body/side is required,
+  and mismatched references cannot borrow details. Raw warnings and pending/legacy/
+  urgent/uncertain screens retain priority; in-scope details survive pending-screen
+  answers. Worsening invalidates a prior clear completion and normal routing repeats
+  any required screen. Repeated vague comparisons use the existing bounded retry
+  budget. Both engines initially passed 1/4, 0/4, 0/4 conversations across English/
+  Filipino/Taglish (7/11, 6/11, 6/11 turns); both now pass 12/12 conversations /
+  33/33 turns on unchanged labels. 424 backend tests, 441 focused frontend checks,
+  build, unchanged 150/150 conversations / 250/250 turns and existing 144-case NLP
+  benchmark pass. Browser checks use a cleared synthetic, database-free local chat.
+  Clinical/language review and hosted smoke remain open. New re-screening behavior
+  is unreviewed; numeric thresholds, advice/copy, training data, schema, hosted
+  records/accounts and frozen packets are unchanged. `CHATBOT_TRENDS.md` records
+  fingerprint, baseline and limits. These are software regressions, not clinical
+  or population bilingual accuracy. Next: verify the deployed chatbot checkpoint
+  using synthetic conversations only, without changing clinic records/accounts.
+  Preserve all accounts and consumed live-test approval boundaries.
+
 - On 2026-10-13, bounded qualified resolution (pain stopped but another symptom
   remains) now reassesses only the remaining statement, without old score/onset,
   side or completed screens. Explicit body references win; bounded implicit

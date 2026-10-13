@@ -47,6 +47,13 @@ review remains pending. Existing packets and approvals must not be overwritten.
 
 ## Coordinator Archive
 
+The 2026-10-13 trend task adds bounded comparative symptom updates, current
+severity recollection and repeating previously clear screening after worsening.
+Include these behaviors, scope refusals, pending-score retention and bounded
+uncertainty handling in a future versioned review. Existing questions/advice are
+reused, but old approvals do not establish the new routing's clinical correctness.
+Do not modify or tune against frozen independent-review packets.
+
 The later 2026-10-13 qualified-resolution task reuses existing questions/advice
 with a fresh remaining-symptom assessment and a bounded implicit-body reference.
 Include this behavior, lexical swelling recognition and new presentations in a

@@ -10,6 +10,7 @@ from app import process_message
 from chat_followup import followup_intent, followup_reply, followup_request
 from app import CHAT_PRIORITY_COPY
 from chat_resolution import resolution_intent, qualified_resolution
+from chat_trend import trend_request
 
 
 class LanguageChallengeTests(unittest.TestCase):
@@ -74,6 +75,126 @@ class LanguageChallengeTests(unittest.TestCase):
             payload["version"] = version
             with self.assertRaises(ValueError):
                 validate_challenge(payload)
+
+    def test_trend_challenge_both_engines_with_unchanged_expectations(self):
+        payload = json.loads(DEFAULT_CASES.with_name("chat_trend_challenge_v1.json").read_text(encoding="utf-8"))
+        before = copy.deepcopy(payload)
+        self.assertEqual(audit_development_overlap(payload)["normalized_exact_matches"], [])
+        report = evaluate_challenge(payload)
+        self.assertEqual(report["challenge_sha256"], "835e81448d8bfbfa6005739e0f91b55fe9b46e7d744bfe713a0e213040b27e99")
+        for cohorts in report["engines"].values():
+            for result in cohorts.values():
+                self.assertEqual(result["passed_conversations"], 4)
+                self.assertEqual(result["passed_turns"], 11)
+                self.assertEqual(result["failures"], [])
+        self.assertEqual(payload, before)
+        for version in (1, 2, 3, 4, 5, 6, 7, 8, True):
+            payload["version"] = version
+            with self.assertRaises(ValueError):
+                validate_challenge(payload)
+
+    def test_trend_grammar_is_bounded_and_not_hypothetical_or_a_question(self):
+        self.assertEqual(trend_request("Less painful now for my left knee, 2/10"),
+                         {"direction": "improving", "score": "2/10", "reference": "left knee"})
+        self.assertEqual(trend_request("Mas masakit ngayon po 7/10"),
+                         {"direction": "worsening", "score": "7/10", "reference": None})
+        for text in ("What if the pain is worse now", "The pain is not worse now", "Is the pain worse now?",
+                     "Less painful now but my wrist is numb", "The pain is worse now 11/10", "The pain is worse now 2/10 or 7/10",
+                     "The pain is worse now for my right answer", " " * 2001 + "less painful now"):
+            self.assertIsNone(trend_request(text))
+
+    def test_trend_recollects_severity_without_new_onset_or_source_mutation(self):
+        original = {**process_message("My left knee hurts 5/10 for six days", None)["state"], "preferred_language": "filipino"}
+        saved = copy.deepcopy(original)
+        result = process_message("Less painful ngayon po what can I do", original)["state"]
+        self.assertEqual(result["stage"], "ASK_SEVERITY")
+        self.assertEqual(result["preferred_language"], "filipino")
+        self.assertEqual(result["duration"], "days")
+        self.assertEqual(result["side"], "left")
+        self.assertNotIn("severity", result)
+        self.assertNotRegex(result["original_message"], "less painful|ngayon|what can")
+        self.assertEqual(original, saved)
+        result = process_message("3", result)["state"]
+        self.assertEqual(result["stage"], "GUIDANCE")
+        self.assertEqual(result["severity"], "mild")
+        self.assertEqual(result["duration"], "days")
+        unknown = {**original, "duration_uncertain": True}
+        unknown.pop("duration", None)
+        unsure = process_message("The pain is worse now", unknown)["state"]
+        self.assertNotIn("duration", unsure)
+        self.assertTrue(unsure["duration_uncertain"])
+        self.assertNotIn("severity", unsure)
+
+    def test_trend_scope_refuses_ambiguous_or_mismatched_reference(self):
+        one = process_message("My left knee hurts 5/10 for six days", None)["state"]
+        self.assertEqual(process_message("Less painful now for my left knee", one)["state"]["stage"], "ASK_SEVERITY")
+        for text in ("Less painful now for my right knee", "Less painful now for my right wrist",
+                     "Less painful now what can I do for my right wrist"):
+            result = process_message(text, one)
+            self.assertIn("separate assessment", result["reply"])
+            self.assertEqual(result["state"]["severity"], "moderate")
+            self.assertEqual(result["state"]["affected_body_parts"], ["knee"])
+        multiple = process_message("My knee and elbow hurt 5/10 for six days", None)["state"]
+        self.assertIn("not copy", process_message("Less painful now", multiple)["reply"])
+        absent = process_message("Less painful now", None)["state"]
+        self.assertEqual(absent["stage"], "ASK_SYMPTOMS")
+        self.assertNotIn("severity", absent)
+        forged = {**one, "affected_body_parts": ["wrist"]}
+        self.assertEqual(process_message("Less painful now", forged)["state"]["affected_body_parts"], ["knee"])
+
+    def test_trend_retains_warning_screens_and_worsening_rescreens(self):
+        pending = process_message("My knee is swollen 5/10 for six days", None)["state"]
+        update = "The pain is less now, 2/10"
+        self.assertEqual(process_message(update, pending)["state"]["stage"], "ASK_SAFETY")
+        current_score = process_message("The pain is worse now, 7/10", pending)["state"]
+        self.assertEqual(current_score["stage"], "ASK_SAFETY")
+        self.assertEqual(current_score["severity"], "severe")
+        self.assertEqual(current_score["duration"], "days")
+        self.assertEqual(process_message("No", current_score)["state"]["severity"], "severe")
+        unspecified = process_message("The pain is worse now", pending)["state"]
+        self.assertNotIn("severity", unspecified)
+        self.assertEqual(process_message("No", unspecified)["state"]["stage"], "ASK_SEVERITY")
+        legacy = {**pending, "stage": "GUIDANCE", "safety_screened": "joint_infection"}
+        legacy.pop("safety_screen", None)
+        self.assertEqual(process_message(update, legacy)["state"]["stage"], "ASK_SAFETY")
+        for answer in ("yes", "not sure"):
+            warned = process_message(answer, pending)["state"]
+            result = process_message(update, warned)
+            self.assertIn("today", result["reply"])
+            self.assertEqual(result["state"]["safety_outcome"], "urgent" if answer == "yes" else "uncertain")
+            self.assertEqual(result["state"]["severity"], "moderate")
+        clear = process_message("No", pending)["state"]
+        improving = process_message(update, clear)["state"]
+        self.assertEqual(improving["stage"], "GUIDANCE")
+        self.assertEqual(improving["safety_outcome"], "clear")
+        self.assertEqual(improving["severity"], "mild")
+        worse = process_message("The pain is worse now", clear)["state"]
+        self.assertEqual(worse["stage"], "ASK_SEVERITY")
+        self.assertNotIn("safety_screened", worse)
+        self.assertEqual(process_message("7", worse)["state"]["stage"], "ASK_SAFETY")
+
+    def test_trend_keeps_questions_and_emergency_priority(self):
+        state = process_message("My left knee hurts 5/10 for six days", None)["state"]
+        result = process_message("Less painful now, 2/10 what should I avoid", state)
+        self.assertEqual(result["state"]["stage"], "GUIDANCE")
+        self.assertEqual(result["state"]["severity"], "mild")
+        self.assertEqual(result["state"]["duration"], "days")
+        self.assertNotIn("chat-assessment-summary", result["reply"])
+        retained = {**state, "original_message": "My back hurts. I cannot breathe"}
+        self.assertTrue(process_message("Less painful now", retained)["is_emergency"])
+        self.assertTrue(process_message("Less painful now but I cannot breathe", state)["is_emergency"])
+
+    def test_repeated_trends_use_the_existing_severity_retry_budget(self):
+        state = process_message("My knee hurts 5/10 for six days", None)["state"]
+        state = process_message("Less painful now", state)["state"]
+        self.assertEqual(state["stage"], "ASK_SEVERITY")
+        state = process_message("Less painful now", state)["state"]
+        self.assertEqual(state["severity_clarifications"], 1)
+        result = process_message("Less painful now", state)
+        self.assertEqual(result["state"]["stage"], "GUIDANCE")
+        self.assertTrue(result["state"]["severity_uncertain"])
+        self.assertNotIn("severity", result["state"])
+        self.assertIn("uncertain", result["reply"])
 
     def test_qualified_resolution_grammar_is_bounded_and_not_hypothetical(self):
         self.assertEqual(qualified_resolution("The pain is gone now, but my knee is still swollen."),

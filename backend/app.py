@@ -36,6 +36,7 @@ from chat_text import (
 from chat_conversation import PAIN_SCORE_WORDS, UNCERTAIN_ANSWER, prepare_state
 from chat_followup import followup_intent, followup_reply, followup_request, reference_mismatch_reply
 from chat_resolution import resolution_intent, partial_resolution, resolution_reply, qualified_resolution, remaining_statement
+from chat_trend import trend_request, current_trend_details
 from booking_idempotency import (
     BookingRetryError, enabled as booking_idempotency_enabled,
     prepare_receipt, lock_and_find_receipt, save_receipt,
@@ -4794,6 +4795,7 @@ def process_message(message, state):
     request_parts = followup_request(message)
     resolved = resolution_intent(request_parts["facts"] if request_parts and request_parts["facts"] else message) if len(message) <= 2000 else None
     qualified = qualified_resolution(message)
+    trend = trend_request(request_parts["facts"] if request_parts and request_parts["facts"] else message) if len(message) <= 2000 else None
     if request_parts and not request_parts["facts"]:
         topic = request_parts["topic"]
     mixed_topic = None
@@ -4802,7 +4804,7 @@ def process_message(message, state):
     combined = f"{previous} {clean}"
     warning = mediguide_nlp.check_emergency(clean)
     if not warning and (source.get("stage") not in {None, "ASK_SYMPTOMS", "GUIDANCE"}
-                        or ((request_parts or resolved or qualified) and source.get("stage") == "GUIDANCE")):
+                        or ((request_parts or resolved or qualified or trend) and source.get("stage") == "GUIDANCE")):
         warning = mediguide_nlp.check_emergency(combined)
     if warning:
         # Safety is evaluated before greetings, booking intents, and every follow-up.
@@ -4818,19 +4820,47 @@ def process_message(message, state):
         response["is_emergency"] = warning in {"EMERGENCY", "MENTAL_HEALTH_CRISIS"}
         return response
 
-    if resolved or qualified:
+    if resolved or qualified or trend:
         context, result = prepare_state("", source, mediguide_nlp, detect_severity, detect_duration)
         context["language"] = language
+        trend_scope = False
+        if trend:
+            parts = context.get("affected_body_parts", [])
+            references = ([trend["reference"]] if trend["reference"] else []) + list(request_parts.get("references", ()) if request_parts else ())
+            trend_scope = bool(result and len(parts) == 1 and parts[0] not in {"bone", "muscle", "joint"})
+            for reference in references:
+                named_parts = mediguide_nlp.extract_body_parts(mediguide_nlp._normalize_for_model(reference))
+                side = laterality(reference)
+                trend_scope = trend_scope and named_parts == parts and (not side or side == context.get("side"))
         screen = context.get("safety_screen", context.get("safety_screened"))
         if screen in SAFETY_SCREEN_COPY:
             outcome = context.get("safety_outcome")
             if outcome in {"urgent", "uncertain"}:
                 return safety_screen_result(screen, language, context, uncertain=outcome == "uncertain")
             if context.get("safety_screen") or outcome != "clear":
+                if trend_scope:
+                    context = current_trend_details(context, trend["score"], detect_severity)
                 return safety_question(screen, language, context)
         needed_screen = safety_screen_for(context)
         if needed_screen:
+            if trend_scope:
+                context = current_trend_details(context, trend["score"], detect_severity)
             return safety_question(needed_screen, language, context)
+        if trend:
+            if not trend_scope:
+                return {"reply": reference_mismatch_reply(language),
+                        "state": context if result else reset_conversation_state(language, source), "chips": next_step_chips(language)}
+            repeating = source.get("stage") == "ASK_SEVERITY" and not trend["score"]
+            context = current_trend_details(context, trend["score"], detect_severity, repeating)
+            if trend["direction"] == "worsening" and context.get("safety_outcome") == "clear":
+                context.pop("safety_screened", None)
+                context.pop("safety_outcome", None)
+            context["stage"] = "ASK_SEVERITY" if repeating else "ASK_SYMPTOMS"
+            # Reuse normal detail/safety routing without treating now/ngayon as a new onset.
+            answer = trend["score"] or ""
+            if request_parts:
+                answer = f"{answer} {request_parts['question']}".strip()
+            return process_message(answer, context)
         normalized = mediguide_nlp._normalize_for_model(affirmed_text(context.get("original_message", "")))
         if qualified:
             current = mediguide_nlp._normalize_for_model(affirmed_text(qualified["remaining"]))
