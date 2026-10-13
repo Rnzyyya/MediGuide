@@ -20,7 +20,7 @@ the current doctor specialties.
   identity does not break the app, and local dirty source is disclosed. A read-only
   verifier requires matching expected full commits, healthy API and uncached JSON,
   with at most two credential-free GETs, no redirects/retries and bounded responses.
-  PWA caching bypasses only these two version endpoints. 16 release/PWA tests,
+  PWA caching bypasses only these two version endpoints. 18 release/PWA tests,
   six header tests, 428 backend tests, 375 frontend chatbot tests,
   seven hosted-chat verifier tests and production build pass. The local manifest
   correctly reports dirty source before commit and clean source afterward. The
@@ -34,6 +34,15 @@ the current doctor specialties.
   clinic records, schema or frozen review packets changed. Next: controlled chatbot
   fallback/context-continuity checks with English/Filipino and retained warnings.
   Preserve all accounts/records and consumed live-write approval boundaries.
+  A later docs-only push advanced frontend metadata but failed strict same-commit
+  API matching: Render's backend root can skip outside-only commits. The checker
+  now optionally accepts a second explicit expected API SHA, validates both
+  exactly, and reports whether the commits are identical; no mismatch is inferred
+  harmless. Expected API remains the verified implementation SHA above until a
+  backend/config change deploys. Recheck frontend HEAD plus the reviewed API SHA.
+  The explicit live two-version check passed frontend `e9c936ae...` and backend
+  `29f22a8f...`, reporting nonidentical commits; an intervening backend/render.yaml
+  diff was empty. Recheck exact frontend HEAD after this checker/docs follow-up.
 
 - On 2026-10-13, public hosted chatbot health passed and a capped, opt-in verifier
   passed six fixed synthetic conversations / 15 turns against the live API.

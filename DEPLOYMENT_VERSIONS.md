@@ -57,6 +57,23 @@ It stops on unknown/stale versions, wrong component/schema/source, extra metadat
 fields, dirty builds, unhealthy API, cached responses, HTML rewrites, malformed
 JSON, rate limits or transport errors. Errors do not reflect response bodies.
 
+The three-argument command above requires both components to report the same
+commit. The API's `render.yaml` uses `rootDir: backend`.
+[Render root-directory filtering](https://render.com/docs/monorepo-support)
+can skip commits that change only files outside that directory; Vercel may then
+report a newer frontend commit. For that reviewed case, supply both full expected
+SHAs explicitly:
+
+```powershell
+rtk proxy npm.cmd run verify:deployment-version -- https://orthoguide-api.onrender.com https://medi-guide-opal.vercel.app <full-frontend-sha> <full-backend-sha>
+```
+
+The checker still validates each version exactly and reports `same commit: false`.
+It never guesses that a mismatch is harmless. Confirm the deployed API commit and
+review any intervening backend/config changes before choosing its expected SHA.
+Do not redeploy or falsely stamp the API solely to make a documentation commit
+match. A passing distinct-version result is not a same-commit alignment claim.
+
 If either provider is still deploying, wait and check its deployment status.
 Do not convert failure into a pass, manually stamp a commit to hide uncertainty,
 rotate identities or create a repeated polling loop. If Vercel system variables
@@ -65,7 +82,7 @@ Variables** setting before proposing a configuration change. No secret is needed
 
 ## Evidence And Limits
 
-Local checks passed: 16 metadata/verifier/PWA tests, six header tests, four new backend
+Local checks passed: 18 metadata/verifier/PWA tests, six header tests, four new backend
 health/metadata tests within 428 backend regressions, 375 frontend chatbot checks,
 seven existing synthetic-chat verifier tests and a production build. The build
 artifact was inspected and correctly reported dirty local source before commit.
@@ -76,6 +93,15 @@ deployment-time attempt failed the no-store requirement and was not counted as
 a pass. After waiting, one bounded repeat passed with two GETs and no clinic/chat
 writes. This records that observed release; re-run against HEAD after later
 documentation or code deployments rather than assuming versions stay aligned.
+The later documentation-only commit `e9c936ae882bd32887900d676cba8cf7b83cc0f0`
+passed frontend checks but failed the same-commit API check; that strict result was
+not relabeled as success. Separate explicit component expectations were then added
+for the root-directory workflow. The API's previously verified implementation
+commit remains the expected version while no backend/config source changes occur.
+The explicit two-version live check passed for that frontend documentation SHA
+and API implementation SHA, correctly reporting `same commit: false`. A Git diff
+confirmed no intervening changes under `backend` or to `render.yaml`. Revalidate
+the exact frontend SHA after pushing this checker/documentation follow-up.
 
 A matching result establishes that the two uncached endpoints report the expected
 commit. It does not attest every asset, model or dependency byte, prove that the

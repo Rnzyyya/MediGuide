@@ -52,12 +52,14 @@ async function boundedJson(response) {
   } finally { reader.releaseLock() }
 }
 
-export async function verifyDeploymentVersion({ apiUrl, frontendUrl, expectedCommit, request = fetch, timeoutMs = 60000 }) {
+export async function verifyDeploymentVersion({ apiUrl, frontendUrl, expectedCommit, expectedBackendCommit = expectedCommit, request = fetch, timeoutMs = 60000 }) {
   check(validSha(expectedCommit), 'Expected full commit input')
+  check(validSha(expectedBackendCommit), 'Expected backend full commit input')
   check(Number.isInteger(timeoutMs) && timeoutMs > 0 && timeoutMs <= 120000, 'Bounded timeout')
   const api = originOnly(apiUrl)
   const frontend = originOnly(frontendUrl)
   const expected = expectedCommit.toLowerCase()
+  const expectedBackend = expectedBackendCommit.toLowerCase()
   async function get(url) {
     let response
     try {
@@ -81,18 +83,22 @@ export async function verifyDeploymentVersion({ apiUrl, frontendUrl, expectedCom
   validateRelease(client, 'frontend', expected)
   const health = await get(`${api}/api/health`)
   check(health?.status === 'ok', 'API health')
-  validateRelease(health.release, 'backend', expected)
-  return { commit_sha: expected, components: ['frontend', 'backend'], reportedCommitMatch: true, requests: 2, clinicalValidation: false }
+  validateRelease(health.release, 'backend', expectedBackend)
+  return {
+    commits: { frontend: expected, backend: expectedBackend }, components: ['frontend', 'backend'],
+    reportedCommitMatch: true, sameCommit: expected === expectedBackend, requests: 2, clinicalValidation: false,
+  }
 }
 
 export async function main(args = process.argv.slice(2)) {
-  if (args.length !== 3) {
-    console.error('Usage: node scripts/verify-deployment-version.mjs <api-origin> <frontend-origin> <full-commit-sha>')
+  if (args.length !== 3 && args.length !== 4) {
+    console.error('Usage: node scripts/verify-deployment-version.mjs <api-origin> <frontend-origin> <full-frontend-sha> [full-backend-sha]')
     return 1
   }
   try {
-    const result = await verifyDeploymentVersion({ apiUrl: args[0], frontendUrl: args[1], expectedCommit: args[2] })
-    console.log(`[PASS] Frontend and backend report commit ${result.commit_sha}. Two read-only GETs; no clinic writes.`)
+    const result = await verifyDeploymentVersion({ apiUrl: args[0], frontendUrl: args[1], expectedCommit: args[2], expectedBackendCommit: args[3] })
+    console.log(`[PASS] Frontend reports ${result.commits.frontend}; backend reports ${result.commits.backend}.`)
+    console.log(`Expected commits match; same commit: ${result.sameCommit}. Two read-only GETs; no clinic writes.`)
     console.log('Reported release identity is not a cryptographic attestation or clinical/behavior validation.')
     return 0
   } catch (error) {

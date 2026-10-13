@@ -15,6 +15,8 @@ Use `DEPLOYMENT_VERSIONS.md` to check the public frontend manifest and backend
 health release against the expected full Git commit after deployment. This uses
 only two credential-free GETs and rejects unknown, stale or dirty version metadata.
 It is separate from chatbot behavior and clinical validation.
+For root-directory-filtered releases, explicitly supply each component's expected
+SHA rather than assuming a docs-only commit redeployed the API.
 
 ## 1. Prepare GitHub
 

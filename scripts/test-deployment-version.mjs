@@ -25,7 +25,7 @@ function fixture(client = frontend, server = backend, change = (item) => item) {
 test('matches expected full commit using only two credential-free uncached GETs', async () => {
   const mock = fixture()
   const result = await verifyDeploymentVersion({ ...options, request: mock.request, expectedCommit: COMMIT.toUpperCase() })
-  assert.deepEqual(result, { commit_sha: COMMIT, components: ['frontend', 'backend'], reportedCommitMatch: true, requests: 2, clinicalValidation: false })
+  assert.deepEqual(result, { commits: { frontend: COMMIT, backend: COMMIT }, components: ['frontend', 'backend'], reportedCommitMatch: true, sameCommit: true, requests: 2, clinicalValidation: false })
   assert.deepEqual(mock.calls.map(({ url }) => url), ['https://site.example.invalid/release.json', 'https://api.example.invalid/api/health'])
   for (const { init } of mock.calls) {
     assert.equal(init.method, 'GET')
@@ -36,6 +36,22 @@ test('matches expected full commit using only two credential-free uncached GETs'
     assert.equal(init.headers, undefined)
     assert.ok(init.signal instanceof AbortSignal)
   }
+})
+
+test('different monorepo commits pass only when each expected version is supplied explicitly', async () => {
+  const apiCommit = 'b'.repeat(40)
+  const result = await verifyDeploymentVersion({ ...options, expectedBackendCommit: apiCommit, request: fixture(frontend, { ...backend, commit_sha: apiCommit }).request })
+  assert.deepEqual(result.commits, { frontend: COMMIT, backend: apiCommit })
+  assert.equal(result.sameCommit, false)
+  await assert.rejects(verifyDeploymentVersion({ ...options, request: fixture(frontend, { ...backend, commit_sha: apiCommit }).request }), /backend expected commit match/)
+})
+
+test('an invalid explicit backend version stops before either GET', async () => {
+  const mock = fixture()
+  for (const expectedBackendCommit of [null, '', 'short', `${COMMIT}\n`]) {
+    await assert.rejects(verifyDeploymentVersion({ ...options, expectedBackendCommit, request: mock.request }))
+  }
+  assert.equal(mock.calls.length, 0)
 })
 
 test('accepts only clean local Git metadata, never dirty or unknown source', async () => {
