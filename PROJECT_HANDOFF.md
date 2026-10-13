@@ -14,6 +14,26 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-13, continuity/cancellation baseline passed 6/9: both language-switch
+  directions, corrections, new-body isolation and retained warnings already worked;
+  three caller-cancellation cases failed. The unchanged suite now passes 9/9.
+  Chat transport accepts an AbortSignal; reset, withdrawal and unmount cancel the
+  old request without logging an API failure or arming cooldown. Existing version
+  guards remain. Timings, advice, classification, language copy and data are unchanged.
+  Thirteen local synthetic browser turns verify pending reset/unmount/withdrawal,
+  fresh Flask conversations, English/Filipino switching and new elbow severity/onset
+  followed by actual Flask recovery. Counters show 11 local requests: five backend
+  responses and six injected/delayed failures, including three canceled delays.
+  Nine new continuity checks, 21 transport checks, 375 existing frontend chatbot
+  checks, six privacy checks, 17 accessibility checks, 18 release checks, 432 backend
+  tests and build pass. `CHATBOT_CONTINUITY_CHECKS.md` records baseline/fingerprint,
+  proofs, repeat commands and limitations. This is software evidence, not clinical
+  or general bilingual accuracy. No production outage was induced; no hosted
+  accounts, doctors, records, schema or frozen packets changed. Next: patient-reviewed
+  chatbot-to-booking handoff in both languages, checking corrected/new concerns and
+  fallback state without submitting appointments. Preserve all accounts/records
+  and consumed live-write approval boundaries.
+
 - On 2026-10-13, controlled fallback checks found malformed HTTP 200 chat replies
   were accepted without a usable state/reply. The corrected 19-test baseline passed
   8/19; the unchanged checks now pass 19/19, with two later guards bringing current

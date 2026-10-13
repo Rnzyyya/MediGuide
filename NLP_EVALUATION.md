@@ -1,5 +1,16 @@
 # OrthoGuide NLP Evaluation
 
+## Continuity and cancellation (2026-10-13)
+
+`CHATBOT_CONTINUITY_CHECKS.md` records nine software checks, initially 6/9 and now
+9/9 on unchanged expectations. Six English/Filipino switching/correction/screening
+checks already passed; the fix addresses caller cancellation, not new NLP accuracy.
+Thirteen synthetic local browser turns verify reset, navigation, withdrawal,
+language switches, new-concern severity/onset and real Flask recovery. No advice,
+threshold, training dataset or frozen packet changed. Clinical/language review and
+forced hosted-outage verification remain pending. Next: reviewed chat-to-booking
+handoff without submitting appointments or changing existing accounts/records.
+
 ## Controlled fallback (2026-10-13)
 
 `CHATBOT_FALLBACK_CHECKS.md` records a corrected transport baseline of 8/19 passing

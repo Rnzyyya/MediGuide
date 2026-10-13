@@ -869,7 +869,8 @@ function usableChatResponse(data) {
     && (data.navigate_to == null || ['/appointments', '/map'].includes(data.navigate_to))
 }
 
-export async function sendMessageToAPI(message, conversationState = null) {
+export async function sendMessageToAPI(message, conversationState = null, { signal } = {}) {
+  if (signal?.aborted) throw new DOMException('Chat turn canceled', 'AbortError')
   const local = fallbackOrthopedicReply(message, conversationState)
   if (local.isEmergency || local.isUrgent) return local
   const browserIsOffline = typeof navigator !== 'undefined' && !navigator.onLine
@@ -878,6 +879,8 @@ export async function sendMessageToAPI(message, conversationState = null) {
   }
 
   const controller = new AbortController()
+  const cancelRequest = () => controller.abort()
+  signal?.addEventListener('abort', cancelRequest, { once: true })
   const timeout = setTimeout(() => controller.abort(), CHAT_API_TIMEOUT_MS)
 
   try {
@@ -893,6 +896,7 @@ export async function sendMessageToAPI(message, conversationState = null) {
     }
 
     const data = await response.json()
+    if (signal?.aborted) throw new DOMException('Chat turn canceled', 'AbortError')
     if (controller.signal.aborted || !usableChatResponse(data)) {
       throw new Error('Invalid or expired chat response')
     }
@@ -907,10 +911,13 @@ export async function sendMessageToAPI(message, conversationState = null) {
       isEmergency: Boolean(data.is_emergency),
     }
   } catch {
+    // Leaving/resetting a conversation is not evidence that the API is unavailable.
+    if (signal?.aborted) throw new DOMException('Chat turn canceled', 'AbortError')
     backendUnavailableUntil = Date.now() + BACKEND_RETRY_DELAY_MS
     console.info('Using local orthopedic guidance: the API response was unavailable or invalid.')
     return local
   } finally {
     clearTimeout(timeout)
+    signal?.removeEventListener('abort', cancelRequest)
   }
 }

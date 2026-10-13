@@ -49,6 +49,7 @@ function Chat() {
     () => readChatConsent(consentStorage(window)),
   )
   const requestVersion = useRef(0)
+  const requestAbort = useRef(null)
   const pendingRef = useRef(false)
   const nearBottomRef = useRef(true)
   const inputRef = useRef(null)
@@ -64,7 +65,10 @@ function Chat() {
     }).catch(() => {})
   }, [hasChatConsent])
 
-  useEffect(() => () => { requestVersion.current += 1 }, [])
+  useEffect(() => () => {
+    requestVersion.current += 1
+    requestAbort.current?.abort()
+  }, [])
 
   useEffect(() => {
     if (hasChatConsent && focusAfterConsentRef.current) {
@@ -154,6 +158,8 @@ function Chat() {
     if (!messageText.trim() || pendingRef.current || !hasChatConsent) return
     pendingRef.current = true
     const version = ++requestVersion.current
+    const controller = new AbortController()
+    requestAbort.current = controller
     nearBottomRef.current = true
     inputRef.current?.focus({ preventScroll: true })
 
@@ -175,7 +181,7 @@ function Chat() {
       const state = { ...conversationState }
       if (language) state.preferred_language = language
       else delete state.preferred_language
-      const result = await sendMessageToAPI(messageText, state)
+      const result = await sendMessageToAPI(messageText, state, { signal: controller.signal })
       if (version !== requestVersion.current) return
 
       const botMessage = {
@@ -216,6 +222,7 @@ function Chat() {
       setMessageList((prev) => [...prev, errorMessage])
     } finally {
       if (version === requestVersion.current) {
+        requestAbort.current = null
         pendingRef.current = false
         setIsLoading(false)
       }
@@ -244,6 +251,8 @@ function Chat() {
    */
   const handleReset = () => {
     requestVersion.current += 1
+    requestAbort.current?.abort()
+    requestAbort.current = null
     pendingRef.current = false
     nearBottomRef.current = true
     setConversationState({ ...INITIAL_STATE })
@@ -286,6 +295,8 @@ function Chat() {
   const handleWithdrawChatConsent = () => {
     forgetChatConsent(consentStorage(window))
     requestVersion.current += 1
+    requestAbort.current?.abort()
+    requestAbort.current = null
     pendingRef.current = false
     setIsLoading(false)
     setInput('')
