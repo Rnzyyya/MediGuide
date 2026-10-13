@@ -33,6 +33,11 @@ the current doctor specialties.
   starting with the observed parser generalization of `hita` to `leg`/`binti`.
   The canonical thigh display fix does not repair extraction. Preserve all accounts,
   records and consumed live-write boundaries.
+  Implementation `6438fcf41ffae585209aa24be4ef3c5ba761e201` is pushed. Frontend
+  version passed, but backend did not match after initial/bounded recheck; do NOT
+  mark live backend deployment verified. Render dashboard required sign-in. First
+  recheck exact API implementation SHA plus latest frontend HEAD (docs-only push),
+  inspect Render if still mismatched, then proceed to body-recognition work.
 
 - On 2026-10-13, reviewed chat-to-booking verification found Flask compound
   symptom labels stayed English in Filipino review and dialog Tab wrapping could

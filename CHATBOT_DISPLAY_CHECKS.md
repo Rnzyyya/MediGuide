@@ -91,9 +91,21 @@ software checks, not independent clinician/language approvals. Unknown medical
 terms may remain English; broader UI and advice intentionally retain existing
 Taglish wording. This is not a claim of full translation or clinical accuracy.
 
+## Release Status
+
+Implementation `6438fcf41ffae585209aa24be4ef3c5ba761e201` is pushed. The public
+frontend release check passed, but the API did not report that expected commit
+on the initial check or one bounded recheck after 35 seconds. Therefore backend
+deployment is NOT verified. Render's dashboard required sign-in, so build status
+could not be inspected. Only public metadata/health GETs were used; no hosted
+chat or clinic request was sent. Recheck the implementation API SHA plus the
+latest frontend SHA after this documentation-only push; never treat mismatch
+as a pass. Resolve deployment verification before claiming the live bot is updated.
+
 ## Next Task
 
-The audit observed that the current parser generalizes the patient word `hita`
+First complete the backend deployment-version check above. The audit observed
+that the current parser generalizes the patient word `hita`
 to `leg`/`binti`. Adding the canonical display label does not fix that extraction.
 Next, verify and improve precise body-part recognition with paired English,
 Filipino and Taglish cases, starting with thigh/leg and their correction flows.
