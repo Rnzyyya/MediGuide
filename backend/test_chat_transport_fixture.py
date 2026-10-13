@@ -49,6 +49,20 @@ class ChatTransportFixtureTests(unittest.TestCase):
         self.call("/_fixture", "post", data={"mode": "healthy"})
         self.assertEqual(self.call("/api/chat", "post", json={"message": "synthetic"}).status_code, 429)
 
+    def test_optional_booking_fixture_only_serves_synthetic_public_reads(self):
+        self.client = create_fixture(booking_readonly=True).test_client()
+        doctor = self.call("/api/doctors").get_json()["doctors"][0]
+        shift = self.call("/api/schedules").get_json()["schedules"][0]
+        self.assertEqual(doctor["id"], shift["doctor_id"])
+        self.assertEqual(shift["booked_times"], [])
+        self.assertEqual(self.call("/api/schedules", "options").status_code, 200)
+        for path, method in [("/api/appointments", "post"), ("/api/appointments", "get"), ("/api/doctors", "post"), ("/api/schedules", "patch"), ("/api/clinic-messages", "post"), ("/api/appointments/synthetic/documents", "post")]:
+            self.assertEqual(self.call(path, method).status_code, 405)
+        status = self.call("/_fixture/status").get_json()
+        self.assertEqual(status["booking_reads"], 2)
+        self.assertEqual(status["blocked_booking_requests"], 6)
+        self.assertEqual(status["chat_requests"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

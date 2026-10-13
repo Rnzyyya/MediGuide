@@ -4,6 +4,13 @@ OrthoGuide provides non-diagnostic orthopedic guidance in English and Filipino.
 It combines a Flask NLP service with a browser fallback; it is not a Rasa or
 generative-LLM chatbot. Clinical validation remains pending.
 
+Patient-reviewed chat-to-booking checks now pass in English and Filipino under
+healthy Flask and controlled local failure. Recognized compound symptom labels are
+localized in Filipino review, and dialog edge focus scrolls into view on short
+screens. `CHATBOT_BOOKING_HANDOFF_CHECKS.md` records 13/15 to 15/15 handoff checks,
+6/8 to 8/8 keyboard checks, browser evidence and limits. No clinic records or
+triage rules changed; this is not clinical or general bilingual accuracy.
+
 Reset, consent withdrawal and leaving chat now cancel the pending symptom request
 without marking the backend unavailable. Existing stale-response guards remain.
 `CHATBOT_CONTINUITY_CHECKS.md` records a 6/9 baseline and 9/9 unchanged checks,

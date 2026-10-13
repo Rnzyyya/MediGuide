@@ -15,6 +15,6 @@ export function cycleDialogTab(event) {
     || (!event.shiftKey && (active === last || outside))) {
     event.preventDefault()
     const target = (event.shiftKey ? last : first) || dialog
-    target.focus({ preventScroll: true })
+    target.focus({ preventScroll: false })
   }
 }

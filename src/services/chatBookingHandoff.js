@@ -85,6 +85,21 @@ function affectedAreaLabel(parts, side, language) {
   return body
 }
 
+function filipinoSymptomLabel(value) {
+  const normalized = value.toLowerCase()
+  if (Object.hasOwn(FILIPINO_SYMPTOM_LABELS, normalized)) return FILIPINO_SYMPTOM_LABELS[normalized]
+  // Flask can return body-prefixed labels; translate only exact known pairs.
+  for (const [symptom, label] of Object.entries(FILIPINO_SYMPTOM_LABELS)) {
+    if (!normalized.endsWith(` ${symptom}`)) continue
+    const body = normalized.slice(0, -(symptom.length + 1))
+    const canonicalBody = body === 'lower back' ? 'low back' : body
+    if (Object.hasOwn(FILIPINO_BODY_PART_LABELS, canonicalBody)) {
+      return `${label} sa ${FILIPINO_BODY_PART_LABELS[canonicalBody].toLowerCase()}`
+    }
+  }
+  return value
+}
+
 export function createChatBookingDraft(state) {
   if (!state || typeof state !== 'object') return null
   const preference = ['english', 'filipino'].includes(state.preferred_language) ? state.preferred_language : state.language
@@ -98,7 +113,7 @@ export function createChatBookingDraft(state) {
     ? [...new Set(state.symptoms.map((item) => cleanText(item, 80)).filter(Boolean))].slice(0, 8)
     : []
   const displaySymptoms = symptomItems.map((item) => language === 'filipino'
-    ? Object.hasOwn(FILIPINO_SYMPTOM_LABELS, item.toLowerCase()) ? FILIPINO_SYMPTOM_LABELS[item.toLowerCase()] : item
+    ? filipinoSymptomLabel(item)
     : item)
   const symptoms = displaySymptoms.join(', ')
   const description = cleanText(state.original_message || state.originalMessage, 1000)

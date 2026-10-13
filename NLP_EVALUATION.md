@@ -1,5 +1,21 @@
 # OrthoGuide NLP Evaluation
 
+## Reviewed booking handoff (2026-10-13)
+
+Fifteen synthetic handoff checks initially passed 13/15 after three targeted
+compound-label checks were added to an already-passing 12-check baseline; the
+same fifteen now pass. Only recognized compound labels in Filipino booking review
+are translated; no NLP classification or triage changes were made. Corrected
+keyboard visibility checks pass 8/8 versus 6/8 before the dialog focus fix.
+Nineteen local browser turns exercise Flask and fallback summaries, corrections,
+new concerns, explicit patient edits, cancellation, refresh and small screens.
+The combined frontend/software suite passes 501/501, 433 backend tests pass, and
+build passes.
+`CHATBOT_BOOKING_HANDOFF_CHECKS.md` records fingerprints, counters and limits.
+This is software/workflow evidence, not a clinical or bilingual accuracy result.
+No hosted records/accounts or frozen packets changed. Next: remaining Filipino
+assessment labels/follow-up prompt presentation; independent reviews stay pending.
+
 ## Continuity and cancellation (2026-10-13)
 
 `CHATBOT_CONTINUITY_CHECKS.md` records nine software checks, initially 6/9 and now

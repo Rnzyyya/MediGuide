@@ -14,6 +14,27 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-13, reviewed chat-to-booking verification found Flask compound
+  symptom labels stayed English in Filipino review and dialog Tab wrapping could
+  focus an offscreen action without scrolling. Only exact known body/symptom labels
+  are translated using existing labels; shared dialog edge focus now permits scroll.
+  The corrected initial 12-check handoff baseline already passed; adding targeted
+  compound-label checks produced 13/15, and the same checks now pass 15/15. Corrected
+  keyboard visibility checks passed 6/8 before the fix and now 8/8. Nineteen local
+  browser turns verify Flask/fallback corrections, new concerns, patient edits,
+  cancel/Escape, form clear/refresh, blank identity fields and 320/390/844/1280-width
+  views. The opt-in fixture adds synthetic doctor/shift GETs only; final counters
+  show zero booking-operation attempts, with thirteen chat requests across two
+  instances (ten Flask, three injected). 501 frontend/software checks, 433 backend
+  tests and build pass. `CHATBOT_BOOKING_HANDOFF_CHECKS.md` records fingerprints,
+  proofs and limits.
+  This is software evidence, not clinical/general bilingual accuracy. The overall
+  booking UI remains English; source description retains wording for patient review.
+  No hosted accounts/records/schema, advice/triage/data or frozen packets changed.
+  Helpers stopped and temporary tabs closed. Next: audit remaining Filipino chatbot
+  assessment labels/follow-up prompts against actual Flask and fallback, keeping
+  medical rules unchanged. Preserve all accounts and consumed live-write boundaries.
+
 - On 2026-10-13, continuity/cancellation baseline passed 6/9: both language-switch
   directions, corrections, new-body isolation and retained warnings already worked;
   three caller-cancellation cases failed. The unchanged suite now passes 9/9.

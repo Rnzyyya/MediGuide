@@ -20,15 +20,16 @@ function fixture({ nodes = [{}, {}, {}], active = 0, shiftKey = false, ...keys }
   return { run, controls, dialog }
 }
 
-test('backward Tab from first control wraps to last without scrolling', () => {
+test('backward Tab from first control wraps to last and permits scrolling it into view', () => {
   const s = fixture({ shiftKey: true })
   assert.deepEqual(s.run(), { prevented: true, active: s.controls[2] })
-  assert.deepEqual(s.controls[2].options, { preventScroll: true })
+  assert.deepEqual(s.controls[2].options, { preventScroll: false })
 })
 
 test('forward Tab from last control wraps to first', () => {
   const s = fixture({ active: 2 })
   assert.deepEqual(s.run(), { prevented: true, active: s.controls[0] })
+  assert.deepEqual(s.controls[0].options, { preventScroll: false })
 })
 
 test('interior Tab navigation remains native in either direction', () => {
