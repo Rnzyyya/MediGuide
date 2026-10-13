@@ -1,5 +1,19 @@
 # OrthoGuide NLP Evaluation
 
+## Controlled fallback (2026-10-13)
+
+`CHATBOT_FALLBACK_CHECKS.md` records a corrected transport baseline of 8/19 passing
+checks, with all 11 malformed-success responses wrongly accepted. After scoped
+frontend structural validation the same 19 pass; two later guards bring current
+coverage to 21. Twelve synthetic local browser turns exercise English API loss and
+real Flask recovery, Filipino malformed responses, retained urgent warnings,
+timeout and immediate raw-warning bypass. Seven local API requests comprise four
+real backend responses and three injected failures. These are transport/context
+checks, not an unseen language benchmark, clinical accuracy or emergency recall.
+No clinical thresholds, advice/copy, training datasets, hosted records/accounts or
+frozen packets changed. Forced hosted outage and independent review remain open.
+Next: language switches/corrections and reset/late-response races across engines.
+
 ## Hosted spot check (2026-10-13)
 
 `CHATBOT_HOSTED_CHECKS.md` records six reused synthetic development conversations /

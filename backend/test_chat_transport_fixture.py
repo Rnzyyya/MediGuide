@@ -1,0 +1,54 @@
+"""Synthetic fixture boundaries and real-backend handoff, with no external services."""
+import unittest
+
+from chat_transport_fixture import create_fixture
+
+
+class ChatTransportFixtureTests(unittest.TestCase):
+    def setUp(self):
+        self.client = create_fixture().test_client()
+        self.local = {"REMOTE_ADDR": "127.0.0.1"}
+
+    def call(self, path, method="get", **kwargs):
+        return getattr(self.client, method)(path, environ_overrides=self.local, **kwargs)
+
+    def test_actual_backend_contract_in_english_and_filipino(self):
+        for message, language in [("My left knee hurts 5/10 for five days.", "english"), ("Masakit kaliwang tuhod ko 5/10 limang araw na.", "filipino")]:
+            result = self.call("/api/chat", "post", json={"message": message}).get_json()
+            self.assertIsInstance(result["reply"], str)
+            self.assertEqual(result["state"]["language"], language)
+            self.assertEqual(result["state"]["schema_version"], 1)
+            self.assertEqual(result["state"]["stage"], "GUIDANCE")
+            self.assertFalse(result["is_emergency"])
+        self.assertEqual(self.call("/_fixture/status").get_json()["backend_responses"], 2)
+
+    def test_mode_controls_inject_failures_without_clinic_routes(self):
+        self.assertEqual(self.call("/_fixture", "post", data={"mode": "unavailable"}).status_code, 303)
+        self.assertEqual(self.call("/api/chat", "post", json={"message": "synthetic"}).status_code, 503)
+        self.call("/_fixture", "post", data={"mode": "malformed"})
+        self.assertIsNone(self.call("/api/chat", "post", json={"message": "synthetic"}).get_json()["state"])
+        self.assertEqual(self.call("/api/appointments", "post", json={}).status_code, 404)
+        self.assertEqual(self.call("/api/clinic-messages", "post", json={}).status_code, 404)
+        self.assertEqual(self.call("/_fixture/status").get_json()["injected_failures"], 2)
+
+    def test_remote_hosts_origins_and_credentials_are_rejected(self):
+        for kwargs in [
+            {"headers": {"Host": "example.invalid"}},
+            {"headers": {"Origin": "https://example.invalid"}},
+            {"headers": {"Authorization": "synthetic-token"}},
+            {"environ_overrides": {"REMOTE_ADDR": "203.0.113.1"}},
+        ]:
+            env = kwargs.pop("environ_overrides", self.local)
+            response = self.client.get("/_fixture/status", environ_overrides=env, **kwargs)
+            self.assertEqual(response.status_code, 403)
+
+    def test_request_cap_is_not_reset_by_changing_modes(self):
+        self.call("/_fixture", "post", data={"mode": "unavailable"})
+        for _ in range(30):
+            self.assertEqual(self.call("/api/chat", "post", json={"message": "synthetic"}).status_code, 503)
+        self.call("/_fixture", "post", data={"mode": "healthy"})
+        self.assertEqual(self.call("/api/chat", "post", json={"message": "synthetic"}).status_code, 429)
+
+
+if __name__ == "__main__":
+    unittest.main()

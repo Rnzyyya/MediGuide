@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test:chat": "node --test scripts/test-chat.mjs scripts/test-chat-language-challenge.mjs",
+    "test:chat-transport": "node --test scripts/test-chat-transport.mjs",
     "test:chatbot-live-verification": "node --test scripts/test-chatbot-live-verification.mjs",
     "verify:chatbot-live": "node scripts/verify-chatbot-live.mjs",
     "test:deployment-version": "node --test scripts/test-deployment-version.mjs scripts/test-build-release.mjs",

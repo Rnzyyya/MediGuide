@@ -857,6 +857,18 @@ function legacyFallbackReply(message, conversationState = null) {
   }
 }
 
+function usableChatResponse(data) {
+  const state = data?.state
+  return data && typeof data.reply === 'string' && data.reply.trim().length > 0
+    && state && typeof state === 'object' && !Array.isArray(state)
+    && state.schema_version === 1
+    && ['ASK_SYMPTOMS', 'ASK_SEVERITY', 'ASK_DURATION', 'ASK_SAFETY', 'GUIDANCE'].includes(state.stage)
+    && ['english', 'filipino'].includes(state.language)
+    && typeof data.is_emergency === 'boolean'
+    && (data.chips === undefined || (Array.isArray(data.chips) && data.chips.every((chip) => typeof chip === 'string')))
+    && (data.navigate_to == null || ['/appointments', '/map'].includes(data.navigate_to))
+}
+
 export async function sendMessageToAPI(message, conversationState = null) {
   const local = fallbackOrthopedicReply(message, conversationState)
   if (local.isEmergency || local.isUrgent) return local
@@ -881,6 +893,9 @@ export async function sendMessageToAPI(message, conversationState = null) {
     }
 
     const data = await response.json()
+    if (controller.signal.aborted || !usableChatResponse(data)) {
+      throw new Error('Invalid or expired chat response')
+    }
 
     return {
       botReply: data.reply,
@@ -891,9 +906,9 @@ export async function sendMessageToAPI(message, conversationState = null) {
       source: 'flask',
       isEmergency: Boolean(data.is_emergency),
     }
-  } catch (error) {
+  } catch {
     backendUnavailableUntil = Date.now() + BACKEND_RETRY_DELAY_MS
-    console.info('Using instant local orthopedic guidance:', error.message)
+    console.info('Using local orthopedic guidance: the API response was unavailable or invalid.')
     return local
   } finally {
     clearTimeout(timeout)

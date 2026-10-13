@@ -14,6 +14,27 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-13, controlled fallback checks found malformed HTTP 200 chat replies
+  were accepted without a usable state/reply. The corrected 19-test baseline passed
+  8/19; the unchanged checks now pass 19/19, with two later guards bringing current
+  coverage to 21/21. Only the frontend transport validates reply/state/schema/stage/
+  language/warning/chips/navigation shape and rejects expired responses; failure
+  retains the current local turn and existing cooldown without resending. Logs no
+  longer echo raw transport/JSON errors. Timings, warning logic, advice/copy,
+  training datasets and frozen packets are unchanged. A loopback-only fixture
+  delegates healthy requests to real Flask chat, blocks DB/external HTTP, exposes
+  no clinic routes and caps synthetic traffic. Four boundary/contract checks pass.
+  Twelve local browser turns verify English outage and real-backend recovery,
+  Filipino malformed-response continuity, retained urgent warnings, timeout and a
+  raw warning bypass. Counters show seven local requests: four real backend and
+  three injected failures. 432 backend tests, 375 frontend chatbot checks, 21
+  transport checks, 17 accessibility checks, seven live-verifier tests and build
+  pass. `CHATBOT_FALLBACK_CHECKS.md` records baseline, fingerprint, proofs and limits.
+  This is software evidence, not clinical/overall bilingual accuracy; forced hosted
+  outage was NOT tested. No hosted records/accounts/schema or review packets changed.
+  Next: language-switch/correction continuity and reset/late-response races across
+  engines under controlled failures. Preserve every account and consumed approvals.
+
 - On 2026-10-13, frontend builds emit an allowlisted public release manifest and
   API health includes strict full-commit Render metadata. Both are no-store; the
   existing health contract and immutable asset caching remain intact. Unknown
