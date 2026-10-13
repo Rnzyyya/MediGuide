@@ -125,6 +125,18 @@ GET https://YOUR-API.onrender.com/api/db/health
 The first request after a period of inactivity can take about a minute because
 Render Free web services sleep.
 
+For an explicitly authorized, bounded synthetic chatbot smoke check, see
+`CHATBOT_HOSTED_CHECKS.md` and run:
+
+```powershell
+rtk proxy npm.cmd run verify:chatbot-live -- https://orthoguide-api.onrender.com https://medi-guide-opal.vercel.app --synthetic-only
+```
+
+This makes at most 15 fixed chat POSTs, uses no credentials or clinic-record
+endpoints, and stops on errors/low reported budget without retries. Do not use
+it as recurring uptime traffic. Its result does not prove clinical accuracy,
+exact deployed commits or forced-network-failure fallback behavior.
+
 ## Alternative: Deploy the Flask API to Koyeb
 
 Koyeb can run the same Flask API from the repository root. The included

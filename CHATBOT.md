@@ -4,6 +4,12 @@ OrthoGuide provides non-diagnostic orthopedic guidance in English and Filipino.
 It combines a Flask NLP service with a browser fallback; it is not a Rasa or
 generative-LLM chatbot. Clinical validation remains pending.
 
+The 2026-10-13 hosted spot check passed six fixed synthetic conversations /
+15 turns and a three-turn browser severity-update flow. This does not establish
+clinical accuracy, exact deployed commit provenance or forced-offline fallback
+behavior. See `CHATBOT_HOSTED_CHECKS.md` for evidence, the opt-in bounded verifier
+and remaining limitations.
+
 Bounded improvement/worsening updates now ask for current severity without
 guessing a score or replacing onset with now/ngayon. Mismatched body/side
 references cannot borrow details. Pending/retained warnings stay protected;

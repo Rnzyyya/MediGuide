@@ -1,5 +1,17 @@
 # OrthoGuide NLP Evaluation
 
+## Hosted spot check (2026-10-13)
+
+`CHATBOT_HOSTED_CHECKS.md` records six reused synthetic development conversations /
+15 turns passed on the deployed API, plus a three-turn live browser flow.
+The selection is asymmetric: three English, two Filipino and one Taglish case.
+This verifies selected hosted behavior, not independent language/clinical accuracy
+or an unseen holdout. No positive emergency case was included, so emergency recall
+is not estimable from this run. Exact Git commit provenance and forced hosted
+fallback remain unverified. Seven offline verifier tests cover transport/traffic
+safety; no runtime, clinical copy, dataset, account or clinic-record changes were
+made. Next: exact frontend/backend deployment-version checks.
+
 ## Trend checkpoint (2026-10-13)
 
 `CHATBOT_TRENDS.md` records 12 synthetic conversations / 33 turns, balanced

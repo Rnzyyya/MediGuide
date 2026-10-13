@@ -14,6 +14,23 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-13, public hosted chatbot health passed and a capped, opt-in verifier
+  passed six fixed synthetic conversations / 15 turns against the live API.
+  English/Filipino/Taglish spot checks cover trend reassessment, preserved onset,
+  re-screening, retained warning, partial/standalone resolution and body-scope
+  refusal. Three separate hosted-browser turns show severity recollection and
+  preserved onset on the live website. Exact frontend CORS passed. Seven offline
+  verifier tests cover bounded traffic, safe origins, opt-in, no credentials,
+  budget/error stopping and malformed/stale responses; 375 frontend chatbot
+  regressions also pass. No runtime code, patient
+  feedback, appointments/messages/uploads, accounts or schema changed. The tool
+  calls only health/chat; normal request/rate-limit logs may record traffic.
+  `CHATBOT_HOSTED_CHECKS.md` records scope and repeat commands. This asymmetric,
+  reused development spot check is not clinical or independent bilingual accuracy.
+  Exact deployed Git commits are unavailable in health and not verified; forced
+  hosted fallback was not tested. Next: add exact frontend/API deployment-version
+  checks. Preserve all accounts/records and consumed live-test approval boundaries.
+
 - On 2026-10-13, bounded improvement/worsening updates now recollect current
   severity without guessing a score or replacing onset with now/ngayon. Numeric
   scores update existing categories; one established concrete body/side is required,
