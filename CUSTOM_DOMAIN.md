@@ -47,13 +47,42 @@ canonical value avoids that platform fallback; no wildcard is intended. CORP
 `same-origin`, CSP, HTTPS/security headers and cache controls remain. Six header tests pass.
 517 combined frontend/software checks, 448 backend tests and build pass.
 
-## Verification Still Required
+## Verified Live Checks
+
+The exact component-version check passed frontend
+`769d8aca88207daeebe8b74f7309784fb826ad64` and backend
+`7853f274a65d2f94a9e13de27e0d0e2e288ad597` through the custom-domain manifest and
+API health. These are distinct expected commits: the header correction does not
+change the backend root. A later documentation-only push can advance frontend
+metadata again; verify each expected component SHA rather than assuming equality.
+
+Normal certificate-validated HTTPS works. Apex returned 200 and www returned 308
+to `https://orthoguide.tech/`. After correction, live frontend HEAD returned exact
+ACAO `https://orthoguide.tech`, CORP `same-origin` and anti-framing protections.
+Three public API-health GETs verified exact ACAO for the new domain and old Vercel
+domain, with no grant to `https://unrelated.invalid` and no credentialed CORS.
+One OPTIONS request verified booking preflight and existing access-code, auth and
+idempotency headers without creating an appointment.
+
+Browser verification used one fixed synthetic chat turn, with fresh consent on
+the new origin. The real assessment rendered its body, severity/onset and doctor
+labels; synthetic history was reset afterward. The booking page loaded both
+existing public doctor choices with blank complaint/patient data; no form was
+submitted. Staff access rendered its email/password/show-password/sign-in controls;
+no credentials were entered. This is a public smoke test, not an authenticated
+role, complete booking-lifecycle, clinical or security-certification pass.
+
+Local screenshots: `orthoguide-domain-dns.jpg`, `orthoguide-domain-auth.jpg`,
+`orthoguide-custom-domain-chat.jpg`, `orthoguide-custom-domain-booking.jpg` and
+`orthoguide-custom-domain-login.jpg`. No real health text or credentials were used.
+
+## Initial Checks And Remaining Limits
 
 At the first HTTPS browser attempt the connection closed, and Vercel still showed
 Invalid Configuration. Later HTTPS HEAD checks (normal certificate validation)
 returned apex 200 and www 308 with `Location: https://orthoguide.tech/`. The initial
 apex HEAD exposed the wildcard-header issue described above. After the corrective
-push, still verify:
+push, the preceding public checks passed. For subsequent releases, verify:
 
 1. Vercel reports valid configuration for apex and www with a valid certificate.
 2. HTTPS loads without bypassing any certificate warning; www redirects to apex.

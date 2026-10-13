@@ -37,6 +37,17 @@ the current doctor specialties.
   new code push; verify exact public versions and keep all clinic checks read-only.
   Then resume precise body recognition (`hita` vs `binti`). Preserve every account,
   hosted record and consumed live-write approval; don't bypass certificate warnings.
+  Live follow-up passed normal HTTPS: apex 200, www 308 to apex, frontend exact ACAO,
+  API exact CORS for new/old origins, unrelated-origin denial and booking OPTIONS
+  without writing a record. Component verifier passed frontend `769d8aca...` and
+  backend `7853f274...` (distinct expected SHAs). One fixed synthetic chat turn,
+  read-only booking doctor loading and blank staff login page passed on the domain;
+  chat history reset afterward. No credentials, appointments/replies/uploads/feedback
+  or accounts changed. This is a public smoke test, not authenticated access or
+  booking-lifecycle verification. Recheck frontend HEAD after docs-only push; API
+  remains reviewed `7853f274a65d2f94a9e13de27e0d0e2e288ad597` until another backend
+  deployment. Default Supabase Site URL remains old with the exact new redirect
+  approved/added; confirmation/recovery mail and new-domain staff sign-in are untested.
 
 - On 2026-10-13, known Filipino assessment headings, concern/symptom labels,
   side wording and canonical thigh display now use a shared presentation catalog.
