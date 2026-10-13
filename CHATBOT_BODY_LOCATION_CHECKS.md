@@ -86,6 +86,17 @@ were submitted. This is not a hosted-outage or authenticated clinical test.
 
 Screenshot: `thigh-review-desktop.jpg` in the local Codex visualization directory.
 
+## Deployment Checkpoint
+
+Implementation `cee7952843571e6090dca098dfbead41fe605d3b` is pushed. The first
+strict version check failed while the previous frontend release was serving.
+Render showed the exact new automatic deployment in progress. A later check
+passed with both public frontend metadata and API health reporting the exact
+implementation SHA, via two read-only GETs. No hosted chatbot POST or clinic
+write was performed. Release identity/health does not prove hosted behavior or
+clinical validity. Subsequent docs-only releases can advance frontend metadata
+without changing the backend implementation.
+
 ## Next Priority
 
 Both engines failed to escalate this synthetic wording during test authoring:

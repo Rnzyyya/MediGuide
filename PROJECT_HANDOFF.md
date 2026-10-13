@@ -37,8 +37,14 @@ the current doctor specialties.
   negated/benign controls. The supported positive control uses `inner thigh has
   numbness and bladder control trouble`. Do not report clinical/emergency accuracy
   from these development checks. Keep all accounts/records and consumed live-write
-  approvals protected. Exact deployed release verification follows the push;
-  do not assume the local implementation is already live.
+  approvals protected. Implementation `cee7952843571e6090dca098dfbead41fe605d3b`
+  is pushed. First public version check correctly failed on the previous frontend;
+  Render then showed this exact auto-deploy in progress. Later two read-only public
+  metadata/health GETs passed with both components reporting the exact implementation
+  SHA. No hosted chatbot POST, account sign-in or clinic write was made for this
+  checkpoint. Release identity/health is not deployed behavioral or clinical
+  validation. A docs-only checkpoint push may change frontend SHA while Render's
+  backend-root filter keeps this reviewed backend SHA; verify both explicitly.
 
 - On 2026-10-13 the user prioritized connecting the purchased `orthoguide.tech`
   domain. Vercel now assigns apex to Production and www to a one-way 308 apex
