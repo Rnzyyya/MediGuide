@@ -4,6 +4,14 @@ OrthoGuide provides non-diagnostic orthopedic guidance in English and Filipino.
 It combines a Flask NLP service with a browser fallback; it is not a Rasa or
 generative-LLM chatbot. Clinical validation remains pending.
 
+Known Filipino assessment concern/symptom labels now use a shared display catalog
+across Flask, fallback and booking review. Side wording and the canonical thigh
+display label are corrected without altering extracted state or medical guidance.
+`CHATBOT_DISPLAY_CHECKS.md` records the 3/6 and 3/7 corrected baselines, unchanged
+6/6 and 7/7 checks, later boundaries and local browser proof. Parser specificity
+for `hita` versus `binti` remains the next task; display translation is not NLP
+or clinical accuracy.
+
 Patient-reviewed chat-to-booking checks now pass in English and Filipino under
 healthy Flask and controlled local failure. Recognized compound symptom labels are
 localized in Filipino review, and dialog edge focus scrolls into view on short

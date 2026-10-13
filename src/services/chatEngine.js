@@ -1,4 +1,5 @@
 import config from '../config.js'
+import { FILIPINO_CONCERN_HEADING, localizedConcernLabel } from './chatDisplayCopy.js'
 import { followupIntent, followupReply, followupRequest, referenceMismatchReply } from './chatFollowup.js'
 import { resolutionIntent, partialResolution, resolutionReply, qualifiedResolution, remainingStatement } from './chatResolution.js'
 import { trendRequest, currentTrendDetails } from './chatTrend.js'
@@ -265,7 +266,7 @@ function buildFallbackGuidance(state, durationText) {
   const filipinoReply = `
       <p class="chat-assessment-priority"><strong>${severityGuidance.priority}:</strong> ${severityGuidance.message}</p>
       <dl class="chat-assessment-summary">
-        <div><dt>Orthopedic concern</dt><dd>${category.labelFil || category.label}</dd></div>
+        <div><dt>${FILIPINO_CONCERN_HEADING}</dt><dd>${localizedConcernLabel(category.label, language)}</dd></div>
         ${affectedPart ? `<div><dt>Apektadong bahagi</dt><dd>${affectedPart}</dd></div>` : ''}
         <div><dt>Tindi ng sintomas</dt><dd>${severityGuidance.label}</dd></div>
         ${duration ? `<div><dt>Tagal</dt><dd>${duration}</dd></div>` : ''}
@@ -678,7 +679,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   if (Object.hasOwn(SAFETY_SCREEN_COPY, context.safety_screened) && ['urgent', 'uncertain'].includes(context.safety_outcome)) {
     return safetyScreenResult(context.safety_screened, language, context, context.safety_outcome === 'uncertain')
   }
-  const sideLabel = language === 'filipino' ? { left: 'kaliwa', right: 'kanan', both: 'magkabilang' }[context.side] : context.side
+  const sideLabel = language === 'filipino' ? { left: 'kaliwang', right: 'kanang', both: 'magkabilang' }[context.side] : context.side
   const body = [sideLabel, affectedPartText(analysis, language)].filter(Boolean).join(' ')
   const acknowledgment = body ? pickFallback(language, `<strong>Affected body part:</strong> ${body}. `, `<strong>Apektadong bahagi:</strong> ${body}. `) : ''
   let severityTransition = ''

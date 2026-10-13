@@ -14,6 +14,26 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-13, known Filipino assessment headings, concern/symptom labels,
+  side wording and canonical thigh display now use a shared presentation catalog.
+  Flask/fallback and booking review share bounded label helpers; unknown/English
+  terms and patient source wording stay unchanged. Corrected baselines passed
+  3/6 fallback and 3/7 backend; the same expectations now pass 6/6 and 7/7. Four
+  later boundary/uncertainty checks per engine bring coverage to 10/10 and 11/11.
+  Seven local browser turns verify actual Flask labels, English switching, Filipino
+  followups, existing nerve safety screening and failure fallback on desktop/mobile.
+  Counters show four real Flask requests and one injected failure; no clinic routes
+  or DB/external HTTP access. 511 frontend/software checks, 444 backend tests and
+  build pass. `CHATBOT_DISPLAY_CHECKS.md` records fingerprints, proof and limits.
+  No extraction/classification, thresholds, warnings, advice/training, accounts,
+  hosted records/schema or frozen packets changed. Helpers stopped and temporary
+  tabs closed. This is presentation/software evidence, not clinical or general
+  bilingual accuracy; translations still need independent language/clinical review.
+  Next: improve precise body recognition in paired English/Filipino/Taglish cases,
+  starting with the observed parser generalization of `hita` to `leg`/`binti`.
+  The canonical thigh display fix does not repair extraction. Preserve all accounts,
+  records and consumed live-write boundaries.
+
 - On 2026-10-13, reviewed chat-to-booking verification found Flask compound
   symptom labels stayed English in Filipino review and dialog Tab wrapping could
   focus an offscreen action without scrolling. Only exact known body/symptom labels

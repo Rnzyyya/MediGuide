@@ -38,6 +38,10 @@ from chat_conversation import PAIN_SCORE_WORDS, UNCERTAIN_ANSWER, prepare_state
 from chat_followup import followup_intent, followup_reply, followup_request, reference_mismatch_reply
 from chat_resolution import resolution_intent, partial_resolution, resolution_reply, qualified_resolution, remaining_statement
 from chat_trend import trend_request, current_trend_details
+from chat_display_copy import (
+    FILIPINO_BODY_PART_LABELS, FILIPINO_CONCERN_HEADING,
+    localized_concern_label, localized_symptom_label,
+)
 from booking_idempotency import (
     BookingRetryError, enabled as booking_idempotency_enabled,
     prepare_receipt, lock_and_find_receipt, save_receipt,
@@ -69,32 +73,6 @@ allowed_frontend_origins = [
 ]
 if os.getenv("FRONTEND_URL"):
     allowed_frontend_origins.append(os.getenv("FRONTEND_URL"))
-
-FILIPINO_BODY_PART_LABELS = {
-    "low back": "ibabang likod",
-    "lower back": "ibabang likod",
-    "hand": "kamay",
-    "finger": "daliri",
-    "wrist": "pulso",
-    "elbow": "siko",
-    "shoulder": "balikat",
-    "neck": "leeg",
-    "back": "likod",
-    "rib": "tadyang",
-    "hip": "balakang",
-    "knee": "tuhod",
-    "ankle": "bukong-bukong",
-    "foot": "paa",
-    "toe": "daliri ng paa",
-    "leg": "binti",
-    "arm": "braso",
-    "joint": "kasukasuan",
-    "muscle": "kalamnan",
-    "bone": "buto",
-    "heel": "sakong",
-    "jaw": "panga",
-    "jaw joint": "panga",
-}
 
 CORS(app, resources={
     r"/api/*": {
@@ -1162,7 +1140,8 @@ def build_guidance_response(state):
     )
 
     if language == "filipino":
-        symptoms_text = ", ".join(symptoms) if symptoms else "Hindi nabanggit"
+        label = localized_concern_label(label, language)
+        symptoms_text = ", ".join(localized_symptom_label(item, language) for item in symptoms) if symptoms else "Hindi nabanggit"
         affected_parts = state.get("affected_body_parts", [])
         specific_parts = [
             part for part in affected_parts if part not in {"joint", "muscle", "bone"}
@@ -1179,7 +1158,7 @@ def build_guidance_response(state):
         return f"""
 <p class="chat-assessment-priority">{urgency_text}</p>
 <dl class="chat-assessment-summary">
-<div><dt>Orthopedic concern</dt><dd>{html.escape(label)}</dd></div>
+<div><dt>{html.escape(FILIPINO_CONCERN_HEADING)}</dt><dd>{html.escape(label)}</dd></div>
 <div><dt>Mga sintomas</dt><dd>{html.escape(symptoms_text)}</dd></div>
 <div><dt>Tindi at tagal</dt><dd>{severity_label(severity, language)} | {duration_label(duration, language)}</dd></div>
 <div><dt>Inirerekomendang doktor</dt><dd>{html.escape(doctor)}</dd></div>
@@ -5029,7 +5008,7 @@ def process_message(message, state):
     part_labels = [FILIPINO_BODY_PART_LABELS.get(p, p) if language == "filipino" else p for p in context["affected_body_parts"]]
     side = context.get("side", "")
     if language == "filipino":
-        side = {"left": "kaliwa", "right": "kanan", "both": "magkabilang"}.get(side, "")
+        side = {"left": "kaliwang", "right": "kanang", "both": "magkabilang"}.get(side, "")
     body = " ".join(filter(None, [side, ", ".join(part_labels)]))
     acknowledgment = pick(language, f"<strong>Affected body part:</strong> {html.escape(body)}. ",
                           f"<strong>Apektadong bahagi:</strong> {html.escape(body)}. ") if body else ""

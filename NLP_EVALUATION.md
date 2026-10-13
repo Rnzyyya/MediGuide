@@ -1,5 +1,19 @@
 # OrthoGuide NLP Evaluation
 
+## Bilingual presentation (2026-10-13)
+
+Corrected display baselines passed 3/6 fallback and 3/7 Flask checks; identical
+expectations now pass 6/6 and 7/7. Four later checks per engine bring current
+coverage to 10/10 frontend and 11/11 backend. Changes translate only known display
+labels, including compound symptoms and injury-concern variants, and correct side
+wording. They do not change extraction, classification, safety or advice. Seven
+local browser turns verify actual Flask labels, English switching, localized
+followups, existing nerve screening and fallback wording. 511 frontend/software
+checks, 444 backend tests and build pass. `CHATBOT_DISPLAY_CHECKS.md` records
+fingerprints and limitations. This is software/presentation evidence, not clinical
+or general bilingual accuracy. Frozen packets are unchanged. Next: precise body
+recognition, starting with the observed `hita` to `binti` generalization.
+
 ## Reviewed booking handoff (2026-10-13)
 
 Fifteen synthetic handoff checks initially passed 13/15 after three targeted

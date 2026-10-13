@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "filipino": {
+    "concern_heading": "Concern sa orthopedia",
+    "body_parts": {
+      "low back": "ibabang likod", "lower back": "ibabang likod",
+      "hand": "kamay", "finger": "daliri", "wrist": "pulso", "elbow": "siko",
+      "shoulder": "balikat", "neck": "leeg", "back": "likod", "rib": "tadyang",
+      "hip": "balakang", "knee": "tuhod", "ankle": "bukong-bukong", "foot": "paa",
+      "toe": "daliri ng paa", "leg": "binti", "thigh": "hita", "arm": "braso",
+      "joint": "kasukasuan", "muscle": "kalamnan", "bone": "buto", "heel": "sakong",
+      "jaw": "panga", "jaw joint": "panga"
+    },
+    "symptoms": {
+      "pain": "sakit", "swelling": "pamamaga", "stiffness": "paninigas",
+      "numbness": "pamamanhid", "weakness": "panghihina", "tingling": "pangingilig"
+    },
+    "concerns": {
+      "orthopedic concern": "Concern sa orthopedia",
+      "orthopedic injury concern": "Pamamaga o orthopedic injury",
+      "nerve-related orthopedic concern": "Concern na may kaugnayan sa nerve",
+      "back or neck concern": "Concern sa likod o leeg",
+      "bone-related concern": "Concern sa buto",
+      "muscle or soft-tissue concern": "Concern sa kalamnan o soft tissue",
+      "joint-related concern": "Concern sa kasukasuan",
+      "lower-back concern": "Concern sa ibabang likod",
+      "knee or joint concern": "Concern sa tuhod o kasukasuan",
+      "ankle or foot concern": "Concern sa bukong-bukong o paa",
+      "foot or toe concern": "Concern sa paa o daliri ng paa",
+      "shoulder or arm concern": "Concern sa balikat o braso",
+      "elbow or arm concern": "Concern sa siko o braso",
+      "wrist or hand concern": "Concern sa pulso o kamay",
+      "hand or finger concern": "Concern sa kamay o daliri",
+      "hip or leg concern": "Concern sa balakang o binti",
+      "neck or upper-back concern": "Concern sa leeg o itaas na likod",
+      "back concern": "Concern sa likod",
+      "joint pain": "Concern sa kasukasuan",
+      "swelling or injury": "Pamamaga o orthopedic injury",
+      "bone discomfort": "Concern sa buto",
+      "back or neck pain": "Concern sa likod o leeg"
+    }
+  }
+}
