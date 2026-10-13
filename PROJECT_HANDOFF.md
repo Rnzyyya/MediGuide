@@ -14,6 +14,27 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-13 the user prioritized connecting the purchased `orthoguide.tech`
+  domain. Vercel now assigns apex to Production and www to a one-way 308 apex
+  redirect, preserving the old Vercel address. Get.tech/Namify saved and verified
+  apex A `216.198.79.1` and www CNAME `daeeaf722f9f1bbd.vercel-dns-017.com`; no existing
+  records/nameservers/email/renewal/security settings were changed. Public Cloudflare
+  A lookup returned the new target after an earlier NXDOMAIN. With specific approval,
+  Supabase added only `https://orthoguide.tech/staff-access`, preserving all four old
+  redirects and default Site URL. No accounts or records changed. Backend CORS gains
+  only the exact HTTPS apex origin, preserving existing origins; static app-shell
+  ACAO was removed, retaining default cross-origin denial and CORP/CSP protections.
+  Four CORS checks passed 2/4 baseline and now 4/4. 517 frontend/software checks,
+  448 backend tests and build pass. `CUSTOM_DOMAIN.md` records saved settings and
+  repeat checks. At initial HTTPS attempt the connection closed and Vercel still
+  showed Invalid Configuration: DNS save is NOT a live/certificate/workflow pass.
+  Render sign-in allowed inspection: preceding chatbot implementation `6438fcf...`
+  is marked Live, resolving its earlier deployment-status uncertainty at dashboard
+  level only. First finish custom-domain HTTPS/release/CORS verification after the
+  new code push; verify exact public versions and keep all clinic checks read-only.
+  Then resume precise body recognition (`hita` vs `binti`). Preserve every account,
+  hosted record and consumed live-write approval; don't bypass certificate warnings.
+
 - On 2026-10-13, known Filipino assessment headings, concern/symptom labels,
   side wording and canonical thigh display now use a shared presentation catalog.
   Flask/fallback and booking review share bounded label helpers; unknown/English

@@ -1,0 +1,77 @@
+# OrthoGuide Custom Domain
+
+Setup started: 2026-10-13. Primary address: `https://orthoguide.tech`.
+Existing hosting stays on Vercel (`medi-guide`, `rnzyyyas-projects`); the API stays
+on Render. Existing accounts, roles, records and Supabase project are preserved.
+
+## Saved Settings
+
+- `orthoguide.tech` was assigned to the existing Vercel Production environment.
+- `www.orthoguide.tech` was assigned a 308 redirect to `orthoguide.tech`; the apex
+  was not redirected back to www. `medi-guide-opal.vercel.app` remains assigned.
+- In Get.tech/Namify, saved and verified one apex A record and one www CNAME:
+
+| Type | Host | Value |
+| --- | --- | --- |
+| A | @ (blank in the registrar form) | 216.198.79.1 |
+| CNAME | www | daeeaf722f9f1bbd.vercel-dns-017.com |
+
+These are the values shown by this project's Vercel dashboard at setup, not
+universal DNS defaults. On future changes, use the exact current Vercel records.
+Registrar TTL remains Auto. No records were deleted; nameservers, email records,
+DNSSEC, renewal, privacy-protection and other services were not changed. The
+initial DNS query returned NXDOMAIN, but a later Cloudflare public-resolver A query
+returned `216.198.79.1`. Some resolvers can still retain an earlier negative answer.
+
+With explicit user approval, the production Supabase redirect allowlist gained
+only `https://orthoguide.tech/staff-access`. All four previous redirect URLs and
+default Site URL `https://medi-guide-opal.vercel.app` remain unchanged. Signup and
+recovery already derive their requested redirect from `window.location.origin`.
+No auth wildcard, password, account, role, email template or user record changed.
+New-domain confirmation/recovery emails have not been sent or tested.
+
+## Application Changes
+
+The Flask CORS list gains only the exact `https://orthoguide.tech` origin, preserving
+the existing `FRONTEND_URL` and local origins. WWW redirects before the app loads;
+it is not an additional API trust origin. Four focused checks initially passed
+2/4 and now pass 4/4: exact GET/preflight behavior, existing headers/origins,
+rejected unrelated domains, HTTP, suffix spoofs, alternate ports and subdomains.
+No credentialed CORS or wildcard access is enabled. CORS is a browser policy, not
+an authentication or authorization control; staff/doctor rules remain unchanged.
+
+The frontend no longer sends a static Access-Control-Allow-Origin tied to the old
+hostname. Cross-origin app-shell reads are denied by default; CORP `same-origin`,
+CSP, HTTPS/security headers and cache controls remain. Six header tests pass.
+517 combined frontend/software checks, 448 backend tests and build pass.
+
+## Verification Still Required
+
+At the first HTTPS browser attempt the connection closed, and Vercel still showed
+Invalid Configuration. Do not call the custom domain live merely because records
+were saved. After deployment/DNS and certificate validation, verify:
+
+1. Vercel reports valid configuration for apex and www with a valid certificate.
+2. HTTPS loads without bypassing any certificate warning; www redirects to apex.
+3. Frontend release metadata matches the pushed commit; API metadata matches the
+   expected backend implementation commit. Render was inspected as live on the
+   preceding `6438fcf...` chatbot implementation before this CORS commit was pushed.
+4. Read-only API health/booking preflight allows the new exact Origin and still
+   allows the old Vercel Origin; an unrelated Origin receives no CORS read grant.
+5. Chat, booking and staff-access routes render with their normal security headers.
+   Do not submit appointments, messages, feedback or real credentials during a
+   public smoke check without separate authorization.
+
+Use `npm run verify:deployment-version` as documented in `DEPLOYMENT_VERSIONS.md`
+with exact component SHAs and the custom frontend origin once HTTPS is reachable.
+Do not bypass TLS validation, turn off DNSSEC/security protections, change system
+DNS settings, delete existing records or repeatedly poll during propagation.
+The default auth Site URL can move later with explicit approval and verified HTTPS;
+leaving it unchanged keeps unspecified/legacy auth links on the working old site.
+
+## References
+
+- [Vercel domain setup](https://vercel.com/docs/domains/working-with-domains/add-a-domain)
+- [Namify A record and apex field](https://helpdesk.namify.tech/en/articles/10353230-how-to-add-edit-and-delete-an-a-record)
+- [Namify CNAME records](https://helpdesk.namify.tech/en/articles/10353264-how-to-add-edit-and-delete-a-cname-record)
+- [Supabase exact redirect allowlist](https://supabase.com/docs/guides/auth/redirect-urls)

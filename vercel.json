@@ -101,10 +101,6 @@
           "value": "camera=(), microphone=(), geolocation=(self)"
         },
         {
-          "key": "Access-Control-Allow-Origin",
-          "value": "https://medi-guide-opal.vercel.app"
-        },
-        {
           "key": "Cross-Origin-Resource-Policy",
           "value": "same-origin"
         },

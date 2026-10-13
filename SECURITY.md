@@ -17,8 +17,10 @@ issue.
 - Database queries use parameters, and text/file inputs have size limits.
 - Sensitive API responses use `no-store`, anti-framing, MIME-sniffing, and
   restrictive browser-policy headers.
-- The public app shell allows cross-origin reads only from its production
-  origin. Its CSP blocks inline scripts and style blocks while allowing the
+- The public app shell emits no cross-origin read grant and retains a
+  same-origin resource policy. The API separately permits exact configured
+  frontend origins, including `https://orthoguide.tech`, without wildcard
+  subdomains or credentialed CORS. Its CSP blocks inline scripts and style blocks while allowing the
   style attributes required for map positioning.
 - Staff access and refresh tokens are held in memory only. They are never
   persisted to browser storage, so refreshing the page requires signing in

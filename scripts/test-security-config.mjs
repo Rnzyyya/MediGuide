@@ -19,7 +19,7 @@ async function headersFor(source) {
 test('production app shell restricts cross-origin reads', async () => {
   const headers = await productionHeaders()
 
-  assert.equal(headers['access-control-allow-origin'], 'https://medi-guide-opal.vercel.app')
+  assert.equal(headers['access-control-allow-origin'], undefined)
   assert.equal(headers['cross-origin-resource-policy'], 'same-origin')
 })
 

@@ -65,6 +65,7 @@ app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 11 * 1024 * 1024
 
 allowed_frontend_origins = [
+    "https://orthoguide.tech",
     "http://localhost:5173",
     "http://localhost:3000",
     "http://127.0.0.1:5173",
