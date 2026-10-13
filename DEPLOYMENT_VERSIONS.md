@@ -69,7 +69,13 @@ Local checks passed: 16 metadata/verifier/PWA tests, six header tests, four new 
 health/metadata tests within 428 backend regressions, 375 frontend chatbot checks,
 seven existing synthetic-chat verifier tests and a production build. The build
 artifact was inspected and correctly reported dirty local source before commit.
-Hosted exact commit matching is pending the pushed deployment at this checkpoint.
+After committing, a fresh local build reported the committed SHA and `dirty: false`.
+The hosted checker subsequently passed against both public endpoints for the
+implementation commit `29f22a8f6aa1318ea878a42f03fc877bb08e8f0a`. The first
+deployment-time attempt failed the no-store requirement and was not counted as
+a pass. After waiting, one bounded repeat passed with two GETs and no clinic/chat
+writes. This records that observed release; re-run against HEAD after later
+documentation or code deployments rather than assuming versions stay aligned.
 
 A matching result establishes that the two uncached endpoints report the expected
 commit. It does not attest every asset, model or dependency byte, prove that the

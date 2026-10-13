@@ -23,12 +23,16 @@ the current doctor specialties.
   PWA caching bypasses only these two version endpoints. 16 release/PWA tests,
   six header tests, 428 backend tests, 375 frontend chatbot tests,
   seven hosted-chat verifier tests and production build pass. The local manifest
-  correctly reports dirty source before commit. Hosted commit matching remains
-  pending deployment at this checkpoint; this is reported release identity, not
+  correctly reports dirty source before commit and clean source afterward. The
+  hosted checker passed both public endpoints for implementation commit
+  `29f22a8f6aa1318ea878a42f03fc877bb08e8f0a` after an initial deployment-time
+  failure and bounded wait/recheck. Only metadata/health GETs were used; no chat
+  or clinic writes. Re-run against HEAD after subsequent deployments rather than
+  assuming alignment. This is reported release identity, not
   cryptographic attestation or clinical accuracy. `DEPLOYMENT_VERSIONS.md` records
   repeat commands and limits. No chatbot logic, advice, training data, accounts,
-  clinic records, schema or frozen review packets changed. Next: check the pushed
-  hosted versions, then controlled chatbot fallback/context-continuity checks.
+  clinic records, schema or frozen review packets changed. Next: controlled chatbot
+  fallback/context-continuity checks with English/Filipino and retained warnings.
   Preserve all accounts/records and consumed live-write approval boundaries.
 
 - On 2026-10-13, public hosted chatbot health passed and a capped, opt-in verifier
