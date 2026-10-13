@@ -7,6 +7,8 @@ import followups from '../backend/data/chat_followup_challenge_v1.json' with { t
 import mixedFollowups from '../backend/data/chat_mixed_followup_challenge_v1.json' with { type: 'json' }
 import questionScope from '../backend/data/chat_question_scope_challenge_v2.json' with { type: 'json' }
 import informal from '../backend/data/chat_informal_challenge_v1.json' with { type: 'json' }
+import resolutions from '../backend/data/chat_resolution_challenge_v1.json' with { type: 'json' }
+import { resolutionIntent } from '../src/services/chatResolution.js'
 import priorityCopy from '../backend/data/chat_priority_copy.json' with { type: 'json' }
 import { fallbackOrthopedicReply, sendMessageToAPI } from '../src/services/chatEngine.js'
 import { laterality, generalEmergency, detailConflicts, deniedOnset, hasSeparateDetails } from '../src/services/chatText.js'
@@ -14,7 +16,7 @@ import { analyzeOrthopedicSymptoms } from '../src/services/orthopedicKnowledge.j
 import { followupIntent, followupReply, followupRequest } from '../src/services/chatFollowup.js'
 import { createChatFeedbackContext } from '../src/services/chatFeedback.js'
 
-for (const cohort of [...challenge.cohorts, ...multiturn.cohorts, ...details.cohorts, ...followups.cohorts, ...mixedFollowups.cohorts, ...questionScope.cohorts, ...informal.cohorts]) {
+for (const cohort of [...challenge.cohorts, ...multiturn.cohorts, ...details.cohorts, ...followups.cohorts, ...mixedFollowups.cohorts, ...questionScope.cohorts, ...informal.cohorts, ...resolutions.cohorts]) {
   for (const example of cohort.cases) {
     test(`${cohort.input_language} challenge: ${example.name}`, () => {
       let state = null
@@ -36,6 +38,66 @@ for (const cohort of [...challenge.cohorts, ...multiturn.cohorts, ...details.coh
     })
   }
 }
+
+test('resolution intent is bounded and does not turn partial or hypothetical reports into clearance', () => {
+  for (const text of ['the pain is gone now', "it doesn't hurt anymore", 'wala nang sakit ngayon']) assert.equal(resolutionIntent(text), 'pain')
+  for (const text of ['all my symptoms are gone now', 'wala na lahat ng sintomas ko ngayon']) assert.equal(resolutionIntent(text), 'all')
+  for (const text of ['the pain is not gone', 'what if the pain is gone now', 'the pain is gone but my knee is swollen', 'my knee pain is gone but my elbow hurts', `${' '.repeat(2001)}the pain is gone`]) assert.equal(resolutionIntent(text), null)
+})
+
+test('routine resolution clears stale conversation fields without mutating the source', () => {
+  const state = { ...fallbackOrthopedicReply('My left knee hurts 4/10 for six days').newState, preferred_language: 'filipino' }
+  const saved = structuredClone(state)
+  const result = fallbackOrthopedicReply('the pain is gone now what should I avoid', state)
+  assert.equal(result.newState.stage, 'ASK_SYMPTOMS')
+  assert.equal(result.newState.preferred_language, 'filipino')
+  for (const field of ['original_message', 'severity', 'duration', 'side', 'affected_body_parts', 'care_category', 'safety_outcome']) assert.equal(result.newState[field], undefined)
+  assert.equal(createChatFeedbackContext(result.newState, 'fallback', result.botReply), null)
+  assert.doesNotMatch(result.botReply, /pagtakbo|Reduce running/)
+  assert.deepEqual(state, saved)
+  assert.equal(fallbackOrthopedicReply('What can I do?', result.newState).newState.stage, 'ASK_SYMPTOMS')
+})
+
+test('partial resolution starts fresh instead of pretending other symptoms resolved', () => {
+  const state = fallbackOrthopedicReply('My knee hurts and is stiff 4/10 for six days').newState
+  const result = fallbackOrthopedicReply('the pain is gone now', state)
+  assert.equal(result.newState.stage, 'ASK_SYMPTOMS')
+  assert.match(result.botReply, /current symptoms/)
+  assert.doesNotMatch(result.botReply, /Reduce running|gentle warmth/)
+  const fresh = fallbackOrthopedicReply('My right wrist is numb', result.newState).newState
+  assert.equal(fresh.severity, undefined)
+  assert.equal(fresh.duration, undefined)
+  assert.deepEqual(fresh.affected_body_parts, ['wrist'])
+})
+
+test('resolution cannot skip an uncompleted screen, unknown legacy outcome or retained warning', () => {
+  const pending = fallbackOrthopedicReply('My back hurts 4/10 for six days').newState
+  assert.equal(fallbackOrthopedicReply('all my symptoms are gone now', pending).newState.stage, 'ASK_SAFETY')
+  const unscreened = fallbackOrthopedicReply('My back hurts').newState
+  assert.equal(fallbackOrthopedicReply('the pain is gone now', unscreened).newState.stage, 'ASK_SAFETY')
+  const legacy = { ...pending, stage: 'GUIDANCE', safety_screened: 'spine' }
+  delete legacy.safety_screen
+  assert.equal(fallbackOrthopedicReply('the pain is gone now', legacy).newState.stage, 'ASK_SAFETY')
+  const uncertain = fallbackOrthopedicReply('not sure', pending).newState
+  assert.match(fallbackOrthopedicReply('all my symptoms are gone now', uncertain).botReply, /today/)
+  const cleared = fallbackOrthopedicReply('No', pending).newState
+  assert.equal(fallbackOrthopedicReply('the pain is gone now', cleared).newState.stage, 'ASK_SYMPTOMS')
+  const joint = fallbackOrthopedicReply('My knee is swollen 4/10 for six days').newState
+  assert.equal(fallbackOrthopedicReply('yes naman po', joint).newState.safety_outcome, 'urgent')
+  assert.equal(fallbackOrthopedicReply('yes naman po but no fever', joint).newState.stage, 'ASK_SAFETY')
+  const invalid = { ...cleared, original_message: 'My back hurts. I cannot breathe' }
+  assert.equal(fallbackOrthopedicReply('all my symptoms are gone now', invalid).isEmergency, true)
+})
+
+test('a new emergency alongside a resolution report bypasses the API', async () => {
+  const saved = globalThis.fetch
+  let calls = 0
+  globalThis.fetch = async () => { calls++; throw new Error('must not send') }
+  try {
+    assert.equal((await sendMessageToAPI('the pain is gone now but I cannot breathe')).isEmergency, true)
+    assert.equal(calls, 0)
+  } finally { globalThis.fetch = saved }
+})
 
 test('informal parser only splits complete known questions and retains factual negations', () => {
   const result = followupRequest('2/10 not 4/10 and what can I do for now and what should I avoid')

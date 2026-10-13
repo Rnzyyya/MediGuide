@@ -47,6 +47,12 @@ review remains pending. Existing packets and approvals must not be overwritten.
 
 ## Coordinator Archive
 
+The 2026-10-13 resolution task adds English/Filipino conversational acknowledgments
+and partial-update clarifications in `backend/data/chat_resolution_copy.json`.
+Include these, the not-medical-clearance limitation and retained-warning behavior
+in a future versioned review. This wording is researcher-authored, not covered by
+existing approvals; do not read, tune on or modify frozen clinician material.
+
 Keep these items in protected study records outside the public repository:
 
 - Reviewer identity, qualifications, consent, and signatures

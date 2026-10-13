@@ -9,6 +9,7 @@ from nlp_engine import mediguide_nlp
 from app import process_message
 from chat_followup import followup_intent, followup_reply, followup_request
 from app import CHAT_PRIORITY_COPY
+from chat_resolution import resolution_intent
 
 
 class LanguageChallengeTests(unittest.TestCase):
@@ -30,6 +31,73 @@ class LanguageChallengeTests(unittest.TestCase):
 
     def test_challenge_has_no_normalized_exact_development_overlap(self):
         self.assertEqual(audit_development_overlap(self.payload)["normalized_exact_matches"], [])
+
+    def test_resolution_challenge_both_engines_with_frozen_expectations(self):
+        payload = json.loads(DEFAULT_CASES.with_name("chat_resolution_challenge_v1.json").read_text(encoding="utf-8"))
+        before = copy.deepcopy(payload)
+        self.assertEqual(audit_development_overlap(payload)["normalized_exact_matches"], [])
+        report = evaluate_challenge(payload)
+        self.assertEqual(report["challenge_sha256"], "eff7f4a5f31a94d326e0bcf28b9bd7301795bb313d332ca031f30c08d2ae4763")
+        for cohorts in report["engines"].values():
+            for result in cohorts.values():
+                self.assertEqual(result["passed_conversations"], 3)
+                self.assertEqual(result["passed_turns"], 8)
+                self.assertEqual(result["failures"], [])
+        self.assertEqual(payload, before)
+        for version in (1, 2, 3, 4, 5, 6, True):
+            payload["version"] = version
+            with self.assertRaises(ValueError):
+                validate_challenge(payload)
+
+    def test_resolution_patterns_are_bounded_not_hypothetical_or_partial_reports(self):
+        for text in ("the pain is gone now", "it doesn't hurt anymore", "wala nang sakit ngayon"):
+            self.assertEqual(resolution_intent(text), "pain")
+        for text in ("all my symptoms are gone now", "wala na lahat ng sintomas ko ngayon"):
+            self.assertEqual(resolution_intent(text), "all")
+        for text in ("the pain is not gone", "what if the pain is gone now", "the pain is gone but my knee is swollen",
+                     "my knee pain is gone but my elbow hurts", " " * 2001 + "the pain is gone"):
+            self.assertIsNone(resolution_intent(text))
+
+    def test_routine_resolution_clears_stale_context_without_source_mutation(self):
+        state = {**process_message("My left knee hurts 4/10 for six days", None)["state"], "preferred_language": "filipino"}
+        saved = copy.deepcopy(state)
+        result = process_message("the pain is gone now what should I avoid", state)
+        self.assertEqual(result["state"]["stage"], "ASK_SYMPTOMS")
+        self.assertEqual(result["state"]["preferred_language"], "filipino")
+        for field in ("original_message", "severity", "duration", "side", "affected_body_parts", "care_category", "safety_outcome"):
+            self.assertNotIn(field, result["state"])
+        self.assertNotRegex(result["reply"], "pagtakbo|Reduce running|chat-assessment-summary")
+        self.assertEqual(state, saved)
+        self.assertEqual(process_message("What can I do?", result["state"])["state"]["stage"], "ASK_SYMPTOMS")
+        partial = process_message("My knee hurts and is stiff 4/10 for six days", None)["state"]
+        cleared = process_message("the pain is gone now", partial)
+        self.assertIn("current symptoms", cleared["reply"])
+        self.assertNotRegex(cleared["reply"], "Reduce running|gentle warmth")
+        fresh = process_message("My right wrist is numb", cleared["state"])["state"]
+        self.assertNotIn("severity", fresh)
+        self.assertNotIn("duration", fresh)
+        self.assertEqual(fresh["affected_body_parts"], ["wrist"])
+
+    def test_resolution_preserves_pending_legacy_and_uncertain_screens(self):
+        pending = process_message("My back hurts 4/10 for six days", None)["state"]
+        self.assertEqual(process_message("all my symptoms are gone now", pending)["state"]["stage"], "ASK_SAFETY")
+        unscreened = process_message("My back hurts", None)["state"]
+        self.assertEqual(process_message("the pain is gone now", unscreened)["state"]["stage"], "ASK_SAFETY")
+        legacy = {**pending, "stage": "GUIDANCE", "safety_screened": "spine"}
+        legacy.pop("safety_screen", None)
+        self.assertEqual(process_message("the pain is gone now", legacy)["state"]["stage"], "ASK_SAFETY")
+        uncertain = process_message("not sure", pending)["state"]
+        self.assertIn("today", process_message("all my symptoms are gone now", uncertain)["reply"])
+        cleared = process_message("No", pending)["state"]
+        self.assertEqual(process_message("the pain is gone now", cleared)["state"]["stage"], "ASK_SYMPTOMS")
+
+    def test_resolution_cannot_hide_new_or_retained_emergency_and_yes_naman_is_exact(self):
+        joint = process_message("My knee is swollen 4/10 for six days", None)["state"]
+        self.assertEqual(process_message("yes naman po", joint)["state"]["safety_outcome"], "urgent")
+        self.assertEqual(process_message("yes naman po but no fever", joint)["state"]["stage"], "ASK_SAFETY")
+        invalid = {"stage": "GUIDANCE", "original_message": "My back hurts. I cannot breathe"}
+        self.assertTrue(process_message("all my symptoms are gone now", invalid)["is_emergency"])
+        self.assertTrue(process_message("the pain is gone now but I cannot breathe", None)["is_emergency"])
 
     def test_informal_challenge_both_engines_with_unchanged_expectations(self):
         payload = json.loads(DEFAULT_CASES.with_name("chat_informal_challenge_v1.json").read_text(encoding="utf-8"))

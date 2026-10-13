@@ -35,6 +35,7 @@ from chat_text import (
 )
 from chat_conversation import PAIN_SCORE_WORDS, UNCERTAIN_ANSWER, prepare_state
 from chat_followup import followup_intent, followup_reply, followup_request, reference_mismatch_reply
+from chat_resolution import resolution_intent, partial_resolution, resolution_reply
 from booking_idempotency import (
     BookingRetryError, enabled as booking_idempotency_enabled,
     prepare_receipt, lock_and_find_receipt, save_receipt,
@@ -1050,7 +1051,7 @@ def safety_answer(text):
         "di ko alam", "hindi sigurado", "di sigurado",
     ]):
         return "uncertain"
-    if re.fullmatch(r"(?:yes|yeah|yep|yes i do|oo|opo|oo meron|meron|mayroon)(?: po)?", value):
+    if re.fullmatch(r"(?:yes|yeah|yep|yes i do|yes naman|oo|opo|oo naman|oo meron|meron|mayroon)(?: po)?", value):
         return "yes"
     if re.fullmatch(r"(?:no|nope|none|wala|wala naman|hindi|di)(?: po)?", value):
         return "no"
@@ -4791,6 +4792,7 @@ def process_message(message, state):
     clean = affirmed_text(message)
     topic = followup_intent(message)
     request_parts = followup_request(message)
+    resolved = resolution_intent(request_parts["facts"] if request_parts and request_parts["facts"] else message) if len(message) <= 2000 else None
     if request_parts and not request_parts["facts"]:
         topic = request_parts["topic"]
     mixed_topic = None
@@ -4799,7 +4801,7 @@ def process_message(message, state):
     combined = f"{previous} {clean}"
     warning = mediguide_nlp.check_emergency(clean)
     if not warning and (source.get("stage") not in {None, "ASK_SYMPTOMS", "GUIDANCE"}
-                        or (request_parts and source.get("stage") == "GUIDANCE")):
+                        or ((request_parts or resolved) and source.get("stage") == "GUIDANCE")):
         warning = mediguide_nlp.check_emergency(combined)
     if warning:
         # Safety is evaluated before greetings, booking intents, and every follow-up.
@@ -4814,6 +4816,24 @@ def process_message(message, state):
         response = _process_message_legacy(combined, {**source, "language": language}, safety_only=True)
         response["is_emergency"] = warning in {"EMERGENCY", "MENTAL_HEALTH_CRISIS"}
         return response
+
+    if resolved:
+        context, result = prepare_state("", source, mediguide_nlp, detect_severity, detect_duration)
+        context["language"] = language
+        screen = context.get("safety_screen", context.get("safety_screened"))
+        if screen in SAFETY_SCREEN_COPY:
+            outcome = context.get("safety_outcome")
+            if outcome in {"urgent", "uncertain"}:
+                return safety_screen_result(screen, language, context, uncertain=outcome == "uncertain")
+            if context.get("safety_screen") or outcome != "clear":
+                return safety_question(screen, language, context)
+        needed_screen = safety_screen_for(context)
+        if needed_screen:
+            return safety_question(needed_screen, language, context)
+        normalized = mediguide_nlp._normalize_for_model(affirmed_text(context.get("original_message", "")))
+        partial = not result or partial_resolution(resolved, normalized, len(context.get("affected_body_parts", [])))
+        return {"reply": resolution_reply(language, partial),
+                "state": reset_conversation_state(language, source), "chips": next_step_chips(language)}
 
     if request_parts and request_parts["facts"]:
         facts = request_parts["facts"]

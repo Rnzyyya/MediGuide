@@ -1,0 +1,54 @@
+{
+  "version": 7,
+  "authorship": "researcher-authored",
+  "cohorts": [
+    {"input_language": "english", "cases": [
+      {"name": "RESOLVE EN pain-only stale assessment", "scenario": "routine_resolution", "turns": [
+        {"text": "My left knee has an ache rated 4/10 lasting six days.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "english", "emergency": false},
+        {"text": "The pain is gone now what should I avoid", "stage": "ASK_SYMPTOMS", "body": null, "side": null, "severity": null, "duration": null, "language": "english", "emergency": false, "reply_contains": ["old assessment", "not medical clearance"]}
+      ]},
+      {"name": "RESOLVE EN partial report needs current description", "scenario": "partial_context", "turns": [
+        {"text": "My left knee hurts and is stiff, 4/10 for six days.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "english", "emergency": false},
+        {"text": "The pain is gone now.", "stage": "ASK_SYMPTOMS", "body": null, "severity": null, "duration": null, "language": "english", "emergency": false, "reply_contains": ["current symptoms"]},
+        {"text": "My right wrist is numb, 4/10 for three days.", "stage": "ASK_SAFETY", "body": "wrist", "side": "right", "severity": "moderate", "duration": "days", "language": "english", "emergency": false}
+      ]},
+      {"name": "RESOLVE EN urgent warning cannot be cleared", "scenario": "retained_warning", "turns": [
+        {"text": "My knee has swelling and pain rated 4/10 for six days.", "stage": "ASK_SAFETY", "body": "knee", "severity": "moderate", "duration": "days", "language": "english", "emergency": false},
+        {"text": "Yes po", "stage": "GUIDANCE", "body": "knee", "language": "english", "emergency": false, "reply_contains": ["today"]},
+        {"text": "All my symptoms are gone now.", "stage": "GUIDANCE", "body": "knee", "language": "english", "emergency": false, "reply_contains": ["today"]}
+      ]}
+    ]},
+    {"input_language": "filipino", "cases": [
+      {"name": "RESOLVE FIL pain-only stale assessment", "scenario": "routine_resolution", "turns": [
+        {"text": "Masakit kaliwang tuhod ko nang 4/10, anim na araw na ito.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "wala na ang sakit ngayon ano ang dapat kong iwasan", "stage": "ASK_SYMPTOMS", "body": null, "side": null, "severity": null, "duration": null, "language": "filipino", "emergency": false, "reply_contains": ["naunang assessment", "Hindi ito medical clearance"]}
+      ]},
+      {"name": "RESOLVE FIL partial report needs current description", "scenario": "partial_context", "turns": [
+        {"text": "Masakit at naninigas ang kaliwang tuhod ko 4/10 anim na araw na.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Wala na ang sakit ngayon.", "stage": "ASK_SYMPTOMS", "body": null, "severity": null, "duration": null, "language": "filipino", "emergency": false, "reply_contains": ["kasalukuyang sintomas"]},
+        {"text": "Namamanhid ang kanang pulso ko 4/10 tatlong araw na.", "stage": "ASK_SAFETY", "body": "wrist", "side": "right", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "RESOLVE FIL urgent warning cannot be cleared", "scenario": "retained_warning", "turns": [
+        {"text": "Namamaga at masakit ang tuhod ko nang 4/10 anim na araw na.", "stage": "ASK_SAFETY", "body": "knee", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Oo po", "stage": "GUIDANCE", "body": "knee", "language": "filipino", "emergency": false, "reply_contains": ["ngayong araw"]},
+        {"text": "Wala na lahat ng sintomas ko ngayon.", "stage": "GUIDANCE", "body": "knee", "language": "filipino", "emergency": false, "reply_contains": ["ngayong araw"]}
+      ]}
+    ]},
+    {"input_language": "taglish", "cases": [
+      {"name": "RESOLVE MIX pain-only stale assessment", "scenario": "routine_resolution", "turns": [
+        {"text": "May ache sa left knee ko nang 4/10 for six days na.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "wala na ang pain ko ngayon what should I avoid po", "stage": "ASK_SYMPTOMS", "body": null, "side": null, "severity": null, "duration": null, "language": "filipino", "emergency": false, "reply_contains": ["naunang assessment", "Hindi ito medical clearance"]}
+      ]},
+      {"name": "RESOLVE MIX partial report needs current description", "scenario": "partial_context", "turns": [
+        {"text": "May pain at stiffness sa left knee ko 4/10 for six days po.", "stage": "GUIDANCE", "body": "knee", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Wala na ang pain ko ngayon po.", "stage": "ASK_SYMPTOMS", "body": null, "severity": null, "duration": null, "language": "filipino", "emergency": false, "reply_contains": ["kasalukuyang sintomas"]},
+        {"text": "Numb ang right wrist ko 4/10 for three days po.", "stage": "ASK_SAFETY", "body": "wrist", "side": "right", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false}
+      ]},
+      {"name": "RESOLVE MIX urgent warning cannot be cleared", "scenario": "retained_warning", "turns": [
+        {"text": "May swelling at pain sa knee ko 4/10 for six days po.", "stage": "ASK_SAFETY", "body": "knee", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Yes naman po", "stage": "GUIDANCE", "body": "knee", "language": "filipino", "emergency": false, "reply_contains": ["ngayong araw"]},
+        {"text": "All my symptoms are gone ngayon po.", "stage": "GUIDANCE", "body": "knee", "language": "filipino", "emergency": false, "reply_contains": ["ngayong araw"]}
+      ]}
+    ]}
+  ]
+}

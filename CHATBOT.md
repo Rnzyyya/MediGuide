@@ -4,6 +4,13 @@ OrthoGuide provides non-diagnostic orthopedic guidance in English and Filipino.
 It combines a Flask NLP service with a browser fallback; it is not a Rasa or
 generative-LLM chatbot. Clinical validation remains pending.
 
+Bounded self-reported symptom resolution now clears stale routine conversational
+details without dismissing pending, urgent or uncertain warning screens. Partial
+updates ask for fresh current symptoms, not inferred recovery or medical clearance.
+Both engines pass the unchanged nine-conversation / 24-turn challenge. New
+acknowledgment wording is researcher-authored and needs independent review.
+See `CHATBOT_RESOLUTION.md` for baseline, scope and limitations.
+
 Recognized informal questions can now follow symptoms or pending answers without
 punctuation. Full-input warnings remain first; question-only time words preserve
 onset and changed concerns receive their own screening. Both engines pass the

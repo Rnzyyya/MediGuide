@@ -14,6 +14,24 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-13, bounded resolved-symptom updates clear stale routine conversation
+  fields and ask for fresh current symptoms when prior details are only partially
+  resolved. This is not medical clearance. Full-input/retained warnings, pending
+  or unknown screens and urgent/uncertain outcomes take precedence. Exact "yes
+  naman" / "oo naman" affirmative safety answers are recognized; qualified
+  answers remain ambiguous. Both engines initially passed 0/3, 1/3, 0/3
+  conversations (5/8, 6/8, 5/8 turns) across English/Filipino/Taglish; both now pass
+  nine conversations / 24 turns on unchanged labels. 410 backend tests, 405
+  focused frontend checks, build, unchanged 150/150 conversations / 250/250 turns
+  and existing 144-case NLP benchmark pass. Browser checks use a delayed synthetic
+  fixture only. Hosted smoke and independent review remain pending. New
+  conversational acknowledgment copy is unreviewed; clinical advice/thresholds,
+  training data, schema, hosted records/accounts and frozen packets are unchanged.
+  See `CHATBOT_RESOLUTION.md` for baseline/fingerprint/limits. This is software
+  regression evidence, not clinical or general bilingual accuracy. Next: qualified
+  resolution clauses and remaining symptoms with a fresh balanced baseline.
+  Preserve all accounts, records and consumed live-test approval boundaries.
+
 - On 2026-10-13, bounded informal question segmentation now supports symptom/
   question and safety-answer/question messages without punctuation. Every
   candidate must fully match a known question. Full-input warning checks, missing
