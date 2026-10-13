@@ -34,6 +34,9 @@ the current doctor specialties.
   Helpers stopped and temporary tabs closed. Next: audit remaining Filipino chatbot
   assessment labels/follow-up prompts against actual Flask and fallback, keeping
   medical rules unchanged. Preserve all accounts and consumed live-write boundaries.
+  Implementation `fa08565da89bca62bf956b007ef513b99d4c71ad` is pushed; two public
+  metadata/health GETs verified that exact frontend/API commit, not hosted workflow
+  behavior. Recheck each expected SHA after documentation-only pushes.
 
 - On 2026-10-13, continuity/cancellation baseline passed 6/9: both language-switch
   directions, corrections, new-body isolation and retained warnings already worked;

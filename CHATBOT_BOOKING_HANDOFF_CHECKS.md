@@ -105,6 +105,13 @@ real screen-reader checks and exhaustive live handoff verification remain pendin
 Original descriptions can retain superseded wording until the patient edits them;
 these are patient-reviewed summaries, not validated clinical records or diagnoses.
 
+Implementation commit `fa08565da89bca62bf956b007ef513b99d4c71ad` was pushed. The
+read-only deployed-version verifier passed both frontend and API at that exact
+commit using two public GETs, with no clinic calls. This proves reported release
+identity/health, not hosted handoff behavior or cryptographic attestation. A later
+documentation-only push may advance frontend metadata without redeploying Render;
+recheck explicit component SHAs rather than assuming they remain identical.
+
 ## Next Task
 
 Audit remaining Filipino assessment labels and follow-up prompts against English
