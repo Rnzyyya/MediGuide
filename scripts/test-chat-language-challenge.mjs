@@ -8,7 +8,8 @@ import mixedFollowups from '../backend/data/chat_mixed_followup_challenge_v1.jso
 import questionScope from '../backend/data/chat_question_scope_challenge_v2.json' with { type: 'json' }
 import informal from '../backend/data/chat_informal_challenge_v1.json' with { type: 'json' }
 import resolutions from '../backend/data/chat_resolution_challenge_v1.json' with { type: 'json' }
-import { resolutionIntent } from '../src/services/chatResolution.js'
+import qualifiedResolutions from '../backend/data/chat_qualified_resolution_challenge_v1.json' with { type: 'json' }
+import { resolutionIntent, qualifiedResolution } from '../src/services/chatResolution.js'
 import priorityCopy from '../backend/data/chat_priority_copy.json' with { type: 'json' }
 import { fallbackOrthopedicReply, sendMessageToAPI } from '../src/services/chatEngine.js'
 import { laterality, generalEmergency, detailConflicts, deniedOnset, hasSeparateDetails } from '../src/services/chatText.js'
@@ -16,7 +17,7 @@ import { analyzeOrthopedicSymptoms } from '../src/services/orthopedicKnowledge.j
 import { followupIntent, followupReply, followupRequest } from '../src/services/chatFollowup.js'
 import { createChatFeedbackContext } from '../src/services/chatFeedback.js'
 
-for (const cohort of [...challenge.cohorts, ...multiturn.cohorts, ...details.cohorts, ...followups.cohorts, ...mixedFollowups.cohorts, ...questionScope.cohorts, ...informal.cohorts, ...resolutions.cohorts]) {
+for (const cohort of [...challenge.cohorts, ...multiturn.cohorts, ...details.cohorts, ...followups.cohorts, ...mixedFollowups.cohorts, ...questionScope.cohorts, ...informal.cohorts, ...resolutions.cohorts, ...qualifiedResolutions.cohorts]) {
   for (const example of cohort.cases) {
     test(`${cohort.input_language} challenge: ${example.name}`, () => {
       let state = null
@@ -38,6 +39,97 @@ for (const cohort of [...challenge.cohorts, ...multiturn.cohorts, ...details.coh
     })
   }
 }
+
+test('qualified resolution grammar is bounded to an exact resolution and one factual contrast', () => {
+  assert.deepEqual(qualifiedResolution('The pain is gone now, but my knee is still swollen.'), { kind: 'pain', remaining: 'my knee is still swollen.' })
+  assert.equal(qualifiedResolution('wala na ang sakit pero namamaga pa rin').kind, 'pain')
+  for (const text of ['What if the pain is gone but my knee is stiff', 'The pain is not gone but my knee is stiff',
+    'The pain is gone but', 'The pain is gone but my knee is stiff but my wrist hurts',
+    'The pain is gone but what if my knee becomes swollen', 'Wala na ang sakit pero kung namamaga ang tuhod',
+    `${' '.repeat(2001)}the pain is gone but my knee is stiff`]) assert.equal(qualifiedResolution(text), null, text)
+})
+
+test('qualified resolution recollects remaining details and preserves the original state', () => {
+  const original = { ...fallbackOrthopedicReply('My left knee hurts 5/10 for six days').newState, preferred_language: 'filipino' }
+  const saved = structuredClone(original)
+  const result = fallbackOrthopedicReply('The pain is gone but my right wrist is numb.', original)
+  assert.equal(result.newState.stage, 'ASK_SEVERITY')
+  assert.equal(result.newState.preferred_language, 'filipino')
+  assert.deepEqual(result.newState.affected_body_parts, ['wrist'])
+  assert.equal(result.newState.side, 'right')
+  assert.equal(result.newState.severity, undefined)
+  assert.equal(result.newState.duration, undefined)
+  assert.doesNotMatch(result.newState.original_message, /knee|5\/10|six days/)
+  assert.deepEqual(original, saved)
+  const next = fallbackOrthopedicReply('3', result.newState)
+  assert.equal(next.newState.stage, 'ASK_DURATION')
+  const screened = fallbackOrthopedicReply('three days', next.newState)
+  assert.equal(screened.newState.stage, 'ASK_SAFETY')
+  assert.equal(screened.newState.safety_screen, 'nerve')
+})
+
+test('implicit remainder needs one concrete prior body and never copies its side or details', () => {
+  const one = fallbackOrthopedicReply('My left knee hurts 5/10 for six days').newState
+  const result = fallbackOrthopedicReply('the pain is gone but it is still swollen', one)
+  assert.deepEqual(result.newState.affected_body_parts, ['knee'])
+  for (const field of ['side', 'severity', 'duration', 'safety_screened', 'safety_outcome']) assert.equal(result.newState[field], undefined)
+  const multiple = fallbackOrthopedicReply('My knee and elbow hurt 5/10 for six days').newState
+  for (const state of [null, multiple, one]) {
+    const text = state === one ? 'the pain is gone but my other area is swollen' : 'the pain is gone but it is still swollen'
+    const fresh = fallbackOrthopedicReply(text, state).newState
+    assert.equal(fresh.stage, 'ASK_SYMPTOMS')
+    assert.deepEqual(fresh.affected_body_parts, [])
+    assert.equal(fresh.severity, undefined)
+    assert.match(fresh.original_message, /swollen/)
+  }
+  const denied = fallbackOrthopedicReply('the pain is gone but it is not swollen', one)
+  assert.equal(denied.newState.stage, 'ASK_SYMPTOMS')
+  assert.doesNotMatch(denied.botReply, /symptoms have stopped/)
+})
+
+test('qualified updates preserve pending, legacy, uncertain and urgent screening outcomes', () => {
+  const pending = fallbackOrthopedicReply('My knee is swollen 5/10 for six days').newState
+  const update = 'the pain is gone but my knee is still stiff'
+  assert.equal(fallbackOrthopedicReply(update, pending).newState.stage, 'ASK_SAFETY')
+  const legacy = { ...pending, stage: 'GUIDANCE', safety_screened: 'joint_infection' }
+  delete legacy.safety_screen
+  assert.equal(fallbackOrthopedicReply(update, legacy).newState.stage, 'ASK_SAFETY')
+  for (const answer of ['yes', 'not sure']) {
+    const warned = fallbackOrthopedicReply(answer, pending).newState
+    const result = fallbackOrthopedicReply(update, warned)
+    assert.match(result.botReply, /today/)
+    assert.equal(result.newState.safety_outcome, answer === 'yes' ? 'urgent' : 'uncertain')
+  }
+  const cleared = fallbackOrthopedicReply('No', pending).newState
+  const fresh = fallbackOrthopedicReply('the pain is gone but my knee is still swollen 2/10 for two days', cleared)
+  assert.equal(fresh.newState.stage, 'ASK_SAFETY')
+  assert.equal(fresh.newState.safety_screen, 'joint_infection')
+})
+
+test('qualified updates keep targeted questions after complete fresh facts and warning precedence', async () => {
+  const state = fallbackOrthopedicReply('My left knee hurts 5/10 for six days').newState
+  const result = fallbackOrthopedicReply('the pain is gone but my knee is stiff 2/10 for two days what should I avoid', state)
+  assert.equal(result.newState.stage, 'GUIDANCE')
+  assert.equal(result.newState.severity, 'mild')
+  assert.doesNotMatch(result.botReply, /chat-assessment-summary/)
+  const invalid = { ...state, original_message: 'My back hurts. I cannot breathe' }
+  assert.equal(fallbackOrthopedicReply('the pain is gone but my knee is stiff', invalid).isEmergency, true)
+  const saved = globalThis.fetch
+  let calls = 0
+  globalThis.fetch = async () => { calls++; throw new Error('must not send') }
+  try {
+    assert.equal((await sendMessageToAPI('the pain is gone but I cannot breathe', state)).isEmergency, true)
+    assert.equal(calls, 0)
+  } finally { globalThis.fetch = saved }
+})
+
+test('resolution onset-word and swelling-noun additions retain denial and conflict handling', () => {
+  assert.equal(fallbackOrthopedicReply('My knee hurts 5/10 for eight days').newState.duration, 'days')
+  assert.equal(fallbackOrthopedicReply('May pamamaga sa tuhod ko 5/10 anim na araw na').newState.stage, 'ASK_SAFETY')
+  assert.equal(detailConflicts('eight days or two days').duration, true)
+  assert.equal(deniedOnset('not eight days'), true)
+  assert.equal(analyzeOrthopedicSymptoms('Walang pamamaga sa tuhod').normalized.includes('swelling'), false)
+})
 
 test('resolution intent is bounded and does not turn partial or hypothetical reports into clearance', () => {
   for (const text of ['the pain is gone now', "it doesn't hurt anymore", 'wala nang sakit ngayon']) assert.equal(resolutionIntent(text), 'pain')

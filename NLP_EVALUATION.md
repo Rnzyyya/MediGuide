@@ -1,5 +1,23 @@
 # OrthoGuide NLP Evaluation
 
+## Qualified-resolution checkpoint (2026-10-13)
+
+`CHATBOT_QUALIFIED_RESOLUTION.md` records 12 synthetic conversations / 27 turns,
+balanced across initial English/Filipino/Taglish input. Both engines initially
+passed 0/4 conversations per cohort, with 1/9, 3/9 and 0/9 turns respectively.
+Both now pass 4/4 and 9/9 per cohort on unchanged inputs/expectations. Baseline
+failures include initial eight-day and pamamaga wording; this is evidence for
+the combined lexical/routing change, not an isolated effect or clinical accuracy.
+Schema 8 adds scenarios without changing earlier fixtures. No positive emergency
+turns are in this fixture, so its emergency recall is not estimable.
+
+417 backend tests, 423 focused frontend checks, build, unchanged 150/150
+development conversations / 250/250 turns and the existing 144-case NLP benchmark
+pass. Local browser uses a database-free fixture. Hosted smoke and independent
+review remain open. Training datasets, clinical advice/thresholds, hosted records
+and frozen packets are unchanged. Next: scoped improvement/worsening updates
+without guessed scores and with a fresh balanced baseline.
+
 ## Resolution checkpoint (2026-10-13)
 
 `CHATBOT_RESOLUTION.md` records nine synthetic conversations / 24 turns, balanced

@@ -143,6 +143,7 @@ TAGALOG_PHRASES = {
     "napilay": "sprain or strain pain",
     "pilay": "sprain or strain",
     "namamaga": "swelling",
+    "pamamaga": "swelling",
     "naninigas": "stiffness",
     "mahina": "weakness",
     "hindi makalakad": "cannot walk problems with movement",

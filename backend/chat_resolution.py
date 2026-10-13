@@ -20,5 +20,28 @@ def partial_resolution(kind, normalized, part_count):
     return part_count != 1 or (kind == "pain" and bool(re.search(COPY["other_symptoms"], normalized)))
 
 
+def qualified_resolution(message):
+    value = str(message or "")
+    if len(value) > 2000:
+        return None
+    value = " ".join(value.lower().split())
+    match = re.fullmatch(COPY["qualified_pattern"], value)
+    if not match:
+        return None
+    kind = resolution_intent(match[1].rstrip(",; "))
+    remaining = match[2]
+    if not kind or re.search(r"\b(?:but|pero|kaso|if|kung|kapag|suppose)\b", remaining) or resolution_intent(remaining):
+        return None
+    return {"kind": kind, "remaining": remaining}
+
+
+def remaining_statement(remaining, normalized, old_parts, new_parts):
+    if not re.search(COPY["other_symptoms"], normalized) and not re.search(r"\b(?:pain|painful|ache|hurts|hurting)\b", normalized):
+        return None
+    if not new_parts and len(old_parts) == 1 and re.search(COPY["implicit_remaining"], normalized):
+        return f"{old_parts[0]}: {remaining}"
+    return remaining
+
+
 def resolution_reply(language, partial=False):
     return f"<p>{html.escape(COPY[language]['clarify' if partial else 'cleared'])}</p>"

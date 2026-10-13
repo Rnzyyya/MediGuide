@@ -14,6 +14,25 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-13, bounded qualified resolution (pain stopped but another symptom
+  remains) now reassesses only the remaining statement, without old score/onset,
+  side or completed screens. Explicit body references win; bounded implicit
+  wording uses only one concrete prior body, otherwise asks which part. Full-input
+  warnings and pending/unknown/urgent/uncertain screens retain precedence.
+  Baseline also exposed pamamaga and eight-day wording gaps; the swelling noun
+  and eight/nine/ten day counts now work with denial/conflict checks. Both engines
+  initially passed 0/4 conversations per English/Filipino/Taglish cohort and 1/9,
+  3/9, 0/9 turns; both now pass 12/12 conversations / 27/27 turns on unchanged
+  labels. 417 backend tests, 423 focused frontend checks, build, unchanged 150/150
+  conversations / 250/250 turns and existing 144-case NLP benchmark pass. Browser
+  checks use a delayed database-free fixture. No new visible copy, clinical advice,
+  thresholds, training datasets, schema, accounts, hosted records or frozen packets
+  changed. New behavior/presentations still need independent review; hosted smoke
+  remains pending. `CHATBOT_QUALIFIED_RESOLUTION.md` records fingerprint and limits.
+  This is regression evidence, not clinical or population bilingual accuracy.
+  Next: scoped improvement/worsening updates without guessed scores, using a fresh
+  balanced baseline. Preserve all accounts and consumed live-test boundaries.
+
 - On 2026-10-13, bounded resolved-symptom updates clear stale routine conversation
   fields and ask for fresh current symptoms when prior details are only partially
   resolved. This is not medical clearance. Full-input/retained warnings, pending

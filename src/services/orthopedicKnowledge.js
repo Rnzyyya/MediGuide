@@ -286,6 +286,7 @@ export const TAGALOG_ORTHOPEDIC_MAP = {
   'pananakit ng kasukasuan': 'joint pain',
   'pananakit ng kalamnan': 'muscle pain',
   'namamaga': 'swelling',
+  'pamamaga': 'swelling',
   'napilay': 'sprain or strain',
   'nangangalay': 'numbness tingling',
   'parang kinukuryente': 'tingling',
@@ -442,7 +443,7 @@ export function classifyDuration(message) {
   const normalized = normalizeOrthopedicText(assessmentText(message))
   const patterns = {
     chronic: /\b(?:\d+\s*)?(?:weeks?|months?|years?)\b|\b(?:chronic|long time|matagal|linggo|buwan|taon|paulit ulit|paulit-ulit)\b/g,
-    days: /\b(?:\d+\s*days?|(?:a|one|two|three|four|five|six|seven|several)\s+days?|few days|couple days|ilang araw|mga araw|araw)\b/g,
+    days: /\b(?:\d+\s*days?|(?:a|one|two|three|four|five|six|seven|eight|nine|ten|several)\s+days?|few days|couple days|ilang araw|mga araw|araw)\b/g,
     acute: /\b(?:today|yesterday|just now|this morning|hours?|kanina(?:ng)?|ngayon(?:g)?|kahapon|oras)\b/g,
   }
   const candidates = []

@@ -1,6 +1,6 @@
 import config from '../config.js'
 import { followupIntent, followupReply, followupRequest, referenceMismatchReply } from './chatFollowup.js'
-import { resolutionIntent, partialResolution, resolutionReply } from './chatResolution.js'
+import { resolutionIntent, partialResolution, resolutionReply, qualifiedResolution, remainingStatement } from './chatResolution.js'
 import {
   analyzeOrthopedicSymptoms,
   classifyDuration,
@@ -343,6 +343,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   let topic = followupIntent(message)
   const requestParts = followupRequest(message)
   const resolved = String(message).length <= 2000 ? resolutionIntent(requestParts?.facts || message) : null
+  const qualified = qualifiedResolution(message)
   if (requestParts && !requestParts.facts) topic = requestParts.topic
   let mixedTopic = null
   let conflicts = detailConflicts(message)
@@ -380,7 +381,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   }
   let current = analyzeOrthopedicSymptoms(clean)
   const old = analyzeOrthopedicSymptoms(original)
-  const safetyText = original && (!['ASK_SYMPTOMS', 'GUIDANCE'].includes(context.stage) || ((requestParts || resolved) && context.stage === 'GUIDANCE')) ? `${original} ${clean}` : clean
+  const safetyText = original && (!['ASK_SYMPTOMS', 'GUIDANCE'].includes(context.stage) || ((requestParts || resolved || qualified) && context.stage === 'GUIDANCE')) ? `${original} ${clean}` : clean
   const safety = analyzeOrthopedicSymptoms(safetyText)
   if (safety.redFlags.length || safety.urgentFlags.length) {
     const result = legacyFallbackReply(safetyText, context)
@@ -392,7 +393,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
       'Maaaring medical emergency ito. Tumawag sa 911 o humingi agad ng emergency care. Huwag maghintay ng clinic appointment o magmaneho. Humingi ng tulong sa taong malapit sa iyo.')
     return { ...result, showChips: safety.redFlags.length ? [] : result.showChips, isEmergency: safety.redFlags.length > 0, isUrgent: safety.urgentFlags.length > 0 }
   }
-  if (resolved) {
+  if (resolved || qualified) {
     const screen = context.safety_screen || context.safety_screened
     if (Object.hasOwn(SAFETY_SCREEN_COPY, screen)) {
       if (['urgent', 'uncertain'].includes(context.safety_outcome)) return safetyScreenResult(screen, language, context, context.safety_outcome === 'uncertain')
@@ -401,6 +402,17 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
     context.care_category = { joint_pain: 'joint', muscle_strain: 'muscle', swelling_injury: 'injury', bone_concern: 'bone', back_neck: 'spine', nerve_concern: 'nerve' }[old.primary?.key]
     const neededScreen = safetyScreenFor(context, old)
     if (neededScreen) return safetyQuestion(neededScreen, language, context)
+    if (qualified) {
+      const currentRemaining = analyzeOrthopedicSymptoms(qualified.remaining)
+      const oldParts = old.affectedParts.filter((part) => !['bone', 'muscle', 'joint'].includes(part.key)).map((part) => part.key)
+      const remaining = remainingStatement(qualified.remaining, currentRemaining.normalized, oldParts, currentRemaining.affectedParts)
+      if (!remaining) return {
+        botReply: resolutionReply(language, true), newState: resetConversationState(language, source),
+        showChips: [], source: 'fallback',
+      }
+      // Recollect current details, never reuse the resolved complaint's score or onset.
+      return fallbackOrthopedicReply(remaining, resetConversationState(language, source))
+    }
     const partial = !old.primary || partialResolution(resolved, old.normalized, old.affectedParts.length)
     return { botReply: resolutionReply(language, partial), newState: resetConversationState(language, source),
       showChips: language === 'filipino' ? ['Magpa-appointment', 'Impormasyon ng klinika', 'Bagong sintomas'] : ['Book appointment', 'Clinic info', 'Describe new symptoms'],

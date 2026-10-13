@@ -35,7 +35,7 @@ from chat_text import (
 )
 from chat_conversation import PAIN_SCORE_WORDS, UNCERTAIN_ANSWER, prepare_state
 from chat_followup import followup_intent, followup_reply, followup_request, reference_mismatch_reply
-from chat_resolution import resolution_intent, partial_resolution, resolution_reply
+from chat_resolution import resolution_intent, partial_resolution, resolution_reply, qualified_resolution, remaining_statement
 from booking_idempotency import (
     BookingRetryError, enabled as booking_idempotency_enabled,
     prepare_receipt, lock_and_find_receipt, save_receipt,
@@ -946,7 +946,7 @@ def detect_duration(text):
     lower = assessment_text(text)
     patterns = (
         ("chronic", r"\b(?:\d+\s*)?(?:weeks?|months?|years?)\b|\b(?:chronic|long time|matagal|linggo|buwan|taon|paulit ulit|paulit-ulit)\b"),
-        ("days", r"\b(?:\d+\s*days?|(?:a|one|two|three|four|five|six|seven|several)\s+days?|few days|couple days|ilang araw|mga araw|araw)\b"),
+        ("days", r"\b(?:\d+\s*days?|(?:a|one|two|three|four|five|six|seven|eight|nine|ten|several)\s+days?|few days|couple days|ilang araw|mga araw|araw)\b"),
         ("acute", r"\b(?:today|yesterday|just now|this morning|hours?|kanina(?:ng)?|ngayon(?:g)?|kahapon|oras)\b"),
     )
     candidates = [
@@ -4793,6 +4793,7 @@ def process_message(message, state):
     topic = followup_intent(message)
     request_parts = followup_request(message)
     resolved = resolution_intent(request_parts["facts"] if request_parts and request_parts["facts"] else message) if len(message) <= 2000 else None
+    qualified = qualified_resolution(message)
     if request_parts and not request_parts["facts"]:
         topic = request_parts["topic"]
     mixed_topic = None
@@ -4801,7 +4802,7 @@ def process_message(message, state):
     combined = f"{previous} {clean}"
     warning = mediguide_nlp.check_emergency(clean)
     if not warning and (source.get("stage") not in {None, "ASK_SYMPTOMS", "GUIDANCE"}
-                        or ((request_parts or resolved) and source.get("stage") == "GUIDANCE")):
+                        or ((request_parts or resolved or qualified) and source.get("stage") == "GUIDANCE")):
         warning = mediguide_nlp.check_emergency(combined)
     if warning:
         # Safety is evaluated before greetings, booking intents, and every follow-up.
@@ -4817,7 +4818,7 @@ def process_message(message, state):
         response["is_emergency"] = warning in {"EMERGENCY", "MENTAL_HEALTH_CRISIS"}
         return response
 
-    if resolved:
+    if resolved or qualified:
         context, result = prepare_state("", source, mediguide_nlp, detect_severity, detect_duration)
         context["language"] = language
         screen = context.get("safety_screen", context.get("safety_screened"))
@@ -4831,6 +4832,15 @@ def process_message(message, state):
         if needed_screen:
             return safety_question(needed_screen, language, context)
         normalized = mediguide_nlp._normalize_for_model(affirmed_text(context.get("original_message", "")))
+        if qualified:
+            current = mediguide_nlp._normalize_for_model(affirmed_text(qualified["remaining"]))
+            old_parts = [part for part in context.get("affected_body_parts", []) if part not in {"bone", "muscle", "joint"}]
+            remaining = remaining_statement(qualified["remaining"], current, old_parts, mediguide_nlp.extract_body_parts(current))
+            if not remaining:
+                return {"reply": resolution_reply(language, True),
+                        "state": reset_conversation_state(language, source), "chips": next_step_chips(language)}
+            # Recollect current details, never reuse the resolved complaint's score or onset.
+            return process_message(remaining, reset_conversation_state(language, source))
         partial = not result or partial_resolution(resolved, normalized, len(context.get("affected_body_parts", [])))
         return {"reply": resolution_reply(language, partial),
                 "state": reset_conversation_state(language, source), "chips": next_step_chips(language)}

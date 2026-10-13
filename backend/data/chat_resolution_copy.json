@@ -1,6 +1,8 @@
 {
   "version": 1,
   "review_status": "researcher-authored conversational acknowledgment; independent language and clinical review pending",
+  "qualified_pattern": "^(.+?)[,;]?\\s+(?:but|pero|kaso)\\s+(.+)$",
+  "implicit_remaining": "^(?:it\\b|(?:is )?still\\b|(?:swelling|swollen|stiff|stiffness|numb|numbness|tingling)\\b)",
   "patterns": {
     "pain": "^(?:(?:the |my )?pain (?:is gone|is no longer present|has stopped|has gone)|it (?:does not|doesn't) hurt anymore|wala na(?:ng)?(?: po)?(?: ang)? (?:sakit|pain)(?: ko)?|hindi na(?: po)? masakit)(?: (?:now|ngayon))?(?: po)?[.!?]*$",
     "all": "^(?:all (?:my )?symptoms (?:are gone|have stopped)|wala na(?: po)?(?: ang)? lahat ng sintomas(?: ko)?)(?: (?:now|ngayon))?(?: po)?[.!?]*$"

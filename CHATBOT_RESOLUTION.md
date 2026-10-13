@@ -3,6 +3,10 @@
 Checkpoint: 2026-10-13. This is conversational state handling, not clinical
 clearance, diagnosis or an independently validated treatment decision.
 
+The later same-day qualified-resolution checkpoint is in
+`CHATBOT_QUALIFIED_RESOLUTION.md`. It adds a bounded contrast grammar for remaining
+symptoms; the baseline and limits below describe the earlier standalone task.
+
 ## Behavior
 
 Both engines recognize bounded, full-message statements such as "the pain is

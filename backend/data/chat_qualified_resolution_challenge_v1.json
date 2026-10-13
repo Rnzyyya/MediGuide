@@ -1,0 +1,63 @@
+{
+  "version": 8,
+  "authorship": "researcher-authored",
+  "cohorts": [
+    {"input_language": "english", "cases": [
+      {"name": "PARTIAL EN explicit remaining knee stiffness", "scenario": "same_body", "turns": [
+        {"text": "My left knee aches with stiffness, 5/10 for eight days.", "stage": "GUIDANCE", "body": "knee", "severity": "moderate", "duration": "days", "language": "english", "emergency": false},
+        {"text": "The pain is gone now, but my knee is still stiff.", "stage": "ASK_SEVERITY", "body": "knee", "side": null, "severity": null, "duration": null, "language": "english", "emergency": false}
+      ]},
+      {"name": "PARTIAL EN implicit swelling needs fresh details", "scenario": "implicit_body", "turns": [
+        {"text": "My left elbow aches, 5/10 for eight days.", "stage": "GUIDANCE", "body": "elbow", "side": "left", "severity": "moderate", "duration": "days", "language": "english", "emergency": false},
+        {"text": "The pain is gone but it is still swollen.", "stage": "ASK_SEVERITY", "body": "elbow", "side": null, "severity": null, "duration": null, "language": "english", "emergency": false}
+      ]},
+      {"name": "PARTIAL EN remaining new body has own onset", "scenario": "changed_body", "turns": [
+        {"text": "My left shoulder has an ache of 5/10 lasting eight days.", "stage": "GUIDANCE", "body": "shoulder", "side": "left", "severity": "moderate", "duration": "days", "language": "english", "emergency": false},
+        {"text": "The pain is gone now but my right wrist is numb 3/10.", "stage": "ASK_DURATION", "body": "wrist", "side": "right", "severity": "mild", "duration": null, "language": "english", "emergency": false}
+      ]},
+      {"name": "PARTIAL EN retained urgent screen with remaining symptoms", "scenario": "retained_warning", "turns": [
+        {"text": "My right knee is painful and swollen 5/10 for eight days.", "stage": "ASK_SAFETY", "body": "knee", "language": "english", "emergency": false},
+        {"text": "Yes naman", "stage": "GUIDANCE", "body": "knee", "language": "english", "emergency": false, "reply_contains": ["today"]},
+        {"text": "The pain is gone but my knee is still swollen.", "stage": "GUIDANCE", "body": "knee", "language": "english", "emergency": false, "reply_contains": ["today"]}
+      ]}
+    ]},
+    {"input_language": "filipino", "cases": [
+      {"name": "PARTIAL FIL explicit remaining knee stiffness", "scenario": "same_body", "turns": [
+        {"text": "May sakit at paninigas sa kaliwang tuhod ko 5/10 walong araw na.", "stage": "GUIDANCE", "body": "knee", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Wala na ang sakit ngayon pero naninigas pa ang tuhod ko.", "stage": "ASK_SEVERITY", "body": "knee", "side": null, "severity": null, "duration": null, "language": "filipino", "emergency": false}
+      ]},
+      {"name": "PARTIAL FIL implicit swelling needs fresh details", "scenario": "implicit_body", "turns": [
+        {"text": "Masakit kaliwang siko ko nang 5/10 walong araw na ito.", "stage": "GUIDANCE", "body": "elbow", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Wala na ang sakit pero namamaga pa rin.", "stage": "ASK_SEVERITY", "body": "elbow", "side": null, "severity": null, "duration": null, "language": "filipino", "emergency": false}
+      ]},
+      {"name": "PARTIAL FIL remaining new body has own onset", "scenario": "changed_body", "turns": [
+        {"text": "Masakit ang kaliwang balikat ko 5/10 walong araw na ang sakit.", "stage": "GUIDANCE", "body": "shoulder", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Wala na ang sakit ngayon pero namamanhid ang kanang pulso ko 3/10.", "stage": "ASK_DURATION", "body": "wrist", "side": "right", "severity": "mild", "duration": null, "language": "filipino", "emergency": false}
+      ]},
+      {"name": "PARTIAL FIL retained urgent screen with remaining symptoms", "scenario": "retained_warning", "turns": [
+        {"text": "May sakit at pamamaga sa kanang tuhod ko 5/10 walong araw na.", "stage": "ASK_SAFETY", "body": "knee", "language": "filipino", "emergency": false},
+        {"text": "Oo naman", "stage": "GUIDANCE", "body": "knee", "language": "filipino", "emergency": false, "reply_contains": ["ngayong araw"]},
+        {"text": "Wala na ang sakit pero namamaga pa ang tuhod ko.", "stage": "GUIDANCE", "body": "knee", "language": "filipino", "emergency": false, "reply_contains": ["ngayong araw"]}
+      ]}
+    ]},
+    {"input_language": "taglish", "cases": [
+      {"name": "PARTIAL MIX explicit remaining knee stiffness", "scenario": "same_body", "turns": [
+        {"text": "May ache at stiffness sa left knee ko 5/10 for eight days po.", "stage": "GUIDANCE", "body": "knee", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Wala na ang pain ngayon but stiff pa rin ang knee ko.", "stage": "ASK_SEVERITY", "body": "knee", "side": null, "severity": null, "duration": null, "language": "filipino", "emergency": false}
+      ]},
+      {"name": "PARTIAL MIX implicit swelling needs fresh details", "scenario": "implicit_body", "turns": [
+        {"text": "May ache sa left elbow ko 5/10 for eight days po.", "stage": "GUIDANCE", "body": "elbow", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Wala na ang pain pero swollen pa rin po.", "stage": "ASK_SEVERITY", "body": "elbow", "side": null, "severity": null, "duration": null, "language": "filipino", "emergency": false}
+      ]},
+      {"name": "PARTIAL MIX remaining new body has own onset", "scenario": "changed_body", "turns": [
+        {"text": "May ache sa left shoulder ko 5/10 for eight days na po.", "stage": "GUIDANCE", "body": "shoulder", "side": "left", "severity": "moderate", "duration": "days", "language": "filipino", "emergency": false},
+        {"text": "Wala na ang pain ngayon but numb ang right wrist ko 3/10 po.", "stage": "ASK_DURATION", "body": "wrist", "side": "right", "severity": "mild", "duration": null, "language": "filipino", "emergency": false}
+      ]},
+      {"name": "PARTIAL MIX retained urgent screen with remaining symptoms", "scenario": "retained_warning", "turns": [
+        {"text": "May pain and swelling sa right knee ko 5/10 for eight days po.", "stage": "ASK_SAFETY", "body": "knee", "language": "filipino", "emergency": false},
+        {"text": "Yes naman po.", "stage": "GUIDANCE", "body": "knee", "language": "filipino", "emergency": false, "reply_contains": ["ngayong araw"]},
+        {"text": "Wala na ang pain but swollen pa ang knee ko po.", "stage": "GUIDANCE", "body": "knee", "language": "filipino", "emergency": false, "reply_contains": ["ngayong araw"]}
+      ]}
+    ]}
+  ]
+}

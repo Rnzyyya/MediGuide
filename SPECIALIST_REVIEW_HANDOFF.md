@@ -47,6 +47,12 @@ review remains pending. Existing packets and approvals must not be overwritten.
 
 ## Coordinator Archive
 
+The later 2026-10-13 qualified-resolution task reuses existing questions/advice
+with a fresh remaining-symptom assessment and a bounded implicit-body reference.
+Include this behavior, lexical swelling recognition and new presentations in a
+future versioned review. No existing approval establishes clinical correctness
+for these changes; preserve frozen packets and independent review boundaries.
+
 The 2026-10-13 resolution task adds English/Filipino conversational acknowledgments
 and partial-update clarifications in `backend/data/chat_resolution_copy.json`.
 Include these, the not-medical-clearance limitation and retained-warning behavior

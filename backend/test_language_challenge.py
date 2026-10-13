@@ -4,12 +4,12 @@ import unittest
 from unittest.mock import Mock
 
 from evaluate_language_challenge import DEFAULT_CASES, audit_development_overlap, evaluate_challenge, validate_challenge
-from chat_text import general_emergency, laterality, detail_conflicts, denied_onset, has_separate_details
+from chat_text import general_emergency, laterality, detail_conflicts, denied_onset, has_separate_details, affirmed_text
 from nlp_engine import mediguide_nlp
 from app import process_message
 from chat_followup import followup_intent, followup_reply, followup_request
 from app import CHAT_PRIORITY_COPY
-from chat_resolution import resolution_intent
+from chat_resolution import resolution_intent, qualified_resolution
 
 
 class LanguageChallengeTests(unittest.TestCase):
@@ -57,6 +57,104 @@ class LanguageChallengeTests(unittest.TestCase):
         for text in ("the pain is not gone", "what if the pain is gone now", "the pain is gone but my knee is swollen",
                      "my knee pain is gone but my elbow hurts", " " * 2001 + "the pain is gone"):
             self.assertIsNone(resolution_intent(text))
+
+    def test_qualified_resolution_challenge_with_unchanged_expectations(self):
+        payload = json.loads(DEFAULT_CASES.with_name("chat_qualified_resolution_challenge_v1.json").read_text(encoding="utf-8"))
+        before = copy.deepcopy(payload)
+        self.assertEqual(audit_development_overlap(payload)["normalized_exact_matches"], [])
+        report = evaluate_challenge(payload)
+        self.assertEqual(report["challenge_sha256"], "764b50cbd145f5281748fec2595a4fe7f14232108744dbee8f505341c75d3ef0")
+        for cohorts in report["engines"].values():
+            for result in cohorts.values():
+                self.assertEqual(result["passed_conversations"], 4)
+                self.assertEqual(result["passed_turns"], 9)
+                self.assertEqual(result["failures"], [])
+        self.assertEqual(payload, before)
+        for version in (1, 2, 3, 4, 5, 6, 7, True):
+            payload["version"] = version
+            with self.assertRaises(ValueError):
+                validate_challenge(payload)
+
+    def test_qualified_resolution_grammar_is_bounded_and_not_hypothetical(self):
+        self.assertEqual(qualified_resolution("The pain is gone now, but my knee is still swollen."),
+                         {"kind": "pain", "remaining": "my knee is still swollen."})
+        self.assertEqual(qualified_resolution("wala na ang sakit pero namamaga pa rin")["kind"], "pain")
+        for text in ("What if the pain is gone but my knee is stiff", "The pain is not gone but my knee is stiff",
+                     "The pain is gone but", "The pain is gone but my knee is stiff but my wrist hurts",
+                     "The pain is gone but what if my knee becomes swollen", "Wala na ang sakit pero kung namamaga ang tuhod",
+                     " " * 2001 + "the pain is gone but my knee is stiff"):
+            self.assertIsNone(qualified_resolution(text))
+
+    def test_qualified_resolution_recollects_remaining_details_without_source_mutation(self):
+        original = {**process_message("My left knee hurts 5/10 for six days", None)["state"], "preferred_language": "filipino"}
+        saved = copy.deepcopy(original)
+        result = process_message("The pain is gone but my right wrist is numb.", original)["state"]
+        self.assertEqual(result["stage"], "ASK_SEVERITY")
+        self.assertEqual(result["preferred_language"], "filipino")
+        self.assertEqual(result["affected_body_parts"], ["wrist"])
+        self.assertEqual(result["side"], "right")
+        self.assertNotIn("severity", result)
+        self.assertNotIn("duration", result)
+        self.assertNotRegex(result["original_message"], "knee|5/10|six days")
+        self.assertEqual(original, saved)
+        result = process_message("3", result)["state"]
+        self.assertEqual(result["stage"], "ASK_DURATION")
+        result = process_message("three days", result)["state"]
+        self.assertEqual(result["stage"], "ASK_SAFETY")
+        self.assertEqual(result["safety_screen"], "nerve")
+
+    def test_implicit_remaining_body_never_copies_old_side_or_details(self):
+        one = process_message("My left knee hurts 5/10 for six days", None)["state"]
+        result = process_message("the pain is gone but it is still swollen", one)["state"]
+        self.assertEqual(result["affected_body_parts"], ["knee"])
+        for field in ("side", "severity", "duration", "safety_screened", "safety_outcome"):
+            self.assertNotIn(field, result)
+        multiple = process_message("My knee and elbow hurt 5/10 for six days", None)["state"]
+        for state, text in ((None, "the pain is gone but it is still swollen"),
+                            (multiple, "the pain is gone but it is still swollen"),
+                            (one, "the pain is gone but my other area is swollen")):
+            result = process_message(text, state)["state"]
+            self.assertEqual(result["stage"], "ASK_SYMPTOMS")
+            self.assertEqual(result["affected_body_parts"], [])
+            self.assertNotIn("severity", result)
+            self.assertIn("swollen", result["original_message"])
+        denied = process_message("the pain is gone but it is not swollen", one)
+        self.assertEqual(denied["state"]["stage"], "ASK_SYMPTOMS")
+        self.assertNotIn("symptoms have stopped", denied["reply"])
+
+    def test_qualified_resolution_cannot_dismiss_pending_or_retained_screens(self):
+        pending = process_message("My knee is swollen 5/10 for six days", None)["state"]
+        update = "the pain is gone but my knee is still stiff"
+        self.assertEqual(process_message(update, pending)["state"]["stage"], "ASK_SAFETY")
+        legacy = {**pending, "stage": "GUIDANCE", "safety_screened": "joint_infection"}
+        legacy.pop("safety_screen", None)
+        self.assertEqual(process_message(update, legacy)["state"]["stage"], "ASK_SAFETY")
+        for answer in ("yes", "not sure"):
+            warned = process_message(answer, pending)["state"]
+            result = process_message(update, warned)
+            self.assertIn("today", result["reply"])
+            self.assertEqual(result["state"]["safety_outcome"], "urgent" if answer == "yes" else "uncertain")
+        cleared = process_message("No", pending)["state"]
+        fresh = process_message("the pain is gone but my knee is still swollen 2/10 for two days", cleared)["state"]
+        self.assertEqual(fresh["stage"], "ASK_SAFETY")
+        self.assertEqual(fresh["safety_screen"], "joint_infection")
+
+    def test_qualified_resolution_preserves_question_and_emergency_precedence(self):
+        state = process_message("My left knee hurts 5/10 for six days", None)["state"]
+        result = process_message("the pain is gone but my knee is stiff 2/10 for two days what should I avoid", state)
+        self.assertEqual(result["state"]["stage"], "GUIDANCE")
+        self.assertEqual(result["state"]["severity"], "mild")
+        self.assertNotIn("chat-assessment-summary", result["reply"])
+        invalid = {**state, "original_message": "My back hurts. I cannot breathe"}
+        self.assertTrue(process_message("the pain is gone but my knee is stiff", invalid)["is_emergency"])
+        self.assertTrue(process_message("the pain is gone but I cannot breathe", state)["is_emergency"])
+
+    def test_resolution_lexical_additions_keep_negation_and_onset_conflicts(self):
+        self.assertEqual(process_message("My knee hurts 5/10 for eight days", None)["state"]["duration"], "days")
+        self.assertEqual(process_message("May pamamaga sa tuhod ko 5/10 anim na araw na", None)["state"]["stage"], "ASK_SAFETY")
+        self.assertTrue(detail_conflicts("eight days or two days")["duration"])
+        self.assertTrue(denied_onset("not eight days"))
+        self.assertNotIn("swelling", mediguide_nlp._normalize_for_model(affirmed_text("Walang pamamaga sa tuhod")))
 
     def test_routine_resolution_clears_stale_context_without_source_mutation(self):
         state = {**process_message("My left knee hurts 4/10 for six days", None)["state"], "preferred_language": "filipino"}
