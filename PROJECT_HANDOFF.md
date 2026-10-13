@@ -22,12 +22,15 @@ the current doctor specialties.
   A lookup returned the new target after an earlier NXDOMAIN. With specific approval,
   Supabase added only `https://orthoguide.tech/staff-access`, preserving all four old
   redirects and default Site URL. No accounts or records changed. Backend CORS gains
-  only the exact HTTPS apex origin, preserving existing origins; static app-shell
-  ACAO was removed, retaining default cross-origin denial and CORP/CSP protections.
+  only the exact HTTPS apex origin, preserving existing origins. Removing static
+  app-shell ACAO initially passed source checks, but live HEAD showed Vercel adds
+  `*` when absent; follow-up restores explicit `https://orthoguide.tech`, with
+  CORP/CSP protections unchanged. Verify the deployed corrected header.
   Four CORS checks passed 2/4 baseline and now 4/4. 517 frontend/software checks,
   448 backend tests and build pass. `CUSTOM_DOMAIN.md` records saved settings and
-  repeat checks. At initial HTTPS attempt the connection closed and Vercel still
-  showed Invalid Configuration: DNS save is NOT a live/certificate/workflow pass.
+  repeat checks. Initial HTTPS failed, but later normal-TLS HEAD returned apex 200
+  and www 308 to apex. DNS save alone is NOT a workflow pass; recheck corrected
+  headers, release identity and API CORS before claiming full domain readiness.
   Render sign-in allowed inspection: preceding chatbot implementation `6438fcf...`
   is marked Live, resolving its earlier deployment-status uncertainty at dashboard
   level only. First finish custom-domain HTTPS/release/CORS verification after the

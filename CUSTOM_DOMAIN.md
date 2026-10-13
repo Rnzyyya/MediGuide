@@ -40,16 +40,20 @@ rejected unrelated domains, HTTP, suffix spoofs, alternate ports and subdomains.
 No credentialed CORS or wildcard access is enabled. CORS is a browser policy, not
 an authentication or authorization control; staff/doctor rules remain unchanged.
 
-The frontend no longer sends a static Access-Control-Allow-Origin tied to the old
-hostname. Cross-origin app-shell reads are denied by default; CORP `same-origin`,
-CSP, HTTPS/security headers and cache controls remain. Six header tests pass.
+The frontend sends explicit Access-Control-Allow-Origin `https://orthoguide.tech`
+instead of the old hostname. Removing the header was initially tested in source,
+but a live HTTPS HEAD check showed Vercel adds `*` when it is absent. The explicit
+canonical value avoids that platform fallback; no wildcard is intended. CORP
+`same-origin`, CSP, HTTPS/security headers and cache controls remain. Six header tests pass.
 517 combined frontend/software checks, 448 backend tests and build pass.
 
 ## Verification Still Required
 
 At the first HTTPS browser attempt the connection closed, and Vercel still showed
-Invalid Configuration. Do not call the custom domain live merely because records
-were saved. After deployment/DNS and certificate validation, verify:
+Invalid Configuration. Later HTTPS HEAD checks (normal certificate validation)
+returned apex 200 and www 308 with `Location: https://orthoguide.tech/`. The initial
+apex HEAD exposed the wildcard-header issue described above. After the corrective
+push, still verify:
 
 1. Vercel reports valid configuration for apex and www with a valid certificate.
 2. HTTPS loads without bypassing any certificate warning; www redirects to apex.
