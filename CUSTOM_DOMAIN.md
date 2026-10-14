@@ -76,6 +76,45 @@ Local screenshots: `orthoguide-domain-dns.jpg`, `orthoguide-domain-auth.jpg`,
 `orthoguide-custom-domain-chat.jpg`, `orthoguide-custom-domain-booking.jpg` and
 `orthoguide-custom-domain-login.jpg`. No real health text or credentials were used.
 
+## Public Retest And Authenticated Smoke (2026-10-14)
+
+The preceding public retest crossed midnight in Manila. Exact component identity
+passed frontend `3bcbe5585c27b084a974a9fb2bae518a90556227` and backend
+`cee7952843571e6090dca098dfbead41fe605d3b`. Normal HTTPS returned apex 200 and
+www 308 to apex; API health returned 200 with exact new-origin CORS.
+Three fixed synthetic chatbot turns verified Filipino thigh recognition, an
+English followup after a language switch, and the reviewed booking action.
+The reviewed summary transferred into the booking form and was cleared without
+submission. Doctor choices and missing-shift validation worked; the selected
+date had no available time choices, so preferred-time selection was not a live
+pass. Map tiles and clinic details rendered, but GPS directions were not requested.
+Guest super-admin displayed sign-in; the blank password-eye toggle worked and
+the legacy clinic-admin route returned to staff-access. No appointment, patient,
+feedback, clinic-message, file or account write was made. Synthetic chat history
+and draft were cleared. Screenshots: `domain-live-review.jpg`,
+`domain-live-handoff.jpg`, and `domain-map-smoke.jpg` in the local visualization
+directory. These checks are not clinical validation.
+
+The user then manually signed into super-admin on the new domain. Read-only
+navigation loaded all eight workspace sections without final application alerts.
+Staff showed four rows, including both linked doctor accounts; Doctors showed
+two linked profiles and availability records. Approved filtering showed one
+existing appointment; the original all-active filter was restored. Calendar
+buttons displayed an existing approved appointment on its recorded date and
+returned to October 14. Native keyboard date changes updated the agenda.
+Automated field fill did not commit component state; do not label that alone an
+application failure. Some bounded loading waits timed out, but later fresh
+observations confirmed completed views without alerts. Archive showed empty
+states for all five groups. Patient Records and 30-day Insights finished loading;
+no patient-profile detail/document action was tested. No credentials were read
+or entered by the agent, and no Save, status, reply, cleanup, archive/delete,
+staff-role, schedule or account action was clicked. The session remains signed in.
+
+This verifies authenticated super-admin navigation/data loading, not write
+operations, direct-API security, doctor-only isolation, a full booking lifecycle,
+confirmation/recovery emails or GPS routing. No runtime change was needed.
+Snapshot: `new-domain-superadmin-calendar.jpg`, without patient data visible.
+
 ## Initial Checks And Remaining Limits
 
 At the first HTTPS browser attempt the connection closed, and Vercel still showed

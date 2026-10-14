@@ -1,6 +1,6 @@
 # MediGuide handoff
 
-Updated: 2026-10-13. This document preserves the working plan for Codex tasks
+Updated: 2026-10-14. This document preserves the working plan for Codex tasks
 started on another computer. Verify the repository state and any claims below
 before continuing.
 
@@ -13,6 +13,27 @@ The supported branch is San Pablo City. Physician and Orthopedic Specialist are
 the current doctor specialties.
 
 ## Confirmed progress
+
+- On 2026-10-14 the user manually signed into the super-admin account on
+  `orthoguide.tech`. Read-only browser checks loaded Calendar, Requests,
+  Appointments, Patient Records, Doctors, Staff, Chatbot Insights and Archive
+  without final application alerts. Four staff rows and two linked doctor
+  profiles loaded; existing appointments and conversations remained unchanged.
+  Approved filtering displayed one existing record; the all-active filter was
+  restored. Calendar month/day buttons displayed a known approved appointment
+  on its recorded date. Native date ArrowUp/ArrowDown events updated the agenda;
+  automated date fill did not commit React state and is NOT an application-bug
+  finding. Calendar returned to October 14. Some bounded loading waits expired,
+  but subsequent fresh observations showed completed views without alerts.
+  All five archive groups showed empty states. Patient-profile detail/document
+  operations were not tested. No Save, approval/status, reply, archive/delete,
+  account, schedule, cleanup or feedback write was performed; sign-in was kept.
+  `CUSTOM_DOMAIN.md` records this and the preceding public retest. This is an
+  authenticated read/navigation smoke check, not CRUD, IDOR, cross-role access,
+  complete booking, clinical or security certification. No runtime changes were
+  needed. Keep every account and hosted record; old live-write approvals are
+  consumed. Return next to the chatbot warning-paraphrase gap below; new-domain
+  doctor-only authorization, booking submission, auth emails and GPS remain open.
 
 - On 2026-10-13 precise `hita/thigh` vs `binti/leg` recognition is corrected in
   Flask and fallback, including plural/bilateral phrases. Existing context rules
