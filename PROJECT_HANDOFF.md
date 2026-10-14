@@ -28,6 +28,14 @@ the current doctor specialties.
   records/accounts/schema were accessed or changed. Independent clinical and
   Filipino review remain pending; do not report test counts as clinical accuracy.
   `CHATBOT_EMERGENCY_COPY_CHECKS.md` records sources, hashes and limitations.
+  Implementation `8f22383ea4ebb0760b15d1015a88ef0f185bd65b` is pushed. Initial
+  public checks rejected the backend's old identity during deployment; later two
+  read-only GETs passed both components at this exact implementation and API
+  health. No hosted chatbot POST or clinic operation was made. Release identity
+  does not establish hosted behavior or clinical validity. Temporary helpers were
+  stopped and synthetic history/tabs cleared; the live signed-in tab is untouched.
+  A documentation checkpoint can advance frontend identity only: verify the
+  frontend's exact current SHA and this backend SHA separately.
   Next: audit remaining emergency replies, starting with recognized loss of limb
   sensation without an injury. Keep frozen packets and all hosted accounts/records;
   older live-write approvals remain consumed.

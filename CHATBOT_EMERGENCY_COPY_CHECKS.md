@@ -72,6 +72,21 @@ POST, booking, reply, feedback, account or schema operation was performed.
 Screenshots `saddle-medical-copy-filipino.jpg` and
 `saddle-medical-copy-offline.jpg` are in the local Codex visualization directory.
 This is local synthetic verification, not a forced hosted outage or clinical test.
+The temporary fixture and preview processes were stopped after verifying their
+exact process identities. Synthetic history was reset and temporary tabs closed;
+the user's signed-in live tab was not changed.
+
+## Deployment Checkpoint
+
+Implementation `8f22383ea4ebb0760b15d1015a88ef0f185bd65b` is pushed. Early strict
+version checks correctly rejected the backend's previous identity while Render
+was updating. After a longer deployment interval, the two-read-only-GET verifier
+passed both exact component versions and API health at that implementation SHA.
+No hosted chatbot POST or clinic/account operation was performed. This verifies
+reported release identity and health, not hosted behavior, clinical validation
+or cryptographic attestation. A docs-only checkpoint can advance the frontend
+metadata while Render continues serving this exact backend implementation;
+check each explicitly expected component SHA rather than assuming equality.
 
 ## Next Task
 
