@@ -32,8 +32,14 @@ the current doctor specialties.
   corrected baseline, hashes, sources, screenshots and limitations. Next: tailor
   the existing emergency reply so non-injury sensory/control warnings do not get
   injury-specific instructions. Preserve frozen packets and all live accounts;
-  keep independent review unclaimed. Implementation push/release identity still
-  needs verification before saying this warning fix is deployed.
+  keep independent review unclaimed. Implementation
+  `34a62709e8b5dfd34ed408a0eca1da81ded108c5` is pushed. The first public version
+  check correctly failed while the backend still reported its previous release;
+  a later two-GET check passed both components at the exact implementation SHA.
+  No live chatbot POST, staff operation or clinic write was made. This verifies
+  release identity/health, not hosted behavior or clinical validation. A docs-only
+  checkpoint can advance frontend SHA while Render keeps this backend SHA;
+  verify each component's explicitly expected commit rather than assuming equality.
 
 - On 2026-10-14 the user manually signed into the super-admin account on
   `orthoguide.tech`. Read-only browser checks loaded Calendar, Requests,

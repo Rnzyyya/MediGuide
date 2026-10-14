@@ -115,6 +115,17 @@ failure. Four positive warning turns bypassed the API entirely. Screenshots:
 visualization directory. No hosted appointment, reply, feedback, file, schedule
 or account was touched. This was not a forced hosted outage or clinical test.
 
+## Deployment Checkpoint
+
+Implementation `34a62709e8b5dfd34ed408a0eca1da81ded108c5` is pushed. The first
+strict public version check failed on the backend's previous identity while the
+frontend had updated. After the deployment interval, two read-only GETs passed
+both exact component versions and API health. No hosted chatbot POST, clinic
+operation or account change was performed. Release identity is not hosted
+behavioral validation, a cryptographic attestation or clinical accuracy.
+Documentation-only releases may advance frontend metadata while the backend
+continues serving this exact implementation.
+
 ## Remaining Work
 
 The established emergency reply still includes injury-specific instructions even
