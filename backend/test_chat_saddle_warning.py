@@ -4,7 +4,7 @@ from copy import deepcopy
 from pathlib import Path
 import unittest
 
-from app import process_message
+from app import app, process_message
 from nlp_engine import mediguide_nlp as nlp
 
 
@@ -45,6 +45,45 @@ class ChatSaddleWarningTests(unittest.TestCase):
             with self.subTest(case=item["id"]):
                 self.assertEqual(nlp.check_emergency(item["text"]) == "EMERGENCY", item["emergency"])
                 self.assertEqual(process_message(item["text"], {}).get("is_emergency") is True, item["emergency"])
+
+    def test_medical_warning_copy_in_both_languages(self):
+        for language in ("english", "filipino"):
+            for text in (FIXTURE["cases"][0]["text"], "Hindi ko makontrol ang ihi at namamanhid ang singit ko"):
+                with self.subTest(language=language, text=text):
+                    result = process_message(text, {"preferred_language": language})
+                    self.assertTrue(result["is_emergency"])
+                    self.assertEqual(result["state"]["language"], language)
+                    self.assertIn("911", result["reply"])
+                    self.assertRegex(result["reply"], r"emergency room now|agad.*emergency room")
+                    self.assertIn("Do not wait for a clinic appointment" if language == "english" else "Huwag maghintay ng clinic appointment", result["reply"])
+                    for unexpected in ("injured", "straighten", "napinsalang", "ituwid", "cauda equina", "syndrome"):
+                        self.assertNotIn(unexpected, result["reply"].lower())
+                    self.assertEqual(result["chips"], [])
+
+    def test_injury_and_general_copy_unchanged(self):
+        for language in ("english", "filipino"):
+            state = {"preferred_language": language}
+            injury = process_message("My arm is deformed after a fall", state)
+            self.assertTrue(injury["is_emergency"])
+            self.assertIn("Keep the injured area still" if language == "english" else "Huwag igalaw", injury["reply"])
+            general = process_message("I cannot breathe", state)
+            self.assertTrue(general["is_emergency"])
+            self.assertIn("seek emergency care now" if language == "english" else "humingi agad ng emergency care", general["reply"])
+            self.assertEqual(process_message(FIXTURE["cases"][0]["text"] + " I cannot breathe", state)["reply"], general["reply"])
+            crisis = process_message("I want to die", state)
+            self.assertTrue(crisis["is_emergency"])
+            self.assertIn("immediate human support" if language == "english" else "kaligtasan mo", crisis["reply"])
+
+    def test_medical_copy_through_chat_api(self):
+        response = app.test_client().post("/api/chat", json={
+            "message": FIXTURE["cases"][0]["text"],
+            "state": {"preferred_language": "filipino"},
+        })
+        self.assertEqual(response.status_code, 200)
+        result = response.get_json()
+        self.assertTrue(result["is_emergency"])
+        self.assertRegex(result["reply"], r"agad.*emergency room")
+        self.assertNotIn("ituwid", result["reply"])
 
 
 def make_case(item):

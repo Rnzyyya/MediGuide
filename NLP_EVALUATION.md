@@ -1,5 +1,20 @@
 # OrthoGuide NLP Evaluation
 
+## Emergency Reply Copy (2026-10-14)
+
+Recognized saddle/control warnings now receive a shared bilingual medical-emergency
+reply instead of injured-limb instructions. The expanded focused baseline passed
+42/44 frontend tests; backend had two failing methods with five bilingual/API
+failure reports out of 43 methods. After the fix, unchanged copy checks pass;
+later guards preserve general-warning precedence and mental-health wording.
+44 frontend checks, 43 backend methods, selected software suite 579/579, full
+backend 500/500 and build pass. Six local UI turns include one real Flask response,
+one injected failure and four immediate warning bypasses. Recognition rules,
+numeric thresholds, training model/data and frozen review packets are unchanged.
+Response wording and backend emergency chips changed; independent clinical and
+Filipino review remain pending. `CHATBOT_EMERGENCY_COPY_CHECKS.md` records sources,
+fingerprints and limits. Next: audit other non-injury emergency reply families.
+
 ## Warning Paraphrases (2026-10-14)
 
 The 36-case researcher-authored set initially passed 20/36 fallback and 21/36
@@ -18,7 +33,7 @@ data, learned model and frozen packets are unchanged. 576 selected frontend
 checks, 497 backend tests and build pass. Eight final local browser turns include
 three real Flask responses, one injected failure and four immediate raw-warning
 bypasses. `CHATBOT_WARNING_PARAPHRASE_CHECKS.md` records sources, fingerprints and
-limits. Next: the existing response's injury instructions on non-injury warnings.
+limits. This recognition checkpoint preceded the separate response-copy change above.
 
 ## Precise thigh location (2026-10-13)
 

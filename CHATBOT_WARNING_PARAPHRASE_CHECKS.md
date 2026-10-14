@@ -128,9 +128,9 @@ continues serving this exact implementation.
 
 ## Remaining Work
 
-The established emergency reply still includes injury-specific instructions even
-for a non-injury sensory/control warning. Tailor that next with a fresh copy
-baseline, primary references and independent review status kept explicit. Do not
+The recognition checkpoint above preserved the existing injury-specific reply.
+The subsequent scoped copy change is recorded in `CHATBOT_EMERGENCY_COPY_CHECKS.md`;
+it uses a fresh baseline and keeps independent review status explicit. Do not
 silently alter or unblind frozen reviewer packets; any later clinical-content
 review needs a newly versioned packet under the existing review process.
 

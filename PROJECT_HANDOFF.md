@@ -14,6 +14,24 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-14 recognized saddle/control warnings now use shared bilingual
+  medical-emergency copy rather than injury instructions. Recognition rules,
+  numeric thresholds, trained model/data and frozen reviewer packets are unchanged.
+  Backend emergency chips are suppressed for this family; general-warning
+  precedence and injury/mental-health instructions are retained. Focused baseline:
+  42/44 frontend tests; two backend methods failed with five failure reports out
+  of 43 methods. Unchanged copy checks now pass; later combined-warning and crisis
+  guards also pass. Selected software suite 579/579, full backend 500/500 and build
+  pass. Six local synthetic UI turns verify English/Filipino copy, injury wording,
+  benign healthy assessment and HTTP-503 behavior: two API requests / one real
+  Flask response / one injected failure, plus four raw-warning bypasses. No hosted
+  records/accounts/schema were accessed or changed. Independent clinical and
+  Filipino review remain pending; do not report test counts as clinical accuracy.
+  `CHATBOT_EMERGENCY_COPY_CHECKS.md` records sources, hashes and limitations.
+  Next: audit remaining emergency replies, starting with recognized loss of limb
+  sensation without an injury. Keep frozen packets and all hosted accounts/records;
+  older live-write approvals remain consumed.
+
 - On 2026-10-14 saddle/control warning paraphrases and targeted denials are
   corrected in both engines using one shared raw-input catalog, replacing five
   broad patterns that missed word orders and linked unrelated translated copies.

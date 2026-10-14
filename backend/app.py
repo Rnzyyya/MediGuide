@@ -33,6 +33,7 @@ from chat_text import (
     laterality,
     requested_language,
     retract_symptoms,
+    saddle_emergency,
 )
 from chat_conversation import PAIN_SCORE_WORDS, UNCERTAIN_ANSWER, prepare_state
 from chat_followup import followup_intent, followup_reply, followup_request, reference_mismatch_reply
@@ -59,6 +60,9 @@ load_dotenv()
 
 CHAT_PRIORITY_COPY = json.loads(
     (Path(__file__).resolve().parent / "data" / "chat_priority_copy.json").read_text(encoding="utf-8")
+)
+CHAT_EMERGENCY_COPY = json.loads(
+    (Path(__file__).resolve().parent / "data" / "chat_emergency_copy.json").read_text(encoding="utf-8")
 )
 
 app = Flask(__name__)
@@ -4797,6 +4801,12 @@ def process_message(message, state):
                 "reply": pick(language,
                     "This may be a medical emergency. Call 911 or seek emergency care now. Do not wait for a clinic appointment or drive yourself. Ask someone nearby to help.",
                     "Maaaring medical emergency ito. Tumawag sa 911 o humingi agad ng emergency care. Huwag maghintay ng clinic appointment o magmaneho. Humingi ng tulong sa taong malapit sa iyo."),
+                "state": reset_conversation_state(language, source),
+                "chips": [], "is_emergency": True,
+            }
+        if warning == "EMERGENCY" and saddle_emergency(combined):
+            return {
+                "reply": CHAT_EMERGENCY_COPY["saddle_control"][language],
                 "state": reset_conversation_state(language, source),
                 "chips": [], "is_emergency": True,
             }

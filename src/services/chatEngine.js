@@ -1,4 +1,5 @@
 import config from '../config.js'
+import emergencyCopy from '../../backend/data/chat_emergency_copy.json' with { type: 'json' }
 import { FILIPINO_CONCERN_HEADING, localizedConcernLabel } from './chatDisplayCopy.js'
 import { followupIntent, followupReply, followupRequest, referenceMismatchReply } from './chatFollowup.js'
 import { resolutionIntent, partialResolution, resolutionReply, qualifiedResolution, remainingStatement } from './chatResolution.js'
@@ -10,7 +11,7 @@ import {
   getAssessmentSelfCare,
   getSeverityGuidance,
 } from './orthopedicKnowledge.js'
-import { affirmedText, deniedOnset, detailConflicts, generalEmergency, hasSeparateDetails, laterality, retractSymptoms, requestedLanguage } from './chatText.js'
+import { affirmedText, deniedOnset, detailConflicts, generalEmergency, hasSeparateDetails, laterality, retractSymptoms, requestedLanguage, saddleEmergency } from './chatText.js'
 
 const CHAT_API_TIMEOUT_MS = 3500
 const BACKEND_RETRY_DELAY_MS = 30000
@@ -394,6 +395,9 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
     if (generalEmergency(safetyText)) result.botReply = pickFallback(language,
       'This may be a medical emergency. Call 911 or seek emergency care now. Do not wait for a clinic appointment or drive yourself. Ask someone nearby to help.',
       'Maaaring medical emergency ito. Tumawag sa 911 o humingi agad ng emergency care. Huwag maghintay ng clinic appointment o magmaneho. Humingi ng tulong sa taong malapit sa iyo.')
+    else if (safety.warning === 'EMERGENCY' && saddleEmergency(safetyText)) {
+      result.botReply = emergencyCopy.saddle_control[language]
+    }
     return { ...result, showChips: safety.redFlags.length ? [] : result.showChips, isEmergency: safety.redFlags.length > 0, isUrgent: safety.urgentFlags.length > 0 }
   }
   if (resolved || qualified || trend) {
