@@ -34,6 +34,23 @@
   "negation_prefix": "(?:no|without|denies|not having|do not have|don't have|walang|wala palang|wala akong|wala namang|hindi(?: ako)?|di(?: ako)?|not)",
   "negatable_terms": "(?:recent |sudden |any |a |an )?(?:chest (?:pain|pressure)|(?:severe )?(?:difficulty breathing|trouble breathing)|shortness of breath|short of breath|sweating|(?:sakit|pananakit) (?:sa|ng) dibdib|masakit (?:ang )?(?:dibdib|chest)|(?:nakalabas|lumalabas) (?:ang )?buto|buto(?:ng)? (?:ay )?(?:nakalabas|lumalabas)|bone (?:is )?sticking out|hirap(?: ako(?:ng)?)? huminga|nahihirapan(?:g| ako(?:ng)?)? huminga|numbness|numb|tingling|injury|injuries|fall|accident|swelling|swollen|fever|bleeding|weakness|weak|pain|painful|hurting|severe|moderate|mild|pamamanhid|namamanhid|pamamaga|namamaga|lagnat|panghihina|mahina|aksidente|masakit|sakit|napilay)",
   "negation_list_separator": "(?:\\s+|\\s*,\\s*)(?:and|or|nor|at|o)\\s+",
+  "saddle_warning": {
+    "negatable_terms": "(?:(?:groin|saddle(?: area)?|inner thighs?|singit|puwitan) (?:numbness|pamamanhid)|loss of (?:(?:my )?(?:bladder|bowel) control|control of (?:my )?(?:bladder|bowel))|(?:bladder|bowel) (?:control )?(?:trouble|difficulty|problems?|retention)|(?:difficulty|trouble) (?:with )?(?:controlling|holding) (?:my |the )?(?:bladder|bowels?(?: movements?)?|urine)|(?:naman )?(?:manhid|pamamanhid|namamanhid|numb|numbness))",
+    "patterns": [
+      "\\b(?:cannot|can't|unable to|not able to)\\s+(?:control|hold|stop)\\s+(?:(?:my|the|ang)\\s+)?(?:bladder|bowels?(?:\\s+movements?)?|urine|pee|stool|poo|ihi|pag-ihi|dumi|pagdumi)\\b",
+      "\\b(?:lost|losing|loss of)\\s+(?:(?:my|the)\\s+)?(?:bladder|bowel)\\s+(?:control|function)\\b|\\b(?:lost|losing|loss of)\\s+control\\s+of\\s+(?:(?:my|the)\\s+)?(?:bladder|bowel)\\b",
+      "\\b(?:difficulty|trouble)\\s+(?:with\\s+)?(?:controlling|holding)\\s+(?:(?:my|the)\\s+)?(?:bladder|bowels?(?:\\s+movements?)?|urine|pee|stool)\\b",
+      "\\b(?:bladder|bowel)\\s+(?:(?:has|have|with)\\s+)?(?:control\\s+)?(?:trouble|difficulty|problems?|loss|retention)\\b",
+      "\\b(?:bladder|bowel)\\s+control\\s+(?:is\\s+)?(?:getting\\s+)?(?:worse|worsening|lost)\\b",
+      "\\b(?:numb|numbness)\\s+(?:in|on|around|between|near)\\s+(?:(?:my|the|ang|mga)\\s+)?(?:groin|inner thighs?|genitals|buttocks|bottom|saddle(?: area)?|singit|puwitan)\\b",
+      "\\b(?:groin|inner thighs?|saddle(?: area)?|genitals|buttocks|singit|puwitan)(?:\\s+ko)?\\s+(?:(?:is|are|feels?|has|have)\\s+)?(?:numb|numbness)\\b",
+      "\\b(?:manhid|pamamanhid|namamanhid|numb|numbness)\\s+(?:(?:ang|sa|yung|aking|my|the|mga)\\s+){0,2}(?:singit|puwitan|hita|loob ng (?:mga )?hita|groin|inner thighs?)\\b",
+      "\\b(?:singit|puwitan|loob ng (?:mga )?hita|groin|inner thighs?)(?:\\s+ko)?\\s+(?:(?:ay|may|ang)\\s+)?(?:manhid|pamamanhid|namamanhid|numb|numbness)\\b",
+      "\\b(?:hindi|di)\\s+(?:(?:ko|ako)\\s+)?(?:naman\\s+)?(?:makontrol|mapigilan)\\s+(?:ang\\s+)?(?:ihi|pag-ihi|dumi|pagdumi)\\b",
+      "\\b(?:walang|wala akong|nawalan (?:ako )?ng)\\s+(?:kontrol|control)\\s+(?:sa|ng|ang)\\s+(?:ihi|pag-ihi|dumi|pagdumi)\\b"
+    ],
+    "review_status": "Researcher-authored recognition rules; independent clinical and Filipino language review pending"
+  },
   "emergency_patterns": [
     "\\b(?:sudden(?:ly)?|biglang)\\b[^.!?]{0,65}\\b(?:weakness|weak|nanghina|panghihina)\\b",
     "\\b(?:severe difficulty breathing|gasping|cannot breathe|can't breathe|(?:hindi|di) (?:ako )?makahinga|slurred speech|face drooping|facial droop)\\b",
@@ -46,7 +63,9 @@
     "https://111.wales.nhs.uk/Shortnessofbreath/",
     "https://www.nhs.uk/symptoms/chest-pain/",
     "https://www.nhs.uk/symptoms/shortness-of-breath/",
-    "https://www.nhs.uk/conditions/broken-leg/"
+    "https://www.nhs.uk/conditions/broken-leg/",
+    "https://www.nbt.nhs.uk/our-services/a-z-services/neurosurgery/neurosurgery-patient-information/same-day-emergency-clinic-sdec-cauda-equina-syndrome-sec",
+    "https://www.royalfree.nhs.uk/patients-and-visitors/patient-information-leaflets/cauda-equina-syndrome/submit/43795"
   ],
   "clinical_review": "pending independent clinician review",
   "orthopedic_safety": {
@@ -79,9 +98,6 @@
       "\\b(?:cannot|can't|unable to) (?:move|walk|stand)\\b.{0,30}\\b(?:injury|fall|fell|accident|hit|twisted)\\b",
       "\\b(?:injury|fall|fell|accident|hit|twisted)\\b.{0,30}\\b(?:cannot|can't|unable to) (?:move|walk|stand)\\b",
       "\\b(?:deformed|deformity|odd angle|changed shape)\\b.{0,30}\\b(?:injury|fall|accident|hit)\\b",
-      "\\b(?:loss|lost|difficulty|unable).{0,15}\\b(?:bladder|bowel)\\b",
-      "\\b(?:bladder|bowel).{0,15}\\b(?:trouble|difficulty|loss|control|retention)\\b",
-      "\\b(?:saddle|groin|inner thigh).{0,15}\\b(?:numb|numbness)\\b",
       "\\b(?:hindi|di) (?:ako )?(?:maka)?lakad\\b.{0,35}\\b(?:aksidente|nahulog|nadulas|madulas|injury)\\b",
       "\\b(?:aksidente|nahulog|nadulas|madulas|injury)\\b.{0,35}\\b(?:hindi|di) (?:ako )?(?:maka)?lakad\\b",
       "\\b(?:hindi|di) (?:ko )?maigalaw\\b.{0,35}\\b(?:aksidente|nahulog|nadulas|injury)\\b",
@@ -91,8 +107,6 @@
       "\\bmalakas ang pagdurugo\\b",
       "\\b(?:hindi|di) (?:ko )?(?:maramdaman|makapa)\\b.{0,30}\\b(?:kamay|braso|binti|paa|daliri)\\b",
       "\\b(?:kamay|braso|binti|paa|daliri)\\b.{0,30}\\b(?:namumutla|nangingitim|nanlalamig)\\b",
-      "\\b(?:walang|nawalan ng|hindi makontrol ang)\\b.{0,20}\\b(?:ihi|pag-ihi|dumi|pagdumi)\\b",
-      "\\b(?:manhid|pamamanhid|namamanhid)\\b.{0,20}\\b(?:singit|hita|puwitan)\\b",
       "\\b(?:lost|loss of|cannot|can't) (?:all )?(?:feeling|sensation)\\b.{0,30}\\b(?:arm|hand|leg|foot|finger|toe)\\b",
       "\\b(?:maputla|malamig|nanlalamig|nangingitim)\\b.{0,25}\\b(?:kamay|braso|binti|paa|daliri)\\b"
     ],

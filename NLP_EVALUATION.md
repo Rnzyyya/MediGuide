@@ -1,5 +1,25 @@
 # OrthoGuide NLP Evaluation
 
+## Warning Paraphrases (2026-10-14)
+
+The 36-case researcher-authored set initially passed 20/36 fallback and 21/36
+Flask matches. English and Filipino cohorts each passed 5/10; Taglish passed
+6/10 fallback and 7/10 Flask; six guards passed 4/6 in both. Each language cohort
+contains five positives and five negatives. The unchanged core expectations now
+pass 36/36 in both engines. Eight additional balanced boundary examples also
+pass, separate from the original before/after comparison. This is development
+recognition evidence, not overall bilingual or clinical accuracy.
+
+Explicit raw-input saddle/control patterns replace five broad duplicate-prone
+patterns. Bounded compound denials reduce observed false alarms without hiding
+another emergency. Independent clinical/Filipino review of changed warning
+recognition remains pending. Medical response text, numeric thresholds, training
+data, learned model and frozen packets are unchanged. 576 selected frontend
+checks, 497 backend tests and build pass. Eight final local browser turns include
+three real Flask responses, one injected failure and four immediate raw-warning
+bypasses. `CHATBOT_WARNING_PARAPHRASE_CHECKS.md` records sources, fingerprints and
+limits. Next: the existing response's injury instructions on non-injury warnings.
+
 ## Precise thigh location (2026-10-13)
 
 The corrected location baseline passed 7/16 fallback checks and 2/7 backend

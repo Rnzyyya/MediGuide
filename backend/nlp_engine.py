@@ -8,7 +8,7 @@ import joblib
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import FeatureUnion, Pipeline
-from chat_text import RULES, affirmed_text, general_emergency
+from chat_text import RULES, affirmed_text, general_emergency, saddle_emergency
 
 
 DATASET_PATH = Path(
@@ -762,7 +762,7 @@ class OrthoGuideNLP:
 
     def check_emergency(self, text):
         normalized = affirmed_text(text)
-        if general_emergency(normalized):
+        if general_emergency(normalized) or saddle_emergency(normalized):
             return "EMERGENCY"
 
         for phrase in MENTAL_HEALTH_CRISIS_PHRASES:

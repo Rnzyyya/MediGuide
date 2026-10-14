@@ -14,6 +14,27 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- On 2026-10-14 saddle/control warning paraphrases and targeted denials are
+  corrected in both engines using one shared raw-input catalog, replacing five
+  broad patterns that missed word orders and linked unrelated translated copies.
+  Baseline 36 cases: fallback 20/36 and Flask 21/36; unchanged core now 36/36.
+  Eight later balanced boundaries also pass. Framework counts: 41 frontend tests
+  and 40 backend methods. Final selected frontend/software suite 576/576, full
+  backend 497/497 and production build pass. Existing development conversation
+  expectations and ablation tests remain unchanged/passing. Warning routing
+  changed, but numeric thresholds, response/advice text, training model/data and
+  frozen clinician packets did not. NHS primary references support the concepts;
+  independent clinical/Filipino review remains pending. Fresh local browser run
+  after tooling restart verifies eight turns: 4 API requests / 3 real Flask
+  responses / 1 injected failure, plus 4 immediate raw-warning bypasses. Earlier
+  exploration is excluded from those counters. No live account/clinic record was
+  accessed or changed in this task. `CHATBOT_WARNING_PARAPHRASE_CHECKS.md` records
+  corrected baseline, hashes, sources, screenshots and limitations. Next: tailor
+  the existing emergency reply so non-injury sensory/control warnings do not get
+  injury-specific instructions. Preserve frozen packets and all live accounts;
+  keep independent review unclaimed. Implementation push/release identity still
+  needs verification before saying this warning fix is deployed.
+
 - On 2026-10-14 the user manually signed into the super-admin account on
   `orthoguide.tech`. Read-only browser checks loaded Calendar, Requests,
   Appointments, Patient Records, Doctors, Staff, Chatbot Insights and Archive

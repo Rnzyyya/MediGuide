@@ -13,7 +13,10 @@ is now separately corrected for `hita/thigh` versus `binti/leg`, including
 plural/bilateral phrases, side corrections and new-concern detail isolation.
 `CHATBOT_BODY_LOCATION_CHECKS.md` records the development baseline and limits.
 Display translation and location regression checks are not clinical accuracy.
-Next: the observed emergency-paraphrase recognition gap.
+The observed saddle/control warning-paraphrase gap is now separately corrected.
+`CHATBOT_WARNING_PARAPHRASE_CHECKS.md` records the 36-case before/after set,
+eight later boundaries, local API-failure verification and clinical review limits.
+Next: tailor the still-generic injury response for non-injury warning signs.
 
 Patient-reviewed chat-to-booking checks now pass in English and Filipino under
 healthy Flask and controlled local failure. Recognized compound symptom labels are

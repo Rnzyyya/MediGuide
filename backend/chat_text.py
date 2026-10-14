@@ -5,12 +5,13 @@ import re
 from pathlib import Path
 
 RULES = json.loads((Path(__file__).parent / "data" / "chat_rules.json").read_text())
+NEGATABLE_TERMS = rf"(?:{RULES['saddle_warning']['negatable_terms']}|{RULES['negatable_terms']})"
 NEGATION = re.compile(
-    rf"\b{RULES['negation_prefix']}\s+{RULES['negatable_terms']}"
+    rf"\b{RULES['negation_prefix']}\s+{NEGATABLE_TERMS}"
     # A comma-only new clause must not inherit the previous symptom's denial.
-    rf"(?:(?:\s*,\s*{RULES['negatable_terms']})+"
-    rf"{RULES['negation_list_separator']}{RULES['negatable_terms']}"
-    rf"|(?:{RULES['negation_list_separator']}{RULES['negatable_terms']})*)\b",
+    rf"(?:(?:\s*,\s*{NEGATABLE_TERMS})+"
+    rf"{RULES['negation_list_separator']}{NEGATABLE_TERMS}"
+    rf"|(?:{RULES['negation_list_separator']}{NEGATABLE_TERMS})*)\b",
     re.IGNORECASE,
 )
 
@@ -39,6 +40,12 @@ def retract_symptoms(original, message):
 
 def general_emergency(text):
     return any(re.search(pattern, affirmed_text(text)) for pattern in RULES["emergency_patterns"])
+
+
+def saddle_emergency(text):
+    # Keep saddle/control clauses on raw affirmed input, not joined translations.
+    raw = affirmed_text(text)
+    return any(re.search(pattern, raw) for pattern in RULES["saddle_warning"]["patterns"])
 
 
 def assessment_text(text):

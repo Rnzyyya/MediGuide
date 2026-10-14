@@ -1,8 +1,9 @@
 import rules from '../../backend/data/chat_rules.json' with { type: 'json' }
 
 // A comma list needs an explicit final conjunction, not a new symptom clause.
-const commaList = `(?:\\s*,\\s*${rules.negatable_terms})+${rules.negation_list_separator}${rules.negatable_terms}`
-const negation = new RegExp(`\\b${rules.negation_prefix}\\s+${rules.negatable_terms}(?:${commaList}|(?:${rules.negation_list_separator}${rules.negatable_terms})*)\\b`, 'gi')
+const negatableTerms = `(?:${rules.saddle_warning.negatable_terms}|${rules.negatable_terms})`
+const commaList = `(?:\\s*,\\s*${negatableTerms})+${rules.negation_list_separator}${negatableTerms}`
+const negation = new RegExp(`\\b${rules.negation_prefix}\\s+${negatableTerms}(?:${commaList}|(?:${rules.negation_list_separator}${negatableTerms})*)\\b`, 'gi')
 
 export function affirmedText(value) {
   let text = String(value || '').toLowerCase().replaceAll('\u2019', "'")
@@ -14,6 +15,12 @@ export function affirmedText(value) {
 
 export function generalEmergency(text) {
   return rules.emergency_patterns.some((pattern) => new RegExp(pattern).test(affirmedText(text)))
+}
+
+export function saddleEmergency(text) {
+  // Saddle/control clauses must not be joined across translated copies of the input.
+  const raw = affirmedText(text)
+  return rules.saddle_warning.patterns.some((pattern) => new RegExp(pattern).test(raw))
 }
 
 export function assessmentText(text) {
@@ -78,7 +85,7 @@ export function orthopedicWarning(text, normalized) {
   const raw = affirmedText(text)
   const safety = rules.orthopedic_safety
   if (safety.MENTAL_HEALTH_CRISIS_PHRASES.some((term) => raw.includes(term))) return 'MENTAL_HEALTH_CRISIS'
-  if (generalEmergency(raw)) return 'EMERGENCY'
+  if (generalEmergency(raw) || saddleEmergency(raw)) return 'EMERGENCY'
   const combined = `${raw} ${normalized}`
   if (safety.RED_FLAGS.some((term) => combined.includes(term))
       || safety.RED_FLAG_PATTERNS.some((pattern) => new RegExp(pattern).test(combined))) return 'EMERGENCY'

@@ -13,6 +13,7 @@
     "test:chat-booking-handoff": "node --test scripts/test-chat-booking-handoff.mjs",
     "test:chat-display": "node --test scripts/test-chat-display.mjs",
     "test:chat-body-location": "node --test scripts/test-chat-body-location.mjs",
+    "test:chat-saddle-warning": "node --test scripts/test-chat-saddle-warning.mjs",
     "test:chatbot-live-verification": "node --test scripts/test-chatbot-live-verification.mjs",
     "verify:chatbot-live": "node scripts/verify-chatbot-live.mjs",
     "test:deployment-version": "node --test scripts/test-deployment-version.mjs scripts/test-build-release.mjs",
