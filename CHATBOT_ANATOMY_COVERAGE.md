@@ -133,6 +133,15 @@ its urgency rules or its advice. Preserve the independent review boundary.
 
 ## Next
 
+Deployment checkpoint: implementation `8d85779cbac46c2e4517f59626240000ca5ec2b2`
+is pushed. After the deployment interval, the two-read-only-GET verifier passed
+both exact component identities and API health on `orthoguide.tech` and the
+existing Render API. This verifies reported release identity, not hosted chatbot
+behavior, clinical accuracy or cryptographic attestation. No hosted chat POST or
+clinic operation was performed. A docs-only checkpoint may advance the frontend
+SHA while Render retains this exact backend implementation; verify the explicitly
+expected component identities separately.
+
 Complete an unseen English/Filipino/Taglish coverage challenge against this
 checklist, especially natural phrases, ambiguous terms and site distinctions.
 Record unresolved terms before the accuracy phase. Then audit safe advice and

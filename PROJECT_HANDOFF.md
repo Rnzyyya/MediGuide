@@ -38,6 +38,12 @@ the current doctor specialties.
   choices are verified by tests. Booking review was inspected without submission.
   Earlier exploratory runs are excluded from final counters. Helpers were stopped,
   synthetic history/tabs cleared and the live signed-in tab left untouched.
+  Implementation `8d85779cbac46c2e4517f59626240000ca5ec2b2` is pushed. A public
+  two-GET check passed both exact component identities and API health after
+  deployment, without hosted chatbot POSTs or clinic operations. This is release
+  identity/health, not hosted behavioral or clinical verification. A docs-only
+  checkpoint can advance frontend identity while this backend SHA remains;
+  verify each explicitly expected component SHA separately.
   Next: unseen bilingual/Taglish coverage challenge, natural word orders and
   unresolved/ambiguous locations, before the accuracy/advice phase. The older
   non-injury emergency-copy audit remains queued, not silently completed.
