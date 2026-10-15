@@ -1,5 +1,22 @@
 # OrthoGuide NLP Evaluation
 
+## Anatomy Phrase Challenge (2026-10-15)
+
+The fixed researcher-authored 48-case set initially passed 17/48 in fallback
+and 23/48 in Flask; unchanged core expectations now pass 48/48 in both engines.
+Each language cohort has 12 location cases, two ambiguous cases and two controls.
+Baseline English/Filipino/Taglish counts were 6/7/4 out of 16 in fallback and
+9/7/7 out of 16 in Flask. This is a development set, not an independent holdout.
+Selected output languages are explicit, not an automatic-language accuracy test.
+Four later grouped guards are separate from the before/after comparison.
+Each current runner has 53 tests/methods. The selected frontend suite passes
+722 checks, the full backend suite passes 642 tests and the production build
+passes. Existing trained model preprocessing,
+artifact/data, numeric thresholds, advice and frozen packets are unchanged.
+Assessment normalization and clarification routing changed; independent clinical
+and language review remain pending. `CHATBOT_ANATOMY_PHRASE_CHECKS.md` records
+the fixed fingerprint, exact limits and isolated browser/fallback verification.
+
 ## Anatomy Coverage (2026-10-15)
 
 Coverage is prioritized before further accuracy work at the user's request.

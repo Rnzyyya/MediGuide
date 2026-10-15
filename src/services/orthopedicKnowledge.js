@@ -247,8 +247,8 @@ function escapePattern(value) {
 }
 
 const NON_ANATOMICAL_BODY_PATTERNS = {
-  sole: [/\bsole (?:purpose|reason|owner|responsibility|provider|source)\b/],
-  thumb: [/\bthumb (?:drive|drives|nail drive)\b/],
+  sole: [/\bsole[\s-]+(?:purpose|reason|owner|responsibility|provider|source)\b/],
+  thumb: [/\bthumb[\s-]+(?:drive|drives|nail[\s-]+drive)\b/],
   back: [
     /\b(?:send|give|put|take|bring|call|get|come|go|write|reply|print|look|move|switch|turn|navigate|return)(?:\s+\w+){0,4}\s+back\b/,
     /\bback\s+(?:to|again|later|home|there|here|online|button|page|menu)\b/,

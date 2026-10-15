@@ -5,11 +5,16 @@ It combines a Flask NLP service with a browser fallback; it is not a Rasa or
 generative-LLM chatbot. Clinical validation remains pending.
 
 Body-location coverage is now the user's priority before the next accuracy phase.
-The shared anatomy catalog contains 83 locations/structure groups and 375 terms;
+The shared anatomy catalog contains 83 locations/structure groups and 378 terms;
 both engines retain specific locations through assessment and booking review.
 Ambiguous terms ask for clarification. This is a finite patient-facing vocabulary,
 not every anatomical structure, condition or dialect being supported.
 See `CHATBOT_ANATOMY_COVERAGE.md` for the regional checklist and review limits.
+The fixed 48-case natural-phrase development challenge improved from 17/48 in
+fallback and 23/48 in Flask to 48/48 in each engine without changing its core
+expectations. `CHATBOT_ANATOMY_PHRASE_CHECKS.md` records the language cohorts,
+boundary checks and local browser evidence. These are researcher-authored
+development results, not independent bilingual or clinical accuracy.
 
 Known Filipino assessment concern/symptom labels now use a shared display catalog
 across Flask, fallback and booking review. Side wording and the canonical thigh

@@ -5,7 +5,7 @@
   "parts": [
     {"key":"neck","label":"Neck","filipino":"Leeg","parent":"neck","group":"spine","aliases":["necks","cervical spine","nape"],"tl":["leeg","batok"]},
     {"key":"back","label":"Back","filipino":"Likod","parent":"back","group":"spine","aliases":[],"tl":["likod"]},
-    {"key":"low back","label":"Lower back","filipino":"Ibabang likod","parent":"low back","group":"spine","aliases":["lower back","lumbar spine","lumbar region"],"tl":["ibabang likod","bandang ibaba ng likod"]},
+    {"key":"low back","label":"Lower back","filipino":"Ibabang likod","parent":"low back","group":"spine","aliases":["lower back","lumbar spine","lumbar region"],"tl":["ibabang likod","bandang ibaba ng likod","ibabang bahagi ng likod"]},
     {"key":"upper back","label":"Upper back","filipino":"Itaas na likod","parent":"back","group":"spine","aliases":["upper backs"],"tl":["itaas na likod","itaas ng likod"]},
     {"key":"mid back","label":"Middle back","filipino":"Gitnang likod","parent":"back","group":"spine","aliases":["middle back","midback","mid-back","thoracic spine"],"tl":["gitnang likod","gitna ng likod"]},
     {"key":"spine","label":"Spine","filipino":"Gulugod","parent":"back","group":"spine","aliases":["spinal column","backbone","vertebra","vertebrae"],"tl":["gulugod"]},
@@ -28,7 +28,7 @@
     {"key":"wrist","label":"Wrist","filipino":"Pulso","parent":"wrist","group":"hand","aliases":["wrists","carpal joint"],"tl":["pulso"]},
     {"key":"carpal bone","label":"Carpal bones","filipino":"Mga buto ng pulso","parent":"wrist","group":"hand","aliases":["carpal bones","scaphoid","lunate","triquetrum","pisiform","trapezium","trapezoid bone","capitate","hamate"],"tl":["mga buto ng pulso","buto ng pulso"]},
     {"key":"hand","label":"Hand","filipino":"Kamay","parent":"hand","group":"hand","aliases":["hands"],"tl":["kamay"]},
-    {"key":"palm","label":"Palm","filipino":"Palad","parent":"hand","group":"hand","aliases":["palms","palm of my hand"],"tl":["palad"]},
+    {"key":"palm","label":"Palm","filipino":"Palad","parent":"hand","group":"hand","aliases":["palms","palm of my hand","palm of the hand","palm of hand"],"tl":["palad"]},
     {"key":"back of hand","label":"Back of hand","filipino":"Likod ng kamay","parent":"hand","group":"hand","aliases":["back of my hand","back of the hand","backs of my hands"],"tl":["likod ng kamay"]},
     {"key":"knuckle","label":"Knuckle","filipino":"Buko ng daliri","parent":"finger","group":"hand","aliases":["knuckles","finger joint","finger joints"],"tl":["buko ng daliri","kasukasuan ng daliri"]},
     {"key":"finger","label":"Finger","filipino":"Daliri","parent":"finger","group":"hand","aliases":["fingers"],"tl":["daliri"]},
@@ -88,6 +88,7 @@
     {"key":"nerve","label":"Nerve","filipino":"Nerbiyo","parent":"joint","group":"general","aliases":["nerves","peripheral nerve"],"tl":["nerbiyo"]}
   ],
   "ambiguous_terms": ["hinlalaki", "hinliliit", "pata", "radius", "phalanges"],
+  "clarification_symptoms": "\\b(?:pain(?:ful)?|hurts?|aches?|aching|sore|swelling|stiff(?:ness)?|masakit|sumasakit|namamaga|manhid|namamanhid|pamamanhid|numb(?:ness)?|naninigas)\\b",
   "clarifications": {
     "hinlalaki": {"english":"Do you mean your thumb on your hand or your big toe on your foot?","filipino":"Hinlalaki ba ng kamay o hinlalaki ng paa ang ibig mong sabihin?"},
     "hinliliit": {"english":"Do you mean your little finger on your hand or your little toe on your foot?","filipino":"Hinliliit ba ng kamay o hinliliit ng paa ang ibig mong sabihin?"},

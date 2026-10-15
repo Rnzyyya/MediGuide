@@ -4,15 +4,16 @@ export const ANATOMY_PARTS = catalog.parts
 export const ANATOMY_BY_KEY = Object.fromEntries(ANATOMY_PARTS.map(part => [part.key, part]))
 export const ANATOMY_FILIPINO_LABELS = Object.fromEntries(ANATOMY_PARTS.map(part => [part.key, part.filipino.toLowerCase()]))
 export const ANATOMY_PATTERN = ANATOMY_PARTS.map(part => part.key).sort((a, b) => b.length - a.length).map(escape).join('|')
-const aliases = new Map(ANATOMY_PARTS.flatMap(part => [part.key, ...part.aliases, ...part.tl].map(alias => [alias, part.key])))
-const aliasPattern = new RegExp(`\\b(?:${[...aliases.keys()].sort((a, b) => b.length - a.length).map(escape).join('|')})\\b`, 'g')
+const aliasKey = value => value.replace(/[\s-]+/g, ' ')
+const aliases = new Map(ANATOMY_PARTS.flatMap(part => [part.key, ...part.aliases, ...part.tl].map(alias => [aliasKey(alias), part.key])))
+const aliasPattern = new RegExp(`\\b(?:${[...aliases.keys()].sort((a, b) => b.length - a.length).map(alias => alias.split(' ').map(escape).join('[\\s-]+')).join('|')})\\b`, 'g')
 
 function escape(value) { return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') }
 
 export function normalizeAnatomy(text) {
   return String(text).toLowerCase()
-    .replace(/\b(ng|of(?: my| the)?)\s+(?:left|right|kaliwang|kanang|aking)\s+/g, '$1 ')
-    .replace(aliasPattern, alias => aliases.get(alias))
+    .replace(/\b(ng|of(?:[\s-]+my|[\s-]+the)?)[\s-]+(?:(?:left|right|kaliwang|kanang|aking)[\s-]+)+/g, '$1 ')
+    .replace(aliasPattern, alias => aliases.get(aliasKey(alias)))
 }
 
 export function anatomyParents(parts) {
@@ -30,7 +31,7 @@ export function removeDeniedAnatomy(text) {
 
 export function anatomyQuestion(text, language) {
   const value = String(text).toLowerCase().trim()
-  if (!/\b(pain|hurts?|sore|swelling|masakit|sumasakit|namamaga|manhid|numb)\b/.test(value)
+  if (!new RegExp(catalog.clarification_symptoms).test(value)
       && !catalog.ambiguous_terms.includes(value)) return null
   const term = catalog.ambiguous_terms.find(term => new RegExp(`\\b${escape(term)}\\b`).test(value))
   return term ? catalog.clarifications[term][language] : null

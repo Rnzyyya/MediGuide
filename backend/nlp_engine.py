@@ -208,8 +208,8 @@ LEGACY_BODY_TERMS = frozenset(BODY_TERMS)
 BODY_TERMS.extend(part['key'] for part in ANATOMY_PARTS if part['key'] not in BODY_TERMS)
 
 NON_ANATOMICAL_BODY_PATTERNS = {
-    "sole": [r"\bsole (?:purpose|reason|owner|responsibility|provider|source)\b"],
-    "thumb": [r"\bthumb (?:drive|drives|nail drive)\b"],
+    "sole": [r"\bsole[\s-]+(?:purpose|reason|owner|responsibility|provider|source)\b"],
+    "thumb": [r"\bthumb[\s-]+(?:drive|drives|nail[\s-]+drive)\b"],
     "back": [
         r"\b(?:send|give|put|take|bring|call|get|come|go|write|reply|print|look|move|switch|turn|navigate|return)(?:\s+\w+){0,4}\s+back\b",
         r"\bback\s+(?:to|again|later|home|there|here|online|button|page|menu)\b",

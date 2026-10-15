@@ -6,7 +6,7 @@ Updated: 2026-10-15. Vocabulary/software coverage, not clinical accuracy.
 
 The user asked to prioritize orthopedic body-location coverage before the next
 accuracy-improvement phase. The shared `backend/data/chat_anatomy.json` catalog
-currently defines **83 locations or structure groups and 375 distinct terms**.
+currently defines **83 locations or structure groups and 378 distinct terms**.
 These include general tissues and an existing jaw-joint boundary; they are not
 83 separate anatomical organs or an enumeration of every bone, joint or disease.
 Every major patient-facing musculoskeletal region below has vocabulary entries.
@@ -63,13 +63,22 @@ requires independent review. This is not a comprehensive emergency rule audit.
 
 ## Evidence And Limitations
 
-The development checks exercise all 375 exact catalog terms in ordinary pain
+The initial development checks exercised all 375 exact catalog terms in ordinary pain
 phrases in both engines, plus all-in-one details, selected languages, corrections,
 new-concern isolation, negation, compound locations, warnings and ambiguity.
 These catalog-derived checks verify implementation consistency, not independent
 linguistic coverage. Natural-word-order probes are additional researcher-authored
 examples. Existing development conversation expectations were not weakened.
 Frozen independent-review packets were neither edited nor unblinded.
+
+The later fixed 48-case phrase challenge improved from 17/48 fallback and 23/48
+Flask to 48/48 each, with unchanged core expectations. It adds three literal
+variants (378 terms total), known-phrase separator/possessive handling and broader
+symptom-triggered ambiguity questions. `CHATBOT_ANATOMY_PHRASE_CHECKS.md` records
+the per-language results, later guards, hashes, synthetic UI checks and limits.
+The new set is researcher-authored development evidence, not an independent
+unseen-language or clinical holdout. Counts below describe the earlier catalog
+milestone; current phrase-task results are in that separate evidence document.
 
 Selected frontend/software suite: **669/669**. Focused anatomy checks are 90
 frontend tests and 89 backend methods (aliases are grouped within each part).
@@ -142,8 +151,9 @@ clinic operation was performed. A docs-only checkpoint may advance the frontend
 SHA while Render retains this exact backend implementation; verify the explicitly
 expected component identities separately.
 
-Complete an unseen English/Filipino/Taglish coverage challenge against this
-checklist, especially natural phrases, ambiguous terms and site distinctions.
-Record unresolved terms before the accuracy phase. Then audit safe advice and
-remaining emergency-copy families, and obtain independent clinician/language
-review. Do not claim exhaustive coverage or 100% accuracy from dictionary tests.
+The additional English/Filipino/Taglish development phrase challenge is now
+implemented; see `CHATBOT_ANATOMY_PHRASE_CHECKS.md`. Independent language review
+and open-ended/dialect coverage remain pending. Next audit response/advice quality
+for recognized locations and remaining emergency-copy families, then obtain
+qualified clinician/language review. Do not claim exhaustive coverage or 100%
+accuracy from dictionary or researcher-authored phrase tests.

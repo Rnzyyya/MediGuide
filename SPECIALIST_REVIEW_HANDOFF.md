@@ -46,6 +46,12 @@ assessment and warning routing. Include these in a future versioned review after
 Phase 1 is closed. Catalog-derived vocabulary tests do not approve clinical
 coverage or Filipino terminology. Preserve all frozen packets and old reviews.
 
+The later 2026-10-15 phrase task adds three literal variants, formatting/possessive
+normalization and broader symptom-triggered clarification routing without changing
+question/advice wording. The fixed 48-case development results do not establish
+independent language or clinical accuracy. Include this behavior in future review,
+after Phase 1 is closed, without modifying or unblinding the frozen packets.
+
 The later question-scope task also introduces a bilingual clarification prompt
 for unknown/mismatched body references and combines existing follow-up answers.
 Include these presentations in a future versioned review; language/usability

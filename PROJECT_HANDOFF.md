@@ -14,6 +14,39 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- Later on 2026-10-15 the additional natural-phrase development challenge exposed
+  formatting/clarification gaps: fixed 48-case baseline 17/48 fallback and 23/48
+  Flask, now 48/48 each with unchanged core inputs/expectations. Language cohorts
+  are 16 each, containing 12 positive locations, two ambiguous cases and two
+  non-anatomical controls. This is researcher-authored after catalog tests and
+  before these fixes, not an independent unseen/clinical holdout. See
+  `CHATBOT_ANATOMY_PHRASE_CHECKS.md` for cohorts, fingerprints and limitations.
+  Both engines now tolerate separators/possessives inside known location phrases
+  without altering numeric ranges, and more symptom expressions trigger existing
+  ambiguity questions. Three literal aliases bring the catalog to 83 groups /
+  378 terms. Hyphenated non-anatomical compounds stay excluded. Model feature
+  preprocessing/artifact, training data, urgency thresholds, warning rules and
+  advice text remain unchanged. Frozen review packets were not read/edited or
+  used for tuning. Existing model-comparison expectations still pass unchanged.
+  Current phrase runners each have 53 tests/methods; combined exact/phrase tests
+  pass 143 frontend / 142 backend. Selected frontend/software suite 722/722,
+  full backend 642/642 and production build pass. Nine synthetic browser turns
+  give six API requests / five real Flask responses / one injected HTTP-503,
+  plus three local-only turns. English shoulder-blade booking review was inspected
+  without submission; Filipino calf and little-finger clarification/resolution,
+  Taglish thumb fallback, English radius resolution and a raw breathing warning
+  were verified. Screenshot `anatomy-phrase-review.jpg` was captured after the
+  dialog was ready and visually inspected. Synthetic history/tabs are cleared
+  and the two exact verified helper processes stopped. Live signed-in tab and
+  all hosted accounts/records/schema are untouched; no hosted chatbot POST,
+  feedback, booking or reply was made. Public release identity verification
+  follows the implementation push; local tests are not hosted/clinical evidence.
+  Next: response/advice quality for recognized locations, starting with the
+  previously observed non-injury limb-warning wording and empty/general guidance
+  presentation. Do not invent advice from vocabulary alone. Independent clinical
+  and Filipino review, spelling/dialect coverage and all-condition support remain
+  open. Preserve every account/record and the frozen Phase 1/Phase 2 boundary.
+
 - On 2026-10-15 the user prioritized body-location coverage before the next
   accuracy phase. `CHATBOT_ANATOMY_COVERAGE.md` and the shared anatomy catalog
   define 83 locations/structure groups and 375 terms across major musculoskeletal
