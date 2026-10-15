@@ -39,6 +39,7 @@ from chat_text import (
 from chat_conversation import PAIN_SCORE_WORDS, UNCERTAIN_ANSWER, prepare_state
 from chat_anatomy import anatomy_options, anatomy_question
 from chat_followup import followup_intent, followup_reply, followup_request, reference_mismatch_reply
+from chat_region_care import region_care
 from chat_resolution import resolution_intent, partial_resolution, resolution_reply, qualified_resolution, remaining_statement
 from chat_trend import trend_request, current_trend_details
 from chat_display_copy import (
@@ -1133,6 +1134,12 @@ def build_guidance_response(state):
         state.get("affected_body_parts", []),
         state.get("original_message", ""),
     )
+    conservative = region_care(care_category, state.get('affected_body_parts', []), language)
+    safety_note = ''
+    if conservative:
+        heading = pick(language, 'When to seek medical help:', 'Kailan magpapasuri:')
+        safety_note = f'<p><strong>{heading}</strong></p><ul class="chat-assessment-safety"><li>{html.escape(conservative[-1])}</li></ul>'
+        self_care = self_care[:-1]
 
     urgency = mediguide_nlp.determine_urgency(
         care_category,
@@ -1170,6 +1177,7 @@ def build_guidance_response(state):
 <div><dt>Tindi at tagal</dt><dd>{severity_label(severity, language)} | {duration_label(duration, language)}</dd></div>
 <div><dt>Inirerekomendang doktor</dt><dd>{html.escape(doctor)}</dd></div>
 </dl>
+{safety_note}
 <details class="chat-guidance-details">
 <summary>{guidance_heading}</summary>
 <ul>{list_items(self_care[:4])}</ul>
@@ -1198,6 +1206,7 @@ def build_guidance_response(state):
 <div><dt>Duration</dt><dd>{duration_label(duration, language)}</dd></div>
 <div><dt>Recommended doctor</dt><dd>{html.escape(doctor)}</dd></div>
 </dl>
+{safety_note}
 <details class="chat-guidance-details">
 <summary>{guidance_heading}</summary>
 <ul>{list_items(self_care[:4])}</ul>
@@ -4765,12 +4774,14 @@ def completed_followup(topic, language, context, references=()):
     original = context.get("original_message", "")
     care = mediguide_nlp.guidance_for(context["care_category"], language,
                                     context["affected_body_parts"], original)
+    conservative = region_care(context['care_category'], context['affected_body_parts'], language)
     urgency = mediguide_nlp.determine_urgency(context["care_category"], original,
                                            context.get("severity", "severe"))
     body = ", ".join(FILIPINO_BODY_PART_LABELS.get(part, part) if language == "filipino" else part
                      for part in context["affected_body_parts"])
     return {"reply": followup_reply(topic, language, body, care,
-                                    CHAT_PRIORITY_COPY["backend"][urgency][language]["message"], uncertain),
+                                    CHAT_PRIORITY_COPY["backend"][urgency][language]["message"], uncertain,
+                                    conservative[-1] if conservative else None),
             "state": {**context, "stage": "GUIDANCE"}, "chips": next_step_chips(language)}
 
 

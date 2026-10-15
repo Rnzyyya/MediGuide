@@ -4,6 +4,15 @@ OrthoGuide provides non-diagnostic orthopedic guidance in English and Filipino.
 It combines a Flask NLP service with a browser fallback; it is not a Rasa or
 generative-LLM chatbot. Clinical validation remains pending.
 
+The 2026-10-15 region-care task corrects generic joint instructions for known
+non-joint default assessments such as calf pain in both engines. Conservative
+care retains a visible safety note outside collapsed details and in ordinary
+follow-ups. Classification and urgency rules are unchanged; this is not DVT
+screening or clinical validation. `CHATBOT_REGION_CARE_CHECKS.md` records sources,
+2/8 and 2/6 initial baselines, current 11/9 focused checks, 744 frontend/software
+and 659 backend passes, build and ten local synthetic browser turns.
+Next: calf/thigh warning-screening audit for non-musculoskeletal causes.
+
 Body-location coverage is now the user's priority before the next accuracy phase.
 The shared anatomy catalog contains 83 locations/structure groups and 378 terms;
 both engines retain specific locations through assessment and booking review.
@@ -38,9 +47,9 @@ copy instead of assuming an injury, while explicit injury controls keep their
 instructions. Warning recognition and self-care text are unchanged. The suspected
 empty-care cases contain collapsed lists that expand correctly; no missing care
 was found there. `CHATBOT_LIMB_REPLY_CHECKS.md` records baseline, primary sources,
-browser evidence and pending clinical/language review. Next audit category/region
-advice appropriateness rather than claiming every recognized location has
-clinically validated care content.
+browser evidence and pending clinical/language review. The region-care task below
+that audit addresses one default-advice mismatch, not clinically validated care
+for every recognized location.
 
 Patient-reviewed chat-to-booking checks now pass in English and Filipino under
 healthy Flask and controlled local failure. Recognized compound symptom labels are

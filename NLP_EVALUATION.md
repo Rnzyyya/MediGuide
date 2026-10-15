@@ -1,5 +1,20 @@
 # OrthoGuide NLP Evaluation
 
+## Region Care Selection (2026-10-15)
+
+Known non-joint locations no longer inherit generic joint care under the joint
+default. A shared bilingual policy changes advice/display selection, not model
+classification or urgency. Safety advice is visible outside details and retained
+once in ordinary completed follow-ups. Original baselines were 2/8 frontend and
+2/6 backend methods (15 failure reports including subtests); unchanged initial
+expectations now pass. Added boundary groups bring focused totals to 11/9.
+Final selected frontend/software suite 744/744, full backend 659/659 and build
+pass. Ten local synthetic browser turns verify healthy/failure and responsive
+presentation. See `CHATBOT_REGION_CARE_CHECKS.md` for sources and fingerprints.
+These are researcher-authored regressions, not independent clinical/bilingual
+accuracy. Calf/thigh non-musculoskeletal warning screening remains the next audit;
+the added conditional safety copy is not a DVT detector or exclusion rule.
+
 ## Non-Injury Warning Replies (2026-10-15)
 
 Existing limb emergencies no longer assume an injury when none is affirmed.

@@ -55,7 +55,7 @@ export function referenceMismatchReply(language) {
   return `<p>${escape(copy[language].reference_mismatch)}</p>`
 }
 
-export function followupReply(topic, language, body, selfCare, priority, uncertain = false) {
+export function followupReply(topic, language, body, selfCare, priority, uncertain = false, safetyAdvice = null) {
   const text = copy[language]
   const heading = escape(text.heading.replace('{body}', body))
   let content
@@ -63,7 +63,8 @@ export function followupReply(topic, language, body, selfCare, priority, uncerta
   else {
     const topics = Array.isArray(topic) ? topic : [topic]
     const choices = { self_care: selfCare.slice(0, 3), avoid: [selfCare[0], text.activity_limit], seek_care: [priority, selfCare.at(-1)] }
-    const items = [...new Set(topics.flatMap((name) => choices[name]))].slice(0, 6)
+    let items = [...new Set(topics.flatMap((name) => choices[name]))].slice(0, 6)
+    if (safetyAdvice) items = [...items.filter(item => item !== safetyAdvice).slice(0, 5), safetyAdvice]
     content = `<ul>${items.map((item) => `<li>${escape(item)}</li>`).join('')}</ul>`
   }
   return `<p><strong>${heading}</strong></p>${content}<p><em>${escape(text.disclaimer)}</em></p>`

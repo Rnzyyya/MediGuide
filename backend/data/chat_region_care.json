@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "review_status": "Researcher-authored advice selection and bilingual wording; independent clinical and Filipino review pending",
+  "sources": [
+    "https://www.nhs.uk/symptoms/joint-pain/",
+    "https://www.nhs.uk/conditions/sprains-and-strains/",
+    "https://www.nhs.uk/conditions/deep-vein-thrombosis-dvt/"
+  ],
+  "joint_advice_sites": ["joint", "shoulder", "elbow", "wrist", "hand", "finger", "hip", "knee", "ankle", "foot", "toe", "heel", "jaw joint"],
+  "leg_sites": ["leg", "thigh", "calf", "shin", "tibia", "fibula", "femur", "hamstring", "quadriceps"],
+  "english": {
+    "guidance": [
+      "Pause activities that clearly worsen the pain; do not force painful movement or stretching.",
+      "The location of pain alone does not establish its cause. This is not a diagnosis or a personal exercise plan.",
+      "Arrange an in-person assessment if pain persists, worsens, or limits movement or daily activities."
+    ],
+    "general_safety": "Seek prompt medical assessment for new weakness, numbness or major swelling. Seek emergency care now for chest pain or breathing difficulty.",
+    "leg_safety": "Seek urgent medical assessment today for new pain with swelling or skin colour changes in one leg. Seek emergency care now if chest pain or breathing difficulty also occurs."
+  },
+  "filipino": {
+    "guidance": [
+      "Itigil muna ang aktibidad na malinaw na nagpapalala ng sakit; huwag pilitin ang masakit na galaw o pag-unat.",
+      "Sa lokasyon ng sakit lamang, hindi matutukoy ang sanhi. Hindi ito diagnosis o personal na plano ng ehersisyo.",
+      "Magpasuri nang personal kung nagpapatuloy, lumalala, o nakaaapekto sa paggalaw o araw-araw na gawain ang sakit."
+    ],
+    "general_safety": "Magpasuri agad kung may bagong panghihina, pamamanhid o malaking pamamaga. Humingi agad ng emergency care kung may pananakit ng dibdib o hirap huminga.",
+    "leg_safety": "Magpasuri nang madalian ngayong araw kung may bagong sakit na may pamamaga o pagbabago ng kulay ng balat sa isang binti. Humingi agad ng emergency care kung may kasamang pananakit ng dibdib o hirap huminga."
+  }
+}

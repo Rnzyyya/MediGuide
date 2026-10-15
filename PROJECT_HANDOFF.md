@@ -14,6 +14,29 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- Latest on 2026-10-15: region-aware default care now replaces mismatched generic
+  joint instructions for known non-joint locations in Flask and fallback. Shared
+  policy has three routine tips plus a conditional safety note, always visible
+  outside details and retained once in ordinary completed follow-ups (max six
+  items). Unknown locations do not select it; existing other-category care and
+  broad joint sites remain. Non-joint default display is `Orthopedic concern`;
+  internal `joint` category, trained model/data, anatomy/rules and urgency
+  thresholds are unchanged. Baseline 2/8 frontend and 2/6 backend methods (15
+  failure reports including subtests); unchanged initial expectations now pass.
+  Added boundaries bring focused checks to 11/9. Final selected software suite
+  744/744, full backend 659/659 and build pass. Ten fresh local browser turns:
+  seven API requests / six real Flask responses / one injected HTTP-503, plus
+  three local-only turns. Mobile 390 x 844 has no horizontal overflow; fresh
+  desktop tab confirmed 1280-pixel width. Both screenshots visually inspected.
+  Synthetic history cleared; exact verified helpers stopped. User live tab and
+  all hosted records/accounts/schema untouched; no hosted chatbot POST, booking,
+  reply or feedback. See `CHATBOT_REGION_CARE_CHECKS.md` for sources, hashes,
+  browser cleanup limitation and clinical/Filipino review boundary. Frozen review
+  packets remain untouched. Implementation/release checkpoint pending below.
+  Next: audit calf/thigh warning screening for non-musculoskeletal causes. The
+  conditional advice is not a DVT detector or rule-out; existing mild/monitor
+  priority can still be computed. Do not claim 100% accuracy or clinical approval.
+
 - Later on 2026-10-15 the non-injury limb-response audit fixes injury assumptions
   in already recognized emergencies. Both engines reuse existing bilingual neutral
   medical-emergency text when affirmative injury context is absent; explicit

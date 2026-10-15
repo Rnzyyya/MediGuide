@@ -79,7 +79,7 @@ def reference_mismatch_reply(language):
     return f"<p>{html.escape(COPY[language]['reference_mismatch'])}</p>"
 
 
-def followup_reply(topic, language, body, self_care, priority, uncertain=False):
+def followup_reply(topic, language, body, self_care, priority, uncertain=False, safety_advice=None):
     copy = COPY[language]
     heading = html.escape(copy["heading"].replace("{body}", body))
     if uncertain:
@@ -89,5 +89,7 @@ def followup_reply(topic, language, body, self_care, priority, uncertain=False):
         choices = {"self_care": self_care[:3], "avoid": [self_care[0], copy["activity_limit"]],
                    "seek_care": [priority, self_care[-1]]}
         items = list(dict.fromkeys(item for name in topics for item in choices[name]))[:6]
+        if safety_advice:
+            items = [*[item for item in items if item != safety_advice][:5], safety_advice]
         content = "<ul>" + "".join(f"<li>{html.escape(item)}</li>" for item in items) + "</ul>"
     return f"<p><strong>{heading}</strong></p>{content}<p><em>{html.escape(copy['disclaimer'])}</em></p>"

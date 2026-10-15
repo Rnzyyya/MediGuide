@@ -21,6 +21,13 @@ approval.
 
 Do not start Phase 2 until both Phase 1 files are returned and locked.
 
+The 2026-10-15 region-care task adds `backend/data/chat_region_care.json`, generic
+non-joint display labels, conditional visible safety notes and retained follow-up
+advice. Include all of these in a new versioned Phase 2 packet only after Phase 1
+is closed. Primary NHS references do not validate the full policy, Filipino
+wording or screening. Calf/thigh non-musculoskeletal warning screening remains
+open. See `CHATBOT_REGION_CARE_CHECKS.md`; do not edit or unblind frozen packets.
+
 ## Phase 2: Guidance And Escalation Review
 
 1. Give the qualified specialist the contents of

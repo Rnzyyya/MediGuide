@@ -1,6 +1,7 @@
 import { affirmedText, assessmentText, orthopedicWarning } from './chatText.js'
 import priorityCopy from '../../backend/data/chat_priority_copy.json' with { type: 'json' }
 import { ANATOMY_PARTS, ANATOMY_PATTERN, anatomyParents, normalizeAnatomy, removeDeniedAnatomy } from './chatAnatomy.js'
+import { regionCare } from './chatRegionCare.js'
 
 export const ORTHOPEDIC_CATEGORIES = {
   joint_pain: {
@@ -114,6 +115,8 @@ const FILIPINO_SELF_CARE = {
 }
 
 export function getAssessmentSelfCare(categoryKey, bodyParts = [], normalized = '', language = 'english') {
+  const conservative = regionCare(categoryKey, bodyParts, language)
+  if (conservative) return conservative
   const bodySet = new Set(anatomyParents(bodyParts))
   if (categoryKey === 'bone_concern' && !/\b(fracture|broken|deformity|crack|accident|fall|fell|hit|injury|injured)\b/.test(normalized)) {
     const guidance = {
@@ -409,7 +412,8 @@ export function analyzeOrthopedicSymptoms(text) {
       matchedTerms: normalized.match(/\b(pain|aches?|aching|sore|swelling|stiffness|numbness|tingling|weakness|injur(?:y|ed)|sprain(?:ed)?|strain(?:ed)?|twist(?:ed)?|fall|fell|accident|hit|fracture|broken|cramp|spasm)\b/g) || [],
     }
   }
-  if (primary?.key === 'joint_pain' && affectedParts.some(part => !LEGACY_BODY_KEYS.has(part.key))) {
+  if (primary?.key === 'joint_pain' && (affectedParts.some(part => !LEGACY_BODY_KEYS.has(part.key))
+    || regionCare(primary.key, affectedParts.map(part => part.key), 'english'))) {
     primary = { ...primary, label: 'Orthopedic concern' }
   }
   return {

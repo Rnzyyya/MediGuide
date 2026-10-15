@@ -10,6 +10,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import FeatureUnion, Pipeline
 from chat_text import RULES, affirmed_text, general_emergency, saddle_emergency
 from chat_anatomy import PARTS as ANATOMY_PARTS, BODY_PATTERN, anatomy_parents, anatomy_warning_text, normalize_anatomy, remove_denied_anatomy
+from chat_region_care import region_care
 
 
 DATASET_PATH = Path(
@@ -862,7 +863,8 @@ class OrthoGuideNLP:
             ("back", "Back concern"),
         ]
         precise_parts = self.extract_body_parts(normalized)
-        if care_category == 'joint' and any(part not in LEGACY_BODY_TERMS for part in precise_parts):
+        if care_category == 'joint' and (any(part not in LEGACY_BODY_TERMS for part in precise_parts)
+                                         or region_care(care_category, precise_parts, 'english')):
             return 'Orthopedic concern'
         body_parts = set(anatomy_parents(precise_parts))
         for term, label in body_labels:
@@ -885,6 +887,9 @@ class OrthoGuideNLP:
         return matches[:5]
 
     def guidance_for(self, care_category, language, body_parts=None, symptoms_text=""):
+        conservative = region_care(care_category, body_parts or [], language)
+        if conservative:
+            return conservative
         body_parts = set(anatomy_parents(body_parts or []))
         normalized = self._normalize_for_model(symptoms_text)
         if care_category == "bone" and not re.search(

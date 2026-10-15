@@ -13,6 +13,7 @@ import {
   getSeverityGuidance,
 } from './orthopedicKnowledge.js'
 import { affirmedText, deniedOnset, detailConflicts, generalEmergency, hasSeparateDetails, injuryContext, laterality, retractSymptoms, requestedLanguage, saddleEmergency } from './chatText.js'
+import { regionCare } from './chatRegionCare.js'
 
 const CHAT_API_TIMEOUT_MS = 3500
 const BACKEND_RETRY_DELAY_MS = 30000
@@ -239,12 +240,15 @@ function buildFallbackGuidance(state, durationText) {
     }
   }
 
-  const selfCare = getAssessmentSelfCare(
+  const careTips = getAssessmentSelfCare(
     category.key,
     analysis.affectedParts.map((part) => part.key),
     analysis.normalized,
     language,
-  ).map((tip) => `<li>${tip}</li>`).join('')
+  )
+  const conservative = regionCare(category.key, analysis.affectedParts.map(part => part.key), language)
+  const selfCare = (conservative ? careTips.slice(0, -1) : careTips).map(tip => `<li>${tip}</li>`).join('')
+  const safetyNote = conservative ? `<p><strong>${language === 'filipino' ? 'Kailan magpapasuri:' : 'When to seek medical help:'}</strong></p><ul class="chat-assessment-safety"><li>${conservative.at(-1)}</li></ul>` : ''
   const redFlags = analysis.redFlags.length
     ? `<p><strong>Warning signs noticed:</strong> ${analysis.redFlags.join(', ')}</p>`
     : ''
@@ -258,6 +262,7 @@ function buildFallbackGuidance(state, durationText) {
         ${duration ? `<div><dt>Duration</dt><dd>${duration}</dd></div>` : ''}
       </dl>
       ${redFlags}
+      ${safetyNote}
       <details class="chat-guidance-details">
         <summary>General self-care guidance${affectedPart ? ` for your ${affectedPart}` : ''}</summary>
         <ul>${selfCare}</ul>
@@ -274,6 +279,7 @@ function buildFallbackGuidance(state, durationText) {
         ${duration ? `<div><dt>Tagal</dt><dd>${duration}</dd></div>` : ''}
       </dl>
       ${redFlags}
+      ${safetyNote}
       <details class="chat-guidance-details">
         <summary>Pangkalahatang payo${affectedPart ? ` para sa ${affectedPart}` : ''}</summary>
         <ul>${selfCare}</ul>
@@ -330,9 +336,10 @@ function completedFollowup(topic, language, context, analysis, references = []) 
   context.display_label = analysis.primary.label
   const categoryKey = { joint: 'joint_pain', muscle: 'muscle_strain', injury: 'swelling_injury', bone: 'bone_concern', spine: 'back_neck', nerve: 'nerve_concern' }[context.care_category] || analysis.primary.key
   const selfCare = getAssessmentSelfCare(categoryKey, analysis.affectedParts.map((part) => part.key), analysis.normalized, language)
+  const safetyAdvice = regionCare(categoryKey, analysis.affectedParts.map(part => part.key), language)?.at(-1)
   const uncertain = Boolean(context.severity_uncertain || context.duration_uncertain || !context.severity || !context.duration)
   return {
-    botReply: followupReply(topic, language, affectedPartText(analysis, language), selfCare, getSeverityGuidance(context.severity, false, language).message, uncertain),
+    botReply: followupReply(topic, language, affectedPartText(analysis, language), selfCare, getSeverityGuidance(context.severity, false, language).message, uncertain, safetyAdvice),
     newState: { ...context, stage: 'GUIDANCE' },
     showChips: language === 'filipino' ? ['Magpa-appointment', 'Impormasyon ng klinika', 'Bagong sintomas'] : ['Book appointment', 'Clinic info', 'Describe new symptoms'],
     source: 'fallback',
