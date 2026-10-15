@@ -14,6 +14,21 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- Current 2026-10-15 health recovery: direct terminal/browser health requests
+  still time out. Public HEAD establishes transport but returns no response.
+  Render app logs show control-socket startup without worker boot for the new
+  instance, followed by a port-scan timeout; old instances had healthy workers.
+  This resembles the upstream Gunicorn 25.1.0 control-thread/fork report, not a
+  proven identical root cause. `backend/gunicorn.conf.py` now disables only the
+  unused local control interface through default cwd config loading. Dependency,
+  app authentication, preflight and chatbot rules are unchanged. Config tests
+  plus existing health-contract checks pass 6/6; Linux boot needs live evidence.
+  User approved live HTTP health path `/api/health`; saving it triggered
+  `dep-db8dopdg1s2s739uj740` from the old runtime. Workaround push/verification
+  pending. See `DEPLOYMENT_HEALTH_RECOVERY.md`. Next after reliable health:
+  temporal/uncertain/mixed-body chatbot warning challenge. Preserve all records,
+  accounts and frozen review packets; no hosted chatbot POST or clinic writes.
+
 - Latest leg-warning audit on 2026-10-15: Flask and fallback now use an additive
   shared policy for early same-day assessment of matched leg swelling or leg
   pain/skin-colour reports, without fever or detail-collection delays. Matched

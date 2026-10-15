@@ -70,6 +70,20 @@ Render generates `PATIENT_ACCESS_PEPPER`. Preserve this generated value when
 changing settings or redeploying. Changing it invalidates existing patient
 appointment access codes.
 
+Render runs from `backend`. Keep `backend/gunicorn.conf.py` in the deployment:
+Gunicorn reads that filename from its working directory automatically. The file
+disables only the unused `gunicornc` control socket, a workaround for the observed
+25.1.0 startup hang after the control-socket log and before worker boot. It does
+not disable request/authentication checks, logging or schema preflight, and it
+does not downgrade dependencies. A full Linux worker boot must still be checked
+on Render; Windows configuration tests alone cannot prove it.
+
+In the live service's Settings, set **Health Check Path** to `/api/health`, as
+already specified by `render.yaml`. A TCP listener or provider `Live` badge alone
+does not prove a functioning worker. After deployment, verify both the worker
+boot log and the external release/health check. See
+`DEPLOYMENT_HEALTH_RECOVERY.md` for evidence and limitations.
+
 Before Gunicorn starts, the deployment runs `backend/schema_preflight.py` in
 read-only mode. It verifies the required public tables, critical columns, and
 row-level security settings, plus the unique index protecting active doctor/date/time
