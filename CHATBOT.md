@@ -4,6 +4,13 @@ OrthoGuide provides non-diagnostic orthopedic guidance in English and Filipino.
 It combines a Flask NLP service with a browser fallback; it is not a Rasa or
 generative-LLM chatbot. Clinical validation remains pending.
 
+Body-location coverage is now the user's priority before the next accuracy phase.
+The shared anatomy catalog contains 83 locations/structure groups and 375 terms;
+both engines retain specific locations through assessment and booking review.
+Ambiguous terms ask for clarification. This is a finite patient-facing vocabulary,
+not every anatomical structure, condition or dialect being supported.
+See `CHATBOT_ANATOMY_COVERAGE.md` for the regional checklist and review limits.
+
 Known Filipino assessment concern/symptom labels now use a shared display catalog
 across Flask, fallback and booking review. Side wording and the canonical thigh
 display label are corrected without altering extracted state or medical guidance.

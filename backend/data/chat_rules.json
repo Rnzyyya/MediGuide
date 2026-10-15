@@ -111,6 +111,8 @@
       "\\b(?:maputla|malamig|nanlalamig|nangingitim)\\b.{0,25}\\b(?:kamay|braso|binti|paa|daliri)\\b"
     ],
     "URGENT_PATTERNS": [
+      "\\b(?:joint|knee|ankle|elbow|wrist|shoulder|hip)\\b.{0,20}\\b(?:hot|red|swollen|swelling)\\b.{0,40}\\b(?:fever|chills)\\b",
+      "\\b(?:kasukasuan|tuhod|bukong|siko|pulso|balikat|balakang)\\b.{0,25}\\b(?:mainit|mapula|namamaga|namamagang)\\b.{0,40}\\b(?:lagnat|giniginaw)\\b",
       "\\b(?:fever|chills)\\b.{0,40}\\b(?:hot|red|swollen|swelling)\\b.{0,20}\\b(?:joint|knee|ankle|elbow|wrist|shoulder|hip)\\b",
       "\\b(?:hot|red|swollen|swelling)\\b.{0,25}\\b(?:joint|knee|ankle|elbow|wrist|shoulder|hip)\\b.{0,40}\\b(?:fever|chills)\\b",
       "\\b(?:lagnat|giniginaw)\\b.{0,40}\\b(?:mainit|mapula|namamaga)\\b.{0,25}\\b(?:kasukasuan|tuhod|bukong|siko|pulso|balikat|balakang)\\b",

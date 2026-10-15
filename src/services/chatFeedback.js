@@ -1,8 +1,10 @@
 import config from '../config.js'
+import { ANATOMY_PARTS } from './chatAnatomy.js'
 
 const FEEDBACK_TIMEOUT_MS = 10000
 const CATEGORIES = new Set(['joint', 'muscle', 'injury', 'bone', 'spine', 'nerve'])
 const BODY_PARTS = new Set([
+  ...ANATOMY_PARTS.map(part => part.key),
   'low back', 'lower back', 'hand', 'finger', 'wrist', 'elbow', 'shoulder',
   'neck', 'back', 'rib', 'hip', 'knee', 'ankle', 'foot', 'toe', 'leg',
   'arm', 'joint', 'muscle', 'bone', 'heel', 'jaw', 'jaw joint', 'thigh',

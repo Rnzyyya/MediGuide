@@ -1,4 +1,5 @@
 import rules from '../../backend/data/chat_rules.json' with { type: 'json' }
+import { anatomyWarningText } from './chatAnatomy.js'
 
 // A comma list needs an explicit final conjunction, not a new symptom clause.
 const negatableTerms = `(?:${rules.saddle_warning.negatable_terms}|${rules.negatable_terms})`
@@ -86,10 +87,11 @@ export function orthopedicWarning(text, normalized) {
   const safety = rules.orthopedic_safety
   if (safety.MENTAL_HEALTH_CRISIS_PHRASES.some((term) => raw.includes(term))) return 'MENTAL_HEALTH_CRISIS'
   if (generalEmergency(raw) || saddleEmergency(raw)) return 'EMERGENCY'
-  const combined = `${raw} ${normalized}`
-  if (safety.RED_FLAGS.some((term) => combined.includes(term))
-      || safety.RED_FLAG_PATTERNS.some((pattern) => new RegExp(pattern).test(combined))) return 'EMERGENCY'
-  if (safety.URGENT_PATTERNS.some((pattern) => new RegExp(pattern).test(combined))) return 'URGENT'
+  const versions = [raw, anatomyWarningText(normalized)]
+  // Never connect a symptom in one copy to a body part in the other copy.
+  if (versions.some(value => safety.RED_FLAGS.some(term => value.includes(term))
+      || safety.RED_FLAG_PATTERNS.some(pattern => new RegExp(pattern).test(value)))) return 'EMERGENCY'
+  if (versions.some(value => safety.URGENT_PATTERNS.some(pattern => new RegExp(pattern).test(value)))) return 'URGENT'
   return null
 }
 

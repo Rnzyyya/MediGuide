@@ -9,6 +9,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import FeatureUnion, Pipeline
 from chat_text import RULES, affirmed_text, general_emergency, saddle_emergency
+from chat_anatomy import PARTS as ANATOMY_PARTS, BODY_PATTERN, anatomy_parents, anatomy_warning_text, normalize_anatomy, remove_denied_anatomy
 
 
 DATASET_PATH = Path(
@@ -203,8 +204,12 @@ BODY_TERMS = [
     "jaw",
     "jaw joint",
 ]
+LEGACY_BODY_TERMS = frozenset(BODY_TERMS)
+BODY_TERMS.extend(part['key'] for part in ANATOMY_PARTS if part['key'] not in BODY_TERMS)
 
 NON_ANATOMICAL_BODY_PATTERNS = {
+    "sole": [r"\bsole (?:purpose|reason|owner|responsibility|provider|source)\b"],
+    "thumb": [r"\bthumb (?:drive|drives|nail drive)\b"],
     "back": [
         r"\b(?:send|give|put|take|bring|call|get|come|go|write|reply|print|look|move|switch|turn|navigate|return)(?:\s+\w+){0,4}\s+back\b",
         r"\bback\s+(?:to|again|later|home|there|here|online|button|page|menu)\b",
@@ -760,6 +765,13 @@ class OrthoGuideNLP:
         normalized = re.sub(r"[^a-z0-9\s]", " ", normalized)
         return normalize_spaces(normalized)
 
+    def normalize_assessment(self, text):
+        # Location vocabulary must not silently change the trained model's features.
+        value = self._normalize_for_model(normalize_anatomy(affirmed_text(text)))
+        value = remove_denied_anatomy(value)
+        value = re.sub(rf"\b({BODY_PATTERN})\s+(?:hurts?|aches?|is sore)\b", r"\1 pain", value)
+        return re.sub(rf"\b(?:painful|sore)\s+({BODY_PATTERN})\b", r"\1 pain", value)
+
     def check_emergency(self, text):
         normalized = affirmed_text(text)
         if general_emergency(normalized) or saddle_emergency(normalized):
@@ -770,16 +782,16 @@ class OrthoGuideNLP:
                 return "MENTAL_HEALTH_CRISIS"
 
         translated, _ = self.translate_tagalog(normalized)
-        combined = f"{normalized} {translated}"
+        versions = (normalized, anatomy_warning_text(translated))
         for pattern in RED_FLAG_PATTERNS:
-            if re.search(pattern, combined):
+            if any(re.search(pattern, value) for value in versions):
                 return "EMERGENCY"
         for phrase in RED_FLAGS:
-            if phrase in combined:
+            if any(phrase in value for value in versions):
                 return "EMERGENCY"
 
         for pattern in URGENT_PATTERNS:
-            if re.search(pattern, combined):
+            if any(re.search(pattern, value) for value in versions):
                 return "URGENT"
 
         return None
@@ -814,7 +826,7 @@ class OrthoGuideNLP:
             "carpal", "neuritis",
         ]):
             return "nerve"
-        body_parts = set(self.extract_body_parts(normalized))
+        body_parts = set(anatomy_parents(self.extract_body_parts(normalized)))
         if body_parts.intersection({"low back", "lower back", "back", "neck"}) or contains_any_term([
             "spinal", "spondyl", "disk", "lumbago",
         ]):
@@ -849,7 +861,10 @@ class OrthoGuideNLP:
             ("neck", "Neck or upper-back concern"),
             ("back", "Back concern"),
         ]
-        body_parts = set(self.extract_body_parts(normalized))
+        precise_parts = self.extract_body_parts(normalized)
+        if care_category == 'joint' and any(part not in LEGACY_BODY_TERMS for part in precise_parts):
+            return 'Orthopedic concern'
+        body_parts = set(anatomy_parents(precise_parts))
         for term, label in body_labels:
             if term in body_parts:
                 if care_category == "injury":
@@ -870,7 +885,7 @@ class OrthoGuideNLP:
         return matches[:5]
 
     def guidance_for(self, care_category, language, body_parts=None, symptoms_text=""):
-        body_parts = set(body_parts or [])
+        body_parts = set(anatomy_parents(body_parts or []))
         normalized = self._normalize_for_model(symptoms_text)
         if care_category == "bone" and not re.search(
             r"\b(fracture|broken|deformity|crack|accident|fall|fell|hit|injury|injured)\b",
@@ -976,12 +991,13 @@ class OrthoGuideNLP:
 
         language = self.detect_language(text)
         translated, was_tagalog = self.translate_tagalog(affirmed_text(text))
-        normalized = self._normalize_for_model(translated)
+        normalized = self.normalize_assessment(text)
+        model_text = self._normalize_for_model(translated)
 
         if not self.has_orthopedic_signal(normalized):
             return None
 
-        probabilities = self.classifier.predict_proba([normalized])[0]
+        probabilities = self.classifier.predict_proba([model_text])[0]
         classes = self.classifier.classes_
         ranked = probabilities.argsort()[-3:][::-1]
         predicted_index = ranked[0]
@@ -1027,9 +1043,7 @@ class OrthoGuideNLP:
             return found
 
         descriptors = []
-        for body in BODY_TERMS:
-            if not re.search(rf"\b{re.escape(body)}\b", normalized_text):
-                continue
+        for body in self.extract_body_parts(normalized_text):
             for symptom in [
                 "pain", "swelling", "stiffness", "weakness",
                 "numbness", "tingling", "cramp", "spasm",

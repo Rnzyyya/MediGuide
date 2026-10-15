@@ -51,9 +51,9 @@ def prepare_state(message, state, nlp, severity_detector, duration_detector):
 
     text = affirmed_text(message)
     conflicts = detail_conflicts(message)
-    normalized = nlp._normalize_for_model(text)
+    normalized = nlp.normalize_assessment(text)
     parts = nlp.extract_body_parts(normalized)
-    old_parts = nlp.extract_body_parts(nlp._normalize_for_model(original))
+    old_parts = nlp.extract_body_parts(nlp.normalize_assessment(original))
     if len(old_parts) <= 1 and (not parts or set(parts).issubset(old_parts)):
         original = retract_symptoms(original, message)
     # An explicit new complaint starts a new assessment; laterality-only edits do not.
@@ -124,5 +124,5 @@ def prepare_state(message, state, nlp, severity_detector, duration_detector):
             "affected_body_parts": result["affected_body_parts"],
         })
     else:
-        state["affected_body_parts"] = nlp.extract_body_parts(nlp._normalize_for_model(original))
+        state["affected_body_parts"] = nlp.extract_body_parts(nlp.normalize_assessment(original))
     return state, result

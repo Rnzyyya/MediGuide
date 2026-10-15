@@ -1,9 +1,10 @@
 """Known display labels only; never alter assessment fields or classify symptoms."""
 import json
 from pathlib import Path
+from chat_anatomy import FILIPINO_LABELS
 
 COPY = json.loads((Path(__file__).parent / "data/chat_display_copy.json").read_text(encoding="utf-8"))["filipino"]
-FILIPINO_BODY_PART_LABELS = COPY["body_parts"]
+FILIPINO_BODY_PART_LABELS = {**FILIPINO_LABELS, **COPY["body_parts"]}
 FILIPINO_CONCERN_HEADING = COPY["concern_heading"]
 
 

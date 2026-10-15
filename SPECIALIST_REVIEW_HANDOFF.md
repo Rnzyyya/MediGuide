@@ -40,6 +40,12 @@ limitations in `backend/data/chat_followup_copy.json`. A future versioned Phase 
 packet must include these answers and retained-screening responses. They are not
 covered by old packets or approvals. Do not edit the frozen packet to add them.
 
+The 2026-10-15 anatomy task adds location labels, ambiguous-term questions and
+targeted location choices in `backend/data/chat_anatomy.json`, plus expanded
+assessment and warning routing. Include these in a future versioned review after
+Phase 1 is closed. Catalog-derived vocabulary tests do not approve clinical
+coverage or Filipino terminology. Preserve all frozen packets and old reviews.
+
 The later question-scope task also introduces a bilingual clarification prompt
 for unknown/mismatched body references and combines existing follow-up answers.
 Include these presentations in a future versioned review; language/usability

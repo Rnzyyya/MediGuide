@@ -1,4 +1,5 @@
 import copy from '../../backend/data/chat_display_copy.json' with { type: 'json' }
+import { ANATOMY_FILIPINO_LABELS } from './chatAnatomy.js'
 
 export const FILIPINO_CONCERN_HEADING = copy.filipino.concern_heading
 
@@ -20,7 +21,8 @@ export function localizedConcernLabel(value, language) {
 export function localizedSymptomLabel(value, language) {
   if (language !== 'filipino' || typeof value !== 'string') return value
   const normalized = value.toLowerCase()
-  const { symptoms, body_parts: bodies } = copy.filipino
+  const { symptoms } = copy.filipino
+  const bodies = { ...ANATOMY_FILIPINO_LABELS, ...copy.filipino.body_parts }
   if (Object.hasOwn(symptoms, normalized)) return symptoms[normalized]
   for (const [symptom, label] of Object.entries(symptoms)) {
     if (!normalized.endsWith(` ${symptom}`)) continue

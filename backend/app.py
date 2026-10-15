@@ -36,6 +36,7 @@ from chat_text import (
     saddle_emergency,
 )
 from chat_conversation import PAIN_SCORE_WORDS, UNCERTAIN_ANSWER, prepare_state
+from chat_anatomy import anatomy_options, anatomy_question
 from chat_followup import followup_intent, followup_reply, followup_request, reference_mismatch_reply
 from chat_resolution import resolution_intent, partial_resolution, resolution_reply, qualified_resolution, remaining_statement
 from chat_trend import trend_request, current_trend_details
@@ -1044,7 +1045,7 @@ def safety_answer(text):
 
 
 def safety_screen_for(state):
-    normalized = mediguide_nlp._normalize_for_model(state.get("original_message", ""))
+    normalized = mediguide_nlp.normalize_assessment(state.get("original_message", ""))
     category = state.get("care_category")
     if category == "injury":
         screen = "injury"
@@ -4752,7 +4753,7 @@ def completed_followup(topic, language, context, references=()):
         if outcome != "clear":
             return safety_question(screen, language, context)
     for reference in references:
-        parts = mediguide_nlp.extract_body_parts(mediguide_nlp._normalize_for_model(reference))
+        parts = mediguide_nlp.extract_body_parts(mediguide_nlp.normalize_assessment(reference))
         side = laterality(reference)
         if (len(parts) != 1 or parts != context.get("affected_body_parts")
                 or (side and side != context.get("side"))):
@@ -4823,7 +4824,7 @@ def process_message(message, state):
             references = ([trend["reference"]] if trend["reference"] else []) + list(request_parts.get("references", ()) if request_parts else ())
             trend_scope = bool(result and len(parts) == 1 and parts[0] not in {"bone", "muscle", "joint"})
             for reference in references:
-                named_parts = mediguide_nlp.extract_body_parts(mediguide_nlp._normalize_for_model(reference))
+                named_parts = mediguide_nlp.extract_body_parts(mediguide_nlp.normalize_assessment(reference))
                 side = laterality(reference)
                 trend_scope = trend_scope and named_parts == parts and (not side or side == context.get("side"))
         screen = context.get("safety_screen", context.get("safety_screened"))
@@ -4855,9 +4856,9 @@ def process_message(message, state):
             if request_parts:
                 answer = f"{answer} {request_parts['question']}".strip()
             return process_message(answer, context)
-        normalized = mediguide_nlp._normalize_for_model(affirmed_text(context.get("original_message", "")))
+        normalized = mediguide_nlp.normalize_assessment(affirmed_text(context.get("original_message", "")))
         if qualified:
-            current = mediguide_nlp._normalize_for_model(affirmed_text(qualified["remaining"]))
+            current = mediguide_nlp.normalize_assessment(affirmed_text(qualified["remaining"]))
             old_parts = [part for part in context.get("affected_body_parts", []) if part not in {"bone", "muscle", "joint"}]
             remaining = remaining_statement(qualified["remaining"], current, old_parts, mediguide_nlp.extract_body_parts(current))
             if not remaining:
@@ -4871,7 +4872,7 @@ def process_message(message, state):
 
     if request_parts and request_parts["facts"]:
         facts = request_parts["facts"]
-        normalized_facts = mediguide_nlp._normalize_for_model(affirmed_text(facts))
+        normalized_facts = mediguide_nlp.normalize_assessment(affirmed_text(facts))
         short_answer = facts.strip().casefold()
         pending_answer = (
             source.get("stage") == "ASK_SEVERITY"
@@ -4913,7 +4914,7 @@ def process_message(message, state):
 
     if is_reset(message) or is_navigation(message) or is_appointment_request(message) or is_goodbye(message):
         return _process_message_legacy(message, source)
-    normalized_clean = mediguide_nlp._normalize_for_model(clean)
+    normalized_clean = mediguide_nlp.normalize_assessment(clean)
     if (is_greeting(message)
             and source.get("stage") in {None, "ASK_SYMPTOMS"}
             and not mediguide_nlp.has_orthopedic_signal(normalized_clean)):
@@ -4922,7 +4923,7 @@ def process_message(message, state):
     # A language-only request is not an answer to the pending assessment question.
     state_message = "" if preference else message
     current_parts = mediguide_nlp.extract_body_parts(normalized_clean)
-    old_parts = mediguide_nlp.extract_body_parts(mediguide_nlp._normalize_for_model(previous))
+    old_parts = mediguide_nlp.extract_body_parts(mediguide_nlp.normalize_assessment(previous))
     specific_current = [part for part in current_parts if part not in {"bone", "muscle", "joint"}]
     specific_old = [part for part in old_parts if part not in {"bone", "muscle", "joint"}]
     if source.get("focus_required") is True and len(specific_old) > 1:
@@ -4999,10 +5000,11 @@ def process_message(message, state):
     if context.get("safety_screened") in SAFETY_SCREEN_COPY and context.get("safety_outcome") in {"urgent", "uncertain"}:
         return safety_screen_result(context["safety_screened"], language, context,
                                     uncertain=context["safety_outcome"] == "uncertain")
-    if not context.get("affected_body_parts") and re.search(r"\b(pain|swelling|numbness|stiffness|injury|sprain)\b", mediguide_nlp._normalize_for_model(context["original_message"])):
-        return {"reply": pick(language, "Which body part is affected? You can also tell me whether it is on the left, right, or both sides.", "Aling bahagi ng katawan ang apektado? Maaari mong sabihin kung kaliwa, kanan, o magkabilang panig."),
+    anatomy_clarification = anatomy_question(context["original_message"], language)
+    if not context.get("affected_body_parts") and (anatomy_clarification or re.search(r"\b(pain|swelling|numbness|stiffness|injury|sprain)\b", mediguide_nlp.normalize_assessment(context["original_message"]))):
+        return {"reply": anatomy_clarification or pick(language, "Which body part is affected? You can also tell me whether it is on the left, right, or both sides.", "Aling bahagi ng katawan ang apektado? Maaari mong sabihin kung kaliwa, kanan, o magkabilang panig."),
                 "state": {**context, "stage": "ASK_SYMPTOMS"},
-                "chips": starter_chips(language)}
+                "chips": anatomy_options(context["original_message"], language) if anatomy_clarification else starter_chips(language)}
     if not result:
         parts = context.get("affected_body_parts", [])
         if parts:

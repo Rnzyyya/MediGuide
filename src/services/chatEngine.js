@@ -1,5 +1,6 @@
 import config from '../config.js'
 import emergencyCopy from '../../backend/data/chat_emergency_copy.json' with { type: 'json' }
+import { anatomyOptions, anatomyQuestion } from './chatAnatomy.js'
 import { FILIPINO_CONCERN_HEADING, localizedConcernLabel } from './chatDisplayCopy.js'
 import { followupIntent, followupReply, followupRequest, referenceMismatchReply } from './chatFollowup.js'
 import { resolutionIntent, partialResolution, resolutionReply, qualifiedResolution, remainingStatement } from './chatResolution.js'
@@ -658,10 +659,11 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   }
   const analysis = analyzeOrthopedicSymptoms(original)
   context.affected_body_parts = analysis.affectedParts.map((part) => part.key)
-  if (!analysis.affectedParts.length && /\b(pain|swelling|numbness|stiffness|injury|sprain)\b/.test(analysis.normalized)) return {
-    botReply: pickFallback(language, 'Which body part is affected? You can also tell me whether it is on the left, right, or both sides.', 'Aling bahagi ng katawan ang apektado? Maaari mong sabihin kung kaliwa, kanan, o magkabilang panig.'),
+  const anatomyClarification = anatomyQuestion(original, language)
+  if (!analysis.affectedParts.length && (anatomyClarification || /\b(pain|swelling|numbness|stiffness|injury|sprain)\b/.test(analysis.normalized))) return {
+    botReply: anatomyClarification || pickFallback(language, 'Which body part is affected? You can also tell me whether it is on the left, right, or both sides.', 'Aling bahagi ng katawan ang apektado? Maaari mong sabihin kung kaliwa, kanan, o magkabilang panig.'),
     newState: { ...context, stage: 'ASK_SYMPTOMS' },
-    showChips: language === 'filipino' ? ['Tuhod', 'Balikat', 'Likod', 'Bukong-bukong'] : ['Knee', 'Shoulder', 'Back', 'Ankle'],
+    showChips: anatomyClarification ? anatomyOptions(original, language) : language === 'filipino' ? ['Tuhod', 'Balikat', 'Likod', 'Bukong-bukong'] : ['Knee', 'Shoulder', 'Back', 'Ankle'],
     source: 'fallback',
   }
   if (!analysis.affectedParts.length) return legacyFallbackReply(message, {

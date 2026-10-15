@@ -1,5 +1,6 @@
 import { affirmedText, assessmentText, orthopedicWarning } from './chatText.js'
 import priorityCopy from '../../backend/data/chat_priority_copy.json' with { type: 'json' }
+import { ANATOMY_PARTS, ANATOMY_PATTERN, anatomyParents, normalizeAnatomy, removeDeniedAnatomy } from './chatAnatomy.js'
 
 export const ORTHOPEDIC_CATEGORIES = {
   joint_pain: {
@@ -113,7 +114,7 @@ const FILIPINO_SELF_CARE = {
 }
 
 export function getAssessmentSelfCare(categoryKey, bodyParts = [], normalized = '', language = 'english') {
-  const bodySet = new Set(bodyParts)
+  const bodySet = new Set(anatomyParents(bodyParts))
   if (categoryKey === 'bone_concern' && !/\b(fracture|broken|deformity|crack|accident|fall|fell|hit|injury|injured)\b/.test(normalized)) {
     const guidance = {
       english: [
@@ -236,12 +237,18 @@ const ENGLISH_BODY_LABELS = [
   ['heel', 'Heel'], ['arm', 'Arm'], ['joint', 'Joint'], ['muscle', 'Muscle'],
   ['rib', 'Rib'], ['bone', 'Bone'],
 ]
+const LEGACY_BODY_KEYS = new Set(ENGLISH_BODY_LABELS.map(([key]) => key))
+for (const part of ANATOMY_PARTS) {
+  if (!ENGLISH_BODY_LABELS.some(([key]) => key === part.key)) ENGLISH_BODY_LABELS.push([part.key, part.label])
+}
 
 function escapePattern(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
 const NON_ANATOMICAL_BODY_PATTERNS = {
+  sole: [/\bsole (?:purpose|reason|owner|responsibility|provider|source)\b/],
+  thumb: [/\bthumb (?:drive|drives|nail drive)\b/],
   back: [
     /\b(?:send|give|put|take|bring|call|get|come|go|write|reply|print|look|move|switch|turn|navigate|return)(?:\s+\w+){0,4}\s+back\b/,
     /\bback\s+(?:to|again|later|home|there|here|online|button|page|menu)\b/,
@@ -316,7 +323,7 @@ export const TAGALOG_ORTHOPEDIC_MAP = {
 }
 
 export function normalizeOrthopedicText(text) {
-  let normalized = affirmedText(text).trim()
+  let normalized = removeDeniedAnatomy(normalizeAnatomy(affirmedText(text))).trim()
 
   Object.entries(TAGALOG_ORTHOPEDIC_MAP)
     .sort(([left], [right]) => right.length - left.length)
@@ -352,11 +359,11 @@ export function normalizeOrthopedicText(text) {
     .replace(/\bswollen\b/g, 'swelling')
     .replace(/\bstiff\b/g, 'stiffness')
     .replace(
-      /\b(?:my\s+)?(knee|hip|shoulder|elbow|wrist|ankle|back|neck|arm|hand|finger|thigh|leg|foot|toe|heel|rib|bone|muscle|jaw(?:\s+joint)?)s?\s+(?:hurts?|aches?|is\s+sore)\b/g,
+      new RegExp(`\\b(?:my\\s+)?(${ANATOMY_PATTERN})\\s+(?:hurts?|aches?|is\\s+sore)\\b`, 'g'),
       '$1 pain',
     )
     .replace(
-      /\b(?:painful|sore)\s+(knee|hip|shoulder|elbow|wrist|ankle|back|neck|arm|hand|finger|thigh|leg|foot|toe|heel|jaw(?:\s+joint)?)s?\b/g,
+      new RegExp(`\\b(?:painful|sore)\\s+(${ANATOMY_PATTERN})\\b`, 'g'),
       '$1 pain',
     )
     .replace(/\b(?:hindi|di) (?:ako )?makalakad\b/g, 'cannot walk')
@@ -377,7 +384,7 @@ export function analyzeOrthopedicSymptoms(text) {
       if (parts.some((part) => part.key.includes(term))) return parts
       const tagalog = Object.values(TAGALOG_BODY_PARTS)
         .find((part) => part.english === term)
-      parts.push({ key: term, label, labelFil: term === 'leg' ? 'Binti' : tagalog?.labelFil || label })
+      parts.push({ key: term, label, labelFil: term === 'leg' ? 'Binti' : tagalog?.labelFil || ANATOMY_PARTS.find(part => part.key === term)?.filipino || label })
       return parts
     }, [])
   const matches = Object.entries(ORTHOPEDIC_CATEGORIES)
@@ -390,7 +397,7 @@ export function analyzeOrthopedicSymptoms(text) {
 
   let primary = matches[0] || null
   if (affectedParts.length && /\b(pain|hurts?|aches?|aching|sore|swelling|stiffness|numbness|tingling|weakness|injur(?:y|ed)|sprain(?:ed)?|strain(?:ed)?|twist(?:ed)?|fall|fell|accident|hit|fracture|broken|cramp|spasm)\b/.test(normalized)) {
-    const bodyKeys = new Set(affectedParts.map((part) => part.key))
+    const bodyKeys = new Set(anatomyParents(affectedParts.map((part) => part.key)))
     const key = /\b(injur(?:y|ed)|sprain(?:ed)?|strain(?:ed)?|twist(?:ed)?|fall|fell|accident|hit|fracture|broken|bruise)\b/.test(normalized) ? 'swelling_injury'
       : /\b(numbness|tingling|radiating|nerve)\b/.test(normalized) ? 'nerve_concern'
         : ([...bodyKeys].some((body) => ['back', 'low back', 'neck'].includes(body)) || /\bspine\b/.test(normalized)) ? 'back_neck'
@@ -401,6 +408,9 @@ export function analyzeOrthopedicSymptoms(text) {
       ...ORTHOPEDIC_CATEGORIES[key],
       matchedTerms: normalized.match(/\b(pain|aches?|aching|sore|swelling|stiffness|numbness|tingling|weakness|injur(?:y|ed)|sprain(?:ed)?|strain(?:ed)?|twist(?:ed)?|fall|fell|accident|hit|fracture|broken|cramp|spasm)\b/g) || [],
     }
+  }
+  if (primary?.key === 'joint_pain' && affectedParts.some(part => !LEGACY_BODY_KEYS.has(part.key))) {
+    primary = { ...primary, label: 'Orthopedic concern' }
   }
   return {
     normalized,

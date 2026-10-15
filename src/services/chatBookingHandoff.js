@@ -1,5 +1,6 @@
 import { getChatBookingCopy } from './chatBookingCopy.js'
 import { localizedSymptomLabel } from './chatDisplayCopy.js'
+import { ANATOMY_PARTS } from './chatAnatomy.js'
 
 const BODY_PART_LABELS = {
   ankle: 'Ankle',
@@ -39,6 +40,10 @@ const FILIPINO_CATEGORY_LABELS = {
   bone: 'Concern sa buto', injury: 'Orthopedic injury o pamamaga',
   joint: 'Concern sa kasukasuan', muscle: 'Concern sa kalamnan o soft tissue',
   nerve: 'Concern na may kaugnayan sa nerve', spine: 'Concern sa likod o leeg',
+}
+for (const part of ANATOMY_PARTS) {
+  BODY_PART_LABELS[part.key] ??= part.label
+  FILIPINO_BODY_PART_LABELS[part.key] ??= part.filipino
 }
 
 const CATEGORY_LABELS = {

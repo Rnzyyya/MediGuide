@@ -1,6 +1,6 @@
 # MediGuide handoff
 
-Updated: 2026-10-14. This document preserves the working plan for Codex tasks
+Updated: 2026-10-15. This document preserves the working plan for Codex tasks
 started on another computer. Verify the repository state and any claims below
 before continuing.
 
@@ -13,6 +13,34 @@ The supported branch is San Pablo City. Physician and Orthopedic Specialist are
 the current doctor specialties.
 
 ## Confirmed progress
+
+- On 2026-10-15 the user prioritized body-location coverage before the next
+  accuracy phase. `CHATBOT_ANATOMY_COVERAGE.md` and the shared anatomy catalog
+  define 83 locations/structure groups and 375 terms across major musculoskeletal
+  regions, with finite scope and explicit ambiguity questions. Both engines,
+  localized symptom labels, booking review and structured feedback use the new
+  vocabulary. Model preprocessing/artifact, training data, numeric thresholds,
+  advice text and frozen reviewer packets are preserved. An initial attempt to
+  alter model normalization was discarded after comparison regressions; no test
+  expectations or independent labels were changed to accept altered metrics.
+  Warning matching now evaluates raw/projected copies separately, avoiding an
+  observed calf denial false alarm; two joint-first patterns preserve an existing
+  urgent ankle/chills behavior on actual text. Recognition/routing changes still
+  need independent clinical/Filipino review. Do not call the dictionary exhaustive
+  anatomy/condition coverage or its tests clinical accuracy. Keep all hosted
+  records/accounts and frozen review packets protected.
+  Final selected frontend/software suite 669/669, full backend 589/589 and build
+  pass, including the final clarification choices. Anatomy framework
+  counts: 90 frontend tests and 89 backend methods; exact aliases are grouped.
+  Final synthetic browser counters: ten turns / seven API requests / four real
+  Flask responses / three injected failures, plus three local-only turns.
+  Targeted clarification choices and resolution work during failure; backend
+  choices are verified by tests. Booking review was inspected without submission.
+  Earlier exploratory runs are excluded from final counters. Helpers were stopped,
+  synthetic history/tabs cleared and the live signed-in tab left untouched.
+  Next: unseen bilingual/Taglish coverage challenge, natural word orders and
+  unresolved/ambiguous locations, before the accuracy/advice phase. The older
+  non-injury emergency-copy audit remains queued, not silently completed.
 
 - On 2026-10-14 recognized saddle/control warnings now use shared bilingual
   medical-emergency copy rather than injury instructions. Recognition rules,

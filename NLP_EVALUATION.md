@@ -1,5 +1,18 @@
 # OrthoGuide NLP Evaluation
 
+## Anatomy Coverage (2026-10-15)
+
+Coverage is prioritized before further accuracy work at the user's request.
+83 shared locations/structure groups have 375 distinct aliases. Catalog-derived
+tests verify exact-term implementation, not independent bilingual or clinical
+accuracy. Model feature preprocessing, trained artifact and training data remain
+unchanged; anatomy expansion is confined to assessment normalization/extraction
+and downstream presentation. Historical comparison expectations were not tuned
+or weakened. Warning matching no longer joins input copies; explicit joint-first
+English/Filipino patterns preserve an existing urgent regression on real text.
+`CHATBOT_ANATOMY_COVERAGE.md` records scope, primary references and limitations.
+Frozen clinician packets remain unchanged and independent review is pending.
+
 ## Emergency Reply Copy (2026-10-14)
 
 Recognized saddle/control warnings now receive a shared bilingual medical-emergency
