@@ -24,8 +24,18 @@ the current doctor specialties.
   app authentication, preflight and chatbot rules are unchanged. Config tests
   plus existing health-contract checks pass 6/6; Linux boot needs live evidence.
   User approved live HTTP health path `/api/health`; saving it triggered
-  `dep-db8dopdg1s2s739uj740` from the old runtime. Workaround push/verification
-  pending. See `DEPLOYMENT_HEALTH_RECOVERY.md`. Next after reliable health:
+  `dep-db8dopdg1s2s739uj740` from the old runtime. Workaround
+  `a039eb5cc1dce73c556bd0bc84f08f78542b2295` is pushed and live as
+  `dep-db8dpgflk1mc739n0du0`. New instance logs worker boot and Render HTTP health
+  200s; the saved HTTP path is re-read as `/api/health`. Two public two-GET checks
+  pass both exact component identities and API health (~3.0 / 1.3 seconds), and
+  the previously failed browser health page reloads to `status: ok` with the new
+  SHA. This verifies recovery now, not permanent uptime, clinical correctness
+  or a proven identical upstream deadlock. Node release/security selection 24/24
+  also passes. Full backend/build not repeated for this single config setting.
+  Screenshots visually inspected, temporary tabs closed, all commands finished.
+  Docs-only checkpoint can advance frontend identity while backend keeps the
+  runtime SHA above. See `DEPLOYMENT_HEALTH_RECOVERY.md`. Next:
   temporal/uncertain/mixed-body chatbot warning challenge. Preserve all records,
   accounts and frozen review packets; no hosted chatbot POST or clinic writes.
 

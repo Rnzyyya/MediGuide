@@ -141,6 +141,14 @@ evidence. Public metadata/health checks do not validate clinical correctness.
 This docs-only checkpoint can advance frontend identity while Render retains the
 runtime SHA above. Verify expected component versions separately.
 
+Subsequent health recovery on 2026-10-15 is now verified at runtime
+`a039eb5cc1dce73c556bd0bc84f08f78542b2295`, which includes these warning changes.
+See `DEPLOYMENT_HEALTH_RECOVERY.md` for the Gunicorn workaround, approved HTTP
+health path, actual worker boot, two successful public identity/health checks and
+browser recovery. The earlier timeout record above is historical, not the latest
+health status. This follow-up did not change warning rules or establish clinical
+validation.
+
 After Phase 1 returns are locked, include the new policy, affirmative and denied
 examples, emergency combinations, retained follow-ups and routing boundaries in
 a new versioned Phase 2 packet. Never overwrite frozen packets or transfer old

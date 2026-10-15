@@ -53,13 +53,37 @@ venv\Scripts\python.exe -B -m unittest test_gunicorn_config test_release_metadat
 ```
 
 Windows cannot verify Gunicorn's Linux fork lifecycle through these checks.
-Runtime recovery, exact component identities and repeatable external health
-must be established after deployment. Chatbot behavior/clinical correctness is
-not assessed by this configuration change.
+The deployment-version/build-release/security-config selection also passed 24/24
+Node tests. Full backend discovery and a frontend production build were not
+repeated for this single backend configuration setting. Chatbot behavior/clinical
+correctness is not assessed by this configuration change.
 
 ## Deployment Checkpoint
 
-Workaround deployment and public health verification pending. Preserve every
-existing account, test record, access pepper, secret and frozen clinician packet.
-Once health is verified, continue the separate temporal/uncertain/mixed-body
-chatbot warning challenge. Do not change symptom rules to address this outage.
+Workaround `a039eb5cc1dce73c556bd0bc84f08f78542b2295` is pushed and deployed as
+`dep-db8dpgflk1mc739n0du0`. Render reports successful startup; its new instance
+logs worker boot at 22:03:08 Manila time and HTTP `/api/health` 200 responses from
+22:03:12 onward. The control-socket startup line is absent from that inspected
+startup sequence. The approved health path was also re-read on Settings after
+saving and remained `/api/health`.
+
+Two bounded public release verifications passed the exact frontend/backend SHA
+and API status using two credential-free GETs each (about 3.0 and 1.3 seconds
+for the respective commands). Reloading the earlier failed browser health page
+also returned JSON `status: ok` with the exact new backend SHA. That earlier
+page had eventually become a 502 before the fix. These checks demonstrate
+recovery at verification time, not permanent uptime or a proven causal process
+trace for the upstream deadlock. Free-instance cold starts remain possible.
+
+`render-http-health-check.jpg` and `render-worker-recovered.jpg` were captured
+and visually inspected in the local visualization folder. Temporary provider
+and health tabs were closed; the user's signed-in tab was untouched. All helper
+command sessions finished. No production chatbot POST, account, booking, message
+or schema write was performed. Only the approved health-path setting and the
+repository-managed startup setting changed. All accounts/test records, access
+peppers, secrets and frozen clinician packets remain unchanged.
+
+A docs-only checkpoint can advance frontend identity while Render retains the
+runtime SHA above. Verify those component SHAs separately. Next: the separate
+temporal/uncertain/mixed-body chatbot warning challenge, with clinician/Filipino
+review still pending. Do not change symptom rules to address this outage.
