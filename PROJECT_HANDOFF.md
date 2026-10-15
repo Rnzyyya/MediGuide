@@ -27,7 +27,15 @@ the current doctor specialties.
   focused totals to 12/10, final nearby backend selection 27/27. Selected frontend
   suite 756/756 and build pass. Full backend 669/669 passed before the final
   hypothetical-clause refinement; final focused 27/27 covers that refinement.
-  Full discovery was not repeated afterward. Release checkpoint pending.
+  Full discovery was not repeated afterward. Implementation
+  `65e01ee9c12529effc3fad3b990e04970cfab317` is pushed. Public verifier accepted
+  frontend identity but initially rejected the old backend; two later bounded
+  attempts timed out on a deployment GET. Read-only Render inspection confirms
+  exact SHA with `Deploy succeeded | Live` for `dep-db8c91u0tbcc73ee1870` and
+  database preflight passed in its startup log. API health / paired identity are
+  NOT verified by that provider status. No dashboard settings were changed.
+  Dashboard screenshot saved and temporary tab closed. A docs-only checkpoint
+  can advance frontend identity while backend retains this runtime SHA.
   Nine local browser turns: two API requests / one Flask response / one injected
   HTTP-503 and seven local bypasses. Warnings intentionally bypass the API;
   new Flask warning paths and final hypothesis guards are automated evidence.
@@ -36,7 +44,8 @@ the current doctor specialties.
   signed-in tab and all accounts/records/schema untouched. No hosted chatbot POST,
   booking, reply or feedback. Frozen packets were not read/edited or unblinded.
   See `CHATBOT_LEG_WARNING_CHECKS.md` for fingerprints, sources and limits.
-  Next: open-ended temporal/uncertain and mixed-location warning challenge.
+  Next: resolve the external health-check timeout before the open-ended
+  temporal/uncertain and mixed-location warning challenge. Do not assume its cause.
   Independent clinical and Filipino review remain pending; no 100% accuracy claim.
 
 - Latest on 2026-10-15: region-aware default care now replaces mismatched generic

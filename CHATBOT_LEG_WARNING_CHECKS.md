@@ -123,9 +123,23 @@ not read, edited, unblinded or used for tuning.
 
 ## Release Checkpoint
 
-Implementation and public deployment identity checkpoint pending.
-Public metadata/health checks, when run, verify reported release identity only,
-not hosted conversation behavior or clinical correctness.
+Implementation `65e01ee9c12529effc3fad3b990e04970cfab317` is pushed. The first
+public verifier accepted the frontend SHA but rejected the previous backend SHA.
+After bounded waits, two subsequent verifier runs timed out on a deployment GET;
+neither passed the complete component identity/health check.
+
+Read-only authenticated Render inspection confirmed the exact source SHA and
+`Deploy succeeded | Live` for deployment `dep-db8c91u0tbcc73ee1870`. Its startup
+log reports successful database preflight. `leg-warning-render-deployment.jpg`
+captures the provider page. No redeploy, environment change or account operation
+was made. The temporary dashboard tab was closed. Provider status does not replace
+an externally successful health response: API health and the paired release check
+remain unverified from this session. First next step is to resolve that timeout,
+then continue the warning challenge. Do not assert a specific cause without
+evidence. Public metadata/health checks do not validate clinical correctness.
+
+This docs-only checkpoint can advance frontend identity while Render retains the
+runtime SHA above. Verify expected component versions separately.
 
 After Phase 1 returns are locked, include the new policy, affirmative and denied
 examples, emergency combinations, retained follow-ups and routing boundaries in
