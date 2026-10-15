@@ -41,7 +41,13 @@ the current doctor specialties.
   Synthetic history/tabs are cleared and exact verified helpers stopped; live
   signed-in tab and all hosted accounts/records/schema remain untouched. No
   hosted chatbot POST, booking, reply, feedback, account or schema operation was
-  performed. Release identity verification follows the implementation push.
+  performed. Implementation `e7ad07f0954ac2ae129a6316eea81ace0765903b` is pushed.
+  The first public check rejected the old backend identity during deployment;
+  after a bounded wait, two read-only GETs passed both exact component identities
+  and API health. This verifies reported release identity/health, not hosted
+  chatbot behavior or clinical correctness. A docs-only checkpoint can advance
+  frontend identity while Render keeps this backend SHA; verify expected
+  component versions separately.
   Next: category/region-aware self-care selection. Concrete unresolved fallback
   probe: `My calf hurts 3/10 for three days` recognizes calf but selects joint
   care and starts with joint rest instructions. Do not infer a diagnosis or invent

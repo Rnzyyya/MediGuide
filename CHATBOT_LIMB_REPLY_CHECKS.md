@@ -112,6 +112,15 @@ rtk proxy ./venv/Scripts/python.exe -B -m unittest test_chat_limb_reply test_cha
 
 ## Next
 
+Implementation `e7ad07f0954ac2ae129a6316eea81ace0765903b` is pushed. The initial
+public version check rejected the prior backend identity during deployment;
+after a bounded wait the final two-read-only-GET check passed both exact component
+identities and API health on `orthoguide.tech` and the existing Render API. This
+is reported release identity/health, not hosted chatbot behavior, cryptographic
+attestation or clinical verification. No hosted chat or clinic write was used.
+A docs-only checkpoint can advance frontend identity while Render retains this
+backend implementation; verify explicitly expected component SHAs separately.
+
 Audit category/region-aware advice selection, especially nonspecific pain in
 newly recognized locations currently receiving broad joint guidance. Use primary
 references and paired bilingual safety controls before changing care content;
