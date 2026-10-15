@@ -1,5 +1,20 @@
 # OrthoGuide NLP Evaluation
 
+## Non-Injury Warning Replies (2026-10-15)
+
+Existing limb emergencies no longer assume an injury when none is affirmed.
+Both engines reuse the existing neutral medical-emergency wording; warning
+recognition, numeric thresholds, learned model/data and self-care text are
+unchanged. Initial checks passed 5/9 frontend and 3/6 backend methods (14 failure
+reports). Unchanged initial expectations now pass; two later boundary groups
+bring current focused totals to 11 frontend / 8 backend. The selected frontend
+suite passes 733 checks, the final full backend suite passes 650 tests and build
+passes. These researcher-authored copy checks
+are not independent clinical or bilingual accuracy. Existing-care lists are
+nonempty and expand in the inspected English Flask / Filipino fallback UI;
+clinical advice appropriateness remains unverified. See
+`CHATBOT_LIMB_REPLY_CHECKS.md` for references, fingerprints and limitations.
+
 ## Anatomy Phrase Challenge (2026-10-15)
 
 The fixed researcher-authored 48-case set initially passed 17/48 in fallback

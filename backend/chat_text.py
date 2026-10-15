@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 RULES = json.loads((Path(__file__).parent / "data" / "chat_rules.json").read_text())
+EMERGENCY_COPY = json.loads((Path(__file__).parent / "data" / "chat_emergency_copy.json").read_text())
 NEGATABLE_TERMS = rf"(?:{RULES['saddle_warning']['negatable_terms']}|{RULES['negatable_terms']})"
 NEGATION = re.compile(
     rf"\b{RULES['negation_prefix']}\s+{NEGATABLE_TERMS}"
@@ -46,6 +47,13 @@ def saddle_emergency(text):
     # Keep saddle/control clauses on raw affirmed input, not joined translations.
     raw = affirmed_text(text)
     return any(re.search(pattern, raw) for pattern in RULES["saddle_warning"]["patterns"])
+
+
+def injury_context(text):
+    """Select response wording only; never determine warning urgency."""
+    pattern = EMERGENCY_COPY['injury_context_pattern']
+    denied = rf"\b(?:{RULES['negation_prefix']}|did not|didn't|never)\s+(?:(?:have|suffer|sustain)\s+)?(?:(?:a|an|the|any)\s+)?{pattern}\b"
+    return bool(re.search(rf"\b{pattern}\b", re.sub(denied, ' ', affirmed_text(text))))
 
 
 def assessment_text(text):

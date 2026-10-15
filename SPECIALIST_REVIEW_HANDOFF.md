@@ -59,6 +59,13 @@ review remains pending. Existing packets and approvals must not be overwritten.
 
 ## Coordinator Archive
 
+The 2026-10-15 non-injury limb-response task reuses neutral medical-emergency
+wording where an injury is not affirmed, preserving existing warning decisions.
+The injury-context wording selector, denials and conversation-history scope need
+future versioned clinical/language review. Existing self-care lists were verified
+to expand, not clinically approved for every recognized region. Include these
+findings after Phase 1 closes without modifying or unblinding frozen packets.
+
 The 2026-10-13 trend task adds bounded comparative symptom updates, current
 severity recollection and repeating previously clear screening after worsening.
 Include these behaviors, scope refusals, pending-score retention and bounded

@@ -34,6 +34,7 @@ from chat_text import (
     requested_language,
     retract_symptoms,
     saddle_emergency,
+    injury_context,
 )
 from chat_conversation import PAIN_SCORE_WORDS, UNCERTAIN_ANSWER, prepare_state
 from chat_anatomy import anatomy_options, anatomy_question
@@ -4791,9 +4792,10 @@ def process_message(message, state):
     previous = source.get("original_message", source.get("originalMessage", ""))
     previous = previous[:2000] if isinstance(previous, str) else ""
     combined = f"{previous} {clean}"
+    retain_warning_context = (source.get("stage") not in {None, "ASK_SYMPTOMS", "GUIDANCE"}
+                              or ((request_parts or resolved or qualified or trend) and source.get("stage") == "GUIDANCE"))
     warning = mediguide_nlp.check_emergency(clean)
-    if not warning and (source.get("stage") not in {None, "ASK_SYMPTOMS", "GUIDANCE"}
-                        or ((request_parts or resolved or qualified or trend) and source.get("stage") == "GUIDANCE")):
+    if not warning and retain_warning_context:
         warning = mediguide_nlp.check_emergency(combined)
     if warning:
         # Safety is evaluated before greetings, booking intents, and every follow-up.
@@ -4805,7 +4807,7 @@ def process_message(message, state):
                 "state": reset_conversation_state(language, source),
                 "chips": [], "is_emergency": True,
             }
-        if warning == "EMERGENCY" and saddle_emergency(combined):
+        if warning == "EMERGENCY" and (saddle_emergency(combined) or not injury_context(combined if retain_warning_context else clean)):
             return {
                 "reply": CHAT_EMERGENCY_COPY["saddle_control"][language],
                 "state": reset_conversation_state(language, source),

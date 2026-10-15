@@ -14,6 +14,40 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- Later on 2026-10-15 the non-injury limb-response audit fixes injury assumptions
+  in already recognized emergencies. Both engines reuse existing bilingual neutral
+  medical-emergency text when affirmative injury context is absent; explicit
+  injury examples retain their instructions. The response-only selector handles
+  immediate denials and the non-injury idiom `fell asleep`. It does not determine
+  urgency. Completed unrelated injury history cannot relabel a new limb warning;
+  existing pending-context rules remain. Warning patterns, urgency thresholds,
+  anatomy terms, trained model/preprocessing/data and self-care text are unchanged.
+  Primary NHS references, limits and fingerprints are in
+  `CHATBOT_LIMB_REPLY_CHECKS.md`. Frozen review packets were not read/edited or
+  used for tuning; future versioned clinical/Filipino review is still required.
+  Initial checks passed 5/9 frontend and 3/6 backend methods (14 failure reports).
+  Unchanged initial expectations now pass; two later groups bring current focused
+  checks to 11 frontend / 8 backend. Final selected frontend/software suite
+  733/733, full backend 650/650 and build pass, including the final idiom guard.
+  The suspected empty-care display was collapsed native details, not a missing
+  list in the inspected cases. Nonempty lists are checked across 83 regions and
+  two selected languages; that is availability, not medical appropriateness.
+  Six synthetic browser turns verify English/Filipino neutral warning copy,
+  preserved injury/general warning instructions, English Flask care expansion
+  and Filipino fallback care expansion. Counters: two API requests / one real
+  Flask response / one injected HTTP-503, plus four immediate warning bypasses.
+  Later idiom guards are automated-test evidence only. Screenshots
+  `limb-care-expanded.jpg` and `limb-neutral-filipino.jpg` were visually inspected.
+  Synthetic history/tabs are cleared and exact verified helpers stopped; live
+  signed-in tab and all hosted accounts/records/schema remain untouched. No
+  hosted chatbot POST, booking, reply, feedback, account or schema operation was
+  performed. Release identity verification follows the implementation push.
+  Next: category/region-aware self-care selection. Concrete unresolved fallback
+  probe: `My calf hurts 3/10 for three days` recognizes calf but selects joint
+  care and starts with joint rest instructions. Do not infer a diagnosis or invent
+  specific care merely from location. Independent clinical/language review,
+  open-ended coverage and the broader emergency-family audit remain open.
+
 - Later on 2026-10-15 the additional natural-phrase development challenge exposed
   formatting/clarification gaps: fixed 48-case baseline 17/48 fallback and 23/48
   Flask, now 48/48 each with unchanged core inputs/expectations. Language cohorts

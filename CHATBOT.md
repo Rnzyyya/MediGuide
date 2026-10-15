@@ -33,6 +33,15 @@ wording rather than injury instructions. `CHATBOT_EMERGENCY_COPY_CHECKS.md` reco
 the copy baseline, local browser/failure checks and pending independent review.
 Next: audit remaining emergency reply families for similar mismatched instructions.
 
+The 2026-10-15 non-injury limb-response audit now reuses neutral medical-emergency
+copy instead of assuming an injury, while explicit injury controls keep their
+instructions. Warning recognition and self-care text are unchanged. The suspected
+empty-care cases contain collapsed lists that expand correctly; no missing care
+was found there. `CHATBOT_LIMB_REPLY_CHECKS.md` records baseline, primary sources,
+browser evidence and pending clinical/language review. Next audit category/region
+advice appropriateness rather than claiming every recognized location has
+clinically validated care content.
+
 Patient-reviewed chat-to-booking checks now pass in English and Filipino under
 healthy Flask and controlled local failure. Recognized compound symptom labels are
 localized in Filipino review, and dialog edge focus scrolls into view on short

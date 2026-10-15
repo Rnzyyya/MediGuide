@@ -1,4 +1,5 @@
 import rules from '../../backend/data/chat_rules.json' with { type: 'json' }
+import emergencyCopy from '../../backend/data/chat_emergency_copy.json' with { type: 'json' }
 import { anatomyWarningText } from './chatAnatomy.js'
 
 // A comma list needs an explicit final conjunction, not a new symptom clause.
@@ -22,6 +23,13 @@ export function saddleEmergency(text) {
   // Saddle/control clauses must not be joined across translated copies of the input.
   const raw = affirmedText(text)
   return rules.saddle_warning.patterns.some((pattern) => new RegExp(pattern).test(raw))
+}
+
+// Response wording only: this must never determine whether a warning is urgent.
+export function injuryContext(text) {
+  const pattern = emergencyCopy.injury_context_pattern
+  const denied = new RegExp(`\\b(?:${rules.negation_prefix}|did not|didn't|never)\\s+(?:(?:have|suffer|sustain)\\s+)?(?:(?:a|an|the|any)\\s+)?${pattern}\\b`, 'g')
+  return new RegExp(`\\b${pattern}\\b`).test(affirmedText(text).replace(denied, ' '))
 }
 
 export function assessmentText(text) {
