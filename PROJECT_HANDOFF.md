@@ -14,6 +14,31 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- Latest leg-warning audit on 2026-10-15: Flask and fallback now use an additive
+  shared policy for early same-day assessment of matched leg swelling or leg
+  pain/skin-colour reports, without fever or detail-collection delays. Matched
+  leg plus chest/breathing symptoms reuse existing neutral emergency copy.
+  Existing emergency rules run first; model/data, anatomy catalog, numeric
+  thresholds and old rules remain unchanged. Do not claim urgency routing is
+  unchanged: these combinations now escalate earlier. Routine pain without a
+  match still uses prior care and cannot rule out non-orthopedic causes.
+  Original checks: 1/9 frontend / 1/8 backend methods, 25 backend failure reports
+  including subtests. Original expectations now pass; added boundaries bring
+  focused totals to 12/10, final nearby backend selection 27/27. Selected frontend
+  suite 756/756 and build pass. Full backend 669/669 passed before the final
+  hypothetical-clause refinement; final focused 27/27 covers that refinement.
+  Full discovery was not repeated afterward. Release checkpoint pending.
+  Nine local browser turns: two API requests / one Flask response / one injected
+  HTTP-503 and seven local bypasses. Warnings intentionally bypass the API;
+  new Flask warning paths and final hypothesis guards are automated evidence.
+  Actual viewport stayed 1280 despite the mobile override; no new mobile claim.
+  Override reset, synthetic history/tabs cleared, exact helpers stopped; hosted
+  signed-in tab and all accounts/records/schema untouched. No hosted chatbot POST,
+  booking, reply or feedback. Frozen packets were not read/edited or unblinded.
+  See `CHATBOT_LEG_WARNING_CHECKS.md` for fingerprints, sources and limits.
+  Next: open-ended temporal/uncertain and mixed-location warning challenge.
+  Independent clinical and Filipino review remain pending; no 100% accuracy claim.
+
 - Latest on 2026-10-15: region-aware default care now replaces mismatched generic
   joint instructions for known non-joint locations in Flask and fallback. Shared
   policy has three routine tips plus a conditional safety note, always visible

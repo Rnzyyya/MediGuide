@@ -1,5 +1,19 @@
 # OrthoGuide NLP Evaluation
 
+## Leg Warning Routing (2026-10-15)
+
+The new additive rule escalates matched leg swelling/colour reports without
+waiting for pain-score questions or requiring fever, and reuses neutral emergency
+copy for matched leg plus chest/breathing reports. Original development baselines
+were 1/9 frontend and 1/8 backend methods (25 failure reports including subtests).
+Unchanged original expectations pass; later boundaries bring focused totals to
+12/10. Final focused backend selection is 27/27. Selected frontend/software suite
+756/756 and build pass; full-backend chronology and release status are recorded
+in `CHATBOT_LEG_WARNING_CHECKS.md`. Finite coverage, independent translation and
+clinical review remain open. This does not measure diagnostic accuracy or make a
+negative match safe. Trained model/data and old warning patterns are unchanged,
+but routing/urgency behavior for these new combinations does change.
+
 ## Region Care Selection (2026-10-15)
 
 Known non-joint locations no longer inherit generic joint care under the joint

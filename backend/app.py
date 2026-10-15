@@ -40,6 +40,7 @@ from chat_conversation import PAIN_SCORE_WORDS, UNCERTAIN_ANSWER, prepare_state
 from chat_anatomy import anatomy_options, anatomy_question
 from chat_followup import followup_intent, followup_reply, followup_request, reference_mismatch_reply
 from chat_region_care import region_care
+from chat_leg_warning import leg_warning, POLICY as LEG_WARNING_COPY
 from chat_resolution import resolution_intent, partial_resolution, resolution_reply, qualified_resolution, remaining_statement
 from chat_trend import trend_request, current_trend_details
 from chat_display_copy import (
@@ -1012,6 +1013,7 @@ def next_step_chips(language):
 
 
 SAFETY_SCREEN_COPY = {
+    "leg_swelling": (LEG_WARNING_COPY['question']['english'], LEG_WARNING_COPY['question']['filipino']),
     "injury": (
         "Before general guidance: after the injury, is the area misshapen, numb or tingling, cold or blue, or impossible to move?",
         "Bago ang pangkalahatang payo: pagkatapos ng injury, tabingi ba ang bahagi, manhid o nangingilig, malamig o nangingitim, o hindi maigalaw?",
@@ -1081,6 +1083,12 @@ def safety_screen_result(screen, language, state, uncertain=False):
     }
     next_state.pop("safety_screen", None)
     next_state.pop("safety_clarifications", None)
+    if screen == 'leg_swelling':
+        next_state['safety_outcome'] = 'urgent'
+        return {'reply': LEG_WARNING_COPY['urgent'][language], 'state': next_state,
+                'chips': pick(language, ['Describe new symptoms', 'Clinic info', 'Start over'],
+                              ['Bagong sintomas', 'Impormasyon ng klinika', 'Ulit']),
+                'is_emergency': False, 'is_urgent': True}
     if uncertain:
         next_state["safety_outcome"] = "uncertain"
         return {
@@ -4827,6 +4835,17 @@ def process_message(message, state):
         response = _process_message_legacy(combined, {**source, "language": language}, safety_only=True)
         response["is_emergency"] = warning in {"EMERGENCY", "MENTAL_HEALTH_CRISIS"}
         return response
+
+    leg_warning_result = leg_warning(message, previous)
+    if leg_warning_result:
+        if leg_warning_result['outcome'] == 'emergency':
+            return {'reply': CHAT_EMERGENCY_COPY['saddle_control'][language],
+                    'state': reset_conversation_state(language, source), 'chips': [], 'is_emergency': True}
+        context, _ = prepare_state(leg_warning_result['text'], {}, mediguide_nlp, detect_severity, detect_duration)
+        context['language'] = language
+        if source.get('preferred_language') in {'english', 'filipino'}:
+            context['preferred_language'] = source['preferred_language']
+        return safety_screen_result('leg_swelling', language, context)
 
     if resolved or qualified or trend:
         context, result = prepare_state("", source, mediguide_nlp, detect_severity, detect_duration)

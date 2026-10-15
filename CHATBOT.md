@@ -4,6 +4,15 @@ OrthoGuide provides non-diagnostic orthopedic guidance in English and Filipino.
 It combines a Flask NLP service with a browser fallback; it is not a Rasa or
 generative-LLM chatbot. Clinical validation remains pending.
 
+The later 2026-10-15 leg-warning audit adds conservative early escalation for
+recognized leg swelling or painful skin-colour changes, with emergency escalation
+for matched leg symptoms plus chest/breathing complaints. Both engines use a
+shared policy; existing emergency rules run first. This changes warning routing,
+not the learned model. It is not a diagnostic or exclusion rule. See
+`CHATBOT_LEG_WARNING_CHECKS.md` for the 1/9 and 1/8 baselines, current 12/10 checks,
+source basis, browser proof and limitations. Next: open-ended temporal/uncertain
+and mixed-location warning challenge, followed by independent clinical review.
+
 The 2026-10-15 region-care task corrects generic joint instructions for known
 non-joint default assessments such as calf pain in both engines. Conservative
 care retains a visible safety note outside collapsed details and in ordinary

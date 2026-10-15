@@ -21,6 +21,14 @@ approval.
 
 Do not start Phase 2 until both Phase 1 files are returned and locked.
 
+The later 2026-10-15 leg-warning task introduces a new shared routing/copy policy
+in `backend/data/chat_leg_warning.json`. Future versioned Phase 2 review must
+cover same-day escalation without fever, leg plus chest/breathing emergency
+combinations, denials, uncertainty/temporal limits, mixed-body scope and retained
+urgent follow-ups. These are conservative researcher-authored rules, not a DVT
+diagnostic/exclusion instrument. See `CHATBOT_LEG_WARNING_CHECKS.md`. Preserve
+the frozen Phase 1/Phase 2 separation and do not inherit old approvals.
+
 The 2026-10-15 region-care task adds `backend/data/chat_region_care.json`, generic
 non-joint display labels, conditional visible safety notes and retained follow-up
 advice. Include all of these in a new versioned Phase 2 packet only after Phase 1

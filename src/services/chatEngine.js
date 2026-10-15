@@ -14,6 +14,7 @@ import {
 } from './orthopedicKnowledge.js'
 import { affirmedText, deniedOnset, detailConflicts, generalEmergency, hasSeparateDetails, injuryContext, laterality, retractSymptoms, requestedLanguage, saddleEmergency } from './chatText.js'
 import { regionCare } from './chatRegionCare.js'
+import { legWarning, LEG_WARNING_COPY } from './chatLegWarning.js'
 
 const CHAT_API_TIMEOUT_MS = 3500
 const BACKEND_RETRY_DELAY_MS = 30000
@@ -57,6 +58,7 @@ const UNCERTAIN_ANSWERS = [
 ]
 
 const SAFETY_SCREEN_COPY = {
+  leg_swelling: LEG_WARNING_COPY.question,
   injury: {
     english: 'Before general guidance: after the injury, is the area misshapen, numb or tingling, cold or blue, or impossible to move?',
     filipino: 'Bago ang pangkalahatang payo: pagkatapos ng injury, tabingi ba ang bahagi, manhid o nangingilig, malamig o nangingitim, o hindi maigalaw?',
@@ -176,6 +178,12 @@ function safetyScreenResult(screen, language, state, uncertain = false) {
   const nextState = { ...state, stage: 'GUIDANCE', safety_screened: screen }
   delete nextState.safety_screen
   delete nextState.safety_clarifications
+  if (screen === 'leg_swelling') return {
+    botReply: LEG_WARNING_COPY.urgent[language],
+    newState: { ...nextState, safety_outcome: 'urgent' },
+    showChips: language === 'filipino' ? ['Bagong sintomas', 'Impormasyon ng klinika', 'Ulit'] : ['Describe new symptoms', 'Clinic info', 'Start over'],
+    isEmergency: false, isUrgent: true, source: 'fallback',
+  }
   if (uncertain) return {
     botReply: pickFallback(
       language,
@@ -407,6 +415,18 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
       result.botReply = emergencyCopy.saddle_control[language]
     }
     return { ...result, showChips: safety.redFlags.length ? [] : result.showChips, isEmergency: safety.redFlags.length > 0, isUrgent: safety.urgentFlags.length > 0 }
+  }
+  const legWarningResult = legWarning(message, original)
+  if (legWarningResult) {
+    if (legWarningResult.outcome === 'emergency') return {
+      botReply: emergencyCopy.saddle_control[language], newState: resetConversationState(language, context),
+      showChips: [], isEmergency: true, source: 'fallback',
+    }
+    const legAnalysis = analyzeOrthopedicSymptoms(legWarningResult.text)
+    return safetyScreenResult('leg_swelling', language, {
+      ...context, original_message: String(legWarningResult.text).slice(-2000),
+      affected_body_parts: legAnalysis.affectedParts.map(part => part.key),
+    })
   }
   if (resolved || qualified || trend) {
     let trendScope = false
