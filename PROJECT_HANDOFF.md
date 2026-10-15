@@ -39,8 +39,13 @@ the current doctor specialties.
   dialog was ready and visually inspected. Synthetic history/tabs are cleared
   and the two exact verified helper processes stopped. Live signed-in tab and
   all hosted accounts/records/schema are untouched; no hosted chatbot POST,
-  feedback, booking or reply was made. Public release identity verification
-  follows the implementation push; local tests are not hosted/clinical evidence.
+  feedback, booking or reply was made. Implementation
+  `396a63b692280cbdcf52225323ad05fd06a88fa6` is pushed. An initial public check
+  rejected the old backend identity during deployment; after a bounded wait,
+  the two-read-only-GET check passed both exact component identities and health.
+  This verifies release identity/health, not hosted chatbot behavior or clinical
+  correctness. A docs-only checkpoint can advance frontend identity while Render
+  keeps this exact backend SHA; verify expected component SHAs separately.
   Next: response/advice quality for recognized locations, starting with the
   previously observed non-injury limb-warning wording and empty/general guidance
   presentation. Do not invent advice from vocabulary alone. Independent clinical

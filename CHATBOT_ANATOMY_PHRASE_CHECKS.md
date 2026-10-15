@@ -91,6 +91,16 @@ rtk npm run test:chat-anatomy
 rtk proxy ./venv/Scripts/python.exe -B -m unittest test_chat_anatomy_phrases test_chat_anatomy
 ```
 
+Implementation `396a63b692280cbdcf52225323ad05fd06a88fa6` is pushed. The initial
+public release check rejected the older backend identity while deployment was
+pending. After a bounded wait, the final two-read-only-GET check passed both
+component identities and API health on `orthoguide.tech` and the existing Render
+API. This is reported release identity/health, not hosted behavioral verification,
+cryptographic attestation or clinical accuracy. No hosted chat or clinic write
+was used. A later documentation-only commit can advance the frontend identity
+while Render retains this backend implementation; check the explicitly expected
+component versions separately.
+
 ## Remaining Work
 
 This closes the observed formatting/clarification gaps in this development set,
