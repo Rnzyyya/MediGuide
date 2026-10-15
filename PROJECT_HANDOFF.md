@@ -32,7 +32,13 @@ the current doctor specialties.
   all hosted records/accounts/schema untouched; no hosted chatbot POST, booking,
   reply or feedback. See `CHATBOT_REGION_CARE_CHECKS.md` for sources, hashes,
   browser cleanup limitation and clinical/Filipino review boundary. Frozen review
-  packets remain untouched. Implementation/release checkpoint pending below.
+  packets remain untouched. Implementation
+  `a9f1743f9ffab7a3222c99cd0786a39838dcd648` is pushed. The first public check
+  rejected the prior backend SHA; after a bounded wait, two read-only GETs passed
+  both exact component identities and API health. This verifies reported release
+  identity/health, not hosted conversation behavior or clinical correctness.
+  This docs-only checkpoint can advance frontend identity while Render retains
+  that runtime SHA; verify expected component versions separately.
   Next: audit calf/thigh warning screening for non-musculoskeletal causes. The
   conditional advice is not a DVT detector or rule-out; existing mild/monitor
   priority can still be computed. Do not claim 100% accuracy or clinical approval.

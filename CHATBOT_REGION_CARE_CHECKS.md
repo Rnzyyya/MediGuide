@@ -101,8 +101,12 @@ browser URL policy; temporary-tab cleanup is left to the tool for that tab.
 The user's signed-in live tab was untouched.
 
 No hosted chatbot POST, clinic message, booking, account, record or schema write
-was performed. A later public release check can verify reported component
-identity/health only, not hosted conversation behavior or clinical correctness.
+was performed. Implementation `a9f1743f9ffab7a3222c99cd0786a39838dcd648` is pushed.
+The first public check rejected the old backend identity during deployment.
+After a bounded wait, the two-read-only-GET verifier passed both exact component
+identities and API health. This verifies reported release identity/health only,
+not hosted conversation behavior or clinical correctness. A docs-only checkpoint
+may advance frontend identity while Render retains that runtime SHA.
 
 ## Review Boundary
 
