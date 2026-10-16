@@ -112,5 +112,11 @@ and API-independent handling before changing that separate behavior. Do not use
 this development result as clinical approval. Afterward, test recurrence and
 changing-current-symptom conversations without reusing old intensity or onset.
 
-Commit and read-only hosted identity/health verification are pending. Local test
-success alone does not prove that the hosted runtime changed.
+Implementation `d292397072e4d1d6b74157ce6271f9dcef801d5d` is pushed. The first
+public two-GET verifier accepted frontend identity but rejected the older backend.
+After a bounded wait, the next verifier passed both exact component identities
+and API `status: ok`. No hosted chatbot POST or clinic write was made. Reported
+identity/current health is not hosted behavior, permanent uptime, cryptographic
+attestation or clinical correctness. A later docs-only checkpoint may advance
+frontend identity while Render retains this runtime SHA. All commands completed
+and the working tree was clean before this documentation checkpoint.

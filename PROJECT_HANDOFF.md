@@ -23,7 +23,12 @@ the current doctor specialties.
   frontend with prior leg checks 70/70, all frontend tests 1,056/1,056 and build
   pass. First sandboxed all-frontend run hit local-network EACCES; permitted rerun
   passed without app changes. Final full backend 729/729 in 467.971 seconds;
-  expected mocked failure logs are not live outages. Release verification pending.
+  expected mocked failure logs are not live outages. Implementation
+  `d292397072e4d1d6b74157ce6271f9dcef801d5d` is pushed. The first public two-GET
+  check accepted frontend but rejected the older backend; after a bounded wait,
+  the next check passed both exact identities and API `status: ok`. This is current
+  reported identity/health, not hosted behavioral or clinical validation. A later
+  docs-only checkpoint can advance frontend while Render retains this runtime SHA.
   Eight local browser turns: five API requests / four healthy Flask / one injected
   503, three immediate local warnings; measured 1280 x 720, no new mobile claim.
   Screenshots visually inspected; fixture healthy/history cleared, temporary tabs
