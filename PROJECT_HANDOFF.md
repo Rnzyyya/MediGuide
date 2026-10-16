@@ -1,6 +1,6 @@
 # MediGuide handoff
 
-Updated: 2026-10-15. This document preserves the working plan for Codex tasks
+Updated: 2026-10-16. This document preserves the working plan for Codex tasks
 started on another computer. Verify the repository state and any claims below
 before continuing.
 
@@ -13,6 +13,24 @@ The supported branch is San Pablo City. Physician and Orthopedic Specialist are
 the current doctor specialties.
 
 ## Confirmed progress
+
+- Current 2026-10-16 leg-scope task: paired warning parsers now retain selected
+  uncertainty, distinguish remote explicitly resolved reports, and recognize
+  explicit shared swelling in two named body parts. Existing emergency rules run
+  first, uncertain warnings keep same-day precautions and follow-up uncertainty.
+  Fixed 24-case development baseline 8/24 in each engine is now 24/24 without
+  weakened expectations; four later guard groups are separate. Final selected
+  frontend 784/784, focused backend 55/55, full backend 699/699 and build pass.
+  Nine local browser turns: two requests / one real Flask / one injected 503,
+  seven local bypasses; measured 1280 x 720 only, no new mobile claim. Screenshots
+  visually inspected, history cleared, helpers stopped and commands completed.
+  Hosted signed-in tab and all accounts/records/schema stayed untouched; no
+  hosted chatbot POST. Model/data/artifact, anatomy and old rules unchanged.
+  Frozen review packets not read/edited/unblinded. See `CHATBOT_LEG_SCOPE_CHECKS.md`
+  for cohorts, hashes, source limits and pending release checkpoint. Next:
+  historical-only conversation UX: resolved-only reports should ask about current
+  concerns rather than intensity, without suppressing new/ongoing warning facts.
+  Clinical/bilingual validation still requires independent review.
 
 - Current 2026-10-15 health recovery: direct terminal/browser health requests
   still time out. Public HEAD establishes transport but returns no response.

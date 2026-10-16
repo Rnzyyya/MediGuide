@@ -179,8 +179,8 @@ function safetyScreenResult(screen, language, state, uncertain = false) {
   delete nextState.safety_screen
   delete nextState.safety_clarifications
   if (screen === 'leg_swelling') return {
-    botReply: LEG_WARNING_COPY.urgent[language],
-    newState: { ...nextState, safety_outcome: 'urgent' },
+    botReply: (uncertain ? LEG_WARNING_COPY.uncertain_prefix[language] : '') + LEG_WARNING_COPY.urgent[language],
+    newState: { ...nextState, safety_outcome: uncertain ? 'uncertain' : 'urgent' },
     showChips: language === 'filipino' ? ['Bagong sintomas', 'Impormasyon ng klinika', 'Ulit'] : ['Describe new symptoms', 'Clinic info', 'Start over'],
     isEmergency: false, isUrgent: true, source: 'fallback',
   }
@@ -426,7 +426,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
     return safetyScreenResult('leg_swelling', language, {
       ...context, original_message: String(legWarningResult.text).slice(-2000),
       affected_body_parts: legAnalysis.affectedParts.map(part => part.key),
-    })
+    }, legWarningResult.outcome === 'uncertain')
   }
   if (resolved || qualified || trend) {
     let trendScope = false

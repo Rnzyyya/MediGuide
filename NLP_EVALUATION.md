@@ -1,5 +1,18 @@
 # OrthoGuide NLP Evaluation
 
+## Leg Scope Challenge (2026-10-16)
+
+Both engines improved from 8/24 to 24/24 on a fixed researcher-authored challenge
+without weakening its expectations: uncertain 0/8 to 8/8, historical 3/8 to 8/8,
+mixed-body 5/8 to 8/8. Language cohorts are 9 English, 9 Filipino, 6 Taglish;
+output language is explicit, not a language-detection score. Four later guard
+groups are separate from the unique-case denominator. Final selected frontend
+checks 784/784, full backend 699/699 and build pass. Local browser checks include
+one real Flask response and one injected HTTP-503; warning bypasses are local.
+See `CHATBOT_LEG_SCOPE_CHECKS.md` for limits, source and hashes. This is not unseen,
+clinical, diagnostic or independent bilingual accuracy. Historical-only reports
+still prompt for intensity in the full conversation; that UX issue is next.
+
 ## Leg Warning Routing (2026-10-15)
 
 The new additive rule escalates matched leg swelling/colour reports without

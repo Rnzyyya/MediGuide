@@ -19,6 +19,7 @@
     "test:chat-limb-reply": "node --test scripts/test-chat-limb-reply.mjs",
     "test:chat-region-care": "node --test scripts/test-chat-region-care.mjs",
     "test:chat-leg-warning": "node --test scripts/test-chat-leg-warning.mjs",
+    "test:chat-leg-scope": "node --test scripts/test-chat-leg-scope.mjs",
     "test:chatbot-live-verification": "node --test scripts/test-chatbot-live-verification.mjs",
     "verify:chatbot-live": "node scripts/verify-chatbot-live.mjs",
     "test:deployment-version": "node --test scripts/test-deployment-version.mjs scripts/test-build-release.mjs",

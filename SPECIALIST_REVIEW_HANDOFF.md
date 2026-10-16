@@ -21,6 +21,13 @@ approval.
 
 Do not start Phase 2 until both Phase 1 files are returned and locked.
 
+The 2026-10-16 leg-scope update adds finite uncertain/remote-resolved/shared-body
+handling and visible uncertainty while retaining urgent precautions. Its 24/24
+development result is not independent clinical or translation validation. Future
+versioned Phase 2 review must include these choices and historical-only dialogue
+limitations documented in `CHATBOT_LEG_SCOPE_CHECKS.md`. Frozen packets were not
+read or edited for this task; never overwrite them or inherit old approvals.
+
 The later 2026-10-15 leg-warning task introduces a new shared routing/copy policy
 in `backend/data/chat_leg_warning.json`. Future versioned Phase 2 review must
 cover same-day escalation without fever, leg plus chest/breathing emergency

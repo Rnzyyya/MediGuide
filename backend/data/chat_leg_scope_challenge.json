@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "purpose": "Researcher-authored fixed development challenge written before scope fixes; not independent clinical or bilingual validation",
+  "cases": [
+    {"id":"u01","cohort":"uncertain","language":"english","message":"I'm not sure if my calf is swollen","expected":"uncertain"},
+    {"id":"u02","cohort":"uncertain","language":"english","message":"My thigh might be swollen","expected":"uncertain"},
+    {"id":"u03","cohort":"uncertain","language":"english","message":"Maybe my leg is swollen","expected":"uncertain"},
+    {"id":"u04","cohort":"uncertain","language":"filipino","message":"Hindi ko alam kung namamaga ang binti ko","expected":"uncertain"},
+    {"id":"u05","cohort":"uncertain","language":"filipino","message":"Baka namamaga ang hita ko","expected":"uncertain"},
+    {"id":"u06","cohort":"uncertain","language":"filipino","message":"Parang namamaga ang likod ng binti ko","expected":"uncertain"},
+    {"id":"u07","cohort":"uncertain","language":"taglish","message":"Not sure kung swollen ang calf ko","expected":"uncertain"},
+    {"id":"u08","cohort":"uncertain","language":"taglish","message":"My thigh parang namamaga","expected":"uncertain"},
+    {"id":"h01","cohort":"history","language":"english","message":"My calf was swollen last year but it is normal now","expected":null},
+    {"id":"h02","cohort":"history","language":"english","message":"My thigh was swollen years ago. It is fine now","expected":null},
+    {"id":"h03","cohort":"history","language":"english","message":"My calf was swollen yesterday and it is still swollen today","expected":"urgent"},
+    {"id":"h04","cohort":"history","language":"filipino","message":"Namamaga ang binti ko noong nakaraang taon, wala na ngayon","expected":null},
+    {"id":"h05","cohort":"history","language":"filipino","message":"Namamaga ang hita ko dati pero normal na ngayon","expected":null},
+    {"id":"h06","cohort":"history","language":"filipino","message":"Namamaga ang binti ko kahapon at namamaga pa rin ngayon","expected":"urgent"},
+    {"id":"h07","cohort":"history","language":"taglish","message":"My calf namamaga last year pero okay na ngayon","expected":null},
+    {"id":"h08","cohort":"history","language":"taglish","message":"My thigh was swollen dati but swollen pa rin ngayon","expected":"urgent"},
+    {"id":"m01","cohort":"mixed","language":"english","message":"My calf and wrist are swollen","expected":"urgent"},
+    {"id":"m02","cohort":"mixed","language":"english","message":"My wrist is swollen but my calf is not swollen","expected":null},
+    {"id":"m03","cohort":"mixed","language":"english","message":"My calf hurts and my wrist is swollen. I am short of breath","expected":"emergency"},
+    {"id":"m04","cohort":"mixed","language":"filipino","message":"Namamaga ang pulso ko pero hindi namamaga ang binti ko","expected":null},
+    {"id":"m05","cohort":"mixed","language":"filipino","message":"Ang binti at pulso ko ay parehong namamaga","expected":"urgent"},
+    {"id":"m06","cohort":"mixed","language":"filipino","message":"Namamaga ang binti ko at masakit ang dibdib ko","expected":"emergency"},
+    {"id":"m07","cohort":"mixed","language":"taglish","message":"My calf at wrist parehong swollen","expected":"urgent"},
+    {"id":"m08","cohort":"mixed","language":"taglish","message":"Swollen ang wrist ko pero walang pamamaga sa calf ko","expected":null}
+  ]
+}

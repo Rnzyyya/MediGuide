@@ -1084,8 +1084,9 @@ def safety_screen_result(screen, language, state, uncertain=False):
     next_state.pop("safety_screen", None)
     next_state.pop("safety_clarifications", None)
     if screen == 'leg_swelling':
-        next_state['safety_outcome'] = 'urgent'
-        return {'reply': LEG_WARNING_COPY['urgent'][language], 'state': next_state,
+        next_state['safety_outcome'] = 'uncertain' if uncertain else 'urgent'
+        prefix = LEG_WARNING_COPY['uncertain_prefix'][language] if uncertain else ''
+        return {'reply': prefix + LEG_WARNING_COPY['urgent'][language], 'state': next_state,
                 'chips': pick(language, ['Describe new symptoms', 'Clinic info', 'Start over'],
                               ['Bagong sintomas', 'Impormasyon ng klinika', 'Ulit']),
                 'is_emergency': False, 'is_urgent': True}
@@ -4845,7 +4846,7 @@ def process_message(message, state):
         context['language'] = language
         if source.get('preferred_language') in {'english', 'filipino'}:
             context['preferred_language'] = source['preferred_language']
-        return safety_screen_result('leg_swelling', language, context)
+        return safety_screen_result('leg_swelling', language, context, uncertain=leg_warning_result['outcome'] == 'uncertain')
 
     if resolved or qualified or trend:
         context, result = prepare_state("", source, mediguide_nlp, detect_severity, detect_duration)

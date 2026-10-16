@@ -10,10 +10,19 @@
   "denied_colour": "\\b(?:not|no|without|hindi|di|walang)\\s+(?:red|redness|darkened|discolou?red|mapula|namumula)\\b",
   "denied_signs": "\\b(?:no longer|hindi na|di na|wala namang)\\s+(?:swelling|swollen|namamaga|pamamaga|red|mapula|namumula)\\b",
   "hypothetical": "\\b(?:what if|if my|if i|kung|symptoms of|signs of)\\b",
+  "uncertain": "\\b(?:not sure|unsure|i don't know|i do not know|might|may be|maybe|possibly|hindi ko alam|di ko alam|baka|parang|hindi sigurado|di sigurado)\\b",
+  "historical": "\\b(?:last year|years? ago|noong nakaraang taon|nakaraang taon|dati)\\b",
+  "resolved": "\\b(?:normal now|fine now|okay now|wala na ngayon|normal na ngayon|okay na ngayon)\\b",
+  "ongoing": "\\b(?:still|pa rin|hanggang ngayon|continues?)\\b",
+  "coordinated_swelling": "\\b({body})\\b\\s+(?:and|at)\\s+(?:(?:my|the|ang|aking)\\s+)?({body})\\b\\s+(?:(?:ko|ay|are|both|parehong)\\s+)+(?:swelling|swollen|namamaga|pamamaga)\\b",
   "clause_separator": "[.!?;,]|\\b(?:and|but|at|pero)\\b",
   "question": {
     "english": "Is there swelling or a skin colour change in the painful leg? If you also have chest pain or breathing difficulty, seek emergency care now.",
     "filipino": "May pamamaga o pagbabago ng kulay ng balat sa masakit na binti? Kung may pananakit din ng dibdib o hirap huminga, humingi agad ng emergency care."
+  },
+  "uncertain_prefix": {
+    "english": "The leg warning signs are uncertain from your message. ",
+    "filipino": "Hindi tiyak mula sa mensahe mo ang mga babalang palatandaan sa binti. "
   },
   "urgent": {
     "english": "Leg swelling or pain with a skin colour change can have several causes, including conditions that are not orthopedic. Please seek urgent in-person medical assessment today, even without fever. Do not wait for a routine clinic appointment. If chest pain or breathing difficulty occurs, call 911 or seek emergency care now; do not drive yourself. This is not a diagnosis and cannot confirm or rule out a blood clot.",
