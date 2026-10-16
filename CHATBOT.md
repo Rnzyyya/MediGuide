@@ -4,6 +4,14 @@ OrthoGuide provides non-diagnostic orthopedic guidance in English and Filipino.
 It combines a Flask NLP service with a browser fallback; it is not a Rasa or
 generative-LLM chatbot. Clinical validation remains pending.
 
+The 2026-10-16 recurrence task separates selected returning-pain statements from
+restart commands and continuous relative trends. Fresh episodes reuse only a
+reliable location, not old intensity/onset or negative safety answers; ambiguous
+locations are clarified and retained warnings take precedence. Fixed development
+challenge 4/18 to 18/18 each engine, eight later guard groups separate. See
+`CHATBOT_RECURRENCE_CHECKS.md` for scope, local browser evidence and release status.
+This is conversational software coverage, not clinical or bilingual accuracy.
+
 The latest 2026-10-16 breathing-warning task handles the preceding standalone
 Filipino failure with a new shared finite safety policy. Retained warnings stay
 visible through unknown updates; selected severe phrases take medical emergency

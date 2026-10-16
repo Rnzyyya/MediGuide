@@ -44,6 +44,7 @@ from chat_leg_warning import leg_warning, POLICY as LEG_WARNING_COPY
 from chat_breathing_warning import breathing_warning, POLICY as BREATHING_WARNING_COPY
 from chat_resolution import resolution_intent, partial_resolution, resolution_reply, qualified_resolution, remaining_statement, historical_resolution, historical_reply
 from chat_trend import trend_request, current_trend_details
+from chat_recurrence import recurrence_request
 from chat_display_copy import (
     FILIPINO_BODY_PART_LABELS, FILIPINO_CONCERN_HEADING,
     localized_concern_label, localized_symptom_label,
@@ -741,7 +742,6 @@ RESET_WORDS = [
     "describe new symptoms",
     "restart",
     "clear",
-    "ulit",
     "simula ulit",
     "bagong usapan",
     "bagong sintomas",
@@ -813,7 +813,7 @@ def contains_any(text, phrases):
 
 
 def is_reset(text):
-    return contains_any(text, RESET_WORDS)
+    return contains_any(text, RESET_WORDS) or bool(re.fullmatch(r"ulit[.!?]*", text.strip(), re.IGNORECASE))
 
 
 def is_greeting(text):
@@ -4819,6 +4819,7 @@ def process_message(message, state):
     qualified = qualified_resolution(message)
     historical = historical_resolution(message)
     trend = trend_request(request_parts["facts"] if request_parts and request_parts["facts"] else message) if len(message) <= 2000 else None
+    recurrence = recurrence_request(message)
     if request_parts and not request_parts["facts"]:
         topic = request_parts["topic"]
     mixed_topic = None
@@ -4826,7 +4827,7 @@ def process_message(message, state):
     previous = previous[:2000] if isinstance(previous, str) else ""
     combined = f"{previous} {clean}"
     retain_warning_context = (source.get("stage") not in {None, "ASK_SYMPTOMS", "GUIDANCE"}
-                              or ((request_parts or resolved or qualified or historical or trend) and source.get("stage") == "GUIDANCE"))
+                              or ((request_parts or resolved or qualified or historical or trend or recurrence) and source.get("stage") == "GUIDANCE"))
     breathing = breathing_warning(message)
     if breathing == 'emergency':
         return {'reply': CHAT_EMERGENCY_COPY['saddle_control'][language],
@@ -4870,7 +4871,7 @@ def process_message(message, state):
         return safety_screen_result('breathing', language, {
             **reset_conversation_state(language, source), 'original_message': str(message)[:2000],
         })
-    if resolved or qualified or historical or trend:
+    if resolved or qualified or historical or trend or recurrence:
         context, result = prepare_state("", source, mediguide_nlp, detect_severity, detect_duration)
         context["language"] = language
         trend_scope = False
@@ -4896,6 +4897,12 @@ def process_message(message, state):
             if trend_scope:
                 context = current_trend_details(context, trend["score"], detect_severity)
             return safety_question(needed_screen, language, context)
+        if recurrence:
+            parts = context.get('affected_body_parts', [])
+            implicit = not recurrence['body'] and result and len(parts) == 1 and parts[0] not in {'bone', 'muscle', 'joint'}
+            body = recurrence['body'] or (' '.join(filter(None, [context.get('side'), parts[0]])) if implicit else '')
+            # Fresh episode: no previous score, onset, symptoms or negative safety screen.
+            return process_message(f"{body} pain {recurrence['details']}".strip(), reset_conversation_state(language, source))
         if historical:
             if historical['remaining']:
                 return process_message(historical['remaining'], reset_conversation_state(language, source))

@@ -14,6 +14,25 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- Current 2026-10-16 recurrence task: selected `Masakit ulit` / `It came back`
+  paths start fresh intensity/onset collection, reuse only reliable location,
+  clarify ambiguous/missing/cleared location and retain pending/urgent/uncertain
+  safety precedence. Explicit restart works; broad `ulit` inside a complaint no
+  longer restarts. Continuous relative trends still keep onset. Original fixed
+  18-case development challenge improved 4/18 to 18/18 each engine, six cases per
+  EN/FIL/Taglish cohort with explicit output language; eight later guard groups
+  are separate. Dedicated 26/26 each, all frontend 1,142/1,142, full backend
+  813/813 in 237.447 seconds and build pass.
+  Nine synthetic browser turns: five requests / four real Flask / one injected
+  503, four local turns during cooldown/warnings. Screenshots inspected 1280 x
+  720, no mobile claim. Healthy fixture restored, history cleared, tabs closed,
+  exact helpers stopped/parent command completed. Hosted tab/accounts/records/
+  schemas/provider settings and frozen clinician material untouched; no hosted
+  POST/feedback/booking/reply. Release status will be recorded
+  in `CHATBOT_RECURRENCE_CHECKS.md` when complete. Next: fixed compound recurrence
+  and correction challenge with additional symptoms/negations. Independent
+  clinical/translation review remains open.
+
 - Latest 2026-10-16 breathing safety task: original `Hirap akong huminga` failure
   after nerve uncertainty now routes directly to medical safety advice; selected
   severe Filipino forms use neutral emergency copy before older urgent routes.

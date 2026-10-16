@@ -23,6 +23,7 @@
     "test:chat-historical": "node --test scripts/test-chat-historical.mjs",
     "test:chat-warning-contract": "node --test scripts/test-chat-warning-contract.mjs",
     "test:chat-breathing": "node --test scripts/test-chat-breathing.mjs",
+    "test:chat-recurrence": "node --test scripts/test-chat-recurrence.mjs",
     "test:chatbot-live-verification": "node --test scripts/test-chatbot-live-verification.mjs",
     "verify:chatbot-live": "node scripts/verify-chatbot-live.mjs",
     "test:deployment-version": "node --test scripts/test-deployment-version.mjs scripts/test-build-release.mjs",

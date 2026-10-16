@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "review_status": "bounded researcher-authored conversational grammar; independent review pending",
+  "body": "(?:(?:left|right|both|kaliwang|kanang|magkabilang) )?(?:{anatomy})",
+  "details": "(?:[,; ]+(?:(?:10|[0-9])\\s*/\\s*10|mild|moderate|severe|banayad|katamtaman|malubha))?(?:[,; ]+(?:(?:since|mula) )?(?:today|yesterday|ngayon|kahapon|for (?:one|two|three|four|five|six|seven|[1-9][0-9]?) (?:days?|weeks?)|(?:isang|dalawang|tatlong|[1-9][0-9]?) (?:araw|linggo)(?: na)?))?",
+  "patterns": [
+    "^(?:it (?:came back|hurts again|hurts ulit)|(?:the |my )?pain (?:came back|is back|bumalik)|(?:masakit|sumakit)(?: ulit| na naman)|bumalik (?:ang )?sakit)(?: po)?{details}[.!]*$",
+    "^(?:my |ang |yung )?{body}(?: ko)? (?:hurts again|aches again|masakit ulit|masakit na naman)(?: po)?{details}[.!]*$",
+    "^(?:masakit|sumakit) (?:ulit|na naman) (?:ang |sa |yung )?{body}(?: ko)?(?: po)?{details}[.!]*$",
+    "^bumalik ang sakit sa (?:ang )?{body}(?: ko)?(?: po)?{details}[.!]*$"
+  ]
+}

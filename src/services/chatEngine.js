@@ -5,6 +5,7 @@ import { FILIPINO_CONCERN_HEADING, localizedConcernLabel } from './chatDisplayCo
 import { followupIntent, followupReply, followupRequest, referenceMismatchReply } from './chatFollowup.js'
 import { resolutionIntent, partialResolution, resolutionReply, qualifiedResolution, remainingStatement, historicalResolution, historicalReply } from './chatResolution.js'
 import { trendRequest, currentTrendDetails } from './chatTrend.js'
+import { recurrenceRequest } from './chatRecurrence.js'
 import {
   analyzeOrthopedicSymptoms,
   classifyDuration,
@@ -375,6 +376,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   const qualified = qualifiedResolution(message)
   const historical = historicalResolution(message)
   const trend = String(message).length <= 2000 ? trendRequest(requestParts?.facts || message) : null
+  const recurrence = recurrenceRequest(message)
   if (requestParts && !requestParts.facts) topic = requestParts.topic
   let mixedTopic = null
   let conflicts = detailConflicts(message)
@@ -412,7 +414,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   }
   let current = analyzeOrthopedicSymptoms(clean)
   const old = analyzeOrthopedicSymptoms(original)
-  const safetyText = original && (!['ASK_SYMPTOMS', 'GUIDANCE'].includes(context.stage) || ((requestParts || resolved || qualified || historical || trend) && context.stage === 'GUIDANCE')) ? `${original} ${clean}` : clean
+  const safetyText = original && (!['ASK_SYMPTOMS', 'GUIDANCE'].includes(context.stage) || ((requestParts || resolved || qualified || historical || trend || recurrence) && context.stage === 'GUIDANCE')) ? `${original} ${clean}` : clean
   const breathing = breathingWarning(message)
   if (breathing === 'emergency') return {
     botReply: emergencyCopy.saddle_control[language], newState: resetConversationState(language, source),
@@ -447,7 +449,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   if (breathing) return safetyScreenResult('breathing', language, {
     ...resetConversationState(language, source), original_message: String(message).slice(0, 2000),
   })
-  if (resolved || qualified || historical || trend) {
+  if (resolved || qualified || historical || trend || recurrence) {
     let trendScope = false
     if (trend) {
       const parts = old.affectedParts.map((part) => part.key)
@@ -473,6 +475,14 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
     if (neededScreen) {
       if (trendScope) context = currentTrendDetails(context, trend.score, classifySeverity)
       return safetyQuestion(neededScreen, language, context)
+    }
+    if (recurrence) {
+      const parts = old.affectedParts.map(part => part.key)
+      const implicit = !recurrence.body && old.primary && parts.length === 1 && !['bone', 'muscle', 'joint'].includes(parts[0])
+      const body = recurrence.body || (implicit ? [context.side, parts[0]].filter(Boolean).join(' ') : null)
+      const fresh = resetConversationState(language, source)
+      // Do not carry scores, onset, symptoms or a prior negative safety screen into a new episode.
+      return fallbackOrthopedicReply(`${body || ''} pain ${recurrence.details}`.trim(), fresh)
     }
     if (historical) {
       if (historical.remaining) return fallbackOrthopedicReply(historical.remaining, resetConversationState(language, source))
@@ -535,10 +545,10 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   }
   if (includesAny(message, [
     'start over', 'reset', 'new conversation', 'new symptoms',
-    'describe new symptoms', 'restart', 'clear', 'ulit',
+    'describe new symptoms', 'restart', 'clear',
     'simula ulit', 'bagong usapan', 'bagong sintomas',
     'panibagong sintomas',
-  ])) {
+  ]) || /^ulit[.!?]*$/i.test(String(message).trim())) {
     return {
       botReply: pickFallback(
         language,

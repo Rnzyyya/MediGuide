@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "status": "researcher-authored development challenge; not clinical or independent language validation",
+  "cases": [
+    {"id":"EN01","input_language":"english","language":"english","setup":["My right knee hurts 5/10 for three days"],"message":"It came back","expected":{"stage":"ASK_SEVERITY","parts":["knee"],"side":"right","severity":null,"duration":null,"urgent":false}},
+    {"id":"EN02","input_language":"english","language":"english","setup":["My left wrist hurts 7/10 for two weeks"],"message":"My wrist hurts again, 3/10","expected":{"stage":"ASK_DURATION","parts":["wrist"],"side":null,"severity":"mild","duration":null,"urgent":false}},
+    {"id":"EN03","input_language":"english","language":"english","setup":["My right knee hurts 5/10 for three days"],"message":"My left elbow hurts again, 4/10 since yesterday","expected":{"stage":"GUIDANCE","parts":["elbow"],"side":"left","severity":"moderate","duration":"acute","urgent":false}},
+    {"id":"EN04","input_language":"english","language":"english","setup":[],"message":"The pain came back","expected":{"stage":"ASK_SYMPTOMS","parts":[],"side":null,"severity":null,"duration":null,"urgent":false}},
+    {"id":"EN05","input_language":"english","language":"english","setup":["My knee and elbow hurt"],"message":"It hurts again","expected":{"stage":"ASK_SYMPTOMS","parts":[],"side":null,"severity":null,"duration":null,"urgent":false}},
+    {"id":"EN06","input_language":"english","language":"english","setup":["My knee is swollen 5/10 for three days","not sure"],"message":"The pain is back","expected":{"stage":"GUIDANCE","parts":["knee"],"side":null,"severity":"moderate","duration":"days","urgent":true}},
+    {"id":"FIL01","input_language":"filipino","language":"filipino","setup":["Masakit ang kanang tuhod ko 5/10 tatlong araw na"],"message":"Masakit ulit","expected":{"stage":"ASK_SEVERITY","parts":["knee"],"side":"right","severity":null,"duration":null,"urgent":false}},
+    {"id":"FIL02","input_language":"filipino","language":"filipino","setup":["Masakit ang kaliwang pulso ko 7/10 dalawang linggo na"],"message":"Sumakit ulit ang pulso ko, 3/10","expected":{"stage":"ASK_DURATION","parts":["wrist"],"side":null,"severity":"mild","duration":null,"urgent":false}},
+    {"id":"FIL03","input_language":"filipino","language":"filipino","setup":["Masakit ang kanang tuhod ko 5/10 tatlong araw na"],"message":"Masakit ulit ang kaliwang siko ko, 4/10 mula kahapon","expected":{"stage":"GUIDANCE","parts":["elbow"],"side":"left","severity":"moderate","duration":"acute","urgent":false}},
+    {"id":"FIL04","input_language":"filipino","language":"filipino","setup":[],"message":"Bumalik ang sakit","expected":{"stage":"ASK_SYMPTOMS","parts":[],"side":null,"severity":null,"duration":null,"urgent":false}},
+    {"id":"FIL05","input_language":"filipino","language":"filipino","setup":["Masakit ang tuhod at siko ko"],"message":"Masakit na naman","expected":{"stage":"ASK_SYMPTOMS","parts":[],"side":null,"severity":null,"duration":null,"urgent":false}},
+    {"id":"FIL06","input_language":"filipino","language":"filipino","setup":["Namamaga ang tuhod ko 5/10 tatlong araw na","hindi ko alam"],"message":"Bumalik ang sakit","expected":{"stage":"GUIDANCE","parts":["knee"],"side":null,"severity":"moderate","duration":"days","urgent":true}},
+    {"id":"MIX01","input_language":"taglish","language":"filipino","setup":["My right knee hurts 5/10 for three days"],"message":"Masakit ulit po","expected":{"stage":"ASK_SEVERITY","parts":["knee"],"side":"right","severity":null,"duration":null,"urgent":false}},
+    {"id":"MIX02","input_language":"taglish","language":"filipino","setup":["My left wrist hurts 7/10 for two weeks"],"message":"My wrist masakit ulit, 3/10","expected":{"stage":"ASK_DURATION","parts":["wrist"],"side":null,"severity":"mild","duration":null,"urgent":false}},
+    {"id":"MIX03","input_language":"taglish","language":"filipino","setup":["My right knee hurts 5/10 for three days"],"message":"Masakit ulit ang left elbow ko, 4/10 since yesterday","expected":{"stage":"GUIDANCE","parts":["elbow"],"side":"left","severity":"moderate","duration":"acute","urgent":false}},
+    {"id":"MIX04","input_language":"taglish","language":"filipino","setup":[],"message":"The pain bumalik po","expected":{"stage":"ASK_SYMPTOMS","parts":[],"side":null,"severity":null,"duration":null,"urgent":false}},
+    {"id":"MIX05","input_language":"taglish","language":"filipino","setup":["My knee and elbow hurt"],"message":"It hurts ulit po","expected":{"stage":"ASK_SYMPTOMS","parts":[],"side":null,"severity":null,"duration":null,"urgent":false}},
+    {"id":"MIX06","input_language":"taglish","language":"filipino","setup":["My knee is swollen 5/10 for three days","not sure"],"message":"The pain is back po","expected":{"stage":"GUIDANCE","parts":["knee"],"side":null,"severity":"moderate","duration":"days","urgent":true}}
+  ]
+}

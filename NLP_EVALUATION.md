@@ -1,5 +1,16 @@
 # OrthoGuide NLP Evaluation
 
+## Recurring Pain Dialogue (2026-10-16)
+
+Fixed pre-edit challenge: 4/18 to 18/18 per engine, original inputs/expectations
+unchanged. Six English, six Filipino and six Taglish cases, with explicit output
+language. Eight later guard groups per runner are separate (26/26 dedicated each).
+All frontend checks 1,142/1,142, full backend 813/813 and build pass; release status in
+`CHATBOT_RECURRENCE_CHECKS.md`. Nine local synthetic browser turns covered healthy
+Flask and injected outage recurrence plus retained uncertainty. This is selected
+conversational behavior, not unseen, clinical, diagnostic or bilingual accuracy.
+No model training or frozen-review-packet access. Independent review is pending.
+
 ## Breathing Warning Challenge (2026-10-16)
 
 Fixed development challenge: 16/24 to 24/24 in each engine, unchanged original
