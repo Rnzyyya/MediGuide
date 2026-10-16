@@ -105,7 +105,14 @@ request future versioned content review without inheriting old approvals.
 
 ## Release And Next Task
 
-Commit and read-only deployment identity/health checks are pending. Next:
+Implementation `069e931edef496a18d23e9e6fa08137b7b9b96b6` is pushed. Initial public
+two-GET verifier accepted frontend identity but rejected the older backend; after
+a bounded wait, the next check passed both exact identities and API `status: ok`.
+This is reported identity/current health, not hosted behavior, permanent uptime,
+cryptographic attestation or clinical correctness. No hosted chatbot POST or
+clinic write. A later docs-only checkpoint may advance frontend identity while
+Render retains this runtime SHA. All commands completed and the working tree was
+clean before this docs-only checkpoint. Next:
 recurrence and changing-current-symptom conversations in English, Filipino and
 Taglish, without silently reusing old intensity/onset or clearing a warning.
 Independent clinical and translation validation remains open.

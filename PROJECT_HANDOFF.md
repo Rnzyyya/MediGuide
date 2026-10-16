@@ -25,7 +25,12 @@ the current doctor specialties.
   independent-review limits in `CHATBOT_BREATHING_CHECKS.md`. Original fixed
   challenge 16/24 to 24/24 each, 8 English / 8 Filipino / 8 Taglish; six later
   guards separate. Final frontend 1,116/1,116 and build (1,465 modules) pass.
-  Final full backend 787/787 in 305.761 seconds; release checkpoint pending.
+  Final full backend 787/787 in 305.761 seconds. Implementation
+  `069e931edef496a18d23e9e6fa08137b7b9b96b6` is pushed. First public two-GET
+  verifier accepted frontend but rejected the older backend; after a bounded
+  wait, the next check passed both exact identities and API `status: ok`. This is
+  current reported identity/health, not hosted behavior or clinical validation.
+  Docs-only checkpoint may advance frontend while Render retains this runtime SHA.
   A broad frontend denied-list
   regression was fixed using existing affirmed-text handling without changing the
   old test; superseded backend discovery was interrupted and final run restarted.
