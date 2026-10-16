@@ -27,7 +27,13 @@ the current doctor specialties.
   Hosted signed-in tab and all accounts/records/schema stayed untouched; no
   hosted chatbot POST. Model/data/artifact, anatomy and old rules unchanged.
   Frozen review packets not read/edited/unblinded. See `CHATBOT_LEG_SCOPE_CHECKS.md`
-  for cohorts, hashes, source limits and pending release checkpoint. Next:
+  for cohorts, hashes and source limits. Implementation
+  `f9de668493741232cf762b0a8d219f8b92b9a30b` is pushed. Initial public verifier
+  accepted frontend but rejected the older backend; after a bounded wait, the
+  second two-GET check passed both exact identities and API `status: ok`. This is
+  current reported identity/health, not hosted behavioral or clinical validation.
+  Docs-only checkpoint may advance frontend while backend keeps this runtime SHA.
+  Next:
   historical-only conversation UX: resolved-only reports should ask about current
   concerns rather than intensity, without suppressing new/ongoing warning facts.
   Clinical/bilingual validation still requires independent review.

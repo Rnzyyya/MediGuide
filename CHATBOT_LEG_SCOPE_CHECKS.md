@@ -110,5 +110,10 @@ historical suppression as medical clearance.
 
 ## Release
 
-Pending commit and read-only hosted identity/health verification. Local test
-success is not proof that the hosted runtime is updated or clinically correct.
+Implementation `f9de668493741232cf762b0a8d219f8b92b9a30b` is pushed. The first
+two-GET verifier accepted the frontend identity but rejected the older backend.
+After a bounded wait, the second verifier passed both exact component identities
+and API `status: ok`. No hosted chatbot POST or clinic write was made. This is
+reported release identity and current health, not hosted behavior, permanent
+uptime, cryptographic attestation or clinical correctness. A later docs-only
+checkpoint may advance the frontend SHA while Render keeps this runtime SHA.
