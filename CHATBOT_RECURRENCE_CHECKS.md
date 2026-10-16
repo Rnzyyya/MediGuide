@@ -54,8 +54,7 @@ outage transport. Dedicated runners pass 26/26 each.
 
 All frontend checks: 1,142/1,142. Production build: 1,467 modules, passed.
 Full backend discovery: 813/813 in 237.447 seconds. Expected mocked provider,
-retention and preflight error logs are not live outages. Release verification is
-recorded below when complete.
+retention and preflight error logs are not live outages.
 
 Run `npm run test:chat-recurrence` and, from `backend`,
 `venv\Scripts\python.exe -B -m unittest test_chat_recurrence`.
@@ -89,7 +88,17 @@ exact helper command lines verified and both helper PIDs stopped; parent command
 completed. User's signed-in hosted tab was untouched. No hosted chatbot POST,
 feedback, booking, clinic reply, account, provider-setting or schema write.
 
-## Next Task
+## Release And Next Task
+
+Implementation `aa764a6953cea387a0ffea9ea83733bce2801c6e` is pushed. The first
+two-public-GET verifier accepted the frontend but rejected the older backend.
+After a bounded wait, the second check passed both exact reported commit
+identities and API `status: ok`. This confirms reported identity/current health,
+not hosted chatbot behavior, permanent uptime, cryptographic attestation or
+clinical correctness. No hosted chatbot POST or clinic write. All test/helper
+commands completed and the tree was clean before this docs-only checkpoint.
+A later docs-only checkpoint may advance the frontend identity while Render
+retains this runtime SHA.
 
 Expand to compound recurrence/correction messages with additional symptoms and
 explicit negations, while keeping warning precedence and fresh episode details.

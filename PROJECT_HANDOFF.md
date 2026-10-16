@@ -14,7 +14,7 @@ the current doctor specialties.
 
 ## Confirmed progress
 
-- Current 2026-10-16 recurrence task: selected `Masakit ulit` / `It came back`
+- Latest 2026-10-16 recurrence task: selected `Masakit ulit` / `It came back`
   paths start fresh intensity/onset collection, reuse only reliable location,
   clarify ambiguous/missing/cleared location and retain pending/urgent/uncertain
   safety precedence. Explicit restart works; broad `ulit` inside a complaint no
@@ -28,8 +28,13 @@ the current doctor specialties.
   720, no mobile claim. Healthy fixture restored, history cleared, tabs closed,
   exact helpers stopped/parent command completed. Hosted tab/accounts/records/
   schemas/provider settings and frozen clinician material untouched; no hosted
-  POST/feedback/booking/reply. Release status will be recorded
-  in `CHATBOT_RECURRENCE_CHECKS.md` when complete. Next: fixed compound recurrence
+  POST/feedback/booking/reply. Implementation
+  `aa764a6953cea387a0ffea9ea83733bce2801c6e` is pushed. First public two-GET
+  verifier accepted frontend but rejected older backend; after a bounded wait,
+  second check passed both exact reported identities and API `status: ok`.
+  This is identity/current health, not hosted behavior or clinical validation.
+  Later docs-only checkpoint may advance frontend while Render retains runtime
+  SHA. See `CHATBOT_RECURRENCE_CHECKS.md`. Next: fixed compound recurrence
   and correction challenge with additional symptoms/negations. Independent
   clinical/translation review remains open.
 
