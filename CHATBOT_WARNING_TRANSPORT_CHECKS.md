@@ -102,5 +102,12 @@ clinical/bilingual validation remains open.
 
 ## Release
 
-Pending commit and read-only hosted identity/health verification. This limited
-metadata fix does not resolve the separate failed language/context check above.
+Implementation `51c5d18eea43527ec853b387b9f9b2f7c6b9ead3` is pushed. The first
+public two-GET verifier accepted frontend identity but rejected the older backend;
+after a bounded wait, the next check passed both exact identities and API
+`status: ok`. This is reported identity/current health, not hosted behavior,
+permanent uptime, cryptographic attestation or clinical correctness. No hosted
+chatbot POST or clinic write was made. A later docs-only checkpoint may advance
+frontend identity while Render retains this runtime SHA. This limited metadata
+fix does not resolve the separate failed language/context check above. All
+commands completed; the working tree was clean before this docs-only checkpoint.

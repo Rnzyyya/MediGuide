@@ -23,7 +23,12 @@ the current doctor specialties.
   baseline 16/24 frontend, 0/24 Flask/API now 24/24 each, dedicated later guards
   30/28. Final all frontend 1,086/1,086, full backend 757/757 and build pass.
   Final backend tests isolate only their local limiter; production limits intact.
-  Release verification pending; see `CHATBOT_WARNING_TRANSPORT_CHECKS.md`.
+  Implementation `51c5d18eea43527ec853b387b9f9b2f7c6b9ead3` is pushed. Initial
+  public two-GET verifier accepted frontend but rejected the older backend; after
+  a bounded wait, the next check passed both exact identities and API `status: ok`.
+  This is reported identity/current health, not hosted behavior or clinical
+  correctness. Docs-only checkpoint may advance frontend while Render retains
+  this runtime SHA. See `CHATBOT_WARNING_TRANSPORT_CHECKS.md`.
   Ten synthetic browser turns: four API requests / two healthy Flask / two
   injected 503, six local warning turns. This session is NOT all-pass: standalone
   `Hirap akong huminga` after Filipino nerve screen + `Hindi ko alam` entered a
