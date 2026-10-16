@@ -14,6 +14,31 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- Latest 2026-10-16 breathing safety task: original `Hirap akong huminga` failure
+  after nerve uncertainty now routes directly to medical safety advice; selected
+  severe Filipino forms use neutral emergency copy before older urgent routes.
+  New shared finite policy differentiates report kinds and uses existing
+  list-aware negation, then bounded denial/hypothetical scope. Existing urgent
+  or uncertain advice remains visible through unknown GUIDANCE updates; breathing
+  warnings survive language changes without an orthopedic location. This changes
+  warning routing and adds bilingual advice, NOT only metadata. Source and
+  independent-review limits in `CHATBOT_BREATHING_CHECKS.md`. Original fixed
+  challenge 16/24 to 24/24 each, 8 English / 8 Filipino / 8 Taglish; six later
+  guards separate. Final frontend 1,116/1,116 and build (1,465 modules) pass.
+  Final full backend 787/787 in 305.761 seconds; release checkpoint pending.
+  A broad frontend denied-list
+  regression was fixed using existing affirmed-text handling without changing the
+  old test; superseded backend discovery was interrupted and final run restarted.
+  Ten local browser turns: three API requests / two Flask / one injected 503,
+  seven local warnings, including original failure and denied-list boundary.
+  No additional failure observed in this finite session. Screenshots inspected
+  at 1280 x 720, no new mobile claim; fixture healthy/history cleared/tabs closed/
+  exact helpers stopped. No hosted chatbot POST or clinic write; accounts,
+  records/schema/credentials/frozen clinician packets untouched. Model/artifact,
+  training data, old rules/anatomy/leg/resolution policies unchanged. Next:
+  recurrence/changing-current-symptom challenge without old intensity/onset reuse
+  or silently clearing warnings. Independent clinical/translation review open.
+
 - Latest 2026-10-16 warning-transport contract: selected generic uncertain replies
   now have explicit urgency flags in both engines; Flask joint/raw urgent routes
   and `/api/chat` preserve urgency, client validates/maps optional boolean

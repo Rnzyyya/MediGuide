@@ -1,5 +1,18 @@
 # OrthoGuide NLP Evaluation
 
+## Breathing Warning Challenge (2026-10-16)
+
+Fixed development challenge: 16/24 to 24/24 in each engine, unchanged original
+inputs/expectations. There are 8 cases per English/Filipino/Taglish cohort with
+explicit output language; these are not unseen or clinician-labeled cases.
+Six later guard groups are separate from the denominator. Final all-frontend
+checks 1,116/1,116, full backend 787/787 and build pass; release checkpoint and source
+limits are in `CHATBOT_BREATHING_CHECKS.md`. The original standalone Filipino
+failure and unknown-update warning loss are now handled in the covered paths.
+The new policy changes safety routing and adds advice, not trained-model accuracy.
+Ten synthetic browser turns include the original failed sequence and denial-list
+boundary. Independent clinical/bilingual validation remains pending.
+
 ## Warning Transport Contract (2026-10-16)
 
 A 24-scenario software matrix improved from 16/24 frontend and 0/24 paired
@@ -13,8 +26,9 @@ backward-compatible API field and read-only release checkpoint.
 Ten-turn local browser session is NOT all-pass: standalone `Hirap akong huminga`
 after retained nerve uncertainty failed to escalate and lost visible warning
 advice in the generic scope reply. The known chest/breathing combination worked.
-This failed language/context check is the next priority, outside the passing
-metadata matrix. It prevents broad safety or Filipino accuracy claims.
+That failed language/context check was outside the passing metadata matrix and
+was addressed in the later breathing task above. Neither task establishes broad
+safety or Filipino accuracy.
 
 ## Historical-Only Dialogue (2026-10-16)
 

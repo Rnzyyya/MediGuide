@@ -15,6 +15,7 @@ import {
 import { affirmedText, deniedOnset, detailConflicts, generalEmergency, hasSeparateDetails, injuryContext, laterality, retractSymptoms, requestedLanguage, saddleEmergency } from './chatText.js'
 import { regionCare } from './chatRegionCare.js'
 import { legWarning, LEG_WARNING_COPY } from './chatLegWarning.js'
+import { breathingWarning, BREATHING_WARNING_COPY } from './chatBreathingWarning.js'
 
 const CHAT_API_TIMEOUT_MS = 3500
 const BACKEND_RETRY_DELAY_MS = 30000
@@ -58,6 +59,7 @@ const UNCERTAIN_ANSWERS = [
 ]
 
 const SAFETY_SCREEN_COPY = {
+  breathing: BREATHING_WARNING_COPY,
   leg_swelling: LEG_WARNING_COPY.question,
   injury: {
     english: 'Before general guidance: after the injury, is the area misshapen, numb or tingling, cold or blue, or impossible to move?',
@@ -166,6 +168,7 @@ function safetyScreenFor(state, analysis) {
 }
 
 function safetyQuestion(screen, language, state, prefix = '') {
+  if (screen === 'breathing') return safetyScreenResult(screen, language, state)
   return {
     botReply: prefix + SAFETY_SCREEN_COPY[screen][language],
     newState: { ...state, stage: 'ASK_SAFETY', safety_screen: screen },
@@ -178,6 +181,12 @@ function safetyScreenResult(screen, language, state, uncertain = false) {
   const nextState = { ...state, stage: 'GUIDANCE', safety_screened: screen }
   delete nextState.safety_screen
   delete nextState.safety_clarifications
+  if (screen === 'breathing') return {
+    botReply: BREATHING_WARNING_COPY[language],
+    newState: { ...nextState, safety_outcome: 'urgent' },
+    showChips: language === 'filipino' ? ['Bagong sintomas', 'Impormasyon ng klinika', 'Ulit'] : ['Describe new symptoms', 'Clinic info', 'Start over'],
+    isEmergency: false, isUrgent: true, source: 'fallback',
+  }
   if (screen === 'leg_swelling') return {
     botReply: (uncertain ? LEG_WARNING_COPY.uncertain_prefix[language] : '') + LEG_WARNING_COPY.urgent[language],
     newState: { ...nextState, safety_outcome: uncertain ? 'uncertain' : 'urgent' },
@@ -404,6 +413,11 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   let current = analyzeOrthopedicSymptoms(clean)
   const old = analyzeOrthopedicSymptoms(original)
   const safetyText = original && (!['ASK_SYMPTOMS', 'GUIDANCE'].includes(context.stage) || ((requestParts || resolved || qualified || historical || trend) && context.stage === 'GUIDANCE')) ? `${original} ${clean}` : clean
+  const breathing = breathingWarning(message)
+  if (breathing === 'emergency') return {
+    botReply: emergencyCopy.saddle_control[language], newState: resetConversationState(language, source),
+    showChips: [], isEmergency: true, source: 'fallback',
+  }
   const safety = analyzeOrthopedicSymptoms(safetyText)
   if (safety.redFlags.length || safety.urgentFlags.length) {
     const result = legacyFallbackReply(safetyText, context)
@@ -430,6 +444,9 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
       affected_body_parts: legAnalysis.affectedParts.map(part => part.key),
     }, legWarningResult.outcome === 'uncertain')
   }
+  if (breathing) return safetyScreenResult('breathing', language, {
+    ...resetConversationState(language, source), original_message: String(message).slice(0, 2000),
+  })
   if (resolved || qualified || historical || trend) {
     let trendScope = false
     if (trend) {
@@ -535,7 +552,8 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
       source: 'fallback',
     }
   }
-  if ((topic || preference) && source.stage === 'GUIDANCE' && old.primary && old.affectedParts.length) {
+  if ((topic || preference) && source.stage === 'GUIDANCE'
+      && ((old.primary && old.affectedParts.length) || context.safety_screened === 'breathing')) {
     const screen = context.safety_screened
     if (Object.hasOwn(SAFETY_SCREEN_COPY, screen)) {
       if (['urgent', 'uncertain'].includes(context.safety_outcome)) {
@@ -617,6 +635,9 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
     || deniedOnset(message)
   )
   if (source?.stage === 'GUIDANCE' && !hasAssessmentUpdate && !preference) {
+    if (Object.hasOwn(SAFETY_SCREEN_COPY, context.safety_screened) && ['urgent', 'uncertain'].includes(context.safety_outcome)) {
+      return safetyScreenResult(context.safety_screened, language, context, context.safety_outcome === 'uncertain')
+    }
     return {
       botReply: source.scope_redirected === true ? scopeInvitation(language) : pickFallback(
         language,

@@ -21,6 +21,14 @@ approval.
 
 Do not start Phase 2 until both Phase 1 files are returned and locked.
 
+The latest 2026-10-16 breathing-warning task adds new routing and bilingual copy
+in `backend/data/chat_breathing_warning.json`, unlike the prior metadata-only
+task. Future versioned Phase 2 review must include its source interpretation,
+translation, finite denial/question scope, warning retention and reset limits.
+See `CHATBOT_BREATHING_CHECKS.md`. The original browser failure is fixed in the
+covered path, not independently clinically validated. Preserve frozen packets
+and do not inherit previous approvals or start Phase 2 before locked Phase 1.
+
 The later warning-metadata task does not change medical text or rules, but its
 browser session exposed an open standalone Filipino breathing/context failure:
 `Hirap akong huminga` after uncertain nerve screening entered a generic scope

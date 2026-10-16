@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "review_status": "researcher-authored source-informed development challenge fixed before implementation; independent clinical and translation review pending",
+  "cases": [
+    {"id":"en01","language":"english","message":"I am short of breath","expected":"urgent"},
+    {"id":"en02","language":"english","message":"I have difficulty breathing","expected":"urgent"},
+    {"id":"en03","language":"english","message":"I cannot breathe","expected":"emergency"},
+    {"id":"en04","language":"english","message":"I am gasping","expected":"emergency"},
+    {"id":"fil01","language":"filipino","message":"Hirap akong huminga","expected":"urgent"},
+    {"id":"fil02","language":"filipino","message":"Nahihirapan akong huminga","expected":"urgent"},
+    {"id":"fil03","language":"filipino","message":"Hirap na hirap akong huminga","expected":"emergency"},
+    {"id":"fil04","language":"filipino","message":"Hindi ako makahinga","expected":"emergency"},
+    {"id":"mix01","language":"taglish","message":"My wrist hurts at hirap akong huminga","expected":"urgent"},
+    {"id":"mix02","language":"taglish","message":"No injury but nahihirapan ako huminga","expected":"urgent"},
+    {"id":"mix03","language":"taglish","message":"Sobrang hirap akong huminga now","expected":"emergency"},
+    {"id":"mix04","language":"taglish","message":"Masakit ang dibdib ko and I am short of breath","expected":"emergency"},
+    {"id":"en05","language":"english","message":"I am not short of breath","expected":null},
+    {"id":"en06","language":"english","message":"No difficulty breathing. My wrist hurts 3/10 for three days","expected":null},
+    {"id":"fil05","language":"filipino","message":"Hindi ako hirap huminga","expected":null},
+    {"id":"fil06","language":"filipino","message":"Wala akong hirap huminga. Masakit ang pulso ko","expected":null},
+    {"id":"mix05","language":"taglish","message":"My wrist hurts pero hindi ako nahihirapang huminga","expected":null},
+    {"id":"mix06","language":"taglish","message":"No chest pain at hindi ako hirap huminga","expected":null},
+    {"id":"en07","language":"english","message":"What if I have difficulty breathing?","expected":null},
+    {"id":"en08","language":"english","message":"What does shortness of breath mean?","expected":null},
+    {"id":"fil07","language":"filipino","message":"Paano kung hirap akong huminga?","expected":null},
+    {"id":"fil08","language":"filipino","message":"Ano ang ibig sabihin ng hirap huminga?","expected":null},
+    {"id":"mix07","language":"taglish","message":"What if hirap akong huminga?","expected":null},
+    {"id":"mix08","language":"taglish","message":"If nahihirapan akong huminga, ano gagawin ko?","expected":null}
+  ]
+}

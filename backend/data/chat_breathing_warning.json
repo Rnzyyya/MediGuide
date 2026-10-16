@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "review_status": "researcher-authored conservative routing; independent clinical and Filipino review pending",
+  "reported": "\\b(?:shortness of breath|short of breath|difficulty breathing|trouble breathing|hirap(?: ako(?:ng)?)? huminga|nahihirapan(?:g| ako(?:ng)?)? huminga)\\b",
+  "severe": "\\b(?:(?:sobrang|matinding) hirap(?: ako(?:ng)?)? huminga|hirap na hirap(?: ako(?:ng)?)? huminga)\\b",
+  "denial_prefix": "\\b(?:no|without|denies|not having|not experiencing|do not have|don't have|not|hindi(?: ako(?:ng)?)?|di(?: ako(?:ng)?)?|wala akong|walang|wala namang)\\s+",
+  "hypothetical": "\\b(?:what if|if|paano kung|kung|kapag|what does|what is|what are|ano ang ibig sabihin|ano ang sintomas)\\b",
+  "uncertain": "\\b(?:not sure|unsure|i don't know|i do not know|hindi ko alam|di ko alam|hindi sigurado|di sigurado)\\b",
+  "urgent": {
+    "english": "Breathing difficulty may have causes outside orthopedic care. Please seek urgent medical assessment today; do not wait for a routine clinic appointment. If breathing is severe, you cannot speak normally, or you have chest pain, call 911 or seek emergency care now; do not drive yourself. This is not a diagnosis.",
+    "filipino": "Ang hirap sa paghinga ay maaaring hindi orthopedic. Magpasuri nang medikal ngayong araw; huwag maghintay ng regular na clinic appointment. Kung matindi ang hirap, hindi makapagsalita nang normal, o may pananakit ng dibdib, tumawag sa 911 o humingi agad ng emergency care; huwag magmaneho. Hindi ito diagnosis."
+  }
+}

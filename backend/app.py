@@ -41,6 +41,7 @@ from chat_anatomy import anatomy_options, anatomy_question
 from chat_followup import followup_intent, followup_reply, followup_request, reference_mismatch_reply
 from chat_region_care import region_care
 from chat_leg_warning import leg_warning, POLICY as LEG_WARNING_COPY
+from chat_breathing_warning import breathing_warning, POLICY as BREATHING_WARNING_COPY
 from chat_resolution import resolution_intent, partial_resolution, resolution_reply, qualified_resolution, remaining_statement, historical_resolution, historical_reply
 from chat_trend import trend_request, current_trend_details
 from chat_display_copy import (
@@ -1013,6 +1014,7 @@ def next_step_chips(language):
 
 
 SAFETY_SCREEN_COPY = {
+    "breathing": (BREATHING_WARNING_COPY['urgent']['english'], BREATHING_WARNING_COPY['urgent']['filipino']),
     "leg_swelling": (LEG_WARNING_COPY['question']['english'], LEG_WARNING_COPY['question']['filipino']),
     "injury": (
         "Before general guidance: after the injury, is the area misshapen, numb or tingling, cold or blue, or impossible to move?",
@@ -1068,6 +1070,8 @@ def safety_screen_for(state):
 
 
 def safety_question(screen, language, state, prefix=""):
+    if screen == 'breathing':
+        return safety_screen_result(screen, language, state)
     return {
         "reply": prefix + pick(language, *SAFETY_SCREEN_COPY[screen]),
         "state": {**state, "stage": "ASK_SAFETY", "safety_screen": screen},
@@ -1083,6 +1087,12 @@ def safety_screen_result(screen, language, state, uncertain=False):
     }
     next_state.pop("safety_screen", None)
     next_state.pop("safety_clarifications", None)
+    if screen == 'breathing':
+        next_state['safety_outcome'] = 'urgent'
+        return {'reply': BREATHING_WARNING_COPY['urgent'][language], 'state': next_state,
+                'chips': pick(language, ['Describe new symptoms', 'Clinic info', 'Start over'],
+                              ['Bagong sintomas', 'Impormasyon ng klinika', 'Ulit']),
+                'is_emergency': False, 'is_urgent': True}
     if screen == 'leg_swelling':
         next_state['safety_outcome'] = 'uncertain' if uncertain else 'urgent'
         prefix = LEG_WARNING_COPY['uncertain_prefix'][language] if uncertain else ''
@@ -4817,6 +4827,10 @@ def process_message(message, state):
     combined = f"{previous} {clean}"
     retain_warning_context = (source.get("stage") not in {None, "ASK_SYMPTOMS", "GUIDANCE"}
                               or ((request_parts or resolved or qualified or historical or trend) and source.get("stage") == "GUIDANCE"))
+    breathing = breathing_warning(message)
+    if breathing == 'emergency':
+        return {'reply': CHAT_EMERGENCY_COPY['saddle_control'][language],
+                'state': reset_conversation_state(language, source), 'chips': [], 'is_emergency': True}
     warning = mediguide_nlp.check_emergency(clean)
     if not warning and retain_warning_context:
         warning = mediguide_nlp.check_emergency(combined)
@@ -4852,6 +4866,10 @@ def process_message(message, state):
             context['preferred_language'] = source['preferred_language']
         return safety_screen_result('leg_swelling', language, context, uncertain=leg_warning_result['outcome'] == 'uncertain')
 
+    if breathing:
+        return safety_screen_result('breathing', language, {
+            **reset_conversation_state(language, source), 'original_message': str(message)[:2000],
+        })
     if resolved or qualified or historical or trend:
         context, result = prepare_state("", source, mediguide_nlp, detect_severity, detect_duration)
         context["language"] = language
@@ -5027,6 +5045,8 @@ def process_message(message, state):
     if source.get("stage") == "GUIDANCE" and not has_assessment_update and not preference:
         context, _ = prepare_state("", source, mediguide_nlp, detect_severity, detect_duration)
         context["language"] = language
+        if context.get('safety_screened') in SAFETY_SCREEN_COPY and context.get('safety_outcome') in {'urgent', 'uncertain'}:
+            return safety_screen_result(context['safety_screened'], language, context, uncertain=context['safety_outcome'] == 'uncertain')
         return {
             "reply": scope_invitation(language) if source.get("scope_redirected") is True else pick(
                 language,

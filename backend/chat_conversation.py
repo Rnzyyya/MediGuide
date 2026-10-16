@@ -42,7 +42,7 @@ def prepare_state(message, state, nlp, severity_detector, duration_detector):
         value = source.get(field)
         if type(value) is int and 0 <= value <= 1:
             state[field] = value
-    safety_screens = {"injury", "spine", "nerve", "joint_infection", "leg_swelling"}
+    safety_screens = {"injury", "spine", "nerve", "joint_infection", "leg_swelling", "breathing"}
     for field in ("safety_screen", "safety_screened"):
         if source.get(field) in safety_screens:
             state[field] = source[field]

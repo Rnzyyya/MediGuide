@@ -1,5 +1,9 @@
 # Warning Response And Transport Contract
 
+Later checkpoint: `CHATBOT_BREATHING_CHECKS.md` addresses the standalone breathing
+and unknown-update failure recorded here. Keep this earlier failed observation
+and its limited metadata release distinct from the later safety-routing change.
+
 Date: 2026-10-16. Software-contract development evidence, not clinical accuracy,
 translation validation or proof that every warning phrase is recognized.
 
