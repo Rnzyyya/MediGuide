@@ -1,5 +1,17 @@
 # OrthoGuide NLP Evaluation
 
+## Historical-Only Dialogue (2026-10-16)
+
+Fixed researcher-authored challenge: 11/24 to 24/24 per engine, with unchanged
+messages/expectations. Historical-only 0/12 to 12/12; controls 11/12 to 12/12.
+There are 8 cases each in English, Filipino and Taglish, with explicit reply
+language. Six later guard groups are separate; dedicated runners pass 30/30.
+All frontend tests pass 1,056/1,056, full backend 729/729 and build passes. Release status,
+hashes and eight synthetic browser turns are in `CHATBOT_HISTORICAL_CHECKS.md`.
+This tests bounded dialogue behavior, not clinical resolution, automatic language
+detection or independent bilingual accuracy. Existing safety precedence remains;
+generic uncertain-screen transport flags need a separate audit next.
+
 ## Leg Scope Challenge (2026-10-16)
 
 Both engines improved from 8/24 to 24/24 on a fixed researcher-authored challenge
@@ -10,8 +22,8 @@ groups are separate from the unique-case denominator. Final selected frontend
 checks 784/784, full backend 699/699 and build pass. Local browser checks include
 one real Flask response and one injected HTTP-503; warning bypasses are local.
 See `CHATBOT_LEG_SCOPE_CHECKS.md` for limits, source and hashes. This is not unseen,
-clinical, diagnostic or independent bilingual accuracy. Historical-only reports
-still prompt for intensity in the full conversation; that UX issue is next.
+clinical, diagnostic or independent bilingual accuracy. The historical-only UX
+issue observed then is addressed by the later bounded dialogue task above.
 
 ## Leg Warning Routing (2026-10-15)
 

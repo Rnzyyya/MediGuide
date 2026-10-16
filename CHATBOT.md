@@ -4,6 +4,16 @@ OrthoGuide provides non-diagnostic orthopedic guidance in English and Filipino.
 It combines a Flask NLP service with a browser fallback; it is not a Rasa or
 generative-LLM chatbot. Clinical validation remains pending.
 
+The 2026-10-16 historical-only dialogue task now asks about current symptoms for
+matched explicitly resolved remote reports, instead of collecting old intensity.
+Current remainders start fresh; pending/retained warnings still take precedence.
+The fixed 24-case development challenge improved from 11/24 to 24/24 in both
+engines; six later guard groups are separate. Dedicated runners pass 30/30 each,
+all frontend tests 1,056/1,056, full backend 729/729 and build pass. Release checkpoints and
+finite grammar/browser limits are in `CHATBOT_HISTORICAL_CHECKS.md`. This is not
+medical clearance or independent clinical/bilingual accuracy. Next: consistent
+transport flags for generic uncertain safety-screen responses, then recurrence.
+
 The 2026-10-16 leg-scope challenge now distinguishes selected uncertain,
 remote-resolved and two-body shared swelling reports in both engines. Uncertainty
 stays visible and precautionary; emergency precedence is retained. The unchanged
@@ -11,9 +21,9 @@ stays visible and precautionary; emergency precedence is retained. The unchanged
 four separate later guard groups. Final selected frontend checks 784/784,
 full backend 699/699 and build pass. See `CHATBOT_LEG_SCOPE_CHECKS.md` for sources,
 cohorts, fingerprints, browser evidence and finite scope. These are not clinical
-or independent bilingual accuracy. Next: historical-only conversation handling;
-resolved reports currently still prompt for pain intensity after avoiding a new
-warning. Preserve frozen review packets and all accounts/records.
+or independent bilingual accuracy. The historical-only issue observed then is
+addressed by the later bounded dialogue task above, not every temporal phrase.
+Preserve frozen review packets and all accounts/records.
 
 The later 2026-10-15 leg-warning audit adds conservative early escalation for
 recognized leg swelling or painful skin-colour changes, with emergency escalation

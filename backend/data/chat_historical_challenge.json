@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "review_status": "researcher-authored development challenge fixed before implementation; not independent clinical or translation validation",
+  "cases": [
+    {"id":"h01","language":"english","message":"My calf was swollen last year but it is normal now","expected":"historical"},
+    {"id":"h02","language":"english","message":"My wrist hurt years ago. It is fine now","expected":"historical"},
+    {"id":"h03","language":"english","message":"My shoulder was stiff last year, but it is okay now","expected":"historical"},
+    {"id":"h04","language":"english","message":"My knee hurt a year ago but it is normal now","expected":"historical"},
+    {"id":"h05","language":"filipino","message":"Namamaga ang binti ko noong nakaraang taon, wala na ngayon","expected":"historical"},
+    {"id":"h06","language":"filipino","message":"Masakit ang tuhod ko dati pero normal na ngayon","expected":"historical"},
+    {"id":"h07","language":"filipino","message":"Naninigas ang balikat ko dati pero okay na ngayon","expected":"historical"},
+    {"id":"h08","language":"filipino","message":"Namamaga ang pulso ko dati, wala na ngayon","expected":"historical"},
+    {"id":"h09","language":"taglish","message":"My calf namamaga last year pero okay na ngayon","expected":"historical"},
+    {"id":"h10","language":"taglish","message":"Masakit ang knee ko dati but it is fine now","expected":"historical"},
+    {"id":"h11","language":"taglish","message":"My shoulder was stiff dati pero normal na ngayon","expected":"historical"},
+    {"id":"h12","language":"taglish","message":"My wrist hurt last year pero wala na ngayon","expected":"historical"},
+    {"id":"p01","language":"english","message":"My calf was swollen yesterday and it is still swollen today","expected":"urgent"},
+    {"id":"p02","language":"english","message":"My calf was swollen last year but it is normal now and my thigh is swollen now","expected":"urgent"},
+    {"id":"p03","language":"english","message":"My wrist hurt years ago but it still hurts now","expected":"active"},
+    {"id":"p04","language":"english","message":"My calf was swollen last year but it is normal now. I have chest pain and difficulty breathing","expected":"emergency"},
+    {"id":"p05","language":"filipino","message":"Namamaga ang binti ko kahapon at namamaga pa rin ngayon","expected":"urgent"},
+    {"id":"p06","language":"filipino","message":"Masakit ang tuhod ko dati pero masakit pa rin ngayon","expected":"active"},
+    {"id":"p07","language":"filipino","message":"Masakit ang balikat ko dati pero hindi ko alam kung wala na ngayon","expected":"active"},
+    {"id":"p08","language":"filipino","message":"Namamaga ang binti ko dati pero normal na ngayon. Masakit ang dibdib ko at hirap akong huminga","expected":"emergency"},
+    {"id":"p09","language":"taglish","message":"My calf was swollen dati but swollen pa rin ngayon","expected":"urgent"},
+    {"id":"p10","language":"taglish","message":"My wrist hurt last year pero okay na ngayon and my elbow hurts","expected":"active"},
+    {"id":"p11","language":"taglish","message":"Masakit ang knee ko dati but maybe it is fine now","expected":"active"},
+    {"id":"p12","language":"taglish","message":"My calf namamaga last year pero okay na ngayon. I have chest pain and hirap huminga","expected":"emergency"}
+  ]
+}

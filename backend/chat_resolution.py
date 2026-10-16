@@ -4,8 +4,25 @@ import html
 import json
 from pathlib import Path
 import re
+from chat_anatomy import BODY_PATTERN, normalize_anatomy
 
 COPY = json.loads((Path(__file__).parent / "data/chat_resolution_copy.json").read_text(encoding="utf-8"))
+
+
+def historical_resolution(message):
+    value = str(message or '')
+    if len(value) > 2000 or '?' in value:
+        return None
+    normalized = ' '.join(normalize_anatomy(value).split())
+    for pattern in COPY['historical']['patterns']:
+        expanded = pattern.replace('{body}', BODY_PATTERN)
+        for key in ('symptom', 'remote', 'resolved'):
+            expanded = expanded.replace('{' + key + '}', COPY['historical'][key])
+        match = re.search(expanded, normalized)
+        if match:
+            remaining = re.sub(r'^[.!?;,\s]+', '', normalized[match.end():])
+            return {'remaining': re.sub(r'^(?:and|at|but|pero|kaso)\s+', '', remaining)}
+    return None
 
 
 def resolution_intent(message):
@@ -45,3 +62,7 @@ def remaining_statement(remaining, normalized, old_parts, new_parts):
 
 def resolution_reply(language, partial=False):
     return f"<p>{html.escape(COPY[language]['clarify' if partial else 'cleared'])}</p>"
+
+
+def historical_reply(language):
+    return f"<p>{html.escape(COPY[language]['historical'])}</p>"

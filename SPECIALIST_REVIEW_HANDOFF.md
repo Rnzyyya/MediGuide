@@ -21,6 +21,13 @@ approval.
 
 Do not start Phase 2 until both Phase 1 files are returned and locked.
 
+The later 2026-10-16 historical-only dialogue task adds a non-clearance
+acknowledgment/current-concern question for finite explicit remote/resolved
+reports, and fresh collection of a current remainder. Future versioned Phase 2
+review must cover the selection, translation, retained safety precautions and
+limits in `CHATBOT_HISTORICAL_CHECKS.md`. Its 24/24 development result is not
+independent accuracy. Do not alter frozen packets or inherit earlier approvals.
+
 The 2026-10-16 leg-scope update adds finite uncertain/remote-resolved/shared-body
 handling and visible uncertainty while retaining urgent precautions. Its 24/24
 development result is not independent clinical or translation validation. Future

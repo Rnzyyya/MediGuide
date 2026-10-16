@@ -41,7 +41,7 @@ from chat_anatomy import anatomy_options, anatomy_question
 from chat_followup import followup_intent, followup_reply, followup_request, reference_mismatch_reply
 from chat_region_care import region_care
 from chat_leg_warning import leg_warning, POLICY as LEG_WARNING_COPY
-from chat_resolution import resolution_intent, partial_resolution, resolution_reply, qualified_resolution, remaining_statement
+from chat_resolution import resolution_intent, partial_resolution, resolution_reply, qualified_resolution, remaining_statement, historical_resolution, historical_reply
 from chat_trend import trend_request, current_trend_details
 from chat_display_copy import (
     FILIPINO_BODY_PART_LABELS, FILIPINO_CONCERN_HEADING,
@@ -4805,6 +4805,7 @@ def process_message(message, state):
     request_parts = followup_request(message)
     resolved = resolution_intent(request_parts["facts"] if request_parts and request_parts["facts"] else message) if len(message) <= 2000 else None
     qualified = qualified_resolution(message)
+    historical = historical_resolution(message)
     trend = trend_request(request_parts["facts"] if request_parts and request_parts["facts"] else message) if len(message) <= 2000 else None
     if request_parts and not request_parts["facts"]:
         topic = request_parts["topic"]
@@ -4813,7 +4814,7 @@ def process_message(message, state):
     previous = previous[:2000] if isinstance(previous, str) else ""
     combined = f"{previous} {clean}"
     retain_warning_context = (source.get("stage") not in {None, "ASK_SYMPTOMS", "GUIDANCE"}
-                              or ((request_parts or resolved or qualified or trend) and source.get("stage") == "GUIDANCE"))
+                              or ((request_parts or resolved or qualified or historical or trend) and source.get("stage") == "GUIDANCE"))
     warning = mediguide_nlp.check_emergency(clean)
     if not warning and retain_warning_context:
         warning = mediguide_nlp.check_emergency(combined)
@@ -4848,7 +4849,7 @@ def process_message(message, state):
             context['preferred_language'] = source['preferred_language']
         return safety_screen_result('leg_swelling', language, context, uncertain=leg_warning_result['outcome'] == 'uncertain')
 
-    if resolved or qualified or trend:
+    if resolved or qualified or historical or trend:
         context, result = prepare_state("", source, mediguide_nlp, detect_severity, detect_duration)
         context["language"] = language
         trend_scope = False
@@ -4874,6 +4875,11 @@ def process_message(message, state):
             if trend_scope:
                 context = current_trend_details(context, trend["score"], detect_severity)
             return safety_question(needed_screen, language, context)
+        if historical:
+            if historical['remaining']:
+                return process_message(historical['remaining'], reset_conversation_state(language, source))
+            return {'reply': historical_reply(language), 'state': reset_conversation_state(language, source),
+                    'chips': pick(language, ['Describe new symptoms', 'Clinic info'], ['Bagong sintomas', 'Impormasyon ng klinika'])}
         if trend:
             if not trend_scope:
                 return {"reply": reference_mismatch_reply(language),

@@ -1,4 +1,19 @@
 import copy from '../../backend/data/chat_resolution_copy.json' with { type: 'json' }
+import { ANATOMY_PATTERN, normalizeAnatomy } from './chatAnatomy.js'
+
+export function historicalResolution(message) {
+  const value = String(message || '')
+  if (value.length > 2000 || value.includes('?')) return null
+  const normalized = normalizeAnatomy(value).trim().replace(/\s+/g, ' ')
+  for (const pattern of copy.historical.patterns) {
+    const expanded = pattern.replaceAll('{body}', ANATOMY_PATTERN)
+      .replaceAll('{symptom}', copy.historical.symptom).replaceAll('{remote}', copy.historical.remote)
+      .replaceAll('{resolved}', copy.historical.resolved)
+    const match = new RegExp(expanded).exec(normalized)
+    if (match) return { remaining: normalized.slice(match[0].length).replace(/^[.!?;,\s]+/, '').replace(/^(?:and|at|but|pero|kaso)\s+/, '') }
+  }
+  return null
+}
 
 export function resolutionIntent(message) {
   const value = String(message || '')
@@ -28,8 +43,10 @@ export function remainingStatement(remaining, normalized, oldParts, newParts) {
   return remaining
 }
 
-export function resolutionReply(language, partial = false) {
-  const value = copy[language][partial ? 'clarify' : 'cleared']
+function renderReply(value) {
   const escaped = value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]))
   return `<p>${escaped}</p>`
 }
+
+export const resolutionReply = (language, partial = false) => renderReply(copy[language][partial ? 'clarify' : 'cleared'])
+export const historicalReply = language => renderReply(copy[language].historical)

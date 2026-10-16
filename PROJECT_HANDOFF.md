@@ -14,6 +14,28 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- Latest 2026-10-16 historical-only dialogue: a bounded shared grammar now
+  acknowledges explicit remote/resolved reports and asks about current symptoms,
+  without old intensity questions or medical clearance. Current remainders start
+  fresh; existing warnings/pending screens retain precedence. Fixed development
+  baseline 11/24 in each engine is now 24/24 without weakened expectations;
+  six later guard groups are separate. Dedicated frontend/backend runners 30/30,
+  frontend with prior leg checks 70/70, all frontend tests 1,056/1,056 and build
+  pass. First sandboxed all-frontend run hit local-network EACCES; permitted rerun
+  passed without app changes. Final full backend 729/729 in 467.971 seconds;
+  expected mocked failure logs are not live outages. Release verification pending.
+  Eight local browser turns: five API requests / four healthy Flask / one injected
+  503, three immediate local warnings; measured 1280 x 720, no new mobile claim.
+  Screenshots visually inspected; fixture healthy/history cleared, temporary tabs
+  closed and exact helper PIDs stopped. Hosted signed-in tab/accounts/records
+  untouched; no hosted chatbot POST or clinical write. Model/data/artifact,
+  old rules/anatomy/leg-warning policy and frozen review packets unchanged.
+  See `CHATBOT_HISTORICAL_CHECKS.md`. Next: generic uncertain-screen transport
+  metadata audit. Its existing same-day advice lacks `isUrgent`/`is_urgent` unlike
+  leg warnings; test consistent paired flags and immediate local handling, not
+  new clinical thresholds. Then recurrence/current-symptom dialogue. Independent
+  clinical and language review remains pending.
+
 - Current 2026-10-16 leg-scope task: paired warning parsers now retain selected
   uncertainty, distinguish remote explicitly resolved reports, and recognize
   explicit shared swelling in two named body parts. Existing emergency rules run

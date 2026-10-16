@@ -3,7 +3,7 @@ import emergencyCopy from '../../backend/data/chat_emergency_copy.json' with { t
 import { anatomyOptions, anatomyQuestion } from './chatAnatomy.js'
 import { FILIPINO_CONCERN_HEADING, localizedConcernLabel } from './chatDisplayCopy.js'
 import { followupIntent, followupReply, followupRequest, referenceMismatchReply } from './chatFollowup.js'
-import { resolutionIntent, partialResolution, resolutionReply, qualifiedResolution, remainingStatement } from './chatResolution.js'
+import { resolutionIntent, partialResolution, resolutionReply, qualifiedResolution, remainingStatement, historicalResolution, historicalReply } from './chatResolution.js'
 import { trendRequest, currentTrendDetails } from './chatTrend.js'
 import {
   analyzeOrthopedicSymptoms,
@@ -363,6 +363,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   const requestParts = followupRequest(message)
   const resolved = String(message).length <= 2000 ? resolutionIntent(requestParts?.facts || message) : null
   const qualified = qualifiedResolution(message)
+  const historical = historicalResolution(message)
   const trend = String(message).length <= 2000 ? trendRequest(requestParts?.facts || message) : null
   if (requestParts && !requestParts.facts) topic = requestParts.topic
   let mixedTopic = null
@@ -401,7 +402,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   }
   let current = analyzeOrthopedicSymptoms(clean)
   const old = analyzeOrthopedicSymptoms(original)
-  const safetyText = original && (!['ASK_SYMPTOMS', 'GUIDANCE'].includes(context.stage) || ((requestParts || resolved || qualified || trend) && context.stage === 'GUIDANCE')) ? `${original} ${clean}` : clean
+  const safetyText = original && (!['ASK_SYMPTOMS', 'GUIDANCE'].includes(context.stage) || ((requestParts || resolved || qualified || historical || trend) && context.stage === 'GUIDANCE')) ? `${original} ${clean}` : clean
   const safety = analyzeOrthopedicSymptoms(safetyText)
   if (safety.redFlags.length || safety.urgentFlags.length) {
     const result = legacyFallbackReply(safetyText, context)
@@ -428,7 +429,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
       affected_body_parts: legAnalysis.affectedParts.map(part => part.key),
     }, legWarningResult.outcome === 'uncertain')
   }
-  if (resolved || qualified || trend) {
+  if (resolved || qualified || historical || trend) {
     let trendScope = false
     if (trend) {
       const parts = old.affectedParts.map((part) => part.key)
@@ -454,6 +455,12 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
     if (neededScreen) {
       if (trendScope) context = currentTrendDetails(context, trend.score, classifySeverity)
       return safetyQuestion(neededScreen, language, context)
+    }
+    if (historical) {
+      if (historical.remaining) return fallbackOrthopedicReply(historical.remaining, resetConversationState(language, source))
+      return { botReply: historicalReply(language), newState: resetConversationState(language, source),
+        showChips: language === 'filipino' ? ['Bagong sintomas', 'Impormasyon ng klinika'] : ['Describe new symptoms', 'Clinic info'],
+        source: 'fallback' }
     }
     if (trend) {
       if (!trendScope) return {

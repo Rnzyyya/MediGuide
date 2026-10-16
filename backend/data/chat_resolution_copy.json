@@ -3,16 +3,27 @@
   "review_status": "researcher-authored conversational acknowledgment; independent language and clinical review pending",
   "qualified_pattern": "^(.+?)[,;]?\\s+(?:but|pero|kaso)\\s+(.+)$",
   "implicit_remaining": "^(?:it\\b|(?:is )?still\\b|(?:swelling|swollen|stiff|stiffness|numb|numbness|tingling)\\b)",
+  "historical": {
+    "symptom": "hurt|was painful|was stiff|was swollen|were swollen|namamaga|masakit|naninigas",
+    "remote": "last year|years? ago|a year ago|noong nakaraang taon|nakaraang taon|dati",
+    "resolved": "it is (?:normal|fine|okay) now|(?:normal|okay) na ngayon|wala na ngayon",
+    "patterns": [
+      "^(?:my |the )?(?:{body}) (?:{symptom}) (?:{remote})\\s*(?:[,;.]\\s*)?(?:(?:but|pero|kaso)\\s+)?(?:{resolved})(?=$|[.!?;,]|\\s+(?:and|at|but|pero|kaso)\\b)",
+      "^(?:{symptom}) ang (?:{body}) ko (?:{remote})\\s*(?:[,;.]\\s*)?(?:(?:but|pero|kaso)\\s+)?(?:{resolved})(?=$|[.!?;,]|\\s+(?:and|at|but|pero|kaso)\\b)"
+    ]
+  },
   "patterns": {
     "pain": "^(?:(?:the |my )?pain (?:is gone|is no longer present|has stopped|has gone)|it (?:does not|doesn't) hurt anymore|wala na(?:ng)?(?: po)?(?: ang)? (?:sakit|pain)(?: ko)?|hindi na(?: po)? masakit)(?: (?:now|ngayon))?(?: po)?[.!?]*$",
     "all": "^(?:all (?:my )?symptoms (?:are gone|have stopped)|wala na(?: po)?(?: ang)? lahat ng sintomas(?: ko)?)(?: (?:now|ngayon))?(?: po)?[.!?]*$"
   },
   "other_symptoms": "\\b(?:swelling|swollen|stiff|stiffness|numb|numbness|tingling|weak|weakness|cramp|spasm|bruise|bruising|injury|injured|sprain|strain|twist|fall|fell|fracture|broken|deformity|fever|red|hot|rash|bleeding)\\b",
   "english": {
+    "historical": "You described a past symptom that you say has resolved. I will not use those old details as a current assessment. What symptoms, if any, do you have now? This is not medical clearance or permission to resume activity.",
     "cleared": "You reported that the symptoms have stopped. I have cleared the old assessment so its symptom details are not reused. Describe any symptoms you have now. This is not medical clearance or permission to resume activity.",
     "clarify": "That update does not confirm the status of all previously described symptoms. I will not reuse the old assessment. Please describe your current symptoms, one body part at a time, including intensity and when they started. This is not medical clearance."
   },
   "filipino": {
+    "historical": "Iniulat mong wala na ngayon ang nakaraang sintomas. Hindi ko gagamitin ang lumang detalye bilang kasalukuyang assessment. Ano ang kasalukuyang sintomas mo, kung mayroon? Hindi ito medical clearance o pahintulot na bumalik sa aktibidad.",
     "cleared": "Iniulat mong wala na ang sintomas. Inalis ko ang naunang assessment para hindi na magamit ang lumang detalye. Ilarawan ang anumang sintomas na nararanasan mo ngayon. Hindi ito medical clearance o pahintulot na bumalik sa aktibidad.",
     "clarify": "Hindi nito kinukumpirma ang kalagayan ng lahat ng naunang sintomas. Hindi ko na gagamitin ang naunang assessment. Ilarawan ang kasalukuyang sintomas sa isang bahagi ng katawan, kasama ang tindi at kailan nagsimula. Hindi ito medical clearance."
   }
