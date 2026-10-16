@@ -1,5 +1,21 @@
 # OrthoGuide NLP Evaluation
 
+## Warning Transport Contract (2026-10-16)
+
+A 24-scenario software matrix improved from 16/24 frontend and 0/24 paired
+Flask/API contracts to 24/24 each. Scenarios reuse complaint/answer paths in English
+and Filipino; they are not unique clinical cases or a diagnostic accuracy score.
+Pre-fix content/state fingerprints remain unchanged. Later guard groups bring
+dedicated totals to 30/28; all frontend 1,086/1,086, full backend 757/757 and build
+pass. `CHATBOT_WARNING_TRANSPORT_CHECKS.md` records the response flags, optional
+backward-compatible API field and read-only release checkpoint.
+
+Ten-turn local browser session is NOT all-pass: standalone `Hirap akong huminga`
+after retained nerve uncertainty failed to escalate and lost visible warning
+advice in the generic scope reply. The known chest/breathing combination worked.
+This failed language/context check is the next priority, outside the passing
+metadata matrix. It prevents broad safety or Filipino accuracy claims.
+
 ## Historical-Only Dialogue (2026-10-16)
 
 Fixed researcher-authored challenge: 11/24 to 24/24 per engine, with unchanged

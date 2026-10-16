@@ -21,6 +21,13 @@ approval.
 
 Do not start Phase 2 until both Phase 1 files are returned and locked.
 
+The later warning-metadata task does not change medical text or rules, but its
+browser session exposed an open standalone Filipino breathing/context failure:
+`Hirap akong huminga` after uncertain nerve screening entered a generic scope
+reply, not emergency escalation. The known chest/breathing combination worked.
+See `CHATBOT_WARNING_TRANSPORT_CHECKS.md`; resolve and independently review this
+before broad clinical/language claims. Keep frozen packets and Phase 1 separation.
+
 The later 2026-10-16 historical-only dialogue task adds a non-clearance
 acknowledgment/current-concern question for finite explicit remote/resolved
 reports, and fresh collection of a current remainder. Future versioned Phase 2

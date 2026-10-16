@@ -4,6 +4,18 @@ OrthoGuide provides non-diagnostic orthopedic guidance in English and Filipino.
 It combines a Flask NLP service with a browser fallback; it is not a Rasa or
 generative-LLM chatbot. Clinical validation remains pending.
 
+The later 2026-10-16 warning-transport task preserves urgency metadata through
+both engines/API/client, including selected uncertain screens. Such replies now
+use the existing immediate local path. Selected content/state fingerprints remain
+unchanged. Dedicated checks pass 30 frontend / 28 backend, all frontend 1,086/1,086,
+full backend 757/757 and build pass. See `CHATBOT_WARNING_TRANSPORT_CHECKS.md`.
+Important failed browser check remains: standalone `Hirap akong huminga` after an
+uncertain nerve screen entered the scope reply instead of emergency escalation
+and did not retain visible warning advice. The chest/breathing combination did
+escalate. Next: this standalone Filipino breathing and retained-warning context
+audit, before recurrence. Do not call the browser session all-pass or infer
+clinical/bilingual accuracy from passing software checks.
+
 The 2026-10-16 historical-only dialogue task now asks about current symptoms for
 matched explicitly resolved remote reports, instead of collecting old intensity.
 Current remainders start fresh; pending/retained warnings still take precedence.

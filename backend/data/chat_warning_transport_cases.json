@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "purpose": "Fixed software response/transport contract cases, not clinical ground truth or an accuracy benchmark",
+  "cases": [
+    {"id":"en-injury-unsure","language":"english","message":"I twisted my ankle 5/10 for three days","answer":"I'm not sure","expected":"uncertain"},
+    {"id":"en-spine-unsure","language":"english","message":"My back hurts 5/10 for three days","answer":"I'm not sure","expected":"uncertain"},
+    {"id":"en-nerve-unsure","language":"english","message":"My hand is numb 5/10 for three days","answer":"I'm not sure","expected":"uncertain"},
+    {"id":"en-joint-unsure","language":"english","message":"My knee is swollen 5/10 for three days","answer":"I'm not sure","expected":"uncertain"},
+    {"id":"fil-injury-unsure","language":"filipino","message":"Napilay ang bukong-bukong ko 5/10 ilang araw na","answer":"Hindi ko alam","expected":"uncertain"},
+    {"id":"fil-spine-unsure","language":"filipino","message":"Masakit ang likod ko 5/10 ilang araw na","answer":"Hindi ko alam","expected":"uncertain"},
+    {"id":"fil-nerve-unsure","language":"filipino","message":"Namamanhid ang kamay ko 5/10 ilang araw na","answer":"Hindi ko alam","expected":"uncertain"},
+    {"id":"fil-joint-unsure","language":"filipino","message":"Namamaga ang tuhod ko 5/10 ilang araw na","answer":"Hindi ko alam","expected":"uncertain"},
+    {"id":"en-injury-yes","language":"english","message":"I twisted my ankle 5/10 for three days","answer":"Yes","expected":"emergency"},
+    {"id":"en-spine-yes","language":"english","message":"My back hurts 5/10 for three days","answer":"Yes","expected":"emergency"},
+    {"id":"en-nerve-yes","language":"english","message":"My hand is numb 5/10 for three days","answer":"Yes","expected":"emergency"},
+    {"id":"en-joint-yes","language":"english","message":"My knee is swollen 5/10 for three days","answer":"Yes","expected":"urgent"},
+    {"id":"fil-injury-yes","language":"filipino","message":"Napilay ang bukong-bukong ko 5/10 ilang araw na","answer":"Oo","expected":"emergency"},
+    {"id":"fil-spine-yes","language":"filipino","message":"Masakit ang likod ko 5/10 ilang araw na","answer":"Oo","expected":"emergency"},
+    {"id":"fil-nerve-yes","language":"filipino","message":"Namamanhid ang kamay ko 5/10 ilang araw na","answer":"Oo","expected":"emergency"},
+    {"id":"fil-joint-yes","language":"filipino","message":"Namamaga ang tuhod ko 5/10 ilang araw na","answer":"Oo","expected":"urgent"},
+    {"id":"en-leg-unsure","language":"english","message":"My calf might be swollen","answer":null,"expected":"uncertain"},
+    {"id":"fil-leg-unsure","language":"filipino","message":"Hindi ko alam kung namamaga ang binti ko","answer":null,"expected":"uncertain"},
+    {"id":"en-leg-swollen","language":"english","message":"My calf is swollen","answer":null,"expected":"urgent"},
+    {"id":"fil-leg-swollen","language":"filipino","message":"Namamaga ang binti ko","answer":null,"expected":"urgent"},
+    {"id":"en-raw-urgent","language":"english","message":"My ankle is red and swollen and I have chills","answer":null,"expected":"urgent"},
+    {"id":"fil-raw-urgent","language":"filipino","message":"Ang tuhod ko ay namamaga at may lagnat ako","answer":null,"expected":"urgent"},
+    {"id":"en-raw-emergency","language":"english","message":"My chest hurts and I cannot breathe","answer":null,"expected":"emergency"},
+    {"id":"fil-raw-emergency","language":"filipino","message":"Masakit ang dibdib ko at hirap akong huminga","answer":null,"expected":"emergency"}
+  ]
+}

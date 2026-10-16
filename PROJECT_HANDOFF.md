@@ -14,6 +14,30 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- Latest 2026-10-16 warning-transport contract: selected generic uncertain replies
+  now have explicit urgency flags in both engines; Flask joint/raw urgent routes
+  and `/api/chat` preserve urgency, client validates/maps optional boolean
+  `is_urgent`. Existing local pre-request path now bypasses fetch/timers for those
+  selected warnings. Medical copy/rules/state/model data and thresholds unchanged;
+  pre-fix selected content/state fingerprints still match. Fixed 24-scenario
+  baseline 16/24 frontend, 0/24 Flask/API now 24/24 each, dedicated later guards
+  30/28. Final all frontend 1,086/1,086, full backend 757/757 and build pass.
+  Final backend tests isolate only their local limiter; production limits intact.
+  Release verification pending; see `CHATBOT_WARNING_TRANSPORT_CHECKS.md`.
+  Ten synthetic browser turns: four API requests / two healthy Flask / two
+  injected 503, six local warning turns. This session is NOT all-pass: standalone
+  `Hirap akong huminga` after Filipino nerve screen + `Hindi ko alam` entered a
+  generic scope reply and attempted API rather than emergency escalation. State
+  retained uncertainty but visible warning/flags were lost. Known chest/breathing
+  combination escalated. Direct fallback reproduction confirmed the failure.
+  NEXT PRIORITY before recurrence: paired standalone Filipino breathing matching
+  and retained-warning context audit, with denials/hypotheticals and explicit
+  failing cases. Do not hide this gap with passing metadata totals or claim
+  broad bilingual/clinical accuracy. Screenshots inspected at 1280 x 720; no new
+  mobile claim. Fixture healthy/history cleared/tabs closed/verified helpers
+  stopped. Hosted tab, accounts, records, schema and frozen review packets
+  untouched; no hosted chatbot POST or clinical writes. Independent review open.
+
 - Latest 2026-10-16 historical-only dialogue: a bounded shared grammar now
   acknowledges explicit remote/resolved reports and asks about current symptoms,
   without old intensity questions or medical clearance. Current remainders start

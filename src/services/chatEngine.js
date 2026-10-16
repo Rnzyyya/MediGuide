@@ -194,6 +194,7 @@ function safetyScreenResult(screen, language, state, uncertain = false) {
     showChips: language === 'filipino'
       ? ['Magpa-appointment', 'Bagong sintomas', 'Impormasyon ng klinika', 'Ulit']
       : ['Book appointment', 'Describe new symptoms', 'Clinic info', 'Start over'],
+    isEmergency: false, isUrgent: true,
     source: 'fallback',
   }
   if (screen === 'joint_infection') return {
@@ -906,6 +907,7 @@ function usableChatResponse(data) {
     && ['ASK_SYMPTOMS', 'ASK_SEVERITY', 'ASK_DURATION', 'ASK_SAFETY', 'GUIDANCE'].includes(state.stage)
     && ['english', 'filipino'].includes(state.language)
     && typeof data.is_emergency === 'boolean'
+    && (data.is_urgent === undefined || typeof data.is_urgent === 'boolean')
     && (data.chips === undefined || (Array.isArray(data.chips) && data.chips.every((chip) => typeof chip === 'string')))
     && (data.navigate_to == null || ['/appointments', '/map'].includes(data.navigate_to))
 }
@@ -950,6 +952,7 @@ export async function sendMessageToAPI(message, conversationState = null, { sign
       error: false,
       source: 'flask',
       isEmergency: Boolean(data.is_emergency),
+      isUrgent: data.is_urgent === true,
     }
   } catch {
     // Leaving/resetting a conversation is not evidence that the API is unavailable.

@@ -1100,6 +1100,7 @@ def safety_screen_result(screen, language, state, uncertain=False):
             ),
             "state": next_state,
             "chips": next_step_chips(language),
+            "is_emergency": False, "is_urgent": True,
         }
     if screen == "joint_infection":
         next_state["safety_outcome"] = "urgent"
@@ -1111,6 +1112,7 @@ def safety_screen_result(screen, language, state, uncertain=False):
             ),
             "state": next_state,
             "chips": next_step_chips(language),
+            "is_emergency": False, "is_urgent": True,
         }
     return {
         "reply": pick(
@@ -4836,6 +4838,7 @@ def process_message(message, state):
             }
         response = _process_message_legacy(combined, {**source, "language": language}, safety_only=True)
         response["is_emergency"] = warning in {"EMERGENCY", "MENTAL_HEALTH_CRISIS"}
+        response["is_urgent"] = warning == "URGENT"
         return response
 
     leg_warning_result = leg_warning(message, previous)
@@ -5324,6 +5327,7 @@ def chat():
             "chips": result.get("chips", []),
             "navigate_to": result.get("navigate_to"),
             "is_emergency": result.get("is_emergency", False),
+            "is_urgent": bool(result.get("is_urgent", False)),
         })
 
     except Exception as exc:
