@@ -14,6 +14,31 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- Latest 2026-10-17 partial-reference task now asks for an explicit body part and
+  side on selected `other knee` / `yung kabila` forms instead of inferring the
+  opposite side or sharing old details. State stores location hints only; fresh
+  confirmation requires one specific part and side without detected separate
+  detail alternatives. Language changes preserve budget; unclear repeats are
+  bounded, restart clears, implicit recurrence/trend/resolution cannot bypass.
+  Warnings still take precedence. No medical advice/threshold/model/training/
+  anatomy changes; finite grammar, not clinical or independent language accuracy.
+  Original fixed 24-case challenge improved 6/24 to 24/24 each, eight EN/FIL/
+  Taglish per cohort with explicit output language. Eight later guard groups
+  separate; dedicated 32/32 each, all frontend 1,270/1,270 and build 1,475 modules
+  pass. Full backend 941/941 in 317.181 seconds, earlier display fingerprint
+  unchanged; release verification pending. See
+  `CHATBOT_REFERENCE_CHECKS.md` for later guard repairs, hashes and limits.
+  Twelve synthetic local browser turns: eight requests / seven real Flask / one
+  injected 503, four later local turns. Fresh English knee details, Filipino
+  reference/side-only clarification and explicit wrist, leg warning priority
+  behaved as expected; no new failure observed in this finite session. Screenshots
+  inspected 1280 x 720, no mobile claim; fixture healthy/history cleared/tabs
+  closed/exact helpers stopped/parent complete. Accounts/test doctors/records/
+  schemas/provider settings and frozen review material untouched; no hosted POST
+  or clinic write. Next: fixed end-to-end mixed-language conversations with body
+  switches, corrections, references and warnings across API/fallback transport.
+  Independent clinical/language review remains pending.
+
 - Latest 2026-10-17 multi-body/reference task now clarifies selected independent
   named-body clauses, opposite sides and returning pain plus another location,
   without reusing another concern's score/onset/symptoms. Focus state retains

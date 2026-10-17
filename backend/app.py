@@ -48,6 +48,7 @@ from chat_recurrence import recurrence_request
 from chat_compound_recurrence import compound_recurrence_request
 from chat_symptom_summary import reported_symptoms
 from chat_scope import scoped_concern, SCOPE_COPY
+from chat_reference import partial_reference, reference_hints, REFERENCE_COPY, REFERENCE_UNABLE
 from chat_display_copy import (
     FILIPINO_BODY_PART_LABELS, FILIPINO_CONCERN_HEADING,
     localized_concern_label, localized_symptom_label,
@@ -4781,6 +4782,20 @@ def focus_question(language, source, parts):
     }
 
 
+def reference_question(language, source, parts, advance=False):
+    fresh = reset_conversation_state(language, source)
+    if advance and type(source.get('reference_clarifications')) is int and source['reference_clarifications'] == 1:
+        return {'reply': REFERENCE_UNABLE[language], 'state': fresh, 'chips': []}
+    context = {**fresh, 'original_message': ' '.join(parts), 'affected_body_parts': parts, 'reference_required': True}
+    if advance or (type(source.get('reference_clarifications')) is int and source['reference_clarifications'] == 1):
+        context['reference_clarifications'] = 1
+    chips = []
+    if len(parts) == 1:
+        label = FILIPINO_BODY_PART_LABELS.get(parts[0], parts[0]) if language == 'filipino' else parts[0]
+        chips = [f'Kaliwang {label}', f'Kanang {label}'] if language == 'filipino' else [f'Left {label}', f'Right {label}']
+    return {'reply': REFERENCE_COPY[language], 'state': context, 'chips': chips}
+
+
 def completed_followup(topic, language, context, references=()):
     screen = context.get("safety_screened")
     outcome = context.get("safety_outcome")
@@ -4832,9 +4847,10 @@ def process_message(message, state):
     previous = source.get("original_message", source.get("originalMessage", ""))
     previous = previous[:2000] if isinstance(previous, str) else ""
     scoped = scoped_concern(message, mediguide_nlp.extract_body_parts(mediguide_nlp.normalize_assessment(previous)))
+    reference = partial_reference(message)
     combined = f"{previous} {clean}"
     retain_warning_context = (source.get("stage") not in {None, "ASK_SYMPTOMS", "GUIDANCE"}
-                              or ((request_parts or resolved or qualified or historical or trend or recurrence or scoped) and source.get("stage") == "GUIDANCE"))
+                              or ((request_parts or resolved or qualified or historical or trend or recurrence or scoped or reference) and source.get("stage") == "GUIDANCE"))
     breathing = breathing_warning(message)
     if breathing == 'emergency':
         return {'reply': CHAT_EMERGENCY_COPY['saddle_control'][language],
@@ -4878,7 +4894,7 @@ def process_message(message, state):
         return safety_screen_result('breathing', language, {
             **reset_conversation_state(language, source), 'original_message': str(message)[:2000],
         })
-    if scoped and source.get('focus_required') is not True:
+    if reference or (scoped and source.get('focus_required') is not True):
         context, _ = prepare_state('', source, mediguide_nlp, detect_severity, detect_duration)
         context['language'] = language
         screen = context.get('safety_screen', context.get('safety_screened'))
@@ -4887,8 +4903,19 @@ def process_message(message, state):
                 return safety_screen_result(screen, language, context, uncertain=context['safety_outcome'] == 'uncertain')
             if context.get('safety_screen'):
                 return safety_question(screen, language, context)
+        if reference:
+            current = mediguide_nlp.extract_body_parts(mediguide_nlp.normalize_assessment(clean))
+            old = mediguide_nlp.extract_body_parts(mediguide_nlp.normalize_assessment(previous))
+            return reference_question(language, source, reference_hints(current, old), source.get('reference_required') is True)
         # Locations only: separate clauses' scores, onset and symptoms must be restated.
         return focus_question(language, {**source, 'scope_focus': True, 'original_message': ' '.join(scoped)}, scoped)
+    if source.get('reference_required') is True and (resolved or qualified or historical or trend or recurrence):
+        named = mediguide_nlp.extract_body_parts(mediguide_nlp.normalize_assessment(clean))
+        specific = [part for part in named if part not in {'bone', 'muscle', 'joint'}]
+        if len(specific) == 1 and laterality(message) and not has_separate_details(message):
+            return process_message(message, reset_conversation_state(language, source))
+        old = mediguide_nlp.extract_body_parts(mediguide_nlp.normalize_assessment(previous))
+        return reference_question(language, source, reference_hints(named, old), True)
     if resolved or qualified or historical or trend or recurrence:
         context, result = prepare_state("", source, mediguide_nlp, detect_severity, detect_duration)
         context["language"] = language
@@ -5012,6 +5039,10 @@ def process_message(message, state):
     old_parts = mediguide_nlp.extract_body_parts(mediguide_nlp.normalize_assessment(previous))
     specific_current = [part for part in current_parts if part not in {"bone", "muscle", "joint"}]
     specific_old = [part for part in old_parts if part not in {"bone", "muscle", "joint"}]
+    if source.get('reference_required') is True:
+        if not preference and len(specific_current) == 1 and laterality(message) and not has_separate_details(message):
+            return process_message(message, reset_conversation_state(language, source))
+        return reference_question(language, source, reference_hints(current_parts, old_parts), not preference)
     if source.get("focus_required") is True and (len(specific_old) > 1 or source.get('scope_focus') is True):
         if preference:
             return focus_question(language, source, old_parts)

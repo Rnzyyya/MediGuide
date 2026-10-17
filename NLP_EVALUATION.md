@@ -1,5 +1,19 @@
 # OrthoGuide NLP Evaluation
 
+## Partial Body And Side References (2026-10-17)
+
+Fixed development challenge improved 6/24 to 24/24 per engine, original inputs
+and expectations unchanged. Eight English/Filipino/Taglish cases per cohort,
+explicit reply language; modes 18 reference / 3 explicit / 3 warning. Eight
+later guard groups are separate, 32/32 dedicated each. All frontend 1,270/1,270
+and build pass; full backend 941/941, earlier display fingerprints unchanged.
+Release checks pending. Twelve local synthetic
+browser turns covered fresh confirmation/details, Filipino outage fallback,
+side-only clarification and retained warning priority. Finite grammar, later
+guard repairs, hashes and release status in `CHATBOT_REFERENCE_CHECKS.md`.
+These are implementation-informed checks, not unseen, clinical, diagnostic or
+independent language accuracy. Independent review remains pending.
+
 ## Multi-Body And Reference Clarification (2026-10-17)
 
 Fixed development challenge improved 6/24 to 24/24 per engine, original inputs

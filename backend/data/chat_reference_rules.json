@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "scope": "Finite ambiguous body/side reference clarification, not anatomical or clinical inference",
+  "pattern": "\\b(?:other|opposite)\\s+(?:one|side|{body})\\b|\\b(?:kabila|kabilang)\\b",
+  "ignored": "\\bon the other hand\\b|\\bsa kabilang banda\\b|\\b(?:not|hindi|di)\\s+(?:(?:the|my|ang|yung)\\s+)?(?:other|opposite)\\s+(?:one|side|{body})\\b|\\b(?:hindi|di)\\s+(?:(?:ang|yung)\\s+)?(?:kabila|kabilang)(?:\\s+(?:{body}))?\\b",
+  "copy": {
+    "english": "Which body part and side do you mean: left, right, or both? Please name them and describe the current symptom. I will ask for its intensity and when it started separately.",
+    "filipino": "Aling bahagi ng katawan at panig ang tinutukoy mo: kaliwa, kanan, o magkabilang panig? Sabihin ang mismong bahagi, panig at kasalukuyang sintomas. Itatanong ko nang hiwalay ang tindi at kailan ito nagsimula."
+  },
+  "unable": {
+    "english": "I could not identify the body part and side reliably. Please start with one named body part, its side and current symptom, or contact the clinic for assessment.",
+    "filipino": "Hindi ko matukoy nang maaasahan ang bahagi ng katawan at panig. Magsimula sa isang tiyak na bahagi, panig at kasalukuyang sintomas, o makipag-ugnayan sa clinic para masuri."
+  }
+}

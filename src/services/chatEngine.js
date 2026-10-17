@@ -9,6 +9,7 @@ import { recurrenceRequest } from './chatRecurrence.js'
 import { compoundRecurrenceRequest } from './chatCompoundRecurrence.js'
 import { symptomSummaryHtml } from './chatSymptomSummary.js'
 import { scopedConcern, SCOPE_COPY } from './chatScope.js'
+import { partialReference, referenceHints, REFERENCE_COPY, REFERENCE_UNABLE } from './chatReference.js'
 import {
   analyzeOrthopedicSymptoms,
   classifyDuration,
@@ -341,6 +342,22 @@ function focusQuestion(language, source, analysis) {
   }
 }
 
+function referenceQuestion(language, source, parts, advance = false) {
+  const fresh = resetConversationState(language, source)
+  if (advance && source.reference_clarifications === 1) return {
+    botReply: REFERENCE_UNABLE[language], newState: fresh, showChips: [], source: 'fallback',
+  }
+  const analysis = analyzeOrthopedicSymptoms(parts.join(' '))
+  const label = analysis.affectedParts.length === 1 ? affectedPartText(analysis, language) : null
+  return {
+    botReply: REFERENCE_COPY[language],
+    newState: { ...fresh, original_message: parts.join(' '), affected_body_parts: parts, reference_required: true,
+      ...(advance || source.reference_clarifications === 1 ? { reference_clarifications: 1 } : {}) },
+    showChips: label ? (language === 'filipino' ? [`Kaliwang ${label}`, `Kanang ${label}`] : [`Left ${label}`, `Right ${label}`]) : [],
+    source: 'fallback',
+  }
+}
+
 function completedFollowup(topic, language, context, analysis, references = []) {
   const screen = context.safety_screened
   if (Object.hasOwn(SAFETY_SCREEN_COPY, screen)) {
@@ -422,7 +439,8 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   let current = analyzeOrthopedicSymptoms(clean)
   const old = analyzeOrthopedicSymptoms(original)
   const scoped = scopedConcern(message, old.affectedParts.map(part => part.key))
-  const safetyText = original && (!['ASK_SYMPTOMS', 'GUIDANCE'].includes(context.stage) || ((requestParts || resolved || qualified || historical || trend || recurrence || scoped) && context.stage === 'GUIDANCE')) ? `${original} ${clean}` : clean
+  const reference = partialReference(message)
+  const safetyText = original && (!['ASK_SYMPTOMS', 'GUIDANCE'].includes(context.stage) || ((requestParts || resolved || qualified || historical || trend || recurrence || scoped || reference) && context.stage === 'GUIDANCE')) ? `${original} ${clean}` : clean
   const breathing = breathingWarning(message)
   if (breathing === 'emergency') return {
     botReply: emergencyCopy.saddle_control[language], newState: resetConversationState(language, source),
@@ -457,15 +475,25 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   if (breathing) return safetyScreenResult('breathing', language, {
     ...resetConversationState(language, source), original_message: String(message).slice(0, 2000),
   })
-  if (scoped && source.focus_required !== true) {
+  if (reference || (scoped && source.focus_required !== true)) {
     const screen = context.safety_screen || context.safety_screened
     if (Object.hasOwn(SAFETY_SCREEN_COPY, screen)) {
       if (['urgent', 'uncertain'].includes(context.safety_outcome)) return safetyScreenResult(screen, language, context, context.safety_outcome === 'uncertain')
       if (context.safety_screen) return safetyQuestion(screen, language, context)
     }
+    if (reference) return referenceQuestion(language, source,
+      referenceHints(current.affectedParts.map(part => part.key), old.affectedParts.map(part => part.key)), source.reference_required === true)
     // Retain locations for clarification, never attach the separate clauses' details to them.
     const locations = scoped.join(' ')
     return focusQuestion(language, { ...source, scope_focus: true, original_message: locations }, analyzeOrthopedicSymptoms(locations))
+  }
+  if (source.reference_required === true && (resolved || qualified || historical || trend || recurrence)) {
+    const named = current.affectedParts.filter(part => !['bone', 'muscle', 'joint'].includes(part.key))
+    if (named.length === 1 && laterality(message) && !hasSeparateDetails(message)) {
+      return fallbackOrthopedicReply(message, resetConversationState(language, source))
+    }
+    return referenceQuestion(language, source,
+      referenceHints(current.affectedParts.map(part => part.key), old.affectedParts.map(part => part.key)), true)
   }
   if (resolved || qualified || historical || trend || recurrence) {
     let trendScope = false
@@ -606,6 +634,13 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
     return legacyFallbackReply(message, context)
   }
   const specificParts = (analysis) => analysis.affectedParts.filter((part) => !['bone', 'muscle', 'joint'].includes(part.key))
+  if (source.reference_required === true) {
+    if (!preference && specificParts(current).length === 1 && laterality(message) && !hasSeparateDetails(message)) {
+      return fallbackOrthopedicReply(message, resetConversationState(language, source))
+    }
+    return referenceQuestion(language, source,
+      referenceHints(current.affectedParts.map(part => part.key), old.affectedParts.map(part => part.key)), !preference)
+  }
   if (source.focus_required === true && (specificParts(old).length > 1 || source.scope_focus === true)) {
     if (preference) return focusQuestion(language, source, old)
     if (specificParts(current).length === 1) {

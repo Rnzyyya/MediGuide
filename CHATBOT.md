@@ -4,6 +4,15 @@ OrthoGuide provides non-diagnostic orthopedic guidance in English and Filipino.
 It combines a Flask NLP service with a browser fallback; it is not a Rasa or
 generative-LLM chatbot. Clinical validation remains pending.
 
+The later 2026-10-17 partial-reference task asks for explicit body/side confirmation
+on selected `other knee` / `yung kabila` forms. Hints do not carry old score/onset/
+symptoms; incomplete answers and repeated references are bounded. Fresh explicit
+details are accepted, detected alternative sides are clarified, warnings retain
+priority. Original fixed challenge 6/24 to 24/24 each engine, later guard groups
+separate. See `CHATBOT_REFERENCE_CHECKS.md` for finite grammar, browser evidence
+and release status. Next: an end-to-end mixed-language conversation challenge.
+This is software behavior, not clinical or independent bilingual accuracy.
+
 The later 2026-10-17 multi-body/reference task asks for a focused restatement on
 selected independent named-body clauses, opposite sides or returning pain plus
 another location. Only location hints survive clarification; fresh details are

@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "status": "researcher-authored reference clarification challenge; not clinical or independent language validation",
+  "cases": [
+    {"id":"EN01","input_language":"english","language":"english","setup":["My right knee hurts 5/10 for three days"],"message":"My other knee hurts","mode":"reference","parts":["knee"]},
+    {"id":"EN02","input_language":"english","language":"english","setup":["My right knee hurts 5/10 for three days"],"message":"The other one hurts","mode":"reference","parts":["knee"]},
+    {"id":"EN03","input_language":"english","language":"english","setup":[],"message":"The other knee hurts","mode":"reference","parts":["knee"]},
+    {"id":"EN04","input_language":"english","language":"english","setup":["My knee aches and my wrist is numb"],"message":"The other one hurts","mode":"reference","parts":["knee","wrist"]},
+    {"id":"EN05","input_language":"english","language":"english","setup":["My right knee hurts 5/10 for three days"],"message":"My other wrist is stiff","mode":"reference","parts":["wrist"]},
+    {"id":"EN06","input_language":"english","language":"english","setup":["My right knee hurts 5/10 for three days"],"message":"It hurts on the other side","mode":"reference","parts":["knee"]},
+    {"id":"EN07","input_language":"english","language":"english","setup":[],"message":"My left knee hurts 4/10 for three days","mode":"explicit","parts":["knee"]},
+    {"id":"EN08","input_language":"english","language":"english","setup":["My knee is swollen 5/10 for three days","not sure"],"message":"The other knee hurts","mode":"warning","parts":["knee"]},
+    {"id":"FIL01","input_language":"filipino","language":"filipino","setup":["Masakit ang kanang tuhod ko 5/10 tatlong araw na"],"message":"Masakit ang kabilang tuhod ko","mode":"reference","parts":["knee"]},
+    {"id":"FIL02","input_language":"filipino","language":"filipino","setup":["Masakit ang kanang tuhod ko 5/10 tatlong araw na"],"message":"Yung kabila masakit","mode":"reference","parts":["knee"]},
+    {"id":"FIL03","input_language":"filipino","language":"filipino","setup":[],"message":"Masakit ang kabilang tuhod","mode":"reference","parts":["knee"]},
+    {"id":"FIL04","input_language":"filipino","language":"filipino","setup":["Masakit ang tuhod ko at namamanhid ang pulso ko"],"message":"Yung kabila masakit","mode":"reference","parts":["knee","wrist"]},
+    {"id":"FIL05","input_language":"filipino","language":"filipino","setup":["Masakit ang kanang tuhod ko 5/10 tatlong araw na"],"message":"Naninigas ang kabilang pulso ko","mode":"reference","parts":["wrist"]},
+    {"id":"FIL06","input_language":"filipino","language":"filipino","setup":["Masakit ang kanang tuhod ko 5/10 tatlong araw na"],"message":"Sa kabila naman ang sakit","mode":"reference","parts":["knee"]},
+    {"id":"FIL07","input_language":"filipino","language":"filipino","setup":[],"message":"Masakit ang kaliwang tuhod ko 4/10 tatlong araw na","mode":"explicit","parts":["knee"]},
+    {"id":"FIL08","input_language":"filipino","language":"filipino","setup":["Namamaga ang tuhod ko 5/10 tatlong araw na","hindi ko alam"],"message":"Masakit ang kabilang tuhod","mode":"warning","parts":["knee"]},
+    {"id":"MIX01","input_language":"taglish","language":"filipino","setup":["My right knee hurts 5/10 for three days"],"message":"Masakit ang other knee ko po","mode":"reference","parts":["knee"]},
+    {"id":"MIX02","input_language":"taglish","language":"filipino","setup":["My right knee hurts 5/10 for three days"],"message":"Yung other one hurts po","mode":"reference","parts":["knee"]},
+    {"id":"MIX03","input_language":"taglish","language":"filipino","setup":[],"message":"My kabilang knee hurts po","mode":"reference","parts":["knee"]},
+    {"id":"MIX04","input_language":"taglish","language":"filipino","setup":["Masakit ang knee ko and my wrist is numb po"],"message":"Yung kabila hurts po","mode":"reference","parts":["knee","wrist"]},
+    {"id":"MIX05","input_language":"taglish","language":"filipino","setup":["My right knee hurts 5/10 for three days"],"message":"My kabilang wrist is stiff po","mode":"reference","parts":["wrist"]},
+    {"id":"MIX06","input_language":"taglish","language":"filipino","setup":["My right knee hurts 5/10 for three days"],"message":"It hurts sa kabila po","mode":"reference","parts":["knee"]},
+    {"id":"MIX07","input_language":"taglish","language":"filipino","setup":[],"message":"My left knee masakit 4/10 for three days po","mode":"explicit","parts":["knee"]},
+    {"id":"MIX08","input_language":"taglish","language":"filipino","setup":["My knee is swollen 5/10 for three days","not sure"],"message":"Yung other knee hurts po","mode":"warning","parts":["knee"]}
+  ]
+}
