@@ -24,8 +24,13 @@ the current doctor specialties.
   improved 12/24 to 24/24 each, eight EN/FIL/Taglish cases per cohort with explicit
   output language; eight later guard groups separate. Combined new/prior runner
   58/58 each, all frontend 1,174/1,174, full backend 845/845 in 363.471 seconds
-  and build (1,469 modules) pass. Release pending final record in
-  `CHATBOT_COMPOUND_RECURRENCE_CHECKS.md`.
+  and build (1,469 modules) pass. Implementation
+  `d1818e86b1c2c2ac21a192db1cb1e3178f05fecb` is pushed. First public two-GET
+  verifier accepted frontend but rejected older backend; after a bounded wait,
+  second passed both exact reported identities and API `status: ok`. This is
+  reported identity/current health, not hosted behavior or clinical validation.
+  Later docs-only checkpoint may advance frontend while Render retains runtime
+  SHA. See `CHATBOT_COMPOUND_RECURRENCE_CHECKS.md`.
   Ten synthetic browser turns: six requests / five real Flask / one injected 503,
   four local turns. NOT overall all-pass: after English swelling screen `no`,
   `Your symptoms` omitted reported swelling and showed only knee pain despite

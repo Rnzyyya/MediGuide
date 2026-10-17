@@ -53,8 +53,7 @@ These cases informed implementation and are not independent or unseen evidence.
 
 Final all-frontend suite: 1,174/1,174. Build passed: 1,469 modules.
 Final full backend discovery passed 845/845 in 363.471 seconds. Expected mocked
-provider/retention/preflight errors are not live outages. Deployment status is
-recorded below when complete.
+provider/retention/preflight errors are not live outages.
 
 Run `npm run test:chat-compound-recurrence` and, from `backend`,
 `venv\Scripts\python.exe -B -m unittest test_chat_compound_recurrence`.
@@ -97,7 +96,15 @@ were not changed. Frozen review materials were not read, unblinded or tuned on.
 
 ## Release And Next Task
 
-Record the tested runtime commit and read-only version/health checks after push.
+Implementation `d1818e86b1c2c2ac21a192db1cb1e3178f05fecb` is pushed. First public
+two-GET verifier accepted frontend but rejected the older backend. After a
+bounded wait, the second check passed both exact reported commit identities and
+API `status: ok`. This is reported identity/current health, not hosted chatbot
+behavior, permanent uptime, cryptographic attestation or clinical correctness.
+No hosted chatbot POST or clinic write. All test/helper commands completed and
+the tree was clean before this docs-only checkpoint. A subsequent docs-only
+checkpoint may advance frontend identity while Render retains this runtime SHA.
+
 Next: fixed patient-visible symptom-summary challenge first, then compound
 multi-body/ambiguous-reference dialogue. Preserve independent review boundaries;
 no inherited clinical approval for new conversational behavior.
