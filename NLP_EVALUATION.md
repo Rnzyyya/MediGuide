@@ -1,5 +1,18 @@
 # OrthoGuide NLP Evaluation
 
+## Rendered Symptom Summaries (2026-10-17)
+
+Fixed development challenge improved from 0/24 fallback and 19/24 Flask to 24/24
+each without changing original inputs/expectations. Eight EN/FIL/Taglish scenarios
+per cohort, explicit output language. Pre-edit state-sequence fingerprints remain
+identical; this task changes display only, not classification or medical urgency.
+Eight later guard groups per runner are separate. All frontend 1,206/1,206, full
+backend 877/877 and build pass; release details in `CHATBOT_SYMPTOM_SUMMARY_CHECKS.md`.
+Eight local browser turns verified the original missing swelling, Filipino outage
+row, corrections and warning priority. No new failure observed in that finite
+session. This does not validate all labels, symptom-location associations or
+clinical/bilingual accuracy; independent review remains pending.
+
 ## Compound Recurrence (2026-10-17)
 
 Fixed development baseline 12/24 in each engine improved to 24/24 without changing

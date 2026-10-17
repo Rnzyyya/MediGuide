@@ -7,6 +7,7 @@ import { resolutionIntent, partialResolution, resolutionReply, qualifiedResoluti
 import { trendRequest, currentTrendDetails } from './chatTrend.js'
 import { recurrenceRequest } from './chatRecurrence.js'
 import { compoundRecurrenceRequest } from './chatCompoundRecurrence.js'
+import { symptomSummaryHtml } from './chatSymptomSummary.js'
 import {
   analyzeOrthopedicSymptoms,
   classifyDuration,
@@ -272,12 +273,14 @@ function buildFallbackGuidance(state, durationText) {
   const redFlags = analysis.redFlags.length
     ? `<p><strong>Warning signs noticed:</strong> ${analysis.redFlags.join(', ')}</p>`
     : ''
+  const symptoms = symptomSummaryHtml(category.matchedTerms, state.original_message || state.originalMessage || '', language)
 
   const englishReply = `
       <p class="chat-assessment-priority"><strong>${severityGuidance.priority}:</strong> ${severityGuidance.message}</p>
       <dl class="chat-assessment-summary">
         <div><dt>Orthopedic concern</dt><dd>${category.label}</dd></div>
         ${affectedPart ? `<div><dt>Affected body part</dt><dd>${affectedPart}</dd></div>` : ''}
+        <div><dt>Your symptoms</dt><dd>${symptoms}</dd></div>
         <div><dt>Symptom severity</dt><dd>${severityGuidance.label}</dd></div>
         ${duration ? `<div><dt>Duration</dt><dd>${duration}</dd></div>` : ''}
       </dl>
@@ -295,6 +298,7 @@ function buildFallbackGuidance(state, durationText) {
       <dl class="chat-assessment-summary">
         <div><dt>${FILIPINO_CONCERN_HEADING}</dt><dd>${localizedConcernLabel(category.label, language)}</dd></div>
         ${affectedPart ? `<div><dt>Apektadong bahagi</dt><dd>${affectedPart}</dd></div>` : ''}
+        <div><dt>Mga sintomas</dt><dd>${symptoms}</dd></div>
         <div><dt>Tindi ng sintomas</dt><dd>${severityGuidance.label}</dd></div>
         ${duration ? `<div><dt>Tagal</dt><dd>${duration}</dd></div>` : ''}
       </dl>

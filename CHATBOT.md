@@ -4,6 +4,15 @@ OrthoGuide provides non-diagnostic orthopedic guidance in English and Filipino.
 It combines a Flask NLP service with a browser fallback; it is not a Rasa or
 generative-LLM chatbot. Clinical validation remains pending.
 
+The later 2026-10-17 symptom-summary task fixes the preceding selected display
+omission and adds the fallback's missing symptom row. Both renderers display a
+bounded union of existing labels and selected affirmative reported types, with
+denial/correction guards. Original challenge 0/24 fallback and 19/24 Flask now
+24/24 each; original state fingerprints are unchanged. Classification, urgency,
+state, medical rules and model data are not changed by this presentation helper.
+See `CHATBOT_SYMPTOM_SUMMARY_CHECKS.md` for finite coverage and release evidence.
+Next: compound multi-body/reference dialogue, not a claim of clinical accuracy.
+
 The 2026-10-17 compound recurrence task supports selected one-clause symptom or
 denial additions without stale intensity/onset and with warning precedence.
 Fixed development challenge 12/24 to 24/24 each; later guard groups separate.

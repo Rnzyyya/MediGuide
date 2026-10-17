@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "purpose": "display-only selected reported symptom vocabulary; never used for classification, urgency or state updates",
+  "review_status": "researcher-authored display grammar; independent language review pending",
+  "denial_prefix": "(?:no|not|without|denies|walang|hindi|di|wala nang)\\s+(?:(?:any|a|an)\\s+)?",
+  "list_separator": "(?:\\s*,\\s*|\\s+)(?:and|or|at|o)\\s+",
+  "non_report_clause": "(?:^|[.!?;]\\s*|\\b(?:and|but|at|pero|kaso)\\s+|,\\s*)(?:what is|what are|what if|is there|could there be|if|suppose|ano ang|paano kung|kung|kapag)\\b[^.!?;]*[.!?;]?",
+  "patterns": {
+    "pain": "pain|painful|hurts?|aches?|aching|sore|sakit|masakit|pananakit|sumasakit",
+    "swelling": "swelling|swollen|namamaga|pamamaga",
+    "stiffness": "stiffness|stiff|naninigas|paninigas",
+    "numbness": "numbness|numb|namamanhid|pamamanhid",
+    "tingling": "tingling|pins and needles|pangingilig",
+    "weakness": "weakness|weak|nanghihina|panghihina|mahina"
+  }
+}

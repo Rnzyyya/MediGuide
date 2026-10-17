@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "status": "researcher-authored display challenge, not independent clinical or language validation; answer no only to a pending synthetic safety screen",
+  "cases": [
+    {"id":"EN01","input_language":"english","language":"english","messages":["My right knee hurts 5/10 for three days","It came back and now it is swollen, 4/10 since yesterday"],"present":["pain","swelling"],"absent":["numbness"]},
+    {"id":"EN02","input_language":"english","language":"english","messages":["My wrist has pain stiffness and numbness 3/10 for three days"],"present":["pain","stiffness","numbness"],"absent":["swelling"]},
+    {"id":"EN03","input_language":"english","language":"english","messages":["My knee hurts 4/10 for three days but no swelling"],"present":["pain"],"absent":["swelling","numbness"]},
+    {"id":"EN04","input_language":"english","language":"english","messages":["My knee has pain and swelling 4/10 for three days","Actually no swelling but my knee hurts"],"present":["pain"],"absent":["swelling"]},
+    {"id":"EN05","input_language":"english","language":"english","messages":["My hand is numb 3/10 for three days but no pain"],"present":["numbness"],"absent":["pain","swelling"]},
+    {"id":"EN06","input_language":"english","language":"english","messages":["My wrist has stiffness and tingling 3/10 for three days but no pain"],"present":["stiffness","tingling"],"absent":["pain","swelling"]},
+    {"id":"EN07","input_language":"english","language":"english","messages":["My hand has numbness and weakness 3/10 for three days"],"present":["numbness","weakness"],"absent":["pain","swelling"]},
+    {"id":"EN08","input_language":"english","language":"english","messages":["My right knee hurts 5/10 for three days"],"present":["pain"],"absent":["swelling","stiffness","numbness","tingling","weakness"]},
+    {"id":"FIL01","input_language":"filipino","language":"filipino","messages":["Masakit ang kanang tuhod ko 5/10 tatlong araw na","Masakit ulit at namamaga, 4/10 mula kahapon"],"present":["pain","swelling"],"absent":["numbness"]},
+    {"id":"FIL02","input_language":"filipino","language":"filipino","messages":["Masakit ang pulso ko, naninigas at namamanhid 3/10 tatlong araw na"],"present":["pain","stiffness","numbness"],"absent":["swelling"]},
+    {"id":"FIL03","input_language":"filipino","language":"filipino","messages":["Masakit ang tuhod ko 4/10 tatlong araw na pero walang pamamaga"],"present":["pain"],"absent":["swelling","numbness"]},
+    {"id":"FIL04","input_language":"filipino","language":"filipino","messages":["Masakit at namamaga ang tuhod ko 4/10 tatlong araw na","Pala walang pamamaga pero masakit ang tuhod ko"],"present":["pain"],"absent":["swelling"]},
+    {"id":"FIL05","input_language":"filipino","language":"filipino","messages":["Namamanhid ang kamay ko 3/10 tatlong araw na pero walang sakit"],"present":["numbness"],"absent":["pain","swelling"]},
+    {"id":"FIL06","input_language":"filipino","language":"filipino","messages":["Naninigas ang pulso ko at may pangingilig 3/10 tatlong araw na, walang sakit"],"present":["stiffness","tingling"],"absent":["pain","swelling"]},
+    {"id":"FIL07","input_language":"filipino","language":"filipino","messages":["Namamanhid at nanghihina ang kamay ko 3/10 tatlong araw na"],"present":["numbness","weakness"],"absent":["pain","swelling"]},
+    {"id":"FIL08","input_language":"filipino","language":"filipino","messages":["Masakit ang kanang tuhod ko 5/10 tatlong araw na"],"present":["pain"],"absent":["swelling","stiffness","numbness","tingling","weakness"]},
+    {"id":"MIX01","input_language":"taglish","language":"filipino","messages":["My right knee hurts 5/10 for three days","It came back po at namamaga, 4/10 mula kahapon"],"present":["pain","swelling"],"absent":["numbness"]},
+    {"id":"MIX02","input_language":"taglish","language":"filipino","messages":["May pain sa wrist ko with stiffness at pamamanhid 3/10 for three days po"],"present":["pain","stiffness","numbness"],"absent":["swelling"]},
+    {"id":"MIX03","input_language":"taglish","language":"filipino","messages":["My knee hurts 4/10 for three days pero walang swelling po"],"present":["pain"],"absent":["swelling","numbness"]},
+    {"id":"MIX04","input_language":"taglish","language":"filipino","messages":["May pain at swelling sa knee ko 4/10 for three days","Actually walang swelling pero masakit ang knee ko"],"present":["pain"],"absent":["swelling"]},
+    {"id":"MIX05","input_language":"taglish","language":"filipino","messages":["My hand is numb 3/10 for three days pero walang sakit"],"present":["numbness"],"absent":["pain","swelling"]},
+    {"id":"MIX06","input_language":"taglish","language":"filipino","messages":["May stiffness at tingling sa wrist ko 3/10 for three days, no pain po"],"present":["stiffness","tingling"],"absent":["pain","swelling"]},
+    {"id":"MIX07","input_language":"taglish","language":"filipino","messages":["May pamamanhid at weakness sa hand ko 3/10 for three days"],"present":["numbness","weakness"],"absent":["pain","swelling"]},
+    {"id":"MIX08","input_language":"taglish","language":"filipino","messages":["May pain sa right knee ko 5/10 for three days po"],"present":["pain"],"absent":["swelling","stiffness","numbness","tingling","weakness"]}
+  ]
+}

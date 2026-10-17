@@ -14,6 +14,29 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- Current 2026-10-17 symptom-summary task fixes the preceding browser omission:
+  healthy English row now shows `knee pain, swelling`; fallback gains a symptom
+  row and Filipino lists selected pain/stiffness/numbness. Display-only union
+  preserves labels, adds missing selected affirmative symptom types and filters
+  selected denials/non-report clauses, using existing localization. No clinical
+  routing/urgency/state/model/training change. Original fixed 24-case rendered
+  challenge 0/24 frontend and 19/24 backend now 24/24 each; eight EN/FIL/Taglish
+  cases per cohort with explicit output language. Pre-edit state fingerprints
+  remain identical. Eight later guard groups separate; dedicated 32/32 each,
+  with old display tests 42/43, all frontend 1,206/1,206 and build 1,471 modules
+  pass. Full backend 877/877 in 231.954 seconds with unchanged fingerprint.
+  Release results pending final record in
+  `CHATBOT_SYMPTOM_SUMMARY_CHECKS.md`. Eight local browser turns: six requests /
+  five real Flask / one injected 503, two local turns. Original omission and
+  selected corrections now behave as expected, urgent advice still takes priority;
+  no new failure observed in this finite session. Screenshots inspected 1280 x
+  720, no mobile claim; fixture healthy/history cleared/tabs closed/exact helpers
+  stopped/parent command complete. Accounts/test doctors/records/schemas/provider
+  settings/user tabs and frozen review materials untouched, no hosted POST or
+  clinic write. Display changes do not expand booking state. Next: fixed compound
+  multi-body/reference challenge to avoid wrong symptom-location/detail attachment.
+  Independent clinical and language validation remain pending.
+
 - Latest 2026-10-17 compound recurrence task: selected affirmative recurrence
   heads now accept one added swelling/stiffness/numbness or explicit denial
   clause, retaining fresh details without old score/onset or false `back` location.

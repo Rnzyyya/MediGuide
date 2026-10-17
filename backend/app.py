@@ -46,6 +46,7 @@ from chat_resolution import resolution_intent, partial_resolution, resolution_re
 from chat_trend import trend_request, current_trend_details
 from chat_recurrence import recurrence_request
 from chat_compound_recurrence import compound_recurrence_request
+from chat_symptom_summary import reported_symptoms
 from chat_display_copy import (
     FILIPINO_BODY_PART_LABELS, FILIPINO_CONCERN_HEADING,
     localized_concern_label, localized_symptom_label,
@@ -1147,6 +1148,7 @@ def build_guidance_response(state):
     severity = state.get("severity", "mild")
     duration = state.get("duration", "unknown")
     symptoms = state.get("symptoms", [])
+    display_symptoms = reported_symptoms(symptoms, state.get("original_message", ""))
 
     label = state.get("display_label", "Orthopedic concern")
     doctor = "Orthopedic Specialist"
@@ -1177,7 +1179,7 @@ def build_guidance_response(state):
 
     if language == "filipino":
         label = localized_concern_label(label, language)
-        symptoms_text = ", ".join(localized_symptom_label(item, language) for item in symptoms) if symptoms else "Hindi nabanggit"
+        symptoms_text = ", ".join(localized_symptom_label(item, language) for item in display_symptoms) if display_symptoms else "Hindi nabanggit"
         affected_parts = state.get("affected_body_parts", [])
         specific_parts = [
             part for part in affected_parts if part not in {"joint", "muscle", "bone"}
@@ -1208,7 +1210,7 @@ def build_guidance_response(state):
 <p class="chat-assessment-disclaimer"><em>Hindi ito diagnosis at hindi kapalit ng konsultasyon sa lisensyadong healthcare professional.</em></p>
 """.strip()
 
-    symptoms_text = ", ".join(symptoms) if symptoms else "Not specified"
+    symptoms_text = ", ".join(display_symptoms) if display_symptoms else "Not specified"
     affected_parts = state.get("affected_body_parts", [])
     specific_parts = [
         part for part in affected_parts if part not in {"joint", "muscle", "bone"}
