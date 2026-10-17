@@ -14,7 +14,7 @@ the current doctor specialties.
 
 ## Confirmed progress
 
-- Current 2026-10-17 symptom-summary task fixes the preceding browser omission:
+- Latest 2026-10-17 symptom-summary task fixes the preceding browser omission:
   healthy English row now shows `knee pain, swelling`; fallback gains a symptom
   row and Filipino lists selected pain/stiffness/numbness. Display-only union
   preserves labels, adds missing selected affirmative symptom types and filters
@@ -25,8 +25,12 @@ the current doctor specialties.
   remain identical. Eight later guard groups separate; dedicated 32/32 each,
   with old display tests 42/43, all frontend 1,206/1,206 and build 1,471 modules
   pass. Full backend 877/877 in 231.954 seconds with unchanged fingerprint.
-  Release results pending final record in
-  `CHATBOT_SYMPTOM_SUMMARY_CHECKS.md`. Eight local browser turns: six requests /
+  Implementation `d39d3864c931f00d368f3087b5f529feeb0a0ae3` is pushed. First
+  public two-GET verifier accepted frontend but rejected older backend; after a
+  bounded wait, second passed both exact reported identities and API `status: ok`.
+  This is identity/current health, not hosted behavior or clinical validation.
+  Later docs-only checkpoint may advance frontend while Render retains runtime
+  SHA. See `CHATBOT_SYMPTOM_SUMMARY_CHECKS.md`. Eight local browser turns: six requests /
   five real Flask / one injected 503, two local turns. Original omission and
   selected corrections now behave as expected, urgent advice still takes priority;
   no new failure observed in this finite session. Screenshots inspected 1280 x

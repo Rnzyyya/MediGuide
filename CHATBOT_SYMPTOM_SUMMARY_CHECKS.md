@@ -62,7 +62,7 @@ and API round-trip or injected outage. Dedicated runners 32/32 each. With existi
 display tests: frontend 42/42, backend 43/43. All frontend 1,206/1,206 and build
 1,471 modules pass. Full backend discovery: 877/877 in 231.954 seconds, with the
 same pre-edit state fingerprint. Expected mocked provider/retention/preflight
-failures are not live outages. Release results are recorded below when complete.
+failures are not live outages.
 
 Run `npm run test:chat-symptom-summary` and, from `backend`,
 `venv\Scripts\python.exe -B -m unittest test_chat_symptom_summary`.
@@ -99,7 +99,16 @@ reply. No frozen independent-review material read, unblinded or used for tuning.
 
 ## Release And Next Task
 
-Record the tested runtime SHA and read-only release/health results after push.
+Implementation `d39d3864c931f00d368f3087b5f529feeb0a0ae3` is pushed. The first
+two-public-GET verifier accepted frontend but rejected the older backend. After
+a bounded wait, the second check passed both exact reported commit identities
+and API `status: ok`. This is reported identity/current health, not hosted
+chatbot behavior, permanent uptime, cryptographic attestation or clinical
+correctness. No hosted chatbot POST or clinic write. All test/helper commands
+completed and the tree was clean before this docs-only checkpoint. A subsequent
+docs-only checkpoint may advance frontend identity while Render retains this
+runtime SHA.
+
 Next: fixed compound multi-body/reference challenge so symptoms and details do
 not get assigned to the wrong location. Keep current symptom-summary regressions
 and independent-review boundaries; do not convert passing display tests into
