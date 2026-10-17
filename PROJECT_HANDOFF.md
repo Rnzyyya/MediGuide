@@ -26,7 +26,12 @@ the current doctor specialties.
   Taglish per cohort with explicit output language. Eight later guard groups
   separate; dedicated 32/32 each, all frontend 1,270/1,270 and build 1,475 modules
   pass. Full backend 941/941 in 317.181 seconds, earlier display fingerprint
-  unchanged; release verification pending. See
+  unchanged. Implementation `34c65521ffc7afe46a11e6c5ebaf4c8e7b132ac1` is pushed.
+  First public two-GET verifier accepted frontend but rejected older backend;
+  after a bounded wait, second passed both exact reported identities and API
+  `status: ok`. This is identity/current health, not hosted behavior or clinical
+  validation. Later docs-only checkpoint may advance frontend while Render
+  retains runtime SHA. See
   `CHATBOT_REFERENCE_CHECKS.md` for later guard repairs, hashes and limits.
   Twelve synthetic local browser turns: eight requests / seven real Flask / one
   injected 503, four later local turns. Fresh English knee details, Filipino

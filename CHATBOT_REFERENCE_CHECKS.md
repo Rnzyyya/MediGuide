@@ -106,8 +106,15 @@ clinic reply. Frozen independent-review materials untouched.
 
 ## Release And Next Task
 
-Local verification is complete; release identity/health checks are pending.
-Do not infer hosted behavior from the local browser session.
+Implementation `34c65521ffc7afe46a11e6c5ebaf4c8e7b132ac1` is pushed. The first
+two-public-GET verifier accepted frontend but rejected the older backend. After
+a bounded wait, the second check passed both exact reported commit identities
+and API `status: ok`. This is reported identity/current health, not hosted
+chatbot behavior, permanent uptime, cryptographic attestation or clinical
+correctness. No hosted chatbot POST or clinic write. All test/helper commands
+completed and the tree was clean before this docs-only checkpoint. A subsequent
+docs-only checkpoint may advance frontend identity while Render retains this
+runtime SHA.
 
 Next: a fixed end-to-end mixed-language conversation challenge combining body
 switches, corrections, references and warning signs across API/fallback transport.
