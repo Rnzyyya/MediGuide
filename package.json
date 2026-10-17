@@ -26,6 +26,7 @@
     "test:chat-recurrence": "node --test scripts/test-chat-recurrence.mjs",
     "test:chat-compound-recurrence": "node --test scripts/test-chat-compound-recurrence.mjs",
     "test:chat-symptom-summary": "node --test scripts/test-chat-symptom-summary.mjs",
+    "test:chat-scope": "node --test scripts/test-chat-scope.mjs",
     "test:chatbot-live-verification": "node --test scripts/test-chatbot-live-verification.mjs",
     "verify:chatbot-live": "node scripts/verify-chatbot-live.mjs",
     "test:deployment-version": "node --test scripts/test-deployment-version.mjs scripts/test-build-release.mjs",

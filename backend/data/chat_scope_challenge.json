@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "status": "researcher-authored conversational development challenge; no clinical or independent language validation",
+  "cases": [
+    {"id":"EN01","input_language":"english","language":"english","setup":[],"message":"My knee hurts 4/10 for three days and my wrist hurts 4/10 for three days","mode":"focus","parts":["knee","wrist"]},
+    {"id":"EN02","input_language":"english","language":"english","setup":[],"message":"My knee aches and my wrist is numb","mode":"focus","parts":["knee","wrist"]},
+    {"id":"EN03","input_language":"english","language":"english","setup":["My right knee hurts 5/10 for three days"],"message":"It came back and my left wrist is numb","mode":"focus","parts":["knee","wrist"]},
+    {"id":"EN04","input_language":"english","language":"english","setup":["My right knee hurts 5/10 for three days"],"message":"My right knee hurts again and my left wrist is stiff","mode":"focus","parts":["knee","wrist"]},
+    {"id":"EN05","input_language":"english","language":"english","setup":[],"message":"My right knee hurts 4/10 for three days and my left knee hurts 4/10 today","mode":"focus","parts":["knee"]},
+    {"id":"EN06","input_language":"english","language":"english","setup":[],"message":"It came back and my wrist is numb","mode":"focus","parts":["wrist"]},
+    {"id":"EN07","input_language":"english","language":"english","setup":[],"message":"My knee and wrist hurt 4/10 for three days","mode":"shared","parts":["knee","wrist"]},
+    {"id":"EN08","input_language":"english","language":"english","setup":["My knee is swollen 5/10 for three days","not sure"],"message":"It came back and my left wrist is numb","mode":"warning","parts":["knee"]},
+    {"id":"FIL01","input_language":"filipino","language":"filipino","setup":[],"message":"Masakit ang tuhod ko 4/10 tatlong araw na at masakit ang pulso ko 4/10 tatlong araw na","mode":"focus","parts":["knee","wrist"]},
+    {"id":"FIL02","input_language":"filipino","language":"filipino","setup":[],"message":"Masakit ang tuhod ko at namamanhid ang pulso ko","mode":"focus","parts":["knee","wrist"]},
+    {"id":"FIL03","input_language":"filipino","language":"filipino","setup":["Masakit ang kanang tuhod ko 5/10 tatlong araw na"],"message":"Masakit ulit at namamanhid ang kaliwang pulso ko","mode":"focus","parts":["knee","wrist"]},
+    {"id":"FIL04","input_language":"filipino","language":"filipino","setup":["Masakit ang kanang tuhod ko 5/10 tatlong araw na"],"message":"Masakit ulit ang kanang tuhod ko at naninigas ang kaliwang pulso ko","mode":"focus","parts":["knee","wrist"]},
+    {"id":"FIL05","input_language":"filipino","language":"filipino","setup":[],"message":"Masakit ang kanang tuhod ko 4/10 tatlong araw na at masakit ang kaliwang tuhod ko 4/10 ngayon","mode":"focus","parts":["knee"]},
+    {"id":"FIL06","input_language":"filipino","language":"filipino","setup":[],"message":"Bumalik ang sakit at namamanhid ang pulso ko","mode":"focus","parts":["wrist"]},
+    {"id":"FIL07","input_language":"filipino","language":"filipino","setup":[],"message":"Masakit ang tuhod at pulso ko 4/10 tatlong araw na","mode":"shared","parts":["knee","wrist"]},
+    {"id":"FIL08","input_language":"filipino","language":"filipino","setup":["Namamaga ang tuhod ko 5/10 tatlong araw na","hindi ko alam"],"message":"Masakit ulit at namamanhid ang kaliwang pulso ko","mode":"warning","parts":["knee"]},
+    {"id":"MIX01","input_language":"taglish","language":"filipino","setup":[],"message":"My knee hurts 4/10 for three days at masakit ang wrist ko 4/10 for three days po","mode":"focus","parts":["knee","wrist"]},
+    {"id":"MIX02","input_language":"taglish","language":"filipino","setup":[],"message":"Masakit ang knee ko and my wrist is numb po","mode":"focus","parts":["knee","wrist"]},
+    {"id":"MIX03","input_language":"taglish","language":"filipino","setup":["My right knee hurts 5/10 for three days"],"message":"It came back po at namamanhid ang left wrist ko","mode":"focus","parts":["knee","wrist"]},
+    {"id":"MIX04","input_language":"taglish","language":"filipino","setup":["My right knee hurts 5/10 for three days"],"message":"My right knee masakit ulit and my left wrist is stiff po","mode":"focus","parts":["knee","wrist"]},
+    {"id":"MIX05","input_language":"taglish","language":"filipino","setup":[],"message":"My right knee hurts 4/10 for three days at masakit ang left knee ko 4/10 today","mode":"focus","parts":["knee"]},
+    {"id":"MIX06","input_language":"taglish","language":"filipino","setup":[],"message":"The pain bumalik po and my wrist is numb","mode":"focus","parts":["wrist"]},
+    {"id":"MIX07","input_language":"taglish","language":"filipino","setup":[],"message":"My knee at wrist ko masakit 4/10 for three days po","mode":"shared","parts":["knee","wrist"]},
+    {"id":"MIX08","input_language":"taglish","language":"filipino","setup":["My knee is swollen 5/10 for three days","not sure"],"message":"It came back po at namamanhid ang left wrist ko","mode":"warning","parts":["knee"]}
+  ]
+}

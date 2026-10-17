@@ -47,6 +47,7 @@ from chat_trend import trend_request, current_trend_details
 from chat_recurrence import recurrence_request
 from chat_compound_recurrence import compound_recurrence_request
 from chat_symptom_summary import reported_symptoms
+from chat_scope import scoped_concern, SCOPE_COPY
 from chat_display_copy import (
     FILIPINO_BODY_PART_LABELS, FILIPINO_CONCERN_HEADING,
     localized_concern_label, localized_symptom_label,
@@ -4770,8 +4771,10 @@ def focus_question(language, source, parts):
                "affected_body_parts": parts, "focus_required": True}
     if type(source.get("focus_clarifications")) is int and source["focus_clarifications"] == 1:
         context["focus_clarifications"] = 1
+    if source.get('scope_focus') is True:
+        context['scope_focus'] = True
     return {
-        "reply": pick(language,
+        "reply": SCOPE_COPY[language] if source.get('scope_focus') is True else pick(language,
             "I heard different details for more than one body part. Describe one concern first, including its body part, symptom, intensity and when it started, so I do not mix them.",
             "May magkakaibang detalye para sa higit sa isang bahagi ng katawan. Ilarawan muna ang isang concern: bahagi ng katawan, sintomas, tindi at kailan nagsimula, para hindi ko mapaghalo ang mga ito."),
         "state": context, "chips": labels,
@@ -4828,9 +4831,10 @@ def process_message(message, state):
     mixed_topic = None
     previous = source.get("original_message", source.get("originalMessage", ""))
     previous = previous[:2000] if isinstance(previous, str) else ""
+    scoped = scoped_concern(message, mediguide_nlp.extract_body_parts(mediguide_nlp.normalize_assessment(previous)))
     combined = f"{previous} {clean}"
     retain_warning_context = (source.get("stage") not in {None, "ASK_SYMPTOMS", "GUIDANCE"}
-                              or ((request_parts or resolved or qualified or historical or trend or recurrence) and source.get("stage") == "GUIDANCE"))
+                              or ((request_parts or resolved or qualified or historical or trend or recurrence or scoped) and source.get("stage") == "GUIDANCE"))
     breathing = breathing_warning(message)
     if breathing == 'emergency':
         return {'reply': CHAT_EMERGENCY_COPY['saddle_control'][language],
@@ -4874,6 +4878,17 @@ def process_message(message, state):
         return safety_screen_result('breathing', language, {
             **reset_conversation_state(language, source), 'original_message': str(message)[:2000],
         })
+    if scoped and source.get('focus_required') is not True:
+        context, _ = prepare_state('', source, mediguide_nlp, detect_severity, detect_duration)
+        context['language'] = language
+        screen = context.get('safety_screen', context.get('safety_screened'))
+        if screen in SAFETY_SCREEN_COPY:
+            if context.get('safety_outcome') in {'urgent', 'uncertain'}:
+                return safety_screen_result(screen, language, context, uncertain=context['safety_outcome'] == 'uncertain')
+            if context.get('safety_screen'):
+                return safety_question(screen, language, context)
+        # Locations only: separate clauses' scores, onset and symptoms must be restated.
+        return focus_question(language, {**source, 'scope_focus': True, 'original_message': ' '.join(scoped)}, scoped)
     if resolved or qualified or historical or trend or recurrence:
         context, result = prepare_state("", source, mediguide_nlp, detect_severity, detect_duration)
         context["language"] = language
@@ -4997,7 +5012,7 @@ def process_message(message, state):
     old_parts = mediguide_nlp.extract_body_parts(mediguide_nlp.normalize_assessment(previous))
     specific_current = [part for part in current_parts if part not in {"bone", "muscle", "joint"}]
     specific_old = [part for part in old_parts if part not in {"bone", "muscle", "joint"}]
-    if source.get("focus_required") is True and len(specific_old) > 1:
+    if source.get("focus_required") is True and (len(specific_old) > 1 or source.get('scope_focus') is True):
         if preference:
             return focus_question(language, source, old_parts)
         if len(specific_current) == 1:

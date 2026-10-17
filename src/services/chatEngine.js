@@ -8,6 +8,7 @@ import { trendRequest, currentTrendDetails } from './chatTrend.js'
 import { recurrenceRequest } from './chatRecurrence.js'
 import { compoundRecurrenceRequest } from './chatCompoundRecurrence.js'
 import { symptomSummaryHtml } from './chatSymptomSummary.js'
+import { scopedConcern, SCOPE_COPY } from './chatScope.js'
 import {
   analyzeOrthopedicSymptoms,
   classifyDuration,
@@ -323,7 +324,7 @@ function buildFallbackGuidance(state, durationText) {
 
 function focusQuestion(language, source, analysis) {
   return {
-    botReply: pickFallback(language,
+    botReply: source.scope_focus === true ? SCOPE_COPY[language] : pickFallback(language,
       'I heard different details for more than one body part. Describe one concern first, including its body part, symptom, intensity and when it started, so I do not mix them.',
       'May magkakaibang detalye para sa higit sa isang bahagi ng katawan. Ilarawan muna ang isang concern: bahagi ng katawan, sintomas, tindi at kailan nagsimula, para hindi ko mapaghalo ang mga ito.'),
     newState: {
@@ -331,6 +332,7 @@ function focusQuestion(language, source, analysis) {
       original_message: String(source.original_message || '').slice(0, 2000),
       affected_body_parts: analysis.affectedParts.map((part) => part.key),
       focus_required: true,
+      ...(source.scope_focus === true ? { scope_focus: true } : {}),
       ...(source.focus_clarifications === 1 ? { focus_clarifications: 1 } : {}),
     },
     showChips: analysis.affectedParts.filter((part) => !['bone', 'muscle', 'joint'].includes(part.key))
@@ -419,7 +421,8 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   }
   let current = analyzeOrthopedicSymptoms(clean)
   const old = analyzeOrthopedicSymptoms(original)
-  const safetyText = original && (!['ASK_SYMPTOMS', 'GUIDANCE'].includes(context.stage) || ((requestParts || resolved || qualified || historical || trend || recurrence) && context.stage === 'GUIDANCE')) ? `${original} ${clean}` : clean
+  const scoped = scopedConcern(message, old.affectedParts.map(part => part.key))
+  const safetyText = original && (!['ASK_SYMPTOMS', 'GUIDANCE'].includes(context.stage) || ((requestParts || resolved || qualified || historical || trend || recurrence || scoped) && context.stage === 'GUIDANCE')) ? `${original} ${clean}` : clean
   const breathing = breathingWarning(message)
   if (breathing === 'emergency') return {
     botReply: emergencyCopy.saddle_control[language], newState: resetConversationState(language, source),
@@ -454,6 +457,16 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   if (breathing) return safetyScreenResult('breathing', language, {
     ...resetConversationState(language, source), original_message: String(message).slice(0, 2000),
   })
+  if (scoped && source.focus_required !== true) {
+    const screen = context.safety_screen || context.safety_screened
+    if (Object.hasOwn(SAFETY_SCREEN_COPY, screen)) {
+      if (['urgent', 'uncertain'].includes(context.safety_outcome)) return safetyScreenResult(screen, language, context, context.safety_outcome === 'uncertain')
+      if (context.safety_screen) return safetyQuestion(screen, language, context)
+    }
+    // Retain locations for clarification, never attach the separate clauses' details to them.
+    const locations = scoped.join(' ')
+    return focusQuestion(language, { ...source, scope_focus: true, original_message: locations }, analyzeOrthopedicSymptoms(locations))
+  }
   if (resolved || qualified || historical || trend || recurrence) {
     let trendScope = false
     if (trend) {
@@ -593,7 +606,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
     return legacyFallbackReply(message, context)
   }
   const specificParts = (analysis) => analysis.affectedParts.filter((part) => !['bone', 'muscle', 'joint'].includes(part.key))
-  if (source.focus_required === true && specificParts(old).length > 1) {
+  if (source.focus_required === true && (specificParts(old).length > 1 || source.scope_focus === true)) {
     if (preference) return focusQuestion(language, source, old)
     if (specificParts(current).length === 1) {
       source = resetConversationState(language, source)

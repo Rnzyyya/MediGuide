@@ -14,6 +14,29 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- Latest 2026-10-17 multi-body/reference task now clarifies selected independent
+  named-body clauses, opposite sides and returning pain plus another location,
+  without reusing another concern's score/onset/symptoms. Focus state retains
+  location hints only; selecting a body starts fresh details. Pending/urgent/
+  uncertain warnings still take precedence. Shared-predicate reports retain
+  existing behavior; this is not parallel per-body assessment or clinical
+  validation. Original fixed 24-case challenge improved 6/24 to 24/24 each engine,
+  eight EN/FIL/Taglish cases per cohort with explicit output language; eight later
+  guard groups are separate. Dedicated 32/32 each, all frontend 1,238/1,238, full
+  backend 909/909 in 430.615 seconds and build 1,473 modules pass. Old prompt
+  contract caught incompatible new wording; new copy fixed, old tests unchanged.
+  Prior display state fingerprints still pass. See `CHATBOT_SCOPE_CHECKS.md`.
+  Nine local synthetic browser turns: seven requests / five real Flask / two
+  injected 503, two local warnings. English fresh wrist score/onset, Filipino
+  fresh knee intensity and warning priority behaved as expected; no new failure
+  observed in this finite session. Screenshots inspected 1280 x 720, no mobile
+  claim; fixture healthy/history cleared/tabs closed/exact helpers stopped/parent
+  complete. Hosted tabs/accounts/test doctors/records/schemas/provider settings
+  and frozen review material untouched; no hosted POST or clinic write. Local
+  verification complete; release identity/health verification pending. Next:
+  fixed partial-body/laterality references such as `the other knee` / `yung kabila`
+  without guessing. Independent clinical and language review remains pending.
+
 - Latest 2026-10-17 symptom-summary task fixes the preceding browser omission:
   healthy English row now shows `knee pain, swelling`; fallback gains a symptom
   row and Filipino lists selected pain/stiffness/numbness. Display-only union

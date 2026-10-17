@@ -1,5 +1,19 @@
 # OrthoGuide NLP Evaluation
 
+## Multi-Body And Reference Clarification (2026-10-17)
+
+Fixed development challenge improved 6/24 to 24/24 per engine, original inputs
+and expectations unchanged. Eight English/Filipino/Taglish cases per cohort,
+explicit output language; final modes 18 focus / 3 shared / 3 warning. Eight
+later guard groups per runner are separate (32/32 dedicated each). All frontend
+1,238/1,238, full backend 909/909 and build pass. Earlier display fingerprints
+still match. Selected independent concerns now request one focused restatement
+instead of sharing details; existing shared-predicate behavior remains. Nine
+local synthetic browser turns covered healthy Flask, injected outage and warning
+priority. Finite grammar, hashes and release evidence: `CHATBOT_SCOPE_CHECKS.md`.
+These are implementation-informed software checks, not unseen, clinical,
+diagnostic or independent language accuracy. Independent review remains pending.
+
 ## Rendered Symptom Summaries (2026-10-17)
 
 Fixed development challenge improved from 0/24 fallback and 19/24 Flask to 24/24

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "review_status": "researcher-authored finite clarification grammar, not clinical validation",
+  "separator": "\\s*(?:;|\\s+(?:and|but|at|pero|kaso)\\s+)\\s*",
+  "non_report": "[?]|\\b(?:what if|what is|what are|if|suppose|kung|kapag|ano ang|paano kung)\\b",
+  "symptom": "\\b(?:pain|painful|hurts?|aches?|aching|sore|swelling|swollen|stiffness|stiff|numbness|numb|tingling|weakness|masakit|sakit|namamaga|pamamaga|naninigas|paninigas|namamanhid|pamamanhid|pangingilig|nanghihina|panghihina)\\b",
+  "extra_denial": "\\b(?:not|no|without|denies|hindi|di|walang)\\s+(?:stiffness|stiff|naninigas|paninigas)\\b",
+  "copy": {
+    "english": "Choose one concern first: one body part and side. Describe its current symptom, intensity and when it started, so I do not reuse another concern's details.",
+    "filipino": "Pumili muna ng isang concern: isang bahagi ng katawan at panig. Ilarawan ang kasalukuyang sintomas nito, tindi at kailan nagsimula, para hindi ko magamit ang detalye ng ibang concern."
+  }
+}
