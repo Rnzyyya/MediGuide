@@ -45,6 +45,7 @@ from chat_breathing_warning import breathing_warning, POLICY as BREATHING_WARNIN
 from chat_resolution import resolution_intent, partial_resolution, resolution_reply, qualified_resolution, remaining_statement, historical_resolution, historical_reply
 from chat_trend import trend_request, current_trend_details
 from chat_recurrence import recurrence_request
+from chat_compound_recurrence import compound_recurrence_request
 from chat_display_copy import (
     FILIPINO_BODY_PART_LABELS, FILIPINO_CONCERN_HEADING,
     localized_concern_label, localized_symptom_label,
@@ -4819,7 +4820,7 @@ def process_message(message, state):
     qualified = qualified_resolution(message)
     historical = historical_resolution(message)
     trend = trend_request(request_parts["facts"] if request_parts and request_parts["facts"] else message) if len(message) <= 2000 else None
-    recurrence = recurrence_request(message)
+    recurrence = compound_recurrence_request(message) or recurrence_request(message)
     if request_parts and not request_parts["facts"]:
         topic = request_parts["topic"]
     mixed_topic = None
@@ -4902,7 +4903,8 @@ def process_message(message, state):
             implicit = not recurrence['body'] and result and len(parts) == 1 and parts[0] not in {'bone', 'muscle', 'joint'}
             body = recurrence['body'] or (' '.join(filter(None, [context.get('side'), parts[0]])) if implicit else '')
             # Fresh episode: no previous score, onset, symptoms or negative safety screen.
-            return process_message(f"{body} pain {recurrence['details']}".strip(), reset_conversation_state(language, source))
+            symptom = '' if recurrence.get('denied') else recurrence.get('symptom', '')
+            return process_message(f"{body} pain {symptom} {recurrence['details']}".strip(), reset_conversation_state(language, source))
         if historical:
             if historical['remaining']:
                 return process_message(historical['remaining'], reset_conversation_state(language, source))

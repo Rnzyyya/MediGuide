@@ -1,6 +1,6 @@
 # MediGuide handoff
 
-Updated: 2026-10-16. This document preserves the working plan for Codex tasks
+Updated: 2026-10-17. This document preserves the working plan for Codex tasks
 started on another computer. Verify the repository state and any claims below
 before continuing.
 
@@ -13,6 +13,29 @@ The supported branch is San Pablo City. Physician and Orthopedic Specialist are
 the current doctor specialties.
 
 ## Confirmed progress
+
+- Latest 2026-10-17 compound recurrence task: selected affirmative recurrence
+  heads now accept one added swelling/stiffness/numbness or explicit denial
+  clause, retaining fresh details without old score/onset or false `back` location.
+  Full-input warnings and retained screens still precede the fresh assessment.
+  Added denial guard found `no stiffness` is not removed by the old matcher;
+  new parser explicitly omits selected denied symptoms instead of changing old
+  rules or weakening expectations. Original fixed 24-case development challenge
+  improved 12/24 to 24/24 each, eight EN/FIL/Taglish cases per cohort with explicit
+  output language; eight later guard groups separate. Combined new/prior runner
+  58/58 each, all frontend 1,174/1,174, full backend 845/845 in 363.471 seconds
+  and build (1,469 modules) pass. Release pending final record in
+  `CHATBOT_COMPOUND_RECURRENCE_CHECKS.md`.
+  Ten synthetic browser turns: six requests / five real Flask / one injected 503,
+  four local turns. NOT overall all-pass: after English swelling screen `no`,
+  `Your symptoms` omitted reported swelling and showed only knee pain despite
+  correct fresh timing/safety routing. NEXT PRIORITY: patient-visible symptom
+  summary faithfulness with positives/denials/corrections/API-fallback parity,
+  then compound multi-body ambiguity. Screenshots inspected 1280 x 720, no mobile
+  claim. Fixture healthy/history cleared/tabs closed/exact helpers stopped/parent
+  command completed. Hosted tabs, accounts/test doctors/records/schemas/provider
+  settings and frozen clinician materials untouched; no hosted POST or clinic
+  write. Independent clinical/translation validation remains pending.
 
 - Latest 2026-10-16 recurrence task: selected `Masakit ulit` / `It came back`
   paths start fresh intensity/onset collection, reuse only reliable location,

@@ -6,6 +6,7 @@ import { followupIntent, followupReply, followupRequest, referenceMismatchReply 
 import { resolutionIntent, partialResolution, resolutionReply, qualifiedResolution, remainingStatement, historicalResolution, historicalReply } from './chatResolution.js'
 import { trendRequest, currentTrendDetails } from './chatTrend.js'
 import { recurrenceRequest } from './chatRecurrence.js'
+import { compoundRecurrenceRequest } from './chatCompoundRecurrence.js'
 import {
   analyzeOrthopedicSymptoms,
   classifyDuration,
@@ -376,7 +377,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   const qualified = qualifiedResolution(message)
   const historical = historicalResolution(message)
   const trend = String(message).length <= 2000 ? trendRequest(requestParts?.facts || message) : null
-  const recurrence = recurrenceRequest(message)
+  const recurrence = compoundRecurrenceRequest(message) || recurrenceRequest(message)
   if (requestParts && !requestParts.facts) topic = requestParts.topic
   let mixedTopic = null
   let conflicts = detailConflicts(message)
@@ -482,7 +483,8 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
       const body = recurrence.body || (implicit ? [context.side, parts[0]].filter(Boolean).join(' ') : null)
       const fresh = resetConversationState(language, source)
       // Do not carry scores, onset, symptoms or a prior negative safety screen into a new episode.
-      return fallbackOrthopedicReply(`${body || ''} pain ${recurrence.details}`.trim(), fresh)
+      const symptom = recurrence.denied ? '' : recurrence.symptom || ''
+      return fallbackOrthopedicReply(`${body || ''} pain ${symptom} ${recurrence.details}`.trim(), fresh)
     }
     if (historical) {
       if (historical.remaining) return fallbackOrthopedicReply(historical.remaining, resetConversationState(language, source))

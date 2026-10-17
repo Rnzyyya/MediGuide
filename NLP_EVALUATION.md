@@ -1,5 +1,18 @@
 # OrthoGuide NLP Evaluation
 
+## Compound Recurrence (2026-10-17)
+
+Fixed development baseline 12/24 in each engine improved to 24/24 without changing
+original inputs/expectations. Eight cases per English/Filipino/Taglish cohort,
+explicit output language; eight later guard groups per runner are separate.
+Combined with prior recurrence: 58/58 each. All frontend 1,174/1,174, full backend
+845/845 and build pass; release checkpoint in `CHATBOT_COMPOUND_RECURRENCE_CHECKS.md`.
+Ten synthetic browser turns are NOT an overall all-pass: English post-screen
+guidance omitted reported swelling from `Your symptoms` despite correct fresh
+timing and warning routing. Next task explicitly targets summary faithfulness.
+These are implementation-informed software checks, not clinical, diagnostic,
+unseen-case or independent language accuracy. Independent review remains open.
+
 ## Recurring Pain Dialogue (2026-10-16)
 
 Fixed pre-edit challenge: 4/18 to 18/18 per engine, original inputs/expectations

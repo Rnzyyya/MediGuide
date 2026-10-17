@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "review_status": "finite researcher-authored conversational grammar; independent clinical and language review pending",
+  "split": "^(.+?)[,;.!]?\\s+(?:and|but|at|pero|kaso)\\s+(.+)$",
+  "correction": "^(?:actually|correction|i meant|ibig kong sabihin|pala)[,; ]+",
+  "tail": "^(?:(?:now|ngayon) )?(?:(?:it is|it's|it|ito ay|ito) )?(?:(not|no|walang|hindi|wala nang) )?({symptom})(?: (?:na ngayon|ngayon|na))?(?: po)?({details})[.!]*$",
+  "symptoms": {
+    "swelling": "swollen|swelling|namamaga|pamamaga",
+    "stiffness": "stiff|stiffness|naninigas|paninigas",
+    "numbness": "numb|numbness|namamanhid|pamamanhid"
+  }
+}
