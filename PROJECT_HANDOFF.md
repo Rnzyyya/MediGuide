@@ -32,8 +32,13 @@ the current doctor specialties.
   observed in this finite session. Screenshots inspected 1280 x 720, no mobile
   claim; fixture healthy/history cleared/tabs closed/exact helpers stopped/parent
   complete. Hosted tabs/accounts/test doctors/records/schemas/provider settings
-  and frozen review material untouched; no hosted POST or clinic write. Local
-  verification complete; release identity/health verification pending. Next:
+  and frozen review material untouched; no hosted POST or clinic write.
+  Implementation `eee31e6550c33980e15d46fa85994c553cc795f5` is pushed. First
+  public two-GET verifier accepted frontend but rejected older backend; after a
+  bounded wait, second passed both exact reported identities and API `status: ok`.
+  This is identity/current health, not hosted behavior or clinical validation.
+  Later docs-only checkpoint may advance frontend while Render retains runtime
+  SHA. Next:
   fixed partial-body/laterality references such as `the other knee` / `yung kabila`
   without guessing. Independent clinical and language review remains pending.
 
