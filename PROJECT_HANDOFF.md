@@ -32,7 +32,13 @@ the current doctor specialties.
   helpers stopped/parent completed. Accounts/test doctors/records/schemas/user
   tabs/provider settings/frozen review material untouched; no hosted POST or
   clinic write. Full backend 983/983 in 444.470 seconds, earlier display-state
-  fingerprint unchanged. Release verification pending at this checkpoint.
+  fingerprint unchanged. Implementation `71561ec36cab913830203fa690b9f0a1b5a15340`
+  pushed; first public two-GET verifier accepted frontend/current health but
+  rejected older backend identity. After bounded 60-second wait, second passed
+  both exact reported identities and API `status: ok`. Identity/current health,
+  not hosted chat behavior, permanent uptime or clinical validation. Later
+  docs-only checkpoint may advance frontend metadata while Render retains the
+  runtime SHA above.
   See `CHATBOT_SPELLING_CHECKS.md` for finite limits and authoring chronology.
   No advice/threshold/training/artifact/anatomy edits or manual training. Next:
   fixed current-symptom versus quoted/hypothetical/third-person report challenge.

@@ -85,8 +85,18 @@ SHA-256 evidence identities:
 - Full backend suite: 983/983 in 444.470 seconds, including expected mocked
   provider/schema/retention failure paths. Earlier display state fingerprint
   remains `aba48f1825cc7d89d647482adccc156cee4dcf72a4b8c29a809b575e8c114924`.
-- Production build passes, 1,475 modules. Release identity checkpoint will be
-  recorded after the authorized push and read-only deployment verification.
+- Production build passes, 1,475 modules.
+
+## Release Checkpoint
+
+Implementation `71561ec36cab913830203fa690b9f0a1b5a15340` is pushed. The first
+public two-GET verifier accepted the new frontend identity and current health
+but rejected the older backend identity. After a bounded 60-second wait, the
+second verifier passed both exact reported identities and API `status: ok`.
+No hosted chatbot POST, feedback or clinic write was sent. This checks reported
+release identity and current health, not deployed behavior, permanent uptime,
+cryptographic attestation or clinical accuracy. A later documentation-only
+checkpoint can advance frontend metadata while Render retains this runtime SHA.
 
 ## Manual Local Browser Check
 
