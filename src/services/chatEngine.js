@@ -21,6 +21,7 @@ import { affirmedText, deniedOnset, detailConflicts, generalEmergency, hasSepara
 import { regionCare } from './chatRegionCare.js'
 import { legWarning, LEG_WARNING_COPY } from './chatLegWarning.js'
 import { breathingWarning, BREATHING_WARNING_COPY } from './chatBreathingWarning.js'
+import { reportScope, REPORT_COPY, REPORT_CONDITIONAL } from './chatReport.js'
 
 const CHAT_API_TIMEOUT_MS = 3500
 const BACKEND_RETRY_DELAY_MS = 30000
@@ -393,6 +394,9 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   const preference = requestedLanguage(message)
   let source = preference ? { ...conversationState, preferred_language: preference } : (conversationState || {})
   const language = fallbackLanguage(message, source)
+  const report = reportScope(message)
+  const sampleWarning = report?.clarify && analyzeOrthopedicSymptoms(message).warning === 'EMERGENCY'
+  if (report) message = report.text
   let clean = affirmedText(message)
   let topic = followupIntent(message)
   const requestParts = followupRequest(message)
@@ -475,6 +479,18 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   if (breathing) return safetyScreenResult('breathing', language, {
     ...resetConversationState(language, source), original_message: String(message).slice(0, 2000),
   })
+  if (report?.clarify) {
+    const screen = context.safety_screen || context.safety_screened
+    if (Object.hasOwn(SAFETY_SCREEN_COPY, screen)) {
+      if (['urgent', 'uncertain'].includes(context.safety_outcome)) return safetyScreenResult(screen, language, context, context.safety_outcome === 'uncertain')
+      if (context.safety_screen) return safetyQuestion(screen, language, context)
+    }
+    for (const field of ['reference_required', 'focus_required', 'scope_focus']) if (source[field] === true) context[field] = true
+    for (const field of ['reference_clarifications', 'focus_clarifications']) {
+      if (Number.isInteger(source[field]) && source[field] >= 0 && source[field] <= 1) context[field] = source[field]
+    }
+    return { botReply: REPORT_COPY[language] + (sampleWarning ? REPORT_CONDITIONAL[language] : ''), newState: context, showChips: [], source: 'fallback' }
+  }
   if (reference || (scoped && source.focus_required !== true)) {
     const screen = context.safety_screen || context.safety_screened
     if (Object.hasOwn(SAFETY_SCREEN_COPY, screen)) {

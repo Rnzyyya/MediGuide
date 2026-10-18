@@ -47,6 +47,7 @@ from chat_trend import trend_request, current_trend_details
 from chat_recurrence import recurrence_request
 from chat_compound_recurrence import compound_recurrence_request
 from chat_symptom_summary import reported_symptoms
+from chat_report import report_scope, REPORT_COPY, REPORT_CONDITIONAL
 from chat_scope import scoped_concern, SCOPE_COPY
 from chat_reference import partial_reference, reference_hints, REFERENCE_COPY, REFERENCE_UNABLE
 from chat_display_copy import (
@@ -4833,6 +4834,10 @@ def process_message(message, state):
     if preference:
         source = {**source, "preferred_language": preference}
     language = language_for(message, source)
+    report = report_scope(message)
+    sample_warning = report and report['clarify'] and mediguide_nlp.check_emergency(affirmed_text(message)) == 'EMERGENCY'
+    if report:
+        message = report['text']
     clean = affirmed_text(message)
     topic = followup_intent(message)
     request_parts = followup_request(message)
@@ -4894,6 +4899,22 @@ def process_message(message, state):
         return safety_screen_result('breathing', language, {
             **reset_conversation_state(language, source), 'original_message': str(message)[:2000],
         })
+    if report and report['clarify']:
+        context, _ = prepare_state('', source, mediguide_nlp, detect_severity, detect_duration)
+        context['language'] = language
+        screen = context.get('safety_screen', context.get('safety_screened'))
+        if screen in SAFETY_SCREEN_COPY:
+            if context.get('safety_outcome') in {'urgent', 'uncertain'}:
+                return safety_screen_result(screen, language, context, uncertain=context['safety_outcome'] == 'uncertain')
+            if context.get('safety_screen'):
+                return safety_question(screen, language, context)
+        for field in ('reference_required', 'focus_required', 'scope_focus'):
+            if source.get(field) is True:
+                context[field] = True
+        for field in ('reference_clarifications', 'focus_clarifications'):
+            if type(source.get(field)) is int and 0 <= source[field] <= 1:
+                context[field] = source[field]
+        return {'reply': REPORT_COPY[language] + (REPORT_CONDITIONAL[language] if sample_warning else ''), 'state': context, 'chips': []}
     if reference or (scoped and source.get('focus_required') is not True):
         context, _ = prepare_state('', source, mediguide_nlp, detect_severity, detect_duration)
         context['language'] = language

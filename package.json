@@ -30,6 +30,7 @@
     "test:chat-reference": "node --test scripts/test-chat-reference.mjs",
     "test:chat-integration": "node --test scripts/test-chat-integration.mjs",
     "test:chat-spelling": "node --test scripts/test-chat-spelling.mjs",
+    "test:chat-report": "node --test scripts/test-chat-report.mjs",
     "test:chatbot-live-verification": "node --test scripts/test-chatbot-live-verification.mjs",
     "verify:chatbot-live": "node scripts/verify-chatbot-live.mjs",
     "test:deployment-version": "node --test scripts/test-deployment-version.mjs scripts/test-build-release.mjs",

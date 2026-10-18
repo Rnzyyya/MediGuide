@@ -1,5 +1,22 @@
 # OrthoGuide NLP Evaluation
 
+## Current Reports Versus Sample Text (2026-10-18)
+
+Fixed 24-case development challenge, eight related groups across three input
+cohorts, explicit reply preference: 9/24 to 24/24 per engine (3/8 to 8/8 per
+cohort). Inputs/expectations unchanged after baseline. Eight later guard groups
+separate, dedicated 32/32 each. Finite report-context grammar excludes selected
+sample/hypothetical fragments, preserves actual facts and existing safety
+questions, and avoids routine third-person replacement of personal details.
+Current caregiver warnings retain priority; excluded emergency examples get a
+conditional reminder. This changes interpretation and safety wording; independent
+review is pending. All frontend 1,349/1,349, build 1,477 modules and existing
+real transport 9/9 conversations / 87/87 turns pass. Full backend 1,015/1,015 in
+424.541 seconds, earlier display-state fingerprint unchanged. Exact release
+checkpoint is recorded in `CHATBOT_REPORT_CHECKS.md` after verification. No training,
+artifact/anatomy/old-medical-rule edits, no clinical/bilingual accuracy claim,
+and frozen review packets untouched. Next: educational orthopedic questions.
+
 ## Finite Spelling And Short Text (2026-10-18)
 
 Eight authored pattern groups across three related input cohorts, 24 cases

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "review_status": "Finite researcher-authored report-context grammar; independent clinical and Filipino review pending. Not universal quotation, tense or speaker understanding.",
+  "clause_start": "(?:^|[.!?;]\\s*|\\b(?:and|but|at|pero|kaso)\\s+)",
+  "quoted_task": "(?:(?:please )?(?:translate|explain (?:this |the )?(?:sentence|phrase)|what does (?:this |the )?(?:sentence|phrase))|(?:paki)?isalin(?: sa (?:ingles|filipino|tagalog))?)\\s*:?\\s*([\"'])([^\\r\\n]{1,500}?)\\1(?:\\s+(?:mean|(?:in|to) (?:english|filipino|tagalog)|sa (?:ingles|filipino|tagalog)))?",
+  "hypothetical": "(?:what if|suppose(?: that)?|paano kung|kung(?=\\s+(?:masakit|namamaga)\\b))\\b(?:(?!\\b(?:but|pero|kaso)\\b)[^.!?;])*",
+  "third_person": "\\b(?:my (?:mother|father|brother|sister|friend|child)(?:'s)?|(?:nanay|tatay|kapatid|anak|kaibigan) ko)\\b",
+  "conditional_emergency": {
+    "english": " If the warning in that example is actually happening to anyone now, call 911 or seek emergency care now; do not wait for this chat.",
+    "filipino": " Kung ang babala sa halimbawang iyon ay totoong nangyayari sa sinuman ngayon, tumawag sa 911 o humingi agad ng emergency care; huwag maghintay sa chat na ito."
+  },
+  "clarify": {
+    "english": "Are these symptoms happening currently, and who is experiencing them? Describe one person's current symptoms at a time; do not include their name. I have not added the sample or another person's details to your assessment.",
+    "filipino": "Nangyayari ba ang mga sintomas ngayon, at sino ang nakararanas nito? Ilarawan ang kasalukuyang sintomas ng isang tao lamang; huwag isama ang pangalan. Hindi ko idinagdag ang halimbawa o detalye ng ibang tao sa iyong assessment."
+  }
+}

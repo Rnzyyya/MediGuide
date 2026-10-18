@@ -14,6 +14,32 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- Latest 2026-10-18 report-context task distinguishes selected explicit quoted
+  tasks/hypothetical clauses from actual reports. Routine third-person reports
+  clarify instead of replacing personal details; caregiver warnings still take
+  priority. Excluded emergency examples get a conditional reminder, not confirmed
+  current-emergency state. Finite source grammar, no universal speaker/tense
+  understanding or full multi-person workflow. Original fixed 24 cases: 9/24 to
+  24/24 each engine, eight related groups across three cohorts, explicit language;
+  eight later guard groups separate, dedicated 32/32 each. All frontend 1,349/1,349,
+  build 1,477 modules and existing real loopback integration 9/9 conversations /
+  87/87 turns (51 requests / 42 Flask / nine injected failures) pass. Node online
+  mock setup correction is a test fix, not product improvement. Intermediate full
+  backend runs stopped for later guards/rules; final full backend 1,015/1,015 in
+  424.541 seconds, earlier display-state fingerprint unchanged. Release verification
+  pending at this checkpoint. Five local
+  synthetic browser turns, four requests / three Flask / one unavailable, one
+  local warning. English sample/mixed/other-person checks and Filipino fallback
+  hypothetical versus actual caregiver warning observed. Screenshots inspected
+  1280 x 720, no mobile claim. Fixture healthy/history reset/temporary tabs closed/
+  exact helpers stopped/parent commands completed. Accounts/test doctors/records/
+  schemas/user tabs/provider settings/frozen review material untouched; no hosted
+  POST, booking or feedback write. New interpretation and conditional copy need
+  independent review; thresholds/training/artifacts/anatomy/old medical rules
+  unchanged. See `CHATBOT_REPORT_CHECKS.md` for sources, hashes, limits and release
+  checkpoint. Next: fixed educational orthopedic question versus symptom-report
+  challenge. Clinical and independent language validation remains open.
+
 - Later 2026-10-18 spelling task adds eight exact whole-token aliases and numeric
   hr/hrs/wk/wks forms, preserves selected negations, recognizes Taglish known-body
   `ko hurts` predicates and removes selected denied pain predicates. Unknown
