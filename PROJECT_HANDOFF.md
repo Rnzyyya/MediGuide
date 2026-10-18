@@ -36,7 +36,12 @@ the current doctor specialties.
   cleared/tabs closed/exact helpers stopped/parent complete; automatic harness
   servers shut down. All accounts/test doctors/records/schemas/provider settings/
   frozen review material/user tabs untouched; no hosted POST or clinic write.
-  Publication/release identity checks pending. Next: fixed spelling/informal
+  Tests/tooling `6d12bbec77025d0c47fd45fdd6cffe4d8604a960` is pushed. First
+  public two-GET verifier accepted frontend but rejected older backend; after a
+  bounded wait, second passed both exact reported identities and API `status: ok`.
+  This is identity/current health, not hosted behavior or clinical validation.
+  Later docs-only checkpoint may advance frontend while Render retains this SHA.
+  Next: fixed spelling/informal
   Filipino/Taglish challenge without guessing unclear bodies or details.
   Independent clinical/language review remains pending.
 

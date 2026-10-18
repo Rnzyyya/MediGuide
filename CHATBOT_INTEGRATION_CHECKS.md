@@ -123,9 +123,15 @@ tabs untouched. No hosted chatbot POST or clinic write.
 
 ## Release And Next Task
 
-Tests/tooling and local verification are complete; repository publication and
-reported deployment identity/health checks are pending. No new chatbot runtime
-behavior is introduced by this checkpoint.
+Tests/tooling checkpoint `6d12bbec77025d0c47fd45fdd6cffe4d8604a960` is pushed.
+The first two-public-GET verifier accepted frontend but rejected the older
+backend. After a bounded wait, the second check passed both exact reported
+commit identities and API `status: ok`. This is reported identity/current health,
+not hosted chatbot behavior, permanent uptime, cryptographic attestation or
+clinical correctness. No new chatbot runtime behavior is introduced by this
+checkpoint; no hosted chatbot POST or clinic write. All test/helper commands
+completed and the tree was clean before this docs-only checkpoint. A subsequent
+docs-only checkpoint may advance frontend identity while Render retains this SHA.
 
 Next: a fixed spelling/informal Filipino and Taglish challenge, including body
 names and intensity/onset wording. Clarify unclear input instead of silently
