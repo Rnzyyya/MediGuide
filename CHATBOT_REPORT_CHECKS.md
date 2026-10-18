@@ -100,8 +100,17 @@ outside this Windows sandbox; they do not use production services.
   seconds, including expected mocked provider/schema/retention failure paths.
   Earlier display-state fingerprint remains
   `aba48f1825cc7d89d647482adccc156cee4dcf72a4b8c29a809b575e8c114924`.
-- Authorized push and read-only release identity/health verification follow;
-  the exact checkpoint will be recorded after those checks complete.
+
+## Release Checkpoint
+
+Implementation `69a65ed6cd866ca590c14ada03860a082fc4af29` is pushed. First public
+two-GET verifier accepted the new frontend identity and current API health but
+rejected the older backend identity. After a bounded 60-second wait, the second
+verifier passed both exact reported identities and API `status: ok`. No hosted
+chatbot POST, booking, feedback or clinic write was sent. This verifies reported
+identity/current health, not deployed behavior, permanent uptime, cryptographic
+attestation or clinical accuracy. A later docs-only checkpoint can advance the
+frontend metadata while Render retains this runtime SHA.
 
 ## Manual Local Browser Check
 

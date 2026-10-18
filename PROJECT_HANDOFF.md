@@ -27,7 +27,12 @@ the current doctor specialties.
   mock setup correction is a test fix, not product improvement. Intermediate full
   backend runs stopped for later guards/rules; final full backend 1,015/1,015 in
   424.541 seconds, earlier display-state fingerprint unchanged. Release verification
-  pending at this checkpoint. Five local
+  passed: implementation `69a65ed6cd866ca590c14ada03860a082fc4af29` pushed; first
+  public two-GET verifier accepted frontend/current health but rejected older
+  backend identity. After bounded 60-second wait, second passed both exact
+  reported identities and API `status: ok`. Identity/current health only, not
+  hosted chat behavior, permanent uptime or clinical validation. Later docs-only
+  checkpoint may advance frontend while Render retains this runtime SHA. Five local
   synthetic browser turns, four requests / three Flask / one unavailable, one
   local warning. English sample/mixed/other-person checks and Filipino fallback
   hypothetical versus actual caregiver warning observed. Screenshots inspected
