@@ -1,5 +1,20 @@
 # OrthoGuide NLP Evaluation
 
+## Finite Spelling And Short Text (2026-10-18)
+
+Eight authored pattern groups across three related input cohorts, 24 cases
+total, explicit reply preference. Corrected pre-implementation baseline 12/24
+each engine to 24/24 each, plus eight later guard groups per engine. Initial
+10/24 baseline contained two overstrict test assertions about erasing valid
+details on unknown bodies; corrected before runtime edits, not an improvement
+claim. Selected spelling/number-unit aliases, Taglish possessives and denied
+predicates changed; no advice/threshold/training/artifact/anatomy changes. See
+`CHATBOT_SPELLING_CHECKS.md` for commands, complete checks, hashes, browser proof,
+release identity and limits. All frontend 1,317/1,317 and existing real transport
+9/9 conversations / 87/87 turns pass; full backend 983/983 in 444.470 seconds,
+earlier display-state fingerprint unchanged. Not clinical, unseen-language or general
+bilingual accuracy; independent review and frozen packets remain separate.
+
 ## Mixed-Language Transport Integration (2026-10-18)
 
 Nine conversations / 87 turns / 648 declared expectations, three translated

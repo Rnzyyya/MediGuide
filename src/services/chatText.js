@@ -7,12 +7,18 @@ const negatableTerms = `(?:${rules.saddle_warning.negatable_terms}|${rules.negat
 const commaList = `(?:\\s*,\\s*${negatableTerms})+${rules.negation_list_separator}${negatableTerms}`
 const negation = new RegExp(`\\b${rules.negation_prefix}\\s+${negatableTerms}(?:${commaList}|(?:${rules.negation_list_separator}${negatableTerms})*)\\b`, 'gi')
 
-export function affirmedText(value) {
+function normalizeAliases(value) {
   let text = String(value || '').toLowerCase().replaceAll('\u2019', "'")
   for (const [alias, replacement] of Object.entries(rules.aliases)) {
     text = text.replace(new RegExp(`\\b${alias}\\b`, 'g'), replacement)
   }
-  return text.replace(negation, ' ')
+  // Expand only explicit integer + known units, never ambiguous "m" or bare units.
+  return text.replace(new RegExp(rules.numeric_duration_aliases.pattern, 'g'),
+    (_, count, unit) => `${count} ${rules.numeric_duration_aliases.units[unit]}`)
+}
+
+export function affirmedText(value) {
+  return normalizeAliases(value).replace(negation, ' ')
 }
 
 export function generalEmergency(text) {
@@ -76,10 +82,7 @@ export function requestedLanguage(value) {
 }
 
 export function retractSymptoms(original, message) {
-  let text = String(message || '').toLowerCase().replaceAll('\u2019', "'")
-  for (const [alias, replacement] of Object.entries(rules.aliases)) {
-    text = text.replace(new RegExp(`\\b${alias}\\b`, 'g'), replacement)
-  }
+  const text = normalizeAliases(message)
   if (!new RegExp(rules.correction_prefix).test(text)) return original
   const denied = [...text.matchAll(negation)].map((match) => match[0]).join(' ')
   for (const pattern of rules.retractable_symptoms) {

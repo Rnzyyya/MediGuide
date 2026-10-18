@@ -19,6 +19,14 @@
     "(?:swelling|swollen|pamamaga|namamaga)"
   ],
   "aliases": {
+    "elbo": "elbow",
+    "herts": "hurts",
+    "tuhd": "tuhod",
+    "msakit": "masakit",
+    "modrate": "moderate",
+    "katamtamn": "katamtaman",
+    "sweling": "swelling",
+    "namamga": "namamaga",
     "tuhud": "tuhod",
     "namamanhed": "namamanhid",
     "kneee": "knee",
@@ -30,6 +38,10 @@
     "ankel": "ankle",
     "sumasakit": "masakit",
     "pananakit": "sakit"
+  },
+  "numeric_duration_aliases": {
+    "pattern": "(?<![\\w.+/-])([1-9][0-9]{0,2})[ \\t]*(hrs?|wks?)\\b",
+    "units": {"hr": "hours", "hrs": "hours", "wk": "weeks", "wks": "weeks"}
   },
   "negation_prefix": "(?:no|without|denies|not having|do not have|don't have|walang|wala palang|wala akong|wala namang|hindi(?: ako)?|di(?: ako)?|not)",
   "negatable_terms": "(?:recent |sudden |any |a |an )?(?:chest (?:pain|pressure)|(?:severe )?(?:difficulty breathing|trouble breathing)|shortness of breath|short of breath|sweating|(?:sakit|pananakit) (?:sa|ng) dibdib|masakit (?:ang )?(?:dibdib|chest)|(?:nakalabas|lumalabas) (?:ang )?buto|buto(?:ng)? (?:ay )?(?:nakalabas|lumalabas)|bone (?:is )?sticking out|hirap(?: ako(?:ng)?)? huminga|nahihirapan(?:g| ako(?:ng)?)? huminga|numbness|numb|tingling|injury|injuries|fall|accident|swelling|swollen|fever|bleeding|weakness|weak|pain|painful|hurting|severe|moderate|mild|pamamanhid|namamanhid|pamamaga|namamaga|lagnat|panghihina|mahina|aksidente|masakit|sakit|napilay)",

@@ -770,7 +770,8 @@ class OrthoGuideNLP:
         # Location vocabulary must not silently change the trained model's features.
         value = self._normalize_for_model(normalize_anatomy(affirmed_text(text)))
         value = remove_denied_anatomy(value)
-        value = re.sub(rf"\b({BODY_PATTERN})\s+(?:hurts?|aches?|is sore)\b", r"\1 pain", value)
+        value = re.sub(rf"\b({BODY_PATTERN})(?:\s+ko)?\s+(?:does\s+not|doesn t)\s+(?:hurts?|aches?)\b", r"\1", value)
+        value = re.sub(rf"\b({BODY_PATTERN})(?:\s+ko)?\s+(?:hurts?|aches?|is sore)\b", r"\1 pain", value)
         return re.sub(rf"\b(?:painful|sore)\s+({BODY_PATTERN})\b", r"\1 pain", value)
 
     def check_emergency(self, text):

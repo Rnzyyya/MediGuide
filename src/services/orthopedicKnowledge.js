@@ -352,6 +352,7 @@ export function normalizeOrthopedicText(text) {
 
   normalized = normalized
     // Assessment-only noun-first denials; warning checks still receive the raw text.
+    .replace(new RegExp(`\\b(${ANATOMY_PATTERN})(?:\\s+ko)?\\s+(?:does\\s+not|doesn't)\\s+(?:hurts?|aches?)\\b`, 'g'), '$1')
     .replace(/\b(?:no|without|denies|walang)\s+(?:thigh|leg)s?\s+(?:pain|swelling|stiffness|numbness|tingling|weakness)\b/g, ' ')
     .replace(/\b(?:hurting|painful|sakit)\b/g, 'pain')
     .replace(/\b(knees|wrists|shoulders|ankles|elbows|fingers|hands|thighs|legs|arms|hips|toes|ribs|bones|muscles)\b/g, (word) => word.slice(0, -1))
@@ -362,7 +363,7 @@ export function normalizeOrthopedicText(text) {
     .replace(/\bswollen\b/g, 'swelling')
     .replace(/\bstiff\b/g, 'stiffness')
     .replace(
-      new RegExp(`\\b(?:my\\s+)?(${ANATOMY_PATTERN})\\s+(?:hurts?|aches?|is\\s+sore)\\b`, 'g'),
+      new RegExp(`\\b(?:my\\s+)?(${ANATOMY_PATTERN})(?:\\s+ko)?\\s+(?:hurts?|aches?|is\\s+sore)\\b`, 'g'),
       '$1 pain',
     )
     .replace(

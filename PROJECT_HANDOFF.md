@@ -14,6 +14,30 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- Later 2026-10-18 spelling task adds eight exact whole-token aliases and numeric
+  hr/hrs/wk/wks forms, preserves selected negations, recognizes Taglish known-body
+  `ko hurts` predicates and removes selected denied pain predicates. Unknown
+  bodies/ambiguous units ask for clarification; not fuzzy correction. Fixed
+  24-case challenge, eight related pattern groups across three cohorts with
+  explicit reply preference. Initial baseline 10/24 had two overstrict detail-
+  clearing assertions; corrected before runtime edits to 12/24 each. Original
+  corrected expectations now 24/24 each; eight later guard groups separate,
+  dedicated 32/32 each. All frontend 1,317/1,317 and build 1,475 modules pass;
+  existing real Flask/frontend integration 9/9 conversations / 87/87 turns,
+  51 requests / 42 real replies / nine injected failures passes. Five synthetic
+  local browser turns: three requests / two real Flask / one unavailable,
+  two local warnings. English typo summary, Filipino ambiguous onset/fallback,
+  leg and breathing warning priority observed. Screenshots inspected 1280 x 720,
+  no mobile claim. Fixture healthy/history reset/temporary tabs closed/exact
+  helpers stopped/parent completed. Accounts/test doctors/records/schemas/user
+  tabs/provider settings/frozen review material untouched; no hosted POST or
+  clinic write. Full backend 983/983 in 444.470 seconds, earlier display-state
+  fingerprint unchanged. Release verification pending at this checkpoint.
+  See `CHATBOT_SPELLING_CHECKS.md` for finite limits and authoring chronology.
+  No advice/threshold/training/artifact/anatomy edits or manual training. Next:
+  fixed current-symptom versus quoted/hypothetical/third-person report challenge.
+  Independent clinical and language review remains pending.
+
 - Latest 2026-10-18 integration task adds a strict nine-conversation / 87-turn /
   648-expectation challenge and opt-in real Flask/frontend transport runner.
   Three translated families in English-led/Filipino-led/Taglish forms, explicit

@@ -4,6 +4,16 @@ OrthoGuide provides non-diagnostic orthopedic guidance in English and Filipino.
 It combines a Flask NLP service with a browser fallback; it is not a Rasa or
 generative-LLM chatbot. Clinical validation remains pending.
 
+The later 2026-10-18 spelling task adds eight whole-token variants and selected
+integer `hr/hrs/wk/wks` forms, with denial handling before assessment. Unknown
+bodies and ambiguous `3m` still ask for clarification. Selected Taglish `body ko
+hurts` predicates are recognized; denied predicates do not become positive pain.
+Corrected fixed baseline 12/24 to 24/24 each engine, eight later guard groups
+separate. See `CHATBOT_SPELLING_CHECKS.md` for finite scope, test-authoring
+corrections, browser evidence, release status and limits. This is not clinical
+or independent bilingual accuracy. Next: current-symptom versus hypothetical,
+quoted and third-person reports, using a new fixed challenge.
+
 The 2026-10-18 integration task adds nine complete conversations / 87 turns and
 real Flask/frontend transport verification through failures, cooldown, recovery
 and warning bypass. Three translated scenario families, explicit reply language,

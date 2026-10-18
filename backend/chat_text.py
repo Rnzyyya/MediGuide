@@ -17,19 +17,23 @@ NEGATION = re.compile(
 )
 
 
-def affirmed_text(text):
+def _normalize_aliases(text):
     text = str(text or "").lower().replace("\u2019", "'")
     for alias, replacement in RULES["aliases"].items():
         text = re.sub(rf"\b{re.escape(alias)}\b", replacement, text)
+    # Never infer ambiguous "m", bare units, decimal/negative or oversized counts.
+    duration = RULES['numeric_duration_aliases']
+    return re.sub(duration['pattern'], lambda match: f"{match[1]} {duration['units'][match[2]]}", text)
+
+
+def affirmed_text(text):
     # Restrict negation to known symptom lists; never remove "cannot walk/breathe".
-    return NEGATION.sub(" ", text)
+    return NEGATION.sub(" ", _normalize_aliases(text))
 
 
 def retract_symptoms(original, message):
     """Apply explicit corrections only; safety checks still use the original history."""
-    text = str(message or "").lower().replace("\u2019", "'")
-    for alias, replacement in RULES["aliases"].items():
-        text = re.sub(rf"\b{re.escape(alias)}\b", replacement, text)
+    text = _normalize_aliases(message)
     if not re.search(RULES["correction_prefix"], text):
         return original
     denied = " ".join(match.group() for match in NEGATION.finditer(text))
