@@ -1,5 +1,21 @@
 # OrthoGuide NLP Evaluation
 
+## Mixed-Language Transport Integration (2026-10-18)
+
+Nine conversations / 87 turns / 648 declared expectations, three translated
+scenario families in English-led/Filipino-led/Taglish forms. Explicit reply
+language is checked every turn; this is not automatic detection or independent
+language accuracy. Corrected standalone baseline already passes 9/9 and 87/87
+each engine, so no runtime logic was changed. Real loopback Flask/frontend run
+also passes 9/9, 87/87: 51 chat POSTs, 42 real Flask replies, nine injected
+failures, nine recoveries, 15 local cooldown and 21 local warning turns. Source
+and request assertions reject an accidental all-fallback run. This tests engine/
+HTTP integration, not complete production behavior or clinical correctness.
+Final frontend 1,285/1,285, full backend 951/951 and build pass; prior display
+fingerprints unchanged. Authoring corrections, hashes, manual browser evidence
+and release status are in `CHATBOT_INTEGRATION_CHECKS.md`. Frozen review material
+untouched; independent clinical/language review remains pending.
+
 ## Partial Body And Side References (2026-10-17)
 
 Fixed development challenge improved 6/24 to 24/24 per engine, original inputs

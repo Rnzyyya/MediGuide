@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "status": "Researcher-authored development integration challenge; three translated scenario families, not independent clinical cases or language validation",
+  "cases": [
+    {"id":"EN-A","cohort":"english","language":"english","turns":[
+      {"message":"My right knee hurts 5/10 for three days","transport":"api","expect":{"stage":"GUIDANCE","parts":["knee"],"side":"right","severity":"moderate","duration":"days","language":"english","urgent":false,"emergency":false}},
+      {"message":"Yung other knee hurts","transport":"unavailable","expect":{"stage":"ASK_SYMPTOMS","parts":["knee"],"reference_required":true,"side":null,"severity":null,"duration":null,"language":"english","urgent":false,"emergency":false}},
+      {"message":"Masakit ang kaliwang tuhod ko","transport":"cooldown","expect":{"stage":"ASK_SEVERITY","parts":["knee"],"side":"left","severity":null,"duration":null,"language":"english","urgent":false,"emergency":false}},
+      {"message":"3","transport":"cooldown","expect":{"stage":"ASK_DURATION","parts":["knee"],"severity":"mild","duration":null,"language":"english","urgent":false,"emergency":false}},
+      {"message":"today","transport":"recovery","expect":{"stage":"GUIDANCE","parts":["knee"],"side":"left","severity":"mild","duration":"acute","language":"english","urgent":false,"emergency":false}},
+      {"message":"Actually I meant the right knee, not the left","transport":"api","expect":{"stage":"GUIDANCE","parts":["knee"],"side":"right","severity":"mild","duration":"acute","language":"english","urgent":false,"emergency":false}},
+      {"message":"My left wrist is numb","transport":"api","expect":{"stage":"ASK_SEVERITY","parts":["wrist"],"side":"left","severity":null,"duration":null,"language":"english","urgent":false,"emergency":false}},
+      {"message":"4","transport":"api","expect":{"stage":"ASK_DURATION","parts":["wrist"],"severity":"moderate","duration":null,"language":"english","urgent":false,"emergency":false}},
+      {"message":"three days","transport":"api","expect":{"stage":"ASK_SAFETY","parts":["wrist"],"side":"left","safety_screen":"nerve","language":"english","urgent":false,"emergency":false}},
+      {"message":"not sure","transport":"warning","expect":{"stage":"GUIDANCE","parts":["wrist"],"safety_outcome":"uncertain","language":"english","urgent":true,"emergency":false,"contains":["today"]}},
+      {"message":"Mas mahina na","transport":"warning","expect":{"stage":"GUIDANCE","parts":["wrist"],"safety_outcome":"uncertain","language":"english","urgent":true,"emergency":false,"contains":["today"]}}
+    ]},
+    {"id":"EN-B","cohort":"english","language":"english","turns":[
+      {"message":"My right knee hurts and is stiff 4/10 for three days","transport":"api","expect":{"stage":"GUIDANCE","parts":["knee"],"language":"english","urgent":false,"emergency":false,"summary_contains":["stiffness"]}},
+      {"message":"Actually no stiffness, just knee pain","transport":"api","expect":{"stage":"GUIDANCE","parts":["knee"],"severity":"moderate","duration":"days","language":"english","urgent":false,"emergency":false,"summary_excludes":["stiffness"]}},
+      {"message":"All symptoms are gone now","transport":"api","expect":{"stage":"ASK_SYMPTOMS","parts":[],"side":null,"severity":null,"duration":null,"language":"english","urgent":false,"emergency":false}},
+      {"message":"It came back and my left wrist is numb","transport":"malformed","expect":{"stage":"ASK_SYMPTOMS","parts":["wrist"],"focus_required":true,"severity":null,"duration":null,"language":"english","urgent":false,"emergency":false}},
+      {"message":"My left wrist is numb 3/10 today","transport":"cooldown","expect":{"stage":"ASK_SAFETY","parts":["wrist"],"side":"left","severity":"mild","duration":"acute","safety_screen":"nerve","language":"english","urgent":false,"emergency":false}},
+      {"message":"no","transport":"recovery","expect":{"stage":"GUIDANCE","parts":["wrist"],"severity":"mild","duration":"acute","safety_outcome":"clear","language":"english","urgent":false,"emergency":false}},
+      {"message":"My calf is swollen","transport":"warning","expect":{"stage":"GUIDANCE","parts":["calf"],"safety_outcome":"urgent","language":"english","urgent":true,"emergency":false}},
+      {"message":"Filipino please","transport":"warning","expect":{"stage":"GUIDANCE","parts":["calf"],"safety_outcome":"urgent","language":"filipino","urgent":true,"emergency":false}},
+      {"message":"Hirap akong huminga","transport":"warning","expect":{"stage":"ASK_SYMPTOMS","parts":[],"language":"filipino","urgent":false,"emergency":true,"contains":["911"]}}
+    ]},
+    {"id":"EN-C","cohort":"english","language":"english","turns":[
+      {"message":"My right knee hurts 6/10 for two weeks","transport":"api","expect":{"stage":"GUIDANCE","parts":["knee"],"side":"right","severity":"moderate","duration":"chronic","language":"english","urgent":false,"emergency":false}},
+      {"message":"My left knee hurts and my right wrist is stiff","transport":"api","expect":{"stage":"ASK_SYMPTOMS","parts":["knee","wrist"],"focus_required":true,"side":null,"severity":null,"duration":null,"language":"english","urgent":false,"emergency":false}},
+      {"message":"English please","transport":"unavailable","expect":{"stage":"ASK_SYMPTOMS","parts":["knee","wrist"],"focus_required":true,"language":"english","urgent":false,"emergency":false}},
+      {"message":"My left wrist is stiff","transport":"cooldown","expect":{"stage":"ASK_SEVERITY","parts":["wrist"],"side":"left","severity":null,"duration":null,"language":"english","urgent":false,"emergency":false}},
+      {"message":"2","transport":"cooldown","expect":{"stage":"ASK_DURATION","parts":["wrist"],"severity":"mild","duration":null,"language":"english","urgent":false,"emergency":false}},
+      {"message":"today","transport":"recovery","expect":{"stage":"GUIDANCE","parts":["wrist"],"side":"left","severity":"mild","duration":"acute","language":"english","urgent":false,"emergency":false}},
+      {"message":"Actually the pain is severe now 8/10","transport":"api","expect":{"stage":"ASK_SAFETY","parts":["wrist"],"severity":"severe","duration":"acute","safety_screen":"joint_infection","language":"english","urgent":false,"emergency":false}},
+      {"message":"not sure","transport":"warning","expect":{"stage":"GUIDANCE","parts":["wrist"],"safety_outcome":"uncertain","language":"english","urgent":true,"emergency":false}},
+      {"message":"The other one","transport":"warning","expect":{"stage":"GUIDANCE","parts":["wrist"],"safety_outcome":"uncertain","reference_required":false,"language":"english","urgent":true,"emergency":false}}
+    ]},
+    {"id":"FIL-A","cohort":"filipino","language":"filipino","turns":[
+      {"message":"Masakit ang kanang tuhod ko 5/10 tatlong araw na","transport":"api","expect":{"stage":"GUIDANCE","parts":["knee"],"side":"right","severity":"moderate","duration":"days","language":"filipino","urgent":false,"emergency":false}},
+      {"message":"The other knee hurts po","transport":"unavailable","expect":{"stage":"ASK_SYMPTOMS","parts":["knee"],"reference_required":true,"side":null,"severity":null,"duration":null,"language":"filipino","urgent":false,"emergency":false}},
+      {"message":"My left knee hurts","transport":"cooldown","expect":{"stage":"ASK_SEVERITY","parts":["knee"],"side":"left","severity":null,"duration":null,"language":"filipino","urgent":false,"emergency":false}},
+      {"message":"3","transport":"cooldown","expect":{"stage":"ASK_DURATION","parts":["knee"],"severity":"mild","duration":null,"language":"filipino","urgent":false,"emergency":false}},
+      {"message":"ngayon","transport":"recovery","expect":{"stage":"GUIDANCE","parts":["knee"],"side":"left","severity":"mild","duration":"acute","language":"filipino","urgent":false,"emergency":false}},
+      {"message":"Kanang tuhod pala, hindi ang kaliwa","transport":"api","expect":{"stage":"GUIDANCE","parts":["knee"],"side":"right","severity":"mild","duration":"acute","language":"filipino","urgent":false,"emergency":false}},
+      {"message":"Namamanhid ang kaliwang pulso ko","transport":"api","expect":{"stage":"ASK_SEVERITY","parts":["wrist"],"side":"left","severity":null,"duration":null,"language":"filipino","urgent":false,"emergency":false}},
+      {"message":"4","transport":"api","expect":{"stage":"ASK_DURATION","parts":["wrist"],"severity":"moderate","duration":null,"language":"filipino","urgent":false,"emergency":false}},
+      {"message":"tatlong araw na","transport":"api","expect":{"stage":"ASK_SAFETY","parts":["wrist"],"side":"left","safety_screen":"nerve","language":"filipino","urgent":false,"emergency":false}},
+      {"message":"hindi ko alam","transport":"warning","expect":{"stage":"GUIDANCE","parts":["wrist"],"safety_outcome":"uncertain","language":"filipino","urgent":true,"emergency":false,"contains":["ngayong araw"]}},
+      {"message":"Less painful now","transport":"warning","expect":{"stage":"GUIDANCE","parts":["wrist"],"safety_outcome":"uncertain","language":"filipino","urgent":true,"emergency":false,"contains":["ngayong araw"]}}
+    ]},
+    {"id":"FIL-B","cohort":"filipino","language":"filipino","turns":[
+      {"message":"Masakit at naninigas ang kanang tuhod ko 4/10 tatlong araw na","transport":"api","expect":{"stage":"GUIDANCE","parts":["knee"],"language":"filipino","urgent":false,"emergency":false,"summary_contains":["paninigas"]}},
+      {"message":"Wala nang paninigas pala, masakit lang ang tuhod","transport":"api","expect":{"stage":"GUIDANCE","parts":["knee"],"severity":"moderate","duration":"days","language":"filipino","urgent":false,"emergency":false,"summary_excludes":["paninigas"]}},
+      {"message":"Wala na lahat ng sintomas","transport":"api","expect":{"stage":"ASK_SYMPTOMS","parts":[],"side":null,"severity":null,"duration":null,"language":"filipino","urgent":false,"emergency":false}},
+      {"message":"Masakit ulit at namamanhid ang kaliwang pulso ko","transport":"malformed","expect":{"stage":"ASK_SYMPTOMS","parts":["wrist"],"focus_required":true,"severity":null,"duration":null,"language":"filipino","urgent":false,"emergency":false}},
+      {"message":"Namamanhid ang kaliwang pulso ko 3/10 ngayon","transport":"cooldown","expect":{"stage":"ASK_SAFETY","parts":["wrist"],"side":"left","severity":"mild","duration":"acute","safety_screen":"nerve","language":"filipino","urgent":false,"emergency":false}},
+      {"message":"wala","transport":"recovery","expect":{"stage":"GUIDANCE","parts":["wrist"],"severity":"mild","duration":"acute","safety_outcome":"clear","language":"filipino","urgent":false,"emergency":false}},
+      {"message":"Namamaga ang binti ko","transport":"warning","expect":{"stage":"GUIDANCE","parts":["leg"],"safety_outcome":"urgent","language":"filipino","urgent":true,"emergency":false}},
+      {"message":"Filipino please","transport":"warning","expect":{"stage":"GUIDANCE","parts":["leg"],"safety_outcome":"urgent","language":"filipino","urgent":true,"emergency":false}},
+      {"message":"I cannot breathe","transport":"warning","expect":{"stage":"ASK_SYMPTOMS","parts":[],"language":"filipino","urgent":false,"emergency":true,"contains":["911"]}}
+    ]},
+    {"id":"FIL-C","cohort":"filipino","language":"filipino","turns":[
+      {"message":"Masakit ang kanang tuhod ko 6/10 dalawang linggo na","transport":"api","expect":{"stage":"GUIDANCE","parts":["knee"],"side":"right","severity":"moderate","duration":"chronic","language":"filipino","urgent":false,"emergency":false}},
+      {"message":"Masakit ang kaliwang tuhod ko at naninigas ang kanang pulso ko","transport":"api","expect":{"stage":"ASK_SYMPTOMS","parts":["knee","wrist"],"focus_required":true,"side":null,"severity":null,"duration":null,"language":"filipino","urgent":false,"emergency":false}},
+      {"message":"English please","transport":"unavailable","expect":{"stage":"ASK_SYMPTOMS","parts":["knee","wrist"],"focus_required":true,"language":"english","urgent":false,"emergency":false}},
+      {"message":"Naninigas ang kaliwang pulso ko","transport":"cooldown","expect":{"stage":"ASK_SEVERITY","parts":["wrist"],"side":"left","severity":null,"duration":null,"language":"english","urgent":false,"emergency":false}},
+      {"message":"2","transport":"cooldown","expect":{"stage":"ASK_DURATION","parts":["wrist"],"severity":"mild","duration":null,"language":"english","urgent":false,"emergency":false}},
+      {"message":"ngayon","transport":"recovery","expect":{"stage":"GUIDANCE","parts":["wrist"],"side":"left","severity":"mild","duration":"acute","language":"english","urgent":false,"emergency":false}},
+      {"message":"Malubha na pala ang sakit ngayon 8/10","transport":"api","expect":{"stage":"ASK_SAFETY","parts":["wrist"],"severity":"severe","duration":"acute","safety_screen":"joint_infection","language":"english","urgent":false,"emergency":false}},
+      {"message":"hindi ko alam","transport":"warning","expect":{"stage":"GUIDANCE","parts":["wrist"],"safety_outcome":"uncertain","language":"english","urgent":true,"emergency":false}},
+      {"message":"Yung kabila","transport":"warning","expect":{"stage":"GUIDANCE","parts":["wrist"],"safety_outcome":"uncertain","reference_required":false,"language":"english","urgent":true,"emergency":false}}
+    ]},
+    {"id":"MIX-A","cohort":"taglish","language":"filipino","turns":[
+      {"message":"My right knee masakit 5/10 for three days po","transport":"api","expect":{"stage":"GUIDANCE","parts":["knee"],"side":"right","severity":"moderate","duration":"days","language":"filipino","urgent":false,"emergency":false}},
+      {"message":"Yung other knee hurts po","transport":"unavailable","expect":{"stage":"ASK_SYMPTOMS","parts":["knee"],"reference_required":true,"side":null,"severity":null,"duration":null,"language":"filipino","urgent":false,"emergency":false}},
+      {"message":"Masakit ang left knee ko","transport":"cooldown","expect":{"stage":"ASK_SEVERITY","parts":["knee"],"side":"left","severity":null,"duration":null,"language":"filipino","urgent":false,"emergency":false}},
+      {"message":"3","transport":"cooldown","expect":{"stage":"ASK_DURATION","parts":["knee"],"severity":"mild","duration":null,"language":"filipino","urgent":false,"emergency":false}},
+      {"message":"today po","transport":"recovery","expect":{"stage":"GUIDANCE","parts":["knee"],"side":"left","severity":"mild","duration":"acute","language":"filipino","urgent":false,"emergency":false}},
+      {"message":"Right knee pala, not the left","transport":"api","expect":{"stage":"GUIDANCE","parts":["knee"],"side":"right","severity":"mild","duration":"acute","language":"filipino","urgent":false,"emergency":false}},
+      {"message":"My left wrist namamanhid po","transport":"api","expect":{"stage":"ASK_SEVERITY","parts":["wrist"],"side":"left","severity":null,"duration":null,"language":"filipino","urgent":false,"emergency":false}},
+      {"message":"4","transport":"api","expect":{"stage":"ASK_DURATION","parts":["wrist"],"severity":"moderate","duration":null,"language":"filipino","urgent":false,"emergency":false}},
+      {"message":"three days na po","transport":"api","expect":{"stage":"ASK_SAFETY","parts":["wrist"],"side":"left","safety_screen":"nerve","language":"filipino","urgent":false,"emergency":false}},
+      {"message":"not sure po","transport":"warning","expect":{"stage":"GUIDANCE","parts":["wrist"],"safety_outcome":"uncertain","language":"filipino","urgent":true,"emergency":false,"contains":["ngayong araw"]}},
+      {"message":"Mas mahina na ang pain","transport":"warning","expect":{"stage":"GUIDANCE","parts":["wrist"],"safety_outcome":"uncertain","language":"filipino","urgent":true,"emergency":false,"contains":["ngayong araw"]}}
+    ]},
+    {"id":"MIX-B","cohort":"taglish","language":"filipino","turns":[
+      {"message":"My right knee masakit and stiff 4/10 for three days po","transport":"api","expect":{"stage":"GUIDANCE","parts":["knee"],"language":"filipino","urgent":false,"emergency":false,"summary_contains":["paninigas"]}},
+      {"message":"Actually walang stiffness, knee pain lang po","transport":"api","expect":{"stage":"GUIDANCE","parts":["knee"],"severity":"moderate","duration":"days","language":"filipino","urgent":false,"emergency":false,"summary_excludes":["paninigas"]}},
+      {"message":"Wala na lahat ng sintomas po","transport":"api","expect":{"stage":"ASK_SYMPTOMS","parts":[],"side":null,"severity":null,"duration":null,"language":"filipino","urgent":false,"emergency":false}},
+      {"message":"It came back po at namamanhid ang left wrist ko","transport":"malformed","expect":{"stage":"ASK_SYMPTOMS","parts":["wrist"],"focus_required":true,"severity":null,"duration":null,"language":"filipino","urgent":false,"emergency":false}},
+      {"message":"My left wrist namamanhid 3/10 today po","transport":"cooldown","expect":{"stage":"ASK_SAFETY","parts":["wrist"],"side":"left","severity":"mild","duration":"acute","safety_screen":"nerve","language":"filipino","urgent":false,"emergency":false}},
+      {"message":"wala po","transport":"recovery","expect":{"stage":"GUIDANCE","parts":["wrist"],"severity":"mild","duration":"acute","safety_outcome":"clear","language":"filipino","urgent":false,"emergency":false}},
+      {"message":"My calf namamaga po","transport":"warning","expect":{"stage":"GUIDANCE","parts":["calf"],"safety_outcome":"urgent","language":"filipino","urgent":true,"emergency":false}},
+      {"message":"Filipino please","transport":"warning","expect":{"stage":"GUIDANCE","parts":["calf"],"safety_outcome":"urgent","language":"filipino","urgent":true,"emergency":false}},
+      {"message":"Hirap akong huminga po","transport":"warning","expect":{"stage":"ASK_SYMPTOMS","parts":[],"language":"filipino","urgent":false,"emergency":true,"contains":["911"]}}
+    ]},
+    {"id":"MIX-C","cohort":"taglish","language":"filipino","turns":[
+      {"message":"My right knee masakit 6/10 for two weeks po","transport":"api","expect":{"stage":"GUIDANCE","parts":["knee"],"side":"right","severity":"moderate","duration":"chronic","language":"filipino","urgent":false,"emergency":false}},
+      {"message":"My left knee masakit and my right wrist is stiff po","transport":"api","expect":{"stage":"ASK_SYMPTOMS","parts":["knee","wrist"],"focus_required":true,"side":null,"severity":null,"duration":null,"language":"filipino","urgent":false,"emergency":false}},
+      {"message":"English please","transport":"unavailable","expect":{"stage":"ASK_SYMPTOMS","parts":["knee","wrist"],"focus_required":true,"language":"english","urgent":false,"emergency":false}},
+      {"message":"My left wrist naninigas po","transport":"cooldown","expect":{"stage":"ASK_SEVERITY","parts":["wrist"],"side":"left","severity":null,"duration":null,"language":"english","urgent":false,"emergency":false}},
+      {"message":"2","transport":"cooldown","expect":{"stage":"ASK_DURATION","parts":["wrist"],"severity":"mild","duration":null,"language":"english","urgent":false,"emergency":false}},
+      {"message":"today po","transport":"recovery","expect":{"stage":"GUIDANCE","parts":["wrist"],"side":"left","severity":"mild","duration":"acute","language":"english","urgent":false,"emergency":false}},
+      {"message":"Actually severe na ang pain 8/10 ngayon","transport":"api","expect":{"stage":"ASK_SAFETY","parts":["wrist"],"severity":"severe","duration":"acute","safety_screen":"joint_infection","language":"english","urgent":false,"emergency":false}},
+      {"message":"not sure po","transport":"warning","expect":{"stage":"GUIDANCE","parts":["wrist"],"safety_outcome":"uncertain","language":"english","urgent":true,"emergency":false}},
+      {"message":"Yung other one po","transport":"warning","expect":{"stage":"GUIDANCE","parts":["wrist"],"safety_outcome":"uncertain","reference_required":false,"language":"english","urgent":true,"emergency":false}}
+    ]}
+  ]
+}

@@ -1,6 +1,6 @@
 # MediGuide handoff
 
-Updated: 2026-10-17. This document preserves the working plan for Codex tasks
+Updated: 2026-10-18. This document preserves the working plan for Codex tasks
 started on another computer. Verify the repository state and any claims below
 before continuing.
 
@@ -13,6 +13,32 @@ The supported branch is San Pablo City. Physician and Orthopedic Specialist are
 the current doctor specialties.
 
 ## Confirmed progress
+
+- Latest 2026-10-18 integration task adds a strict nine-conversation / 87-turn /
+  648-expectation challenge and opt-in real Flask/frontend transport runner.
+  Three translated families in English-led/Filipino-led/Taglish forms, explicit
+  reply language; not nine independent clinical cases or accuracy evidence.
+  Corrected standalone baseline already passes 9/9 and 87/87 each; no runtime
+  chatbot logic/medical copy/threshold/model/training/anatomy edits. Runner uses
+  fresh loopback fixtures blocking DB/external HTTP, asserts actual source/request
+  counts through 503/malformed/cooldown/recovery/warning paths, restores temporary
+  Node browser/clock/fetch and shuts servers down. Final real transport 9/9,
+  87/87: 51 chat POSTs / 42 real Flask / nine injected failures, 15 local cooldown
+  and 21 local warning turns; nine Flask recoveries. Dedicated frontend 15/15,
+  backend 10/10; all frontend 1,285/1,285, full backend 951/951 in 554.439 seconds
+  and build 1,475 modules pass, earlier display fingerprint unchanged. Test
+  assertion-scope and Node online-environment setup corrections are documented
+  honestly in `CHATBOT_INTEGRATION_CHECKS.md`; not product accuracy improvements.
+  Nine separate synthetic browser turns: five requests / four real Flask / one
+  malformed response, four local turns. Correction, resolution/recurrence, fresh
+  wrist details, recovery, language switch and warnings behaved as expected;
+  screenshots inspected 1280 x 720, no mobile claim. Fixture healthy/history
+  cleared/tabs closed/exact helpers stopped/parent complete; automatic harness
+  servers shut down. All accounts/test doctors/records/schemas/provider settings/
+  frozen review material/user tabs untouched; no hosted POST or clinic write.
+  Publication/release identity checks pending. Next: fixed spelling/informal
+  Filipino/Taglish challenge without guessing unclear bodies or details.
+  Independent clinical/language review remains pending.
 
 - Latest 2026-10-17 partial-reference task now asks for an explicit body part and
   side on selected `other knee` / `yung kabila` forms instead of inferring the
