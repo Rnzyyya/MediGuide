@@ -13,7 +13,7 @@ export function boundaryRequest(message) {
     const symptom = rules.diagnosis_facts.map(pattern => text.match(new RegExp(pattern))).find(Boolean)
     if (symptom) { kinds.add('diagnosis'); facts.push(symptom[1]); continue }
     if (rules.diagnosis.some(pattern => new RegExp(pattern).test(text))) kinds.add('diagnosis')
-    else if (new RegExp(rules.medicine).test(text)) kinds.add('medicine')
+    else if (rules.medicine.some(pattern => new RegExp(pattern).test(text))) kinds.add('medicine')
     else facts.push(clause)
   }
   return kinds.size ? { kinds: [...kinds], facts: facts.join('. ') } : null

@@ -14,6 +14,28 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- Latest 2026-10-20 informal-boundary implementation expands finite diagnosis,
+  medicine/dose and medicine-change questions; no clinical copy changes. Fixed
+  challenge 6/24 to 24/24 each engine, eight related groups/three input cohorts,
+  explicit reply preference; original inputs/expectations unchanged. Eight later
+  guards separate, dedicated 32/32 each. Existing copy/prompts/sources fingerprint
+  unchanged; selected water/stretching/history/definition exclusions retained.
+  All frontend 1,448/1,448, build 1,481 modules, old real boundary 27/27 and general
+  87/87 integration turns pass. Seven local synthetic UI turns pass: six requests /
+  four Flask / two unavailable; warning local, water also reached unavailable
+  fixture (not manual cooldown). Filipino dose retained onset; answer resumed
+  knee summary; Taglish diagnosis fallback declined diagnosis. Screenshots
+  inspected 1280 x 720, no mobile claim. Fixture healthy/history reset/tabs closed/
+  exact helpers stopped/parent completed. Final full backend 1,103/1,103 in
+  556.983 seconds, prior display-state fingerprint unchanged. Implementation
+  still local pending push and release verification.
+  No training/model/anatomy/old-medical-rule/threshold changes or frozen packet
+  access. No hosted chatbot POST or clinic writes; accounts/test doctors/records/
+  schemas/provider settings/user tabs preserved. See
+  `CHATBOT_INFORMAL_BOUNDARY_CHECKS.md` for hashes, scope and release checkpoint.
+  Next: ambiguous follow-up references (`pwede ba ito?`) without guessed medicine,
+  action or diagnosis. Independent clinical/language review remains open.
+
 - Later 2026-10-20 completed implementation of diagnosis/medicine boundaries,
   then a separate real-transport challenge. Finite selected requests get explicit
   limitations, no guessed diagnosis/dose; real symptoms, current warnings and

@@ -23,7 +23,7 @@ def boundary_request(message):
             facts.append(symptom[1])
         elif any(re.fullmatch(pattern, text) for pattern in RULES['diagnosis']):
             kinds.append('diagnosis')
-        elif re.fullmatch(RULES['medicine'], text):
+        elif any(re.fullmatch(pattern, text) for pattern in RULES['medicine']):
             kinds.append('medicine')
         else:
             facts.append(clause)

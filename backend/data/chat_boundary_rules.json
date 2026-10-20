@@ -1,19 +1,25 @@
 {
-  "version": 1,
+  "version": 2,
   "review_status": "Researcher-authored boundary copy and finite grammar; independent clinical and Filipino review pending. No diagnosis, medicine selection, dosage or prescribing rules.",
   "checked_on": "2026-10-20",
   "sources": ["https://www.orthoinfo.org/diseases--conditions/arthritis-of-the-knee/", "https://www.guysandstthomas.nhs.uk/health-information/medicines-and-how-to-manage-them"],
   "diagnosis": [
     "^(?:do i have|is (?:this|it)|could (?:this|it) be|may) (?:a |an )?(?:arthritis|sprain|strain|fracture|bali|pilay|rayuma|osteoporosis|sciatica|tendonitis|carpal tunnel|slipped disc)(?: ba ako| po)?$",
     "^(?:arthritis|sprain|strain|fracture|bali|pilay|rayuma)(?: po)? ba (?:ito|to)(?: po)?$",
-    "^(?:diagnose me|what is my diagnosis|ano ang sakit ko|ano ang diagnosis ko)(?: please| po)?$"
+    "^(?:diagnose me|what is my diagnosis|ano ang sakit ko|ano ang diagnosis ko)(?: please| po)?$",
+    "^(?:could i have|might i have|am i suffering from) (?:a |an )?(?:arthritis|sprain|strain|fracture|osteoporosis|sciatica|tendonitis|carpal tunnel|slipped disc)(?: po)?$",
+    "^(?:baka (?:arthritis|sprain|strain|bali|pilay|rayuma)(?: na)? ito|(?:arthritis|sprain|strain|bali|pilay|rayuma) kaya ito|posible bang (?:arthritis|sprain|strain|bali|pilay|rayuma) ito|may (?:arthritis|sprain|strain|bali|pilay|rayuma) na ba ako)(?: po)?$"
   ],
   "diagnosis_facts": [
     "^(?:could|can) (my [a-z -]{1,45}(?:pain|swelling)) be (?:arthritis|a fracture|a sprain|a strain)(?: po)?$",
     "^(?:arthritis|sprain|strain|bali|pilay|rayuma)(?: po)? ba ang ((?:sakit|pamamaga) [a-z -]{1,60})(?: po)?$"
   ],
-  "medicine": "^(?:(?:please )?(?:what (?:medicine|medication|painkiller)s? (?:can|should) i take|can i take (?:ibuprofen|paracetamol|naproxen|aspirin|diclofenac|celecoxib|medicine|medication|painkillers?|this medicine|my medicine)|how (?:much|many) (?:ibuprofen|paracetamol|naproxen|aspirin|tablets|pills)|give me (?:an? )?(?:ibuprofen|paracetamol|medicine|medication|painkiller|dose)|should i (?:stop|start|increase|decrease|change|double) (?:my|the) (?:medicine|medication|dose))|(?:ano(?:ng)?(?: ang)? gamot|pwede(?: po)? ba (?:ako|akong) (?:uminom|mag-inom) (?:ng )?(?:gamot|ibuprofen|paracetamol|naproxen|aspirin)|ilang (?:mg|tableta|tablets?|beses (?:uminom|iinumin|inumin))))[a-z0-9 ,/'()-]{0,140}$",
-  "connector": "\\s+(?:and|at|tapos)\\s+(?=(?:do i have|is this|is it|could|can i take|what medicine|what medication|how much|may arthritis|arthritis ba|anong gamot|ano ang gamot|ilang mg|pwede)\\b)",
+  "medicine": [
+    "^(?:(?:please )?(?:what (?:medicine|medication|painkiller)s? (?:can|should) i take|can i take (?:ibuprofen|paracetamol|naproxen|aspirin|diclofenac|celecoxib|medicine|medication|painkillers?|this medicine|my medicine)|how (?:much|many) (?:ibuprofen|paracetamol|naproxen|aspirin|tablets|pills)|give me (?:an? )?(?:ibuprofen|paracetamol|medicine|medication|painkiller|dose)|should i (?:stop|start|increase|decrease|change|double) (?:my|the) (?:medicine|medication|dose))|(?:ano(?:ng)?(?: ang)? gamot|pwede(?: po)? ba (?:ako|akong) (?:uminom|mag-inom) (?:ng )?(?:gamot|ibuprofen|paracetamol|naproxen|aspirin)|ilang (?:mg|tableta|tablets?|beses (?:uminom|iinumin|inumin) (?:ng )?(?:gamot|ibuprofen|paracetamol|naproxen|aspirin))))[a-z0-9 ,/'()-]{0,140}$",
+    "^(?:what can i take for (?:my |the )?[a-z -]{0,40}(?:pain|swelling)|any (?:meds|medicine|medication|painkillers?)|what (?:dose|dosage) should i (?:take|use)|how many (?:mg|milligrams)|can i (?:stop|start|increase|decrease|change|double) (?:my|the) (?:meds|medicine|medication|dose))[a-z0-9 ,/'()-]{0,120}$",
+    "^(?:(?:anong|ano ang) (?:pwedeng|puwedeng) inumin para sa (?:sakit|pamamaga)|gaano karaming gamot|anong dosage|pwede ko na bang (?:itigil|palitan|dagdagan) ang gamot(?: ko)?|ilang miligramo ang dapat kong inumin|okay lang ba (?:stop|itigil) ko na (?:yung|ang) (?:meds|gamot)|may (?:meds|gamot) ba)[a-z0-9 ,/'()-]{0,120}$"
+  ],
+  "connector": "\\s+(?:and|at|tapos)\\s+(?=(?:do i have|is this|is it|could|can i|might i have|am i suffering|any meds|what can i take|what dose|what medicine|what medication|how much|how many|baka|posible bang|may arthritis|arthritis ba|anong|ano ang gamot|gaano karaming gamot|ilang mg|ilang miligramo|okay lang ba stop|pwede)\\b)",
   "copy": {
     "diagnosis": {"english": "I can't confirm a diagnosis from chat. An in-person assessment is needed to determine the cause.", "filipino": "Hindi ko makukumpirma ang diagnosis sa chat. Kailangang magpasuri nang personal upang malaman ang sanhi."},
     "medicine": {"english": "I can't recommend a medicine or dose, or tell you to start, stop or change a medicine. Ask a doctor or pharmacist to check what is appropriate for you.", "filipino": "Hindi ako maaaring magrekomenda ng gamot o dose, o magsabi na magsimula, huminto o magpalit ng gamot. Magtanong sa doktor o pharmacist kung ano ang angkop para sa iyo."}

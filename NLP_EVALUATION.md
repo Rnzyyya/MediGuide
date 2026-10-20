@@ -1,5 +1,23 @@
 # OrthoGuide NLP Evaluation
 
+## Informal Diagnosis / Medicine Requests (2026-10-20)
+
+Fixed 24-case development challenge, eight related patterns across three input
+groups with explicit reply language: 6/24 to 24/24 each engine (2/8 to 8/8 per
+group), original inputs/expectations unchanged. Eight later guards separate,
+dedicated 32/32 each. Finite request grammar expands while the existing medical
+limitation copy/prompts/sources remain fingerprint-identical. Water/stretching,
+ordinary history and definitions stay separate. All frontend 1,448/1,448, build
+1,481 modules and both existing real transport suites (27 and 87 turns) pass.
+Seven local synthetic browser turns pass (six requests / four Flask / two
+unavailable; current warning local), screenshots inspected, helpers/history/tabs
+cleaned. Final full backend 1,103/1,103 in 556.983 seconds, prior display-state
+fingerprint unchanged; see
+`CHATBOT_INFORMAL_BOUNDARY_CHECKS.md` for release status. No training/model,
+numeric thresholds, old medical rules, anatomy or frozen review material changed.
+New interpretation still needs independent review; not clinical, automatic
+language or independent bilingual accuracy. Next: ambiguous follow-up references.
+
 ## Diagnosis / Medicine Boundaries And Integration (2026-10-20)
 
 Two sequential tasks: fixed 18-case boundary challenge, six related patterns

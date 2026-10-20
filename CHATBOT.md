@@ -4,6 +4,15 @@ OrthoGuide provides non-diagnostic orthopedic guidance in English and Filipino.
 It combines a Flask NLP service with a browser fallback; it is not a Rasa or
 generative-LLM chatbot. Clinical validation remains pending.
 
+The latest 2026-10-20 informal-boundary task recognizes more finite diagnosis,
+medicine/dose and medicine-change questions in English, Filipino and Taglish.
+Existing limitation wording/prompts/source references stay unchanged; no drug
+selection or dosage is provided. Fixed challenge 6/24 to 24/24 each engine, eight
+later guards separate, dedicated 32/32 each. See
+`CHATBOT_INFORMAL_BOUNDARY_CHECKS.md` for scope, copy fingerprint, regression and
+release evidence. Not automatic-language or clinical accuracy. Next: clarify
+ambiguous follow-up references without guessing a medicine or action.
+
 The later 2026-10-20 diagnosis/medicine task adds finite explicit limitations,
 without confirming a diagnosis, choosing medicines or recommending doses.
 Existing personal details and pending safety questions are preserved; current
