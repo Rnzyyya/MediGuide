@@ -32,6 +32,7 @@
     "test:chat-spelling": "node --test scripts/test-chat-spelling.mjs",
     "test:chat-report": "node --test scripts/test-chat-report.mjs",
     "test:chat-education": "node --test scripts/test-chat-education.mjs",
+    "test:chat-boundaries": "node --test scripts/test-chat-boundaries.mjs scripts/test-chat-boundary-integration.mjs",
     "test:chatbot-live-verification": "node --test scripts/test-chatbot-live-verification.mjs",
     "verify:chatbot-live": "node scripts/verify-chatbot-live.mjs",
     "test:deployment-version": "node --test scripts/test-deployment-version.mjs scripts/test-build-release.mjs",

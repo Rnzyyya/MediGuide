@@ -14,6 +14,34 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- Later 2026-10-20 completed implementation of diagnosis/medicine boundaries,
+  then a separate real-transport challenge. Finite selected requests get explicit
+  limitations, no guessed diagnosis/dose; real symptoms, current warnings and
+  pending safety retain priority. Pure requests preserve details/budgets without
+  new assessment actions. Original fixed 18 cases: 3/18 to 18/18 each, six related
+  groups/three cohorts, explicit language. Six later guards separate; dedicated
+  24/24 each including final water/stretching grammar exclusions. Final full backend
+  1,071/1,071 in 566.598 seconds after those exclusions, prior display fingerprint
+  unchanged; earlier run is not final-version evidence. Following task:
+  nine conversations / 27 turns through local Flask and
+  frontend, all pass; 21 requests / 12 Flask / nine failures, three cooldown and
+  three local warning turns, three recoveries. Reuses strict runner with finite
+  suite selector. New symptom-row and empty-key assertion corrections are test
+  authoring issues, not accuracy improvements; fixed boundary cases unchanged.
+  All final frontend 1,416/1,416, build 1,481 modules, old real integration 9/9 /
+  87/87 pass. Five local synthetic UI turns before final grammar exclusions:
+  four requests / three Flask / one unavailable, one local breathing warning.
+  Diagnosis limit retained onset question; answer resumed original knee case;
+  Filipino dose request gave limitation, not new assessment. Screenshots inspected
+  1280 x 720; no mobile claim. Fixture healthy, history reset, tabs closed, exact
+  helpers stopped/parent completed. No hosted POST, accounts/test doctors/records/
+  schemas/provider settings/user tabs/frozen review material changed. No numeric
+  triage/old-medical-rule/anatomy/training/model edits or retraining. Both tasks
+  local pending push and release verification. New wording
+  and interpretation need independent review. See `CHATBOT_BOUNDARY_CHECKS.md`.
+  Next: broader informal diagnosis/medicine paraphrases and ambiguous wording
+  with a new fixed challenge; no 100% clinical/bilingual accuracy claim.
+
 - Latest 2026-10-20 educational-question task adds four finite AAOS-linked general
   definitions in English/Filipino, separate from personal symptom facts. Existing
   warnings/pending safety retain priority; pure definitions preserve details

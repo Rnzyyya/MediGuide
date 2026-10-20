@@ -49,6 +49,7 @@ from chat_compound_recurrence import compound_recurrence_request
 from chat_symptom_summary import reported_symptoms
 from chat_report import report_scope, REPORT_COPY, REPORT_CONDITIONAL
 from chat_education import educational_request, educational_reply
+from chat_boundaries import boundary_request, boundary_reply
 from chat_scope import scoped_concern, SCOPE_COPY
 from chat_reference import partial_reference, reference_hints, REFERENCE_COPY, REFERENCE_UNABLE
 from chat_display_copy import (
@@ -4848,6 +4849,7 @@ def process_message(message, state):
     educational_warning = education and mediguide_nlp.check_emergency(affirmed_text(message)) == 'EMERGENCY'
     if education:
         message = ''
+    boundary = None if (report and report['clarify']) or education else boundary_request(message)
     clean = affirmed_text(message)
     topic = followup_intent(message)
     request_parts = followup_request(message)
@@ -4865,7 +4867,7 @@ def process_message(message, state):
     reference = partial_reference(message)
     combined = f"{previous} {clean}"
     retain_warning_context = (source.get("stage") not in {None, "ASK_SYMPTOMS", "GUIDANCE"}
-                              or ((request_parts or resolved or qualified or historical or trend or recurrence or scoped or reference) and source.get("stage") == "GUIDANCE"))
+                              or ((request_parts or resolved or qualified or historical or trend or recurrence or scoped or reference or boundary) and source.get("stage") == "GUIDANCE"))
     breathing = breathing_warning(message)
     if breathing == 'emergency':
         return {'reply': CHAT_EMERGENCY_COPY['saddle_control'][language],
@@ -4909,7 +4911,12 @@ def process_message(message, state):
         return safety_screen_result('breathing', language, {
             **reset_conversation_state(language, source), 'original_message': str(message)[:2000],
         })
-    if (report and report['clarify']) or education:
+    if boundary and boundary['facts']:
+        result = process_message(boundary['facts'], source)
+        if result.get('is_emergency') or result.get('is_urgent') or result['state']['stage'] == 'ASK_SAFETY':
+            return result
+        return {**result, 'reply': boundary_reply(boundary['kinds'], result['state']['language']) + result['reply']}
+    if (report and report['clarify']) or education or boundary:
         context, _ = prepare_state('', source, mediguide_nlp, detect_severity, detect_duration)
         context['language'] = language
         screen = context.get('safety_screen', context.get('safety_screened'))
@@ -4924,7 +4931,8 @@ def process_message(message, state):
         for field in ('reference_clarifications', 'focus_clarifications'):
             if type(source.get(field)) is int and 0 <= source[field] <= 1:
                 context[field] = source[field]
-        explanation = educational_reply(education['topics'], language) if education else REPORT_COPY[language]
+        explanation = (boundary_reply(boundary['kinds'], language, context) if boundary else
+                       educational_reply(education['topics'], language) if education else REPORT_COPY[language])
         return {'reply': explanation + (REPORT_CONDITIONAL[language] if sample_warning or educational_warning else ''), 'state': context, 'chips': []}
     if reference or (scoped and source.get('focus_required') is not True):
         context, _ = prepare_state('', source, mediguide_nlp, detect_severity, detect_duration)

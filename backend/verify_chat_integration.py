@@ -16,6 +16,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--synthetic-only', action='store_true', required=True)
     parser.add_argument('--cohort', choices=('english', 'filipino', 'taglish'))
+    parser.add_argument('--suite', choices=('general', 'boundaries'), default='general')
     args = parser.parse_args()
     node = shutil.which('node')
     if not node:
@@ -31,7 +32,7 @@ def main():
         thread.start()
         try:
             result = subprocess.run([node, str(root / 'scripts/verify-chat-integration.mjs'),
-                                     f'http://127.0.0.1:{server.server_port}', cohort], cwd=root, timeout=120, check=False)
+                                     f'http://127.0.0.1:{server.server_port}', cohort, args.suite], cwd=root, timeout=120, check=False)
             failed = failed or result.returncode != 0
         finally:
             server.shutdown()

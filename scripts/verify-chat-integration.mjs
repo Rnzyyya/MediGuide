@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
-import challenge from '../backend/data/chat_integration_challenge.json' with { type: 'json' }
+import general from '../backend/data/chat_integration_challenge.json' with { type: 'json' }
+import boundaries from '../backend/data/chat_boundary_integration.json' with { type: 'json' }
 import { validateIntegrationChallenge, integrationFailures } from './chat-integration-checks.mjs'
 
 export function fixtureOrigin(value) {
@@ -12,8 +13,10 @@ export function fixtureOrigin(value) {
   return url.origin
 }
 
-export async function verifyChatIntegration(origin, cohort) {
+export async function verifyChatIntegration(origin, cohort, suite = 'general') {
   const base = fixtureOrigin(origin)
+  assert.ok(['general', 'boundaries'].includes(suite), 'One declared synthetic suite required')
+  const challenge = suite === 'boundaries' ? boundaries : general
   assert.ok(['english', 'filipino', 'taglish'].includes(cohort), 'One declared cohort required')
   validateIntegrationChallenge(challenge)
   const request = globalThis.fetch
@@ -86,7 +89,7 @@ export async function verifyChatIntegration(origin, cohort) {
     return {
       cohort, conversations: 3, passedConversations, turns, passedTurns: turns - failures.length,
       requests, backendResponses: final.backend_responses, injectedFailures: final.injected_failures, failures,
-      caseSetSha256: createHash('sha256').update(readFileSync(new URL('../backend/data/chat_integration_challenge.json', import.meta.url))).digest('hex'),
+      caseSetSha256: createHash('sha256').update(readFileSync(new URL(`../backend/data/${suite === 'boundaries' ? 'chat_boundary_integration.json' : 'chat_integration_challenge.json'}`, import.meta.url))).digest('hex'),
       clinicalValidation: false,
     }
   } finally {
@@ -99,12 +102,12 @@ export async function verifyChatIntegration(origin, cohort) {
 }
 
 export async function main(args = process.argv.slice(2)) {
-  if (args.length !== 2) {
-    console.error('Usage: node scripts/verify-chat-integration.mjs <fresh-loopback-fixture-origin> <english|filipino|taglish>')
+  if (args.length !== 2 && args.length !== 3) {
+    console.error('Usage: node scripts/verify-chat-integration.mjs <fresh-loopback-fixture-origin> <english|filipino|taglish> [general|boundaries]')
     return 1
   }
   try {
-    const result = await verifyChatIntegration(args[0], args[1])
+    const result = await verifyChatIntegration(args[0], args[1], args[2])
     console.log(JSON.stringify(result))
     return result.failures.length ? 1 : 0
   } catch (error) {

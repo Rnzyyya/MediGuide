@@ -1,5 +1,24 @@
 # OrthoGuide NLP Evaluation
 
+## Diagnosis / Medicine Boundaries And Integration (2026-10-20)
+
+Two sequential tasks: fixed 18-case boundary challenge, six related patterns
+across three input groups with explicit reply language, 3/18 to 18/18 each
+engine; six later guard groups separate. Then a separately versioned nine-
+conversation / 27-turn local transport challenge: all pass with 21 chat requests,
+12 Flask replies, nine injected failures, three cooldown and three local warning
+turns, three recoveries. These are three translated families, not nine independent
+clinical cases. Initial new symptom-row assertions and an empty-text-key guard
+were corrected as test authoring issues, not product accuracy improvements.
+See `CHATBOT_BOUNDARY_CHECKS.md` for chronology, sources, hashes and release status.
+Final frontend 1,416/1,416 and build 1,481 modules pass; final full backend
+1,071/1,071 in 566.598 seconds after the water/stretching exclusion, prior display-
+state fingerprint unchanged. Old 87-turn real integration passes.
+No old expectations, training, model, anatomy, numeric thresholds or frozen
+review material changed. New interpretation/copy needs independent review;
+not clinical or independent bilingual accuracy. Next: broader informal
+diagnosis/medicine phrasing and ambiguous requests.
+
 ## Educational Questions Versus Personal Symptoms (2026-10-20)
 
 Fixed 24-case development challenge, eight related groups across three input

@@ -23,6 +23,7 @@ import { legWarning, LEG_WARNING_COPY } from './chatLegWarning.js'
 import { breathingWarning, BREATHING_WARNING_COPY } from './chatBreathingWarning.js'
 import { reportScope, REPORT_COPY, REPORT_CONDITIONAL } from './chatReport.js'
 import { educationalRequest, educationalReply } from './chatEducation.js'
+import { boundaryRequest, boundaryReply } from './chatBoundaries.js'
 
 const CHAT_API_TIMEOUT_MS = 3500
 const BACKEND_RETRY_DELAY_MS = 30000
@@ -406,6 +407,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   }
   const educationalWarning = education && analyzeOrthopedicSymptoms(message).warning === 'EMERGENCY'
   if (education) message = ''
+  const boundary = report?.clarify || education ? null : boundaryRequest(message)
   let clean = affirmedText(message)
   let topic = followupIntent(message)
   const requestParts = followupRequest(message)
@@ -453,7 +455,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   const old = analyzeOrthopedicSymptoms(original)
   const scoped = scopedConcern(message, old.affectedParts.map(part => part.key))
   const reference = partialReference(message)
-  const safetyText = original && (!['ASK_SYMPTOMS', 'GUIDANCE'].includes(context.stage) || ((requestParts || resolved || qualified || historical || trend || recurrence || scoped || reference) && context.stage === 'GUIDANCE')) ? `${original} ${clean}` : clean
+  const safetyText = original && (!['ASK_SYMPTOMS', 'GUIDANCE'].includes(context.stage) || ((requestParts || resolved || qualified || historical || trend || recurrence || scoped || reference || boundary) && context.stage === 'GUIDANCE')) ? `${original} ${clean}` : clean
   const breathing = breathingWarning(message)
   if (breathing === 'emergency') return {
     botReply: emergencyCopy.saddle_control[language], newState: resetConversationState(language, source),
@@ -488,7 +490,12 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   if (breathing) return safetyScreenResult('breathing', language, {
     ...resetConversationState(language, source), original_message: String(message).slice(0, 2000),
   })
-  if (report?.clarify || education) {
+  if (boundary?.facts) {
+    const result = fallbackOrthopedicReply(boundary.facts, source)
+    if (result.isEmergency || result.isUrgent || result.newState.stage === 'ASK_SAFETY') return result
+    return { ...result, botReply: boundaryReply(boundary.kinds, result.newState.language) + result.botReply }
+  }
+  if (report?.clarify || education || boundary) {
     const screen = context.safety_screen || context.safety_screened
     if (Object.hasOwn(SAFETY_SCREEN_COPY, screen)) {
       if (['urgent', 'uncertain'].includes(context.safety_outcome)) return safetyScreenResult(screen, language, context, context.safety_outcome === 'uncertain')
@@ -498,7 +505,8 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
     for (const field of ['reference_clarifications', 'focus_clarifications']) {
       if (Number.isInteger(source[field]) && source[field] >= 0 && source[field] <= 1) context[field] = source[field]
     }
-    const explanation = education ? educationalReply(education.topics, language) : REPORT_COPY[language]
+    const explanation = boundary ? boundaryReply(boundary.kinds, language, context)
+      : education ? educationalReply(education.topics, language) : REPORT_COPY[language]
     return { botReply: explanation + (sampleWarning || educationalWarning ? REPORT_CONDITIONAL[language] : ''), newState: context, showChips: [], source: 'fallback' }
   }
   if (reference || (scoped && source.focus_required !== true)) {

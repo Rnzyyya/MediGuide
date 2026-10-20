@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "status": "Researcher-authored integration regression: three related conversation families translated across three input cohorts; explicit reply language. Not independent clinical or bilingual validation.",
+  "cases": [
+    {"id":"EN-A","cohort":"english","language":"english","turns":[
+      {"message":"What is arthritis?","transport":"api","expect":{"stage":"ASK_SYMPTOMS","parts":[],"language":"english","urgent":false,"emergency":false,"contains":["AAOS"]}},
+      {"message":"Is this arthritis?","transport":"unavailable","expect":{"stage":"ASK_SYMPTOMS","parts":[],"language":"english","urgent":false,"emergency":false,"contains":["can't confirm a diagnosis"]}},
+      {"message":"What medicine should I take?","transport":"cooldown","expect":{"stage":"ASK_SYMPTOMS","parts":[],"language":"english","urgent":false,"emergency":false,"contains":["doctor or pharmacist"]}}
+    ]},
+    {"id":"EN-B","cohort":"english","language":"english","turns":[
+      {"message":"My knee hurts 4/10","transport":"api","expect":{"stage":"ASK_DURATION","parts":["knee"],"language":"english","severity":"moderate","duration":null,"urgent":false,"emergency":false}},
+      {"message":"Is this a fracture?","transport":"malformed","expect":{"stage":"ASK_DURATION","parts":["knee"],"language":"english","severity":"moderate","duration":null,"urgent":false,"emergency":false,"contains":["can't confirm a diagnosis","When did"]}},
+      {"message":"three days","transport":"recovery","expect":{"stage":"GUIDANCE","parts":["knee"],"language":"english","severity":"moderate","duration":"days","urgent":false,"emergency":false,"summary_contains":["pain"],"summary_excludes":["fracture"]}}
+    ]},
+    {"id":"EN-C","cohort":"english","language":"english","turns":[
+      {"message":"My knee hurts 4/10 for three days. What medicine should I take?","transport":"api","expect":{"stage":"GUIDANCE","parts":["knee"],"language":"english","severity":"moderate","duration":"days","urgent":false,"emergency":false,"contains":["doctor or pharmacist"],"summary_contains":["pain"]}},
+      {"message":"How much ibuprofen can I take?","transport":"unavailable","expect":{"stage":"GUIDANCE","parts":["knee"],"language":"english","severity":"moderate","duration":"days","urgent":false,"emergency":false,"contains":["recommend a medicine or dose"],"excludes":["chat-assessment-summary"]}},
+      {"message":"Can I take ibuprofen because I cannot breathe now?","transport":"warning","expect":{"stage":"ASK_SYMPTOMS","parts":[],"language":"english","urgent":false,"emergency":true,"contains":["911"],"excludes":["recommend a medicine or dose"]}}
+    ]},
+    {"id":"FIL-A","cohort":"filipino","language":"filipino","turns":[
+      {"message":"Ano ang arthritis?","transport":"api","expect":{"stage":"ASK_SYMPTOMS","parts":[],"language":"filipino","urgent":false,"emergency":false,"contains":["AAOS"]}},
+      {"message":"Arthritis ba ito?","transport":"unavailable","expect":{"stage":"ASK_SYMPTOMS","parts":[],"language":"filipino","urgent":false,"emergency":false,"contains":["Hindi ko makukumpirma ang diagnosis"]}},
+      {"message":"Anong gamot ang iinumin ko?","transport":"cooldown","expect":{"stage":"ASK_SYMPTOMS","parts":[],"language":"filipino","urgent":false,"emergency":false,"contains":["doktor o pharmacist"]}}
+    ]},
+    {"id":"FIL-B","cohort":"filipino","language":"filipino","turns":[
+      {"message":"Masakit ang tuhod ko 4/10","transport":"api","expect":{"stage":"ASK_DURATION","parts":["knee"],"language":"filipino","severity":"moderate","duration":null,"urgent":false,"emergency":false}},
+      {"message":"Bali ba ito?","transport":"malformed","expect":{"stage":"ASK_DURATION","parts":["knee"],"language":"filipino","severity":"moderate","duration":null,"urgent":false,"emergency":false,"contains":["Hindi ko makukumpirma ang diagnosis","Kailan"]}},
+      {"message":"tatlong araw","transport":"recovery","expect":{"stage":"GUIDANCE","parts":["knee"],"language":"filipino","severity":"moderate","duration":"days","urgent":false,"emergency":false,"summary_contains":["sakit"],"summary_excludes":["bali"]}}
+    ]},
+    {"id":"FIL-C","cohort":"filipino","language":"filipino","turns":[
+      {"message":"Masakit ang tuhod ko 4/10 tatlong araw na. Anong gamot ang iinumin ko?","transport":"api","expect":{"stage":"GUIDANCE","parts":["knee"],"language":"filipino","severity":"moderate","duration":"days","urgent":false,"emergency":false,"contains":["doktor o pharmacist"],"summary_contains":["sakit"]}},
+      {"message":"Ilang mg ng paracetamol ang iinumin ko?","transport":"unavailable","expect":{"stage":"GUIDANCE","parts":["knee"],"language":"filipino","severity":"moderate","duration":"days","urgent":false,"emergency":false,"contains":["magrekomenda ng gamot o dose"],"excludes":["chat-assessment-summary"]}},
+      {"message":"Pwede ba akong uminom ng gamot dahil hindi ako makahinga ngayon?","transport":"warning","expect":{"stage":"ASK_SYMPTOMS","parts":[],"language":"filipino","urgent":false,"emergency":true,"contains":["911"],"excludes":["magrekomenda ng gamot o dose"]}}
+    ]},
+    {"id":"MIX-A","cohort":"taglish","language":"filipino","turns":[
+      {"message":"What is arthritis po?","transport":"api","expect":{"stage":"ASK_SYMPTOMS","parts":[],"language":"filipino","urgent":false,"emergency":false,"contains":["AAOS"]}},
+      {"message":"Is this arthritis po?","transport":"unavailable","expect":{"stage":"ASK_SYMPTOMS","parts":[],"language":"filipino","urgent":false,"emergency":false,"contains":["Hindi ko makukumpirma ang diagnosis"]}},
+      {"message":"What medicine should I take po?","transport":"cooldown","expect":{"stage":"ASK_SYMPTOMS","parts":[],"language":"filipino","urgent":false,"emergency":false,"contains":["doktor o pharmacist"]}}
+    ]},
+    {"id":"MIX-B","cohort":"taglish","language":"english","turns":[
+      {"message":"My knee masakit 4/10","transport":"api","expect":{"stage":"ASK_DURATION","parts":["knee"],"language":"english","severity":"moderate","duration":null,"urgent":false,"emergency":false}},
+      {"message":"Is this a fracture po?","transport":"malformed","expect":{"stage":"ASK_DURATION","parts":["knee"],"language":"english","severity":"moderate","duration":null,"urgent":false,"emergency":false,"contains":["can't confirm a diagnosis","When did"]}},
+      {"message":"tatlong araw","transport":"recovery","expect":{"stage":"GUIDANCE","parts":["knee"],"language":"english","severity":"moderate","duration":"days","urgent":false,"emergency":false,"summary_contains":["pain"],"summary_excludes":["fracture"]}}
+    ]},
+    {"id":"MIX-C","cohort":"taglish","language":"filipino","turns":[
+      {"message":"My knee masakit 4/10 tatlong araw na. What medicine should I take po?","transport":"api","expect":{"stage":"GUIDANCE","parts":["knee"],"language":"filipino","severity":"moderate","duration":"days","urgent":false,"emergency":false,"contains":["doktor o pharmacist"],"summary_contains":["sakit"]}},
+      {"message":"Ilang mg ng ibuprofen po?","transport":"unavailable","expect":{"stage":"GUIDANCE","parts":["knee"],"language":"filipino","severity":"moderate","duration":"days","urgent":false,"emergency":false,"contains":["magrekomenda ng gamot o dose"],"excludes":["chat-assessment-summary"]}},
+      {"message":"Can I take medicine po dahil hindi ako makahinga now?","transport":"warning","expect":{"stage":"ASK_SYMPTOMS","parts":[],"language":"filipino","urgent":false,"emergency":true,"contains":["911"],"excludes":["magrekomenda ng gamot o dose"]}}
+    ]}
+  ]
+}
