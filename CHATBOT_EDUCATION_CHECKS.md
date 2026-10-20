@@ -131,10 +131,14 @@ accounts, test doctors, records, schemas, provider settings and user tabs preser
 
 ## Release Checkpoint
 
-Implementation is local pending commit/push and public two-GET release
-identity/current-health verification. Do not infer deployed
-behavior from local test results. No hosted chatbot POST or clinic write is
-authorized as part of this task.
+Implementation `1be1419183b8e772cf920bf83b04ef87a41830e6` is pushed. First public
+two-GET verifier accepted the new frontend identity and current API health but
+rejected the older backend identity. After a bounded 60-second wait, the second
+verifier passed both exact reported identities and API `status: ok`. No hosted
+chatbot POST, booking, feedback or clinic write was sent. This verifies reported
+identity/current health, not deployed behavior, permanent uptime, cryptographic
+attestation or clinical accuracy. A later docs-only checkpoint can advance the
+frontend metadata while Render retains this runtime SHA.
 
 ## Limits / Next
 

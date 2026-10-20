@@ -25,7 +25,12 @@ the current doctor specialties.
   them without weakening old expectations. All frontend 1,381/1,381, build 1,479
   modules, existing real loopback 9/9 conversations / 87/87 turns pass. Final full
   backend 1,047/1,047 in 560.647 seconds, prior display-state fingerprint unchanged.
-  Implementation still local pending commit/push and release verification.
+  Implementation `1be1419183b8e772cf920bf83b04ef87a41830e6` pushed. First public
+  two-GET verifier accepted frontend/current health but rejected older backend
+  identity. After bounded 60-second wait, second passed both exact reported
+  identities and API `status: ok`. Identity/current health only, not hosted chat
+  behavior, permanent uptime or clinical validation. Later docs-only checkpoint
+  may advance frontend metadata while Render retains this runtime SHA.
   Six local synthetic browser turns: four requests / three
   Flask / one unavailable; unsupported-term cooldown and warning handled locally.
   English definition/mixed assessment and Filipino fallback/limitation/emergency
