@@ -1,6 +1,6 @@
 # MediGuide handoff
 
-Updated: 2026-10-18. This document preserves the working plan for Codex tasks
+Updated: 2026-10-20. This document preserves the working plan for Codex tasks
 started on another computer. Verify the repository state and any claims below
 before continuing.
 
@@ -13,6 +13,30 @@ The supported branch is San Pablo City. Physician and Orthopedic Specialist are
 the current doctor specialties.
 
 ## Confirmed progress
+
+- Latest 2026-10-20 educational-question task adds four finite AAOS-linked general
+  definitions in English/Filipino, separate from personal symptom facts. Existing
+  warnings/pending safety retain priority; pure definitions preserve details
+  without new assessment/feedback/booking actions. Three selected unsupported
+  terms get a glossary limitation; not a complete dictionary. Fixed 24-case
+  challenge: 6/24 to 24/24 each, eight related groups/three cohorts, explicit reply
+  language. Eight later guard groups separate, dedicated 32/32 each. Initial
+  broad unknown matching caused 12 old frontend failures; finite matching fixed
+  them without weakening old expectations. All frontend 1,381/1,381, build 1,479
+  modules, existing real loopback 9/9 conversations / 87/87 turns pass. Final full
+  backend 1,047/1,047 in 560.647 seconds, prior display-state fingerprint unchanged.
+  Implementation still local pending commit/push and release verification.
+  Six local synthetic browser turns: four requests / three
+  Flask / one unavailable; unsupported-term cooldown and warning handled locally.
+  English definition/mixed assessment and Filipino fallback/limitation/emergency
+  observed. Screenshots inspected 1280 x 720, no mobile claim. Fixture healthy,
+  history reset, temporary tabs closed, exact helpers stopped/parent completed.
+  Accounts/test doctors/records/schemas/provider settings/user tabs/frozen review
+  material untouched; no hosted POST or clinic write. No training/model/anatomy/
+  old-medical-rule/threshold edits. New educational copy and interpretation need
+  independent review. See `CHATBOT_EDUCATION_CHECKS.md` for sources, hashes and
+  release status. Next: fixed personal diagnosis/medication-question challenge,
+  with uncertainty and no guessed diagnoses/doses. No clinical accuracy claim.
 
 - Latest 2026-10-18 report-context task distinguishes selected explicit quoted
   tasks/hypothetical clauses from actual reports. Routine third-person reports

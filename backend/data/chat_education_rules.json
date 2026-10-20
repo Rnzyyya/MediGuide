@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "checked_on": "2026-10-20",
+  "review_status": "Researcher-authored paraphrases of AAOS sources. Independent clinical and Filipino-language review pending; not diagnosis, treatment advice or an exhaustive glossary.",
+  "question": "^(?:please\\s+)?(?:what is|what's|define|explain|ano(?: po)? ang|ano ang ibig sabihin ng|ipaliwanag(?: ang)?)\\s+(?:(?:the term|a|an|the|ang)\\s+)?([a-z][a-z -]{0,59}?)(?:\\s+(?:please|po))?[.!?]*$",
+  "personal": "\\b(?:i|me|my|mine|you|your|yours|he|she|his|her|they|their|we|our|ako|ko|akin|aking|kita|mo|mong|niya|nya|kanya|kami|namin|kayo|ninyo|sila|nila|cannot|have|has|hurts?|happened|started|feel)\\b",
+  "connector": "\\s+(?:and|at|also|tapos)\\s+(?=(?:what is|what's|define|explain|ano(?: po)? ang|ano ang ibig sabihin ng|ipaliwanag)\\b)",
+  "unsupported_terms": ["bursitis", "rayuma", "pilay"],
+  "heading": {"english": "General orthopedic information", "filipino": "Pangkalahatang impormasyon sa orthopedia"},
+  "source_label": {"english": "Source: AAOS OrthoInfo", "filipino": "Sanggunian: AAOS OrthoInfo"},
+  "disclaimer": {"english": "General information, not a personal diagnosis.", "filipino": "Pangkalahatang impormasyon, hindi personal na diagnosis."},
+  "unknown": {
+    "english": "I don't have a reliable explanation for that term in this glossary. Ask a healthcare professional about a medical term you do not understand, or describe your current orthopedic symptoms.",
+    "filipino": "Wala akong maaasahang paliwanag para sa terminong iyon sa talahulugan na ito. Magtanong sa healthcare professional tungkol sa hindi malinaw na terminong medikal, o ilarawan ang kasalukuyang sintomas sa buto, kalamnan o kasukasuan."
+  },
+  "topics": {
+    "arthritis": {
+      "aliases": ["arthritis"],
+      "title": "Arthritis",
+      "source": "https://www.orthoinfo.org/diseases--conditions/arthritis-an-overview/",
+      "english": "Arthritis involves inflammation in joints. Joint pain, swelling and stiffness can occur, and there are different types of arthritis. Symptoms alone do not establish this diagnosis.",
+      "filipino": "Ang arthritis ay inflammation o pamamaga ng kasukasuan. Maaaring may sakit, pamamaga at paninigas, at may iba't ibang uri ng arthritis. Hindi sapat ang mga sintomas lamang upang matiyak ang diagnosis na ito."
+    },
+    "sprain": {
+      "aliases": ["sprain"],
+      "title": "Sprain",
+      "source": "https://www.orthoinfo.org/diseases--conditions/sprains-strains-and-other-soft-tissue-injuries/",
+      "english": "A sprain damages a ligament by overstretching or tearing it. Ligaments link bones together at joints. This is different from a muscle strain.",
+      "filipino": "Ang sprain ay pinsala sa ligament dahil sa sobrang pag-unat o pagkapunit nito. Ang ligament ang nag-uugnay ng mga buto sa kasukasuan. Iba ito sa muscle strain."
+    },
+    "strain": {
+      "aliases": ["strain", "muscle strain"],
+      "title": "Muscle Strain",
+      "source": "https://www.orthoinfo.org/diseases--conditions/sprains-strains-and-other-soft-tissue-injuries/",
+      "english": "A strain involves overstretching or tearing muscle or tendon tissue. Tendons attach muscles to bones. In contrast, a sprain affects ligaments.",
+      "filipino": "Ang strain ay sobrang pag-unat o pagkapunit ng kalamnan o tendon. Ang tendon ang nag-uugnay ng kalamnan sa buto. Sa ligament naman ang sprain."
+    },
+    "fracture": {
+      "aliases": ["fracture", "bone fracture", "broken bone", "bali ng buto"],
+      "title": "Fracture",
+      "source": "https://www.orthoinfo.org/diseases--conditions/fractures-broken-bones/",
+      "english": "Fracture means that a bone has broken. This includes a crack, a partial break or a complete break.",
+      "filipino": "Ang fracture ay pagkabali ng buto. Maaari itong bitak, bahagyang pagkabali o ganap na pagkabali."
+    }
+  }
+}

@@ -1,5 +1,23 @@
 # OrthoGuide NLP Evaluation
 
+## Educational Questions Versus Personal Symptoms (2026-10-20)
+
+Fixed 24-case development challenge, eight related groups across three input
+cohorts, explicit reply preference: 6/24 to 24/24 per engine (2/8 to 8/8 per
+cohort). Inputs/expectations unchanged after baseline. Eight later guard groups
+separate, dedicated 32/32 each. Four finite source-linked definitions are kept
+out of symptom facts; current/pending warnings retain priority. Selected unknown
+terms receive a limitation, not a diagnosis. A broader unknown-term matcher
+caused 12 old frontend failures; finite term matching repaired them without
+changing old expectations. All frontend 1,381/1,381, build 1,479 modules and
+existing real transport 9/9 conversations / 87/87 turns pass. Final full backend
+1,047/1,047 in 560.647 seconds, prior display-state fingerprint unchanged.
+See `CHATBOT_EDUCATION_CHECKS.md` for sources, hashes,
+browser evidence and release status. No training/artifact/anatomy/old-medical-rule
+edits. New educational copy and interpretation need independent clinical/language
+review; frozen review packets untouched. Not clinical or bilingual accuracy.
+Next: fixed personal diagnosis/medication-question challenge.
+
 ## Current Reports Versus Sample Text (2026-10-18)
 
 Fixed 24-case development challenge, eight related groups across three input

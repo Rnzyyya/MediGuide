@@ -22,6 +22,7 @@ import { regionCare } from './chatRegionCare.js'
 import { legWarning, LEG_WARNING_COPY } from './chatLegWarning.js'
 import { breathingWarning, BREATHING_WARNING_COPY } from './chatBreathingWarning.js'
 import { reportScope, REPORT_COPY, REPORT_CONDITIONAL } from './chatReport.js'
+import { educationalRequest, educationalReply } from './chatEducation.js'
 
 const CHAT_API_TIMEOUT_MS = 3500
 const BACKEND_RETRY_DELAY_MS = 30000
@@ -397,6 +398,14 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   const report = reportScope(message)
   const sampleWarning = report?.clarify && analyzeOrthopedicSymptoms(message).warning === 'EMERGENCY'
   if (report) message = report.text
+  const education = report?.clarify ? null : educationalRequest(message)
+  if (education?.facts) {
+    const result = fallbackOrthopedicReply(education.facts, source)
+    if (result.isEmergency || result.isUrgent || result.newState.stage === 'ASK_SAFETY') return result
+    return { ...result, botReply: result.botReply + educationalReply(education.topics, result.newState.language) }
+  }
+  const educationalWarning = education && analyzeOrthopedicSymptoms(message).warning === 'EMERGENCY'
+  if (education) message = ''
   let clean = affirmedText(message)
   let topic = followupIntent(message)
   const requestParts = followupRequest(message)
@@ -479,7 +488,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   if (breathing) return safetyScreenResult('breathing', language, {
     ...resetConversationState(language, source), original_message: String(message).slice(0, 2000),
   })
-  if (report?.clarify) {
+  if (report?.clarify || education) {
     const screen = context.safety_screen || context.safety_screened
     if (Object.hasOwn(SAFETY_SCREEN_COPY, screen)) {
       if (['urgent', 'uncertain'].includes(context.safety_outcome)) return safetyScreenResult(screen, language, context, context.safety_outcome === 'uncertain')
@@ -489,7 +498,8 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
     for (const field of ['reference_clarifications', 'focus_clarifications']) {
       if (Number.isInteger(source[field]) && source[field] >= 0 && source[field] <= 1) context[field] = source[field]
     }
-    return { botReply: REPORT_COPY[language] + (sampleWarning ? REPORT_CONDITIONAL[language] : ''), newState: context, showChips: [], source: 'fallback' }
+    const explanation = education ? educationalReply(education.topics, language) : REPORT_COPY[language]
+    return { botReply: explanation + (sampleWarning || educationalWarning ? REPORT_CONDITIONAL[language] : ''), newState: context, showChips: [], source: 'fallback' }
   }
   if (reference || (scoped && source.focus_required !== true)) {
     const screen = context.safety_screen || context.safety_screened

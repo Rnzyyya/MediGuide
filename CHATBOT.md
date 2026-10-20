@@ -4,6 +4,17 @@ OrthoGuide provides non-diagnostic orthopedic guidance in English and Filipino.
 It combines a Flask NLP service with a browser fallback; it is not a Rasa or
 generative-LLM chatbot. Clinical validation remains pending.
 
+The 2026-10-20 educational-question task adds four source-linked general
+definitions (arthritis, sprain, muscle strain and fracture) in English/Filipino,
+separate from actual symptom facts. Definitions preserve details without new
+assessment actions; existing warnings and pending safety questions retain
+priority. Selected unsupported terms get a glossary limitation, not a guessed
+diagnosis. Fixed challenge 6/24 to 24/24 each engine; eight later guard groups
+separate, dedicated 32/32 each. See `CHATBOT_EDUCATION_CHECKS.md` for sources,
+finite scope, regression repair, verification and release status. New educational
+copy/interpretation need independent review. Next: personal diagnosis and
+medication questions without guessed diagnoses or doses.
+
 The latest 2026-10-18 report-context task scopes selected hypothetical clauses
 and explicit quoted sample tasks before assessment. Routine third-person reports
 ask for clarification without replacing existing details; actual caregiver
