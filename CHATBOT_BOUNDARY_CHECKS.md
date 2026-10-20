@@ -133,8 +133,13 @@ setting, test doctor or user tab was changed.
 
 ## Release / Next
 
-Both tasks are local pending commit/push and public
-two-GET release identity/current-health verification. Do not infer production
-behavior from local checks. Next: broader informal diagnosis/medicine paraphrases
+Implementation `e23da86c90c6d32d4495dccb8679128c8b90e509` is pushed. First public
+two-GET verifier accepted frontend/current API health but rejected the older
+backend identity. After a bounded 60-second wait, the second passed both exact
+reported identities and API `status: ok`. No hosted chatbot POST or clinic write
+was sent. This is reported identity/current health, not production behavior,
+permanent uptime, cryptographic attestation or clinical validation. A later
+docs-only checkpoint may advance frontend metadata while Render retains this
+runtime SHA. Next: broader informal diagnosis/medicine paraphrases
 and ambiguous wording using a new fixed challenge. Clinical and independent
 language review remains open; these results are not 100% accuracy.

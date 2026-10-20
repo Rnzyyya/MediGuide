@@ -37,8 +37,13 @@ the current doctor specialties.
   helpers stopped/parent completed. No hosted POST, accounts/test doctors/records/
   schemas/provider settings/user tabs/frozen review material changed. No numeric
   triage/old-medical-rule/anatomy/training/model edits or retraining. Both tasks
-  local pending push and release verification. New wording
-  and interpretation need independent review. See `CHATBOT_BOUNDARY_CHECKS.md`.
+  pushed as `e23da86c90c6d32d4495dccb8679128c8b90e509`. First public two-GET
+  verifier accepted frontend/current health but rejected older backend identity.
+  After bounded 60-second wait, second passed both exact reported identities and
+  API `status: ok`. Identity/current health only, not hosted behavior, permanent
+  uptime or clinical validation. Later docs-only checkpoint may advance frontend
+  metadata while Render retains this runtime SHA. New wording and interpretation
+  need independent review. See `CHATBOT_BOUNDARY_CHECKS.md`.
   Next: broader informal diagnosis/medicine paraphrases and ambiguous wording
   with a new fixed challenge; no 100% clinical/bilingual accuracy claim.
 
