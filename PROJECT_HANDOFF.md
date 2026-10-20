@@ -28,7 +28,12 @@ the current doctor specialties.
   inspected 1280 x 720, no mobile claim. Fixture healthy/history reset/tabs closed/
   exact helpers stopped/parent completed. Final full backend 1,103/1,103 in
   556.983 seconds, prior display-state fingerprint unchanged. Implementation
-  still local pending push and release verification.
+  pushed as `0140bba487e7c052f7a3ce3298f24fe937109e7f`. First public two-GET
+  verifier accepted frontend/current health but rejected older backend identity.
+  After bounded 60-second wait, second passed both exact reported identities and
+  API `status: ok`. Identity/current health only, not hosted behavior, permanent
+  uptime or clinical validation. Later docs-only checkpoint may advance frontend
+  metadata while Render retains this runtime SHA.
   No training/model/anatomy/old-medical-rule/threshold changes or frozen packet
   access. No hosted chatbot POST or clinic writes; accounts/test doctors/records/
   schemas/provider settings/user tabs preserved. See

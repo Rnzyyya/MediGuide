@@ -115,10 +115,15 @@ outside Git. Fixture healthy, synthetic history reset, temporary tabs closed,
 exact helpers stopped and parent command completed. Database/external HTTP were
 blocked; no patient/account/clinic data or user tabs were used or changed.
 
-Implementation remains local pending commit/push and public
-two-GET release identity/current-health verification. No hosted chatbot POST,
-booking, feedback, account, clinic record, schema or provider setting changes
-are authorized as part of this task. Preserve test doctors, accounts and user tabs.
+Implementation `0140bba487e7c052f7a3ce3298f24fe937109e7f` is pushed. First public
+two-GET verifier accepted the new frontend identity/current API health but
+rejected the older backend identity. After a bounded 60-second wait, the second
+passed both exact reported identities and API `status: ok`. This is reported
+identity/current health, not hosted chat behavior, permanent uptime,
+cryptographic attestation or clinical validation. A later docs-only checkpoint
+may advance frontend metadata while Render retains this runtime SHA. No hosted
+chatbot POST, booking, feedback, account, clinic record, schema or provider
+setting change was made; test doctors, accounts and user tabs were preserved.
 
 ## Next
 
