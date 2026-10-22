@@ -14,6 +14,25 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- Latest 2026-10-22 ambiguity transport task adds tests/evaluator checks only;
+  production chat replies/rules/model/anatomy/state are unchanged. New finite
+  suite: nine conversations / 60 turns, three related families across English,
+  Filipino and Taglish inputs with explicit output language. All pass through
+  real local Flask/Node: 45 chat requests, 36 actual Flask replies, nine injected
+  failures, six cooldown and nine local urgent/emergency turns, nine recoveries.
+  Strict checks cover action/feedback/navigation flags and whitelisted context
+  preservation, including an already-used reference clarification counter.
+  Initial urgent-recovery label and empty-string/omitted-field evaluator issues
+  corrected as test authoring, not chatbot/clinical accuracy gains. New frontend
+  unit 14/14, backend endpoint 10/10; all frontend 1,501/1,501, 154 focused backend
+  in 42.206 seconds, build 1,482 modules, old real 27/27 and 87/87 turns pass.
+  No new full-backend or visual/browser claim. No hosted chat POST, clinic writes,
+  account/schema/provider-setting changes or frozen-review access. Helpers stop
+  and temporary globals restore. See `CHATBOT_AMBIGUOUS_INTEGRATION_CHECKS.md` for
+  hashes, commands and correction chronology. Next chatbot task: a fresh fixed
+  multi-body-part/correction paraphrase challenge, keeping per-body side, score
+  and onset separate without guessed facts. Independent review remains open.
+
 - Latest 2026-10-22 ambiguous-reference task is implemented/verified locally,
   pushed/deployed as `84fe054cff08f9e4a776bde4558db57ab3feadf3` together with doctor
   capacity. Selected `pwede ba ito?` / `Can I take that?` questions
@@ -40,9 +59,9 @@ the current doctor specialties.
   aggregates, with checked patient identity fields absent. No hosted chatbot POST,
   booking or staff edit. Reported identity/current health only, not hosted chat
   behavior, full booking E2E or clinical validation. A docs-only checkpoint may
-  advance frontend metadata while Render retains runtime SHA. Next chatbot task:
-  fixed multi-turn ambiguous-reference real-HTTP cases
-  across failures/cooldown/recovery. Independent clinical/language review pending.
+  advance frontend metadata while Render retains runtime SHA. Subsequent
+  ambiguity transport task is now complete as recorded above. Independent
+  clinical/language review remains pending.
 
 - Latest 2026-10-22 user-prioritized doctor capacity task is implemented locally,
   migrated and deployed in `84fe054c`; release and read-only capacity checks pass.
@@ -67,8 +86,8 @@ the current doctor specialties.
   production credentials used. Release verified as described above, including
   public aggregate response fields; no live booking/edit was made. Details in
   `DOCTOR_DAILY_CAPACITY.md`. Chatbot ambiguous-reference work is locally verified
-  as recorded above; both changes are deployed. Next: fixed multi-turn chatbot
-  ambiguity transport checks and independent review, without live record writes.
+  as recorded above; both changes are deployed. Subsequent ambiguity transport
+  checks are complete above. Independent review remains open; no live writes.
 
 - Latest 2026-10-20 informal-boundary implementation expands finite diagnosis,
   medicine/dose and medicine-change questions; no clinical copy changes. Fixed

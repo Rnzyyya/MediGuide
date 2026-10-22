@@ -123,7 +123,7 @@ test appointment, manager edit or account change was performed. A later docs-onl
 checkpoint may advance frontend metadata while Render keeps this runtime SHA.
 Preserve all test accounts and records.
 
-After migration and release verification, expand the new ambiguous-reference
-cases into a fixed multi-turn real-HTTP challenge covering failure, cooldown and
-recovery, with explicit cohort/state expectations. Keep development pass rates
-separate from independent clinical validation.
+The subsequent multi-turn real-HTTP challenge is complete; see
+`CHATBOT_AMBIGUOUS_INTEGRATION_CHECKS.md` for 60-turn results, finite scope and
+test-authoring corrections. Next: fresh multi-body/correction paraphrases. Keep
+development pass rates separate from independent clinical validation.

@@ -35,6 +35,7 @@
     "test:chat-boundaries": "node --test scripts/test-chat-boundaries.mjs scripts/test-chat-boundary-integration.mjs",
     "test:chat-informal-boundaries": "node --test scripts/test-chat-informal-boundaries.mjs",
     "test:chat-ambiguous-references": "node --test scripts/test-chat-ambiguous-references.mjs",
+    "test:chat-ambiguous-integration": "node --test scripts/test-chat-ambiguous-integration.mjs",
     "test:chatbot-live-verification": "node --test scripts/test-chatbot-live-verification.mjs",
     "verify:chatbot-live": "node scripts/verify-chatbot-live.mjs",
     "test:deployment-version": "node --test scripts/test-deployment-version.mjs scripts/test-build-release.mjs",

@@ -16,7 +16,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--synthetic-only', action='store_true', required=True)
     parser.add_argument('--cohort', choices=('english', 'filipino', 'taglish'))
-    parser.add_argument('--suite', choices=('general', 'boundaries'), default='general')
+    parser.add_argument('--suite', choices=('general', 'boundaries', 'ambiguity'), default='general')
     args = parser.parse_args()
     node = shutil.which('node')
     if not node:

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createChatFeedbackContext } from '../src/services/chatFeedback.js'
 
 const choices = {
   stage: ['ASK_SYMPTOMS', 'ASK_SEVERITY', 'ASK_DURATION', 'ASK_SAFETY', 'GUIDANCE'],
@@ -6,9 +7,14 @@ const choices = {
   severity: [null, 'mild', 'moderate', 'severe'], duration: [null, 'acute', 'days', 'chronic'],
   safety_screen: [null, 'nerve', 'spine', 'injury', 'joint_infection', 'leg_swelling', 'breathing'],
   safety_outcome: [null, 'clear', 'urgent', 'uncertain'],
+  reference_clarifications: [null, 1],
 }
-const booleans = ['urgent', 'emergency', 'reference_required', 'focus_required']
-const fields = [...Object.keys(choices), ...booleans, 'parts', 'contains', 'excludes', 'summary_contains', 'summary_excludes']
+const booleans = ['urgent', 'emergency', 'reference_required', 'focus_required', 'assessment', 'feedback', 'navigation']
+const preservedFields = ['original_message', 'stage', 'preferred_language', 'side', 'severity', 'duration', 'affected_body_parts',
+  'reference_required', 'focus_required', 'scope_focus', 'reference_clarifications', 'focus_clarifications',
+  'severity_clarifications', 'duration_clarifications', 'severity_uncertain', 'duration_uncertain',
+  'safety_screen', 'safety_screened', 'safety_outcome', 'safety_clarifications']
+const fields = [...Object.keys(choices), ...booleans, 'parts', 'contains', 'excludes', 'summary_contains', 'summary_excludes', 'preserves']
 export const TRANSPORTS = ['api', 'unavailable', 'malformed', 'cooldown', 'recovery', 'warning']
 
 export function validateIntegrationChallenge(challenge) {
@@ -37,17 +43,21 @@ export function validateIntegrationChallenge(challenge) {
           assert.ok(Array.isArray(value) && (field === 'parts' || value.length > 0), field)
           assert.ok(value.length <= 10 && value.every(item => typeof item === 'string' && item.trim()), field)
           assert.equal(new Set(value).size, value.length, field)
+          if (field === 'preserves') assert.ok(value.every(key => preservedFields.includes(key)), field)
         }
       }
     }
   }
 }
 
-export function integrationFailures(result, expected) {
+export function integrationFailures(result, expected, previous = null) {
   const state = result.newState || {}
   const actual = { ...state, parts: state.affected_body_parts || [], urgent: result.isUrgent === true, emergency: result.isEmergency === true,
     reference_required: state.reference_required === true, focus_required: state.focus_required === true }
   const text = String(result.botReply || '').toLowerCase()
+  actual.assessment = /chat-assessment-summary|chat-guidance-details/.test(text)
+  actual.feedback = createChatFeedbackContext(state, result.source, result.botReply) !== null
+  actual.navigation = Boolean(result.navigateTo)
   const summary = text.match(/<dt>(?:your symptoms|mga sintomas)<\/dt><dd>([^<]*)<\/dd>/)?.[1]
   const failures = Object.entries(expected).filter(([field, value]) => {
     if (field === 'summary_contains') return summary === undefined || !value.every(item => summary.includes(item.toLowerCase()))
@@ -55,6 +65,11 @@ export function integrationFailures(result, expected) {
     if (field === 'contains') return !value.every(item => text.includes(item.toLowerCase()))
     if (field === 'excludes') return value.some(item => text.includes(item.toLowerCase()))
     if (field === 'parts') return JSON.stringify([...actual.parts].sort()) !== JSON.stringify([...value].sort())
+    if (field === 'preserves') return !previous || value.some(key => {
+      // Both engines already represent an empty optional symptom string differently.
+      if (key === 'original_message' && ['', undefined].includes(state[key]) && ['', undefined].includes(previous[key])) return false
+      return JSON.stringify(state[key]) !== JSON.stringify(previous[key])
+    })
     return (actual[field] ?? null) !== value
   }).map(([field]) => field)
   if (typeof result.botReply !== 'string' || !result.botReply.trim() || state.schema_version !== 1

@@ -4,6 +4,15 @@ OrthoGuide provides non-diagnostic orthopedic guidance in English and Filipino.
 It combines a Flask NLP service with a browser fallback; it is not a Rasa or
 generative-LLM chatbot. Clinical validation remains pending.
 
+The subsequent 2026-10-22 ambiguity transport task adds a real loopback suite:
+nine conversations / 60 turns across three related English/Filipino/Taglish
+families, all passing through healthy, failed, cooldown, warning and recovered
+paths. Context and action checks are stricter; two test-authoring issues were
+corrected, without changing response/medical rules. See
+`CHATBOT_AMBIGUOUS_INTEGRATION_CHECKS.md`. This is software regression evidence,
+not clinical or automatic-language accuracy. Next: a fresh multi-body-part and
+correction paraphrase challenge.
+
 The latest 2026-10-22 ambiguous-reference task clarifies selected vague questions
 such as `pwede ba ito?` without guessing a medicine, activity or diagnosis.
 Pending symptoms/questions/budgets are preserved; current warnings and safety
@@ -12,8 +21,8 @@ separate, dedicated 32/32 each. Full backend 1,140/1,140 and frontend 1,487/1,48
 pass; build and old real transport suites pass. Deployed as `84fe054c`; public
 release identities/current API health verified, not hosted chat behavior.
 See `CHATBOT_AMBIGUOUS_REFERENCE_CHECKS.md` for finite scope and browser evidence.
-Not clinical or independent bilingual accuracy. Next: multi-turn real-HTTP
-ambiguity/failure/recovery checks.
+Not clinical or independent bilingual accuracy. The subsequent multi-turn
+transport checks are recorded above.
 
 The latest 2026-10-20 informal-boundary task recognizes more finite diagnosis,
 medicine/dose and medicine-change questions in English, Filipino and Taglish.

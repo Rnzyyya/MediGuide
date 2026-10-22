@@ -1,5 +1,22 @@
 # OrthoGuide NLP Evaluation
 
+## Ambiguity Transport And Context Checks (2026-10-22)
+
+New nine-conversation / 60-turn local Flask/Node suite passes 20/20 turns per
+English, Filipino and Taglish cohort, with explicit reply preference. Three
+related translated families, not nine independent clinical cases. Total 45
+requests / 36 Flask replies / nine injected failures; six cooldown and nine
+urgent/emergency bypass turns, nine recoveries. Strict action, feedback,
+navigation and context-preservation checks include a used clarification budget.
+Transport-label and empty optional-field evaluator corrections are test-authoring
+issues, not product accuracy gains; messages/clinical expectations unchanged.
+New frontend 14/14, backend endpoint 10/10; all frontend 1,501/1,501, 154 focused
+backend in 42.206 seconds, build 1,482 modules, old real suites 27/27 and 87/87
+turns pass. Not a new full-backend or hosted/browser test. Runtime, training,
+model, medical copy, anatomy and frozen review packets unchanged. See
+`CHATBOT_AMBIGUOUS_INTEGRATION_CHECKS.md`. Independent clinical/language review
+remains pending. Next: a fresh fixed multi-body/correction paraphrase challenge.
+
 ## Ambiguous Follow-Up References (2026-10-22)
 
 Fixed 24-case development challenge, eight related patterns/three input cohorts

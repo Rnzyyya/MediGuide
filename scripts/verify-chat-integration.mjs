@@ -4,7 +4,14 @@ import { createHash } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import general from '../backend/data/chat_integration_challenge.json' with { type: 'json' }
 import boundaries from '../backend/data/chat_boundary_integration.json' with { type: 'json' }
+import ambiguity from '../backend/data/chat_ambiguous_reference_integration.json' with { type: 'json' }
 import { validateIntegrationChallenge, integrationFailures } from './chat-integration-checks.mjs'
+
+const suites = {
+  general: { challenge: general, file: 'chat_integration_challenge.json' },
+  boundaries: { challenge: boundaries, file: 'chat_boundary_integration.json' },
+  ambiguity: { challenge: ambiguity, file: 'chat_ambiguous_reference_integration.json' },
+}
 
 export function fixtureOrigin(value) {
   const url = new URL(value)
@@ -15,8 +22,8 @@ export function fixtureOrigin(value) {
 
 export async function verifyChatIntegration(origin, cohort, suite = 'general') {
   const base = fixtureOrigin(origin)
-  assert.ok(['general', 'boundaries'].includes(suite), 'One declared synthetic suite required')
-  const challenge = suite === 'boundaries' ? boundaries : general
+  assert.ok(Object.hasOwn(suites, suite), 'One declared synthetic suite required')
+  const { challenge, file } = suites[suite]
   assert.ok(['english', 'filipino', 'taglish'].includes(cohort), 'One declared cohort required')
   validateIntegrationChallenge(challenge)
   const request = globalThis.fetch
@@ -70,7 +77,7 @@ export async function verifyChatIntegration(origin, cohort, suite = 'general') {
         const saved = structuredClone(state)
         const result = await engine.sendMessageToAPI(turn.message, state)
         assert.deepEqual(state, saved, 'Caller state must not mutate')
-        const failed = integrationFailures(result, turn.expect)
+        const failed = integrationFailures(result, turn.expect, saved)
         const api = ['api', 'recovery'].includes(turn.transport)
         if (result.source !== (api ? 'flask' : 'fallback')) failed.push('transport_source')
         const expectedRequests = ['cooldown', 'warning'].includes(turn.transport) ? 0 : 1
@@ -89,7 +96,7 @@ export async function verifyChatIntegration(origin, cohort, suite = 'general') {
     return {
       cohort, conversations: 3, passedConversations, turns, passedTurns: turns - failures.length,
       requests, backendResponses: final.backend_responses, injectedFailures: final.injected_failures, failures,
-      caseSetSha256: createHash('sha256').update(readFileSync(new URL(`../backend/data/${suite === 'boundaries' ? 'chat_boundary_integration.json' : 'chat_integration_challenge.json'}`, import.meta.url))).digest('hex'),
+      caseSetSha256: createHash('sha256').update(readFileSync(new URL(`../backend/data/${file}`, import.meta.url))).digest('hex'),
       clinicalValidation: false,
     }
   } finally {
@@ -103,7 +110,7 @@ export async function verifyChatIntegration(origin, cohort, suite = 'general') {
 
 export async function main(args = process.argv.slice(2)) {
   if (args.length !== 2 && args.length !== 3) {
-    console.error('Usage: node scripts/verify-chat-integration.mjs <fresh-loopback-fixture-origin> <english|filipino|taglish> [general|boundaries]')
+    console.error('Usage: node scripts/verify-chat-integration.mjs <fresh-loopback-fixture-origin> <english|filipino|taglish> [general|boundaries|ambiguity]')
     return 1
   }
   try {

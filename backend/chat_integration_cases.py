@@ -5,9 +5,14 @@ CHOICES = {
     'severity': (None, 'mild', 'moderate', 'severe'), 'duration': (None, 'acute', 'days', 'chronic'),
     'safety_screen': (None, 'nerve', 'spine', 'injury', 'joint_infection', 'leg_swelling', 'breathing'),
     'safety_outcome': (None, 'clear', 'urgent', 'uncertain'),
+    'reference_clarifications': (None, 1),
 }
-BOOLEANS = {'urgent', 'emergency', 'reference_required', 'focus_required'}
-LISTS = {'parts', 'contains', 'excludes', 'summary_contains', 'summary_excludes'}
+BOOLEANS = {'urgent', 'emergency', 'reference_required', 'focus_required', 'assessment', 'feedback', 'navigation'}
+PRESERVED_FIELDS = {'original_message', 'stage', 'preferred_language', 'side', 'severity', 'duration', 'affected_body_parts',
+                    'reference_required', 'focus_required', 'scope_focus', 'reference_clarifications', 'focus_clarifications',
+                    'severity_clarifications', 'duration_clarifications', 'severity_uncertain', 'duration_uncertain',
+                    'safety_screen', 'safety_screened', 'safety_outcome', 'safety_clarifications'}
+LISTS = {'parts', 'contains', 'excludes', 'summary_contains', 'summary_excludes', 'preserves'}
 TRANSPORTS = {'api', 'unavailable', 'malformed', 'cooldown', 'recovery', 'warning'}
 
 
@@ -38,10 +43,14 @@ def validate_challenge(challenge):
                 require(field in set(CHOICES) | BOOLEANS | LISTS, 'Unsupported expectation')
                 if field in CHOICES:
                     require(value in CHOICES[field], 'Expectation choice')
+                    if field == 'reference_clarifications':
+                        require(value is None or type(value) is int, 'Expectation integer')
                 elif field in BOOLEANS:
                     require(type(value) is bool, 'Expectation boolean')
                 else:
                     require(isinstance(value, list) and (field == 'parts' or bool(value)), 'Expectation list')
                     require(len(value) <= 10 and all(isinstance(item, str) and item.strip() for item in value), 'Expectation list strings')
                     require(len(set(value)) == len(value), 'Duplicate expectation value')
+                    if field == 'preserves':
+                        require(set(value) <= PRESERVED_FIELDS, 'Unsupported preserved field')
     require(set(cohorts.values()) == {3}, 'Three conversations per cohort')
