@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 RULES = json.loads((Path(__file__).parent / "data" / "chat_rules.json").read_text())
+TYPO_RULES = json.loads((Path(__file__).parent / "data" / "chat_typo_rules.json").read_text())
 EMERGENCY_COPY = json.loads((Path(__file__).parent / "data" / "chat_emergency_copy.json").read_text())
 NEGATABLE_TERMS = rf"(?:{RULES['saddle_warning']['negatable_terms']}|{RULES['negatable_terms']})"
 NEGATION = re.compile(
@@ -19,6 +20,8 @@ NEGATION = re.compile(
 
 def _normalize_aliases(text):
     text = str(text or "").lower().replace("\u2019", "'")
+    # Whole word tokens preserve identifiers, numbers and ambiguous leg/leeg/paa.
+    text = re.sub(r"\w+", lambda match: TYPO_RULES["aliases"].get(match[0], match[0]), text)
     for alias, replacement in RULES["aliases"].items():
         text = re.sub(rf"\b{re.escape(alias)}\b", replacement, text)
     # Never infer ambiguous "m", bare units, decimal/negative or oversized counts.
@@ -63,6 +66,7 @@ def injury_context(text):
 def assessment_text(text):
     details = RULES["assessment_details"]
     value = re.sub(details["denied_score"], " ", affirmed_text(text))
+    value = re.sub(rf"{details['detail_denial_prefix']}{details['severity_value']}\b", " ", value)
     return re.sub(rf"{details['detail_denial_prefix']}{details['duration_value']}\b", " ", value)
 
 

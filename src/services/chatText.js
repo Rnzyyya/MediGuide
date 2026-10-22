@@ -1,4 +1,5 @@
 import rules from '../../backend/data/chat_rules.json' with { type: 'json' }
+import typoRules from '../../backend/data/chat_typo_rules.json' with { type: 'json' }
 import emergencyCopy from '../../backend/data/chat_emergency_copy.json' with { type: 'json' }
 import { anatomyWarningText } from './chatAnatomy.js'
 
@@ -9,6 +10,8 @@ const negation = new RegExp(`\\b${rules.negation_prefix}\\s+${negatableTerms}(?:
 
 function normalizeAliases(value) {
   let text = String(value || '').toLowerCase().replaceAll('\u2019', "'")
+  // Whole word tokens preserve identifiers, numbers and ambiguous leg/leeg/paa.
+  text = text.replace(/[\p{L}\p{N}_]+/gu, token => Object.hasOwn(typoRules.aliases, token) ? typoRules.aliases[token] : token)
   for (const [alias, replacement] of Object.entries(rules.aliases)) {
     text = text.replace(new RegExp(`\\b${alias}\\b`, 'g'), replacement)
   }
@@ -42,6 +45,7 @@ export function assessmentText(text) {
   const details = rules.assessment_details
   return affirmedText(text)
     .replace(new RegExp(details.denied_score, 'g'), ' ')
+    .replace(new RegExp(`${details.detail_denial_prefix}${details.severity_value}\\b`, 'g'), ' ')
     .replace(new RegExp(`${details.detail_denial_prefix}${details.duration_value}\\b`, 'g'), ' ')
 }
 

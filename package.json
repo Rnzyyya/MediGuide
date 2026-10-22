@@ -30,6 +30,7 @@
     "test:chat-reference": "node --test scripts/test-chat-reference.mjs",
     "test:chat-integration": "node --test scripts/test-chat-integration.mjs",
     "test:chat-spelling": "node --test scripts/test-chat-spelling.mjs",
+    "test:chat-typos": "node --test scripts/test-chat-typos.mjs",
     "test:chat-report": "node --test scripts/test-chat-report.mjs",
     "test:chat-education": "node --test scripts/test-chat-education.mjs",
     "test:chat-boundaries": "node --test scripts/test-chat-boundaries.mjs scripts/test-chat-boundary-integration.mjs",

@@ -1,5 +1,22 @@
 # OrthoGuide NLP Evaluation
 
+## Finite Typo Tolerance (2026-10-22)
+
+Fixed-before-runtime challenge: 36 cases, twelve related groups across English,
+Filipino and Taglish inputs with explicit output preference. Browser 9/36 and
+Flask 8/36 before, 36/36 each after; original expectations/messages unchanged.
+Nineteen additional whole-token variants are shared by both engines. Eight
+later guard groups and one transport/endpoint test per engine are separate;
+dedicated 45/45 each. A guard exposed an existing denied-Filipino-severity bug,
+now fixed using the existing severity vocabulary, not altered thresholds.
+All frontend 1,546/1,546 and backend 1,195/1,195 (264.430 seconds), unchanged
+display-state fingerprint, build 1,483 modules and old real local 87/87, 27/27,
+60/60 transport turns pass. Eight synthetic browser turns include Flask, an
+outage, retained context/denial and a local warning. See `CHATBOT_TYPO_CHECKS.md`
+for final full-backend result, hashes and verification limits. No unseen-case,
+automatic-language, diagnostic or clinical accuracy claim. Next: a fresh fixed
+multi-body-part/correction paraphrase challenge; independent review remains open.
+
 ## Ambiguity Transport And Context Checks (2026-10-22)
 
 New nine-conversation / 60-turn local Flask/Node suite passes 20/20 turns per

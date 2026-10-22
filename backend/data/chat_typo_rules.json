@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "scope": "Finite whole-token spelling variants only; no fuzzy matching, repeated-letter collapse, number, medicine, side or negation correction. Independent clinical and language review pending.",
+  "aliases": {
+    "wirst": "wrist",
+    "pulsu": "pulso",
+    "elbwo": "elbow",
+    "sikoo": "siko",
+    "shoullder": "shoulder",
+    "balikt": "balikat",
+    "anklee": "ankle",
+    "bukongg": "bukong",
+    "kenee": "knee",
+    "tuohd": "tuhod",
+    "huurts": "hurts",
+    "masakt": "masakit",
+    "masekit": "masakit",
+    "moerate": "moderate",
+    "katamtamann": "katamtaman",
+    "swellling": "swelling",
+    "namamagaa": "namamaga",
+    "brethe": "breathe",
+    "makahnga": "makahinga"
+  }
+}

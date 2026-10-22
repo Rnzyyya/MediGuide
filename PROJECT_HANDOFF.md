@@ -14,6 +14,25 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- Latest user-prioritized 2026-10-22 typo tolerance adds 19 finite whole-token
+  variants shared by Flask/fallback, not arbitrary fuzzy/repeated-letter repair.
+  Numbers, medicines, negation words and leg/leeg/paa are not spelling-guessed.
+  Fixed 36-case challenge saved/run before runtime edits: browser 9/36, backend
+  8/36 to 36/36 each, original expectations unchanged. Twelve related groups,
+  three input cohorts, explicit output preference. Eight later guard groups
+  plus transport/endpoint check give dedicated 45/45 each; a guard found and
+  fixed existing denied Filipino severity being counted as positive. Old medical
+  rules/anatomy/model artifacts/copy unchanged. Frontend 1,546/1,546 and full
+  backend 1,195/1,195 in 264.430 seconds (normal-temp-access rerun), build
+  1,483 modules and old real local suites 87/87, 27/27, 60/60 pass. Eight local
+  browser turns pass (three requests/two Flask/one outage/four cooldown/one local
+  emergency), screenshots inspected 1280x720, no new mobile claim. History reset,
+  fixture healthy, temporary verification tabs closed and helpers stopped. See
+  `CHATBOT_TYPO_CHECKS.md` for final backend result, hashes and release limits.
+  No live clinic writes, hosted-chat POST or frozen-review access. Next: fresh
+  multi-body-part/correction paraphrases with separate side, score and onset;
+  independent clinical/language review is still pending.
+
 - Latest 2026-10-22 ambiguity transport task adds tests/evaluator checks only;
   production chat replies/rules/model/anatomy/state are unchanged. New finite
   suite: nine conversations / 60 turns, three related families across English,
