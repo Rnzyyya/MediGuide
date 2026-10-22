@@ -2563,6 +2563,29 @@ ACCESS_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 DOCTOR_SPECIALTIES = {"Physician", "Orthopedic Specialist"}
 
 
+def validate_daily_patient_limit(value):
+    if type(value) is not int or not 1 <= value <= 30:
+        raise ValueError("Daily patient limit must be a whole number from 1 to 30")
+    return value
+
+
+def doctor_capacity_error(error):
+    constraint = getattr(getattr(error, "diag", None), "constraint_name", None)
+    if getattr(error, "pgcode", None) != "23514":
+        return None
+    if constraint == "doctor_daily_capacity":
+        return jsonify({
+            "error": "This doctor has reached the daily patient limit. Choose another date.",
+            "code": "doctor_daily_limit_reached",
+        }), 409
+    if constraint == "doctor_daily_limit_bookings":
+        return jsonify({
+            "error": "The daily limit cannot be lower than existing bookings on a current or future date.",
+            "code": "doctor_daily_limit_below_bookings",
+        }), 409
+    return None
+
+
 def clean_field(data, field):
     value = data.get(field)
     if value is None:
@@ -2823,6 +2846,7 @@ def list_doctors():
                                d.name,
                                d.specialty,
                                d.phone,
+                               d.daily_patient_limit,
                                d.is_active,
                                d.created_at,
                                coalesce(d.archived_at, s.archived_at) as archived_at,
@@ -2837,7 +2861,7 @@ def list_doctors():
                     """, (21, (page - 1) * 20))
                 else:
                     cursor.execute("""
-                        select id, name, specialty, phone, is_active, created_at,
+                        select id, name, specialty, phone, daily_patient_limit, is_active, created_at,
                                archived_at, archived_by, archive_reason
                         from doctors
                         where archived_at is null and is_active = true
@@ -2892,6 +2916,10 @@ def create_doctor():
     staff_user_id = clean_field(data, "staff_user_id")
     specialty = clean_field(data, "specialty") or "Orthopedic Specialist"
     phone = clean_field(data, "phone")
+    try:
+        daily_patient_limit = validate_daily_patient_limit(data.get("daily_patient_limit", 30))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
 
     if not staff_user_id:
         return jsonify({"error": "Choose an approved doctor account"}), 400
@@ -2929,11 +2957,11 @@ def create_doctor():
                         "code": "doctor_name_exists",
                     }), 409
                 cursor.execute("""
-                    insert into doctors (name, specialty, phone)
-                    values (%s, %s, %s)
-                    returning id, name, specialty, phone, is_active, created_at,
+                    insert into doctors (name, specialty, phone, daily_patient_limit)
+                    values (%s, %s, %s, %s)
+                    returning id, name, specialty, phone, daily_patient_limit, is_active, created_at,
                               archived_at, archived_by, archive_reason
-                """, (name, specialty, phone))
+                """, (name, specialty, phone, daily_patient_limit))
                 doctor = row_to_json(cursor.fetchone())
                 cursor.execute("""
                     update clinic_staff
@@ -2955,14 +2983,20 @@ def create_doctor():
 @require_clinic_manager
 def update_doctor(doctor_id):
     data = request.get_json() or {}
-    allowed_fields = {"name", "specialty", "phone", "is_active"}
+    allowed_fields = {"name", "specialty", "phone", "is_active", "daily_patient_limit"}
     updates = []
     params = []
 
     for field in allowed_fields:
         if field not in data:
             continue
-        value = bool(data[field]) if field == "is_active" else clean_field(data, field)
+        if field == "daily_patient_limit":
+            try:
+                value = validate_daily_patient_limit(data[field])
+            except ValueError as exc:
+                return jsonify({"error": str(exc)}), 400
+        else:
+            value = bool(data[field]) if field == "is_active" else clean_field(data, field)
         if field == "name" and not value:
             return jsonify({"error": "Doctor name is required"}), 400
         if field == "specialty" and value not in DOCTOR_SPECIALTIES:
@@ -2981,7 +3015,7 @@ def update_doctor(doctor_id):
                     update doctors
                     set {', '.join(updates)}
                     where id = %s and archived_at is null
-                    returning id, name, specialty, phone, is_active, created_at,
+                    returning id, name, specialty, phone, daily_patient_limit, is_active, created_at,
                               archived_at, archived_by, archive_reason
                 """, tuple(params))
                 row = cursor.fetchone()
@@ -2993,6 +3027,9 @@ def update_doctor(doctor_id):
                 })
         return jsonify({"doctor": doctor})
     except Exception as exc:
+        capacity_error = doctor_capacity_error(exc)
+        if capacity_error:
+            return capacity_error
         logging.exception("Update doctor failed: %s", exc)
         return jsonify({"error": "Unable to update doctor"}), 500
 
@@ -3222,6 +3259,12 @@ def list_schedules():
                         s.doctor_id,
                         d.name as doctor_name,
                         d.specialty as doctor_specialty,
+                        d.daily_patient_limit,
+                        (select count(*) from appointments daily
+                         where daily.doctor_id = s.doctor_id
+                           and daily.preferred_date = s.schedule_date
+                           and daily.status in ('pending', 'approved', 'confirmed', 'completed'))
+                          as daily_booked_count,
                         s.schedule_date,
                         s.start_time,
                         s.end_time,
@@ -3897,6 +3940,9 @@ def create_appointment():
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
     except Exception as exc:
+        capacity_error = doctor_capacity_error(exc)
+        if capacity_error:
+            return capacity_error
         if is_unique_violation(exc):
             return jsonify({
                 "error": "That appointment time was just booked. Please choose another time.",
@@ -4101,6 +4147,9 @@ def update_appointment(appointment_id):
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
     except Exception as exc:
+        capacity_error = doctor_capacity_error(exc)
+        if capacity_error:
+            return capacity_error
         if is_unique_violation(exc):
             return jsonify({
                 "error": "That appointment time is no longer available",

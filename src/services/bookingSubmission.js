@@ -4,7 +4,7 @@ const KEY_PATTERN = /^v1\.([1-9]\d{9})\.[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89
 
 export function bookingFailureOutcome(error) {
   if (['booking_in_progress', 'booking_key_conflict', 'booking_key_expired', 'booking_request_gone'].includes(error?.code)) return 'uncertain'
-  if (error?.code === 'slot_unavailable' || error?.status === 404) return 'slot'
+  if (['slot_unavailable', 'doctor_daily_limit_reached'].includes(error?.code) || error?.status === 404) return 'slot'
   if (error?.status >= 400 && error.status < 500) return 'rejected'
   return 'uncertain'
 }

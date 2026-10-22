@@ -15,6 +15,7 @@ export function createAdminLayoutFixture({ mutationDelayMs = 0, uncertainMutatio
   const doctors = Array.from({ length: 4 }, (_, index) => ({
     id: `layout-doctor-${index}`, name: `Synthetic Doctor ${index + 1}`,
     specialty: 'Orthopedic Specialist', phone: '09170000001',
+    daily_patient_limit: 30,
   }))
   const staff = doctors.map((doctor, index) => ({
     user_id: `layout-staff-${index}`, doctor_id: doctor.id, role: 'doctor',
@@ -139,6 +140,7 @@ export function createAdminLayoutFixture({ mutationDelayMs = 0, uncertainMutatio
         id: `layout-shift-${index}`, doctor_id: doctors[index % 4].id,
         doctor_name: doctors[index % 4].name, schedule_date: today,
         start_time: '09:00:00', end_time: '17:00:00', is_available: index % 2 === 0,
+        daily_patient_limit: 30, daily_booked_count: index % 4 === 0 ? 30 : 12,
       })), has_more: false },
     }
     const patient = patients.find((item) => path === `/api/patients/${item.id}`)

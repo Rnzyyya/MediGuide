@@ -2550,7 +2550,7 @@
   }
 
   .admin-page .admin-grid--doctor {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .admin-page .admin-grid--doctor-edit {
@@ -2578,6 +2578,20 @@
   background: #fff;
   color: #172b42;
   box-sizing: border-box;
+}
+
+.admin-page .doctor-daily-limit {
+  grid-column: 1 / -1;
+}
+
+.doctor-daily-limit input {
+  width: min(160px, 100%);
+}
+
+.appointment-time-group__capacity {
+  margin: 0 0 10px;
+  color: var(--color-neutral-600);
+  font-size: 13px;
 }
 .delete-record-dialog::backdrop { background: rgb(0 0 0 / 40%); }
 .delete-record-dialog h2 { font-size: 20px; overflow-wrap: anywhere; margin: 0 0 12px; }

@@ -51,6 +51,7 @@ REQUIRED_COLUMNS = {
     },
     "doctors": {
         "id", "name", "specialty", "phone", "is_active", "archived_at",
+        "daily_patient_limit",
     },
     "patient_documents": {
         "id", "patient_id", "encounter_id", "title", "document_type",
@@ -91,6 +92,35 @@ SCHEMA_QUERY = """
 ACTIVE_SLOT_INDEX = "uq_active_appointment_slot"
 ACTIVE_SLOT_COLUMNS = ["doctor_id", "preferred_date", "preferred_time"]
 ACTIVE_SLOT_STATUSES = ("pending", "approved", "confirmed")
+DAILY_CAPACITY_QUERY = """
+    select triggers.tgname as name, triggers.tgenabled as enabled,
+           functions.prosecdef as security_definer,
+           has_function_privilege('anon', functions.oid, 'EXECUTE') as anon_execute,
+           has_function_privilege('authenticated', functions.oid, 'EXECUTE') as authenticated_execute
+    from pg_catalog.pg_trigger triggers
+    join pg_catalog.pg_class tables on tables.oid = triggers.tgrelid
+    join pg_catalog.pg_namespace namespaces on namespaces.oid = tables.relnamespace
+    join pg_catalog.pg_proc functions on functions.oid = triggers.tgfoid
+    join pg_catalog.pg_namespace fn_namespace on fn_namespace.oid = functions.pronamespace
+    where namespaces.nspname = 'public' and fn_namespace.nspname = 'public'
+      and functions.proname = triggers.tgname and not triggers.tgisinternal
+      and ((tables.relname = 'appointments' and triggers.tgname = 'enforce_doctor_daily_capacity'
+            and triggers.tgtype = 23)
+        or (tables.relname = 'doctors' and triggers.tgname = 'guard_doctor_daily_limit'
+            and triggers.tgtype = 19))
+"""
+
+
+def daily_capacity_issues(rows):
+    safe = {
+        row['name'] for row in rows
+        if row['enabled'] == 'O' and row['security_definer']
+        and not row['anon_execute'] and not row['authenticated_execute']
+    }
+    return [f"missing or unsafe daily capacity trigger: public.{name}"
+            for name in sorted({'enforce_doctor_daily_capacity', 'guard_doctor_daily_limit'} - safe)]
+
+
 ACTIVE_SLOT_INDEX_QUERY = """
     select indexes.indisunique as is_unique,
            indexes.indisvalid as is_valid,
@@ -226,6 +256,8 @@ def inspect_schema(connection_factory=get_connection, *, require_reply_receipts=
                 if not any('public.clinic_reply_receipts' in issue for issue in issues):
                     cursor.execute(REPLY_RECEIPT_ACCESS_QUERY)
                     issues.extend(reply_receipt_access_issues(cursor.fetchone()))
+            cursor.execute(DAILY_CAPACITY_QUERY)
+            issues.extend(daily_capacity_issues(cursor.fetchall()))
             return issues
 
 

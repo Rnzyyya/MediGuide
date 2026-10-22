@@ -86,7 +86,7 @@ import ArchivedStaff from './ArchivedStaff'
 import DeleteRecordDialog from './DeleteRecordDialog'
 import RetentionCleanupDialog from './RetentionCleanupDialog'
 import { doctorAccountStatus } from '../services/doctorAccountStatus'
-import { shiftTimeError } from '../services/appointmentForm'
+import { dailyPatientLimitError, doctorDayCapacity, MAX_DAILY_PATIENTS, shiftTimeError } from '../services/appointmentForm'
 import { getAdminWorkspacePath, getAllowedAdminSections, normalizeAdminRole } from '../services/adminAccess'
 import { useViewScope } from '../hooks/useViewScope'
 import { useMutationGate } from '../hooks/useMutationGate'
@@ -253,6 +253,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
     staff_user_id: '',
     specialty: 'Orthopedic Specialist',
     phone: '',
+    daily_patient_limit: MAX_DAILY_PATIENTS,
   })
   const [doctorEdits, setDoctorEdits] = useState({})
   const [scheduleForm, setScheduleForm] = useState({
@@ -1020,7 +1021,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
     try {
       await createDoctor(doctorForm)
       if (!viewScope.isCurrent()) return
-      setDoctorForm({ staff_user_id: '', specialty: 'Orthopedic Specialist', phone: '' })
+      setDoctorForm({ staff_user_id: '', specialty: 'Orthopedic Specialist', phone: '', daily_patient_limit: MAX_DAILY_PATIENTS })
       setStatusMessage('Doctor record created.')
       await loadAdminData()
     } catch (err) {
@@ -1035,6 +1036,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
       name: doctor.name,
       specialty: doctor.specialty || 'Orthopedic Specialist',
       phone: doctor.phone || '',
+      daily_patient_limit: doctor.daily_patient_limit ?? MAX_DAILY_PATIENTS,
       ...(doctorEdits[doctor.id] || {}),
     }
   }
@@ -1049,6 +1051,11 @@ function ClinicAdmin({ portalMode = 'staff' }) {
   async function saveDoctor(doctor) {
     setError('')
     setStatusMessage('')
+    const limitError = dailyPatientLimitError(doctorEditFor(doctor).daily_patient_limit)
+    if (limitError) {
+      setError(limitError)
+      return
+    }
     try {
       await updateDoctor(doctor.id, doctorEditFor(doctor))
       if (!viewScope.isCurrent()) return
@@ -1874,6 +1881,21 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                     }))}
                   />
                 </label>
+                <label className="appointment-field">
+                  <span>Daily patient limit (1-30) *</span>
+                  <input
+                    type="number"
+                    min="1"
+                    max={MAX_DAILY_PATIENTS}
+                    step="1"
+                    value={doctorForm.daily_patient_limit}
+                    onChange={(event) => setDoctorForm((current) => ({
+                      ...current,
+                      daily_patient_limit: event.target.value === '' ? '' : Number(event.target.value),
+                    }))}
+                    required
+                  />
+                </label>
               </div>
               <button className="appointment-primary-btn" type="submit" disabled={writeBlocked || isSaving || doctorCandidates.length === 0}>
                 {isSaving ? <Loader2 size={18} className="spinning" aria-hidden="true" /> : <UserPlus size={18} aria-hidden="true" />}
@@ -1920,6 +1942,18 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                         value={edit.phone}
                         onChange={(event) => updateDoctorEdit(doctor.id, 'phone', event.target.value)}
                       />
+                      <label className="appointment-field doctor-daily-limit">
+                        <span>Daily patient limit (1-30)</span>
+                        <input
+                          type="number"
+                          min="1"
+                          max={MAX_DAILY_PATIENTS}
+                          step="1"
+                          value={edit.daily_patient_limit}
+                          onChange={(event) => updateDoctorEdit(doctor.id, 'daily_patient_limit', event.target.value === '' ? '' : Number(event.target.value))}
+                          required
+                        />
+                      </label>
                     </div>
                     <div className="admin-card-actions admin-card-actions--compact">
                       <button className="admin-action-btn admin-action-btn--primary" type="button" disabled={writeBlocked || isSaving} onClick={guardStaffMutation(() => saveDoctor(doctor))}>
@@ -2024,9 +2058,12 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                           {dateLabel(schedule.schedule_date)} at {timeLabel(schedule.start_time)} -
                           {' '}{timeLabel(schedule.end_time)}
                         </p>
+                        {doctorDayCapacity(schedule) && (
+                          <p>{schedule.daily_booked_count} / {schedule.daily_patient_limit} daily patient places reserved</p>
+                        )}
                       </div>
-                      <span className={`status-pill ${schedule.is_available ? 'status-pill--approved' : 'status-pill--cancelled'}`}>
-                        {schedule.is_available ? 'Available' : 'Closed'}
+                      <span className={`status-pill ${!schedule.is_available ? 'status-pill--cancelled' : doctorDayCapacity(schedule)?.full ? 'status-pill--pending' : 'status-pill--approved'}`}>
+                        {!schedule.is_available ? 'Closed' : doctorDayCapacity(schedule)?.full ? 'Daily limit reached' : 'Available'}
                       </span>
                     </div>
                     <button

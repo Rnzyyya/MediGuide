@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "review_status": "Finite clarification grammar and researcher-authored nonclinical wording; independent Filipino-language review pending. Does not resolve a pronoun to any medicine, action or diagnosis.",
+  "patterns": [
+    "^(?:is (?:this|that|it) (?:ok|okay|safe|allowed|normal)(?: for me)?|(?:can|should) i (?:take|use|do|try|continue) (?:this|that|it|ito|iyan|yan)|what about (?:this|that|it))(?: please| po)?$",
+    "^(?:(?:pwede|puwede)(?: po)? ba (?:ito|to|iyan|yan|iyon|yun)(?: sa akin| sakin)?|(?:okay|ok|safe|normal)(?: lang)? ba (?:ito|to|iyan|yan|iyon|yun)|(?:pwede|puwede)(?: po)? ko bang (?:inumin|gamitin|gawin|subukan|ituloy) (?:ito|to|iyan|yan|iyon|yun)|paano naman (?:ito|to|iyan|yan|iyon|yun))(?: po)?$"
+  ],
+  "connector": "\\s+(?:and|at|tapos)\\s+(?=(?:is (?:this|that|it)|should i|what about|okay|ok|safe|normal|puwede|paano naman)\\b)",
+  "copy": {
+    "english": "What are you referring to? Please name the item or describe the activity or symptom you mean so I don't guess.",
+    "filipino": "Ano ang tinutukoy mo? Pakipangalan ang bagay o ilarawan ang gawain o sintomas na ibig mong sabihin upang hindi ako manghula."
+  }
+}

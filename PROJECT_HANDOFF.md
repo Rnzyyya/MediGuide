@@ -1,6 +1,6 @@
 # MediGuide handoff
 
-Updated: 2026-10-20. This document preserves the working plan for Codex tasks
+Updated: 2026-10-22. This document preserves the working plan for Codex tasks
 started on another computer. Verify the repository state and any claims below
 before continuing.
 
@@ -13,6 +13,53 @@ The supported branch is San Pablo City. Physician and Orthopedic Specialist are
 the current doctor specialties.
 
 ## Confirmed progress
+
+- Latest 2026-10-22 ambiguous-reference task is implemented/verified locally,
+  not pushed/deployed. Selected `pwede ba ito?` / `Can I take that?` questions
+  clarify without guessing a medicine/action/diagnosis. Both engines reuse the
+  existing boundary routing, preserve symptoms and pending clarification budgets,
+  and keep safety first. Fixed 24 cases: 9/24 to 24/24 each engine, eight related
+  groups/three input cohorts with explicit output preference; original inputs and
+  expectations unchanged. Eight later guards separate, dedicated 32/32 each.
+  Full backend 1,140/1,140 in 306.213 seconds, old display-state fingerprint
+  unchanged; all frontend 1,487/1,487, build 1,482 modules. Existing real transport
+  suites pass 27/27 and 87/87 turns. Five synthetic browser turns pass (four
+  requests/three Flask/one injected outage; warning local). Screenshot inspected;
+  no new mobile claim. Test conversation reset, fixture healthy, temporary tabs
+  closed and helpers stopped. No training/model/anatomy/old clinical-copy changes,
+  frozen packet access, hosted chat POST or production record writes. Details:
+  `CHATBOT_AMBIGUOUS_REFERENCE_CHECKS.md`. User authorized rollout continuation;
+  User signed in manually; capacity migration now applied and read-only metadata
+  passes all actual preflight validators (15 tables, both receipt requirements).
+  Nine preservation/default/bounds/search-path checks pass. No local production
+  credentials stored. Commit/push and release verification are next. Next chatbot
+  task: fixed multi-turn ambiguous-reference real-HTTP cases
+  across failures/cooldown/recovery. Independent clinical/language review pending.
+
+- Latest 2026-10-22 user-prioritized doctor capacity task is implemented locally,
+  not committed/pushed or application-deployed; production migration is now
+  applied and read-only checks pass. User confirmed a per-doctor daily
+  cap, shared across shifts. Default 30; managers may choose 1-30. Pending,
+  approved, confirmed and completed reserve capacity; cancellation/decline release
+  it; archived completed visits still count. Database triggers serialize new
+  reservations and reject reductions below current/future bookings. Same-day
+  reschedules reuse their place; other days/doctors are rechecked. Public schedules
+  expose aggregate counts only; UI hides full days and handles stale refusals.
+  237 focused backend, 169 focused frontend and 45 disposable PostgreSQL checks
+  pass, including real cross-shift final-place and repeatable-read races, concurrent
+  limit reduction and rollback/no-orphan checks. Build 1,481 modules passes.
+  Synthetic browser desktop/mobile checks (1280x720, 390x844) pass. No production
+  account, schedule, appointment or schema was changed during local verification.
+  Later user-approved rollout applied the exact migration to the live project;
+  initial retained-editor-text parse failure fixed by clearing the full document.
+  Five auth users, five staff, two doctors, six appointments and six messages
+  preserved; both doctors default to 30, bounds/default/NOT NULL and protected
+  search paths pass. Actual preflight validators accept read-only browser metadata
+  with both receipt requirements enabled (15 tables); no local DB connection or
+  production credentials used. Next: push, deploy and verify without live booking
+  writes. Details in
+  `DOCTOR_DAILY_CAPACITY.md`. Chatbot ambiguous-reference work is locally verified
+  as recorded above; both changes are awaiting deployment.
 
 - Latest 2026-10-20 informal-boundary implementation expands finite diagnosis,
   medicine/dose and medicine-change questions; no clinical copy changes. Fixed

@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { doctorDayCapacity } from '../services/appointmentForm'
 
 export default function AppointmentTimePicker({ groups, doctors, value, onChange, formatTime, disabled = false, emptyMessage }) {
   const name = useId()
@@ -11,6 +12,11 @@ export default function AppointmentTimePicker({ groups, doctors, value, onChange
             <strong>{doctors.find((doctor) => doctor.id === shift.doctor_id)?.name || shift.doctor_name || 'Orthopedic specialist'}</strong>
             <span>{formatTime(shift.start_time)} - {formatTime(shift.end_time)}</span>
           </p>
+          {doctorDayCapacity(shift) && (
+            <p className="appointment-time-group__capacity">
+              {doctorDayCapacity(shift).remaining} daily patient {doctorDayCapacity(shift).remaining === 1 ? 'place' : 'places'} remaining
+            </p>
+          )}
           <div className="appointment-time-grid">
             {times.map((time) => (
               <label className="appointment-time-choice" key={time}>

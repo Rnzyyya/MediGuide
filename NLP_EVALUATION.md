@@ -1,5 +1,21 @@
 # OrthoGuide NLP Evaluation
 
+## Ambiguous Follow-Up References (2026-10-22)
+
+Fixed 24-case development challenge, eight related patterns/three input cohorts
+with explicit output language: 9/24 to 24/24 each engine (3/8 to 8/8 per cohort).
+Original inputs/expectations unchanged; eight later guard groups separate,
+dedicated 32/32 each. Finite whole-clause clarification avoids inferred medicine,
+action or diagnosis while retaining pending details and safety priority.
+Full backend 1,140/1,140 in 306.213 seconds, prior display-state fingerprint
+unchanged; frontend 1,487/1,487, build 1,482 modules and existing real transport
+27/27 and 87/87 turns pass. Five isolated browser turns pass, including actual
+Flask, injected outage and local warning; no all-new-case real-HTTP or mobile
+claim. See `CHATBOT_AMBIGUOUS_REFERENCE_CHECKS.md` for hashes and local-only
+release status. No old medical copy/rules, training/model or anatomy changes;
+frozen review material untouched. Independent review remains pending. Next:
+deployment after the capacity migration, then fixed multi-turn real-HTTP cases.
+
 ## Informal Diagnosis / Medicine Requests (2026-10-20)
 
 Fixed 24-case development challenge, eight related patterns across three input

@@ -3,7 +3,10 @@ import http from 'node:http'
 import { pathToFileURL } from 'node:url'
 import { bookingWorkflow } from './booking-workflow-fixture.mjs'
 
-export function createBookingFixture({ failure = '', delayMs = 35000, requireKey = false, workflow = false, retryFault = '' } = {}) {
+export function createBookingFixture({ failure = '', delayMs = 35000, requireKey = false, workflow = false, retryFault = '', dailyBooked = null } = {}) {
+  if (dailyBooked !== null && (!Number.isInteger(dailyBooked) || dailyBooked < 0 || dailyBooked > 30)) {
+    throw new Error('Synthetic daily count must be 0..30')
+  }
   if (!['', 'slot', 'timeout', 'incomplete', 'server', 'rate-limit'].includes(failure)) {
     throw new Error('Unknown booking fixture failure')
   }
@@ -65,10 +68,12 @@ export function createBookingFixture({ failure = '', delayMs = 35000, requireKey
     if (path === '/api/appointment-documents') return response.end('{"documents":[]}')
     if (path === '/api/doctors') return response.end(JSON.stringify({ doctors: [{
       id: 'fixture-doctor', name: 'Synthetic UI Doctor', specialty: 'Orthopedic Specialist',
+      daily_patient_limit: 30,
     }] }))
     if (path === '/api/schedules') return response.end(JSON.stringify({ schedules: [{
       id: 'fixture-shift', doctor_id: 'fixture-doctor', schedule_date: today,
       start_time: '09:00:00', end_time: '23:59:00', is_available: !slotUnavailable, booked_times: ['09:30:00'],
+      ...(dailyBooked === null ? {} : { daily_patient_limit: 30, daily_booked_count: dailyBooked }),
     }] }))
     response.writeHead(404).end('{"error":"Fixture endpoint not found"}')
   })

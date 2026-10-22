@@ -149,3 +149,4 @@ alter table chatbot_feedback enable row level security;
 -- Apply patient_records_migration.sql after this base schema to add longitudinal
 -- patient records, clinical documents, and staff role management.
 -- Apply booking_idempotency_migration.sql before enabling booking retry protection.
+-- Apply doctor_capacity_migration.sql before deploying the daily patient-limit API.

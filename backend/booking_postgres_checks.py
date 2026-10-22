@@ -31,6 +31,7 @@ MIGRATIONS = (
     "clinical_amendments_migration.sql", "appointment_documents_migration.sql",
     "booking_idempotency_migration.sql",
     "clinic_reply_receipts_migration.sql",
+    "doctor_capacity_migration.sql",
 )
 
 
@@ -236,6 +237,230 @@ class BookingPostgresChecks(unittest.TestCase):
                     (select count(*) from patient_profiles) as patients,
                     (select count(*) from booking_request_receipts) as receipts""")
                 return dict(cursor.fetchone())
+
+    def seed_daily_capacity(self, count, *, status='pending', doctor=None, day=None):
+        doctor = doctor or self.doctor
+        day = day or self.api.clinic_today() + timedelta(days=1)
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""insert into appointments
+                    (doctor_id,patient_name,contact_number,concern,preferred_date,preferred_time,status)
+                    select %s,'Synthetic Capacity Patient','09170000009','Synthetic only',%s,
+                           (time '00:00' + n * interval '30 minutes')::time,%s
+                    from generate_series(0,%s) n returning id""", (doctor, day, status, count - 1))
+                return [str(row['id']) for row in cursor.fetchall()]
+
+    def capacity_shift(self, *, doctor=None, day=None, start='15:00', end='16:00'):
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""insert into clinic_schedules(doctor_id,schedule_date,start_time,end_time)
+                    values(%s,%s,%s,%s) returning id""", (doctor or self.doctor,
+                    day or self.api.clinic_today() + timedelta(days=1), start, end))
+                return str(cursor.fetchone()['id'])
+
+    def test_daily_thirtieth_booking_succeeds_replay_does_not_consume_another_place(self):
+        self.seed_daily_capacity(29)
+        self.payload.update(schedule_id=self.capacity_shift(), preferred_time='15:00')
+        saved = self.post()
+        self.assertEqual(saved[0], 201, saved[1])
+        self.assertEqual(self.post()[0], 200)
+        before = self.counts()
+        rejected = self.post(self.new_key(), {**self.payload, 'preferred_time': '15:30'})
+        self.assertEqual(rejected[0], 409, rejected[1])
+        self.assertEqual(rejected[1]['code'], 'doctor_daily_limit_reached')
+        self.assertEqual(self.counts(), before)
+        self.assertEqual(before, {'appointments': 30, 'patients': 1, 'receipts': 1})
+
+    def test_daily_last_place_is_serialized_across_different_shifts(self):
+        self.seed_daily_capacity(29)
+        self.payload.update(schedule_id=self.capacity_shift(), preferred_time='15:00')
+        other_shift = self.capacity_shift(start='17:00', end='18:00')
+        with self.held_first_commit() as (workers, first, release):
+            competing = workers.submit(self.post, self.new_key(), {
+                **self.payload, 'schedule_id': other_shift, 'preferred_time': '17:00',
+                'patient_name': 'Synthetic Other Capacity Patient', 'contact_number': '09170000002',
+            })
+            blocked = False
+            deadline = time.monotonic() + 4
+            while time.monotonic() < deadline:
+                with self.connect() as connection:
+                    with connection.cursor() as cursor:
+                        cursor.execute("""select count(*) as blocked from pg_stat_activity
+                            where pid <> pg_backend_pid() and wait_event_type='Lock'
+                              and query like '%%insert into appointments%%'""")
+                        blocked = cursor.fetchone()['blocked'] > 0
+                if blocked:
+                    break
+                time.sleep(0.02)
+            self.assertTrue(blocked, 'Cross-shift booking did not wait on the daily gate')
+            release.set()
+            self.assertEqual(first.result(timeout=10)[0], 201)
+            loser = competing.result(timeout=10)
+        self.assertEqual(loser[0], 409, loser[1])
+        self.assertEqual(loser[1]['code'], 'doctor_daily_limit_reached')
+        self.assertEqual(self.counts(), {'appointments': 30, 'patients': 1, 'receipts': 1})
+
+    def test_daily_lower_limit_cancellation_decline_and_archived_completion(self):
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute('update doctors set daily_patient_limit=2 where id=%s', (self.doctor,))
+        completed = self.seed_daily_capacity(1, status='completed')[0]
+        pending = self.seed_daily_capacity(1)[0]
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute('update appointments set archived_at=now() where id=%s', (completed,))
+        self.payload.update(schedule_id=self.capacity_shift(), preferred_time='15:00')
+        self.assertEqual(self.post()[1]['code'], 'doctor_daily_limit_reached')
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("update appointments set status='cancelled' where id=%s", (pending,))
+        saved = self.post()
+        self.assertEqual(saved[0], 201, saved[1])
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("update appointments set status='declined' where id=%s", (saved[1]['appointment']['id'],))
+        self.assertEqual(self.post(self.new_key(), {**self.payload, 'preferred_time': '15:30'})[0], 201)
+
+    def wait_for_capacity_query_lock(self, marker):
+        deadline = time.monotonic() + 4
+        while time.monotonic() < deadline:
+            with self.connect() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute("""select count(*) as blocked from pg_stat_activity
+                        where pid <> pg_backend_pid() and wait_event_type='Lock'
+                          and query like %s""", (f'%{marker}%',))
+                    if cursor.fetchone()['blocked']:
+                        return
+            time.sleep(0.02)
+        self.fail('Capacity operation did not wait on the real doctor gate')
+
+    def test_daily_stale_repeatable_read_snapshot_cannot_overbook(self):
+        self.seed_daily_capacity(29)
+        self.payload.update(schedule_id=self.capacity_shift(), preferred_time='15:00')
+
+        def stale_insert():
+            try:
+                with self.connect() as connection:
+                    connection.set_session(isolation_level='REPEATABLE READ')
+                    with connection.cursor() as cursor:
+                        cursor.execute('select count(*) as total from appointments')
+                        self.assertEqual(cursor.fetchone()['total'], 29)
+                        cursor.execute("""/* capacity-repeatable */ insert into appointments
+                            (doctor_id,patient_name,contact_number,concern,preferred_date,preferred_time)
+                            values(%s,'Synthetic Stale Snapshot','09170000003','Synthetic only',%s,'23:00')""",
+                            (self.doctor, self.api.clinic_today() + timedelta(days=1)))
+                return 'inserted'
+            except psycopg2.Error as exc:
+                return exc.pgcode
+
+        with self.held_first_commit() as (workers, first, release):
+            competing = workers.submit(stale_insert)
+            self.wait_for_capacity_query_lock('capacity-repeatable')
+            release.set()
+            self.assertEqual(first.result(timeout=10)[0], 201)
+            self.assertEqual(competing.result(timeout=10), '40001')
+        self.assertEqual(self.counts()['appointments'], 30)
+
+    def test_daily_concurrent_limit_reduction_rechecks_committed_bookings(self):
+        self.seed_daily_capacity(29)
+        self.payload.update(schedule_id=self.capacity_shift(), preferred_time='15:00')
+
+        def lower_limit():
+            with self.api.app.test_client() as client:
+                response = client.patch('/api/doctors/' + self.doctor, json={'daily_patient_limit': 29})
+                return response.status_code, response.json
+
+        manager = {**self.reply_actor(), 'clinic_role': 'clinic_admin'}
+        with patch.object(self.api, 'authenticate_admin_request', return_value=(manager, None)):
+            with self.held_first_commit() as (workers, first, release):
+                competing = workers.submit(lower_limit)
+                self.wait_for_capacity_query_lock('update doctors')
+                release.set()
+                self.assertEqual(first.result(timeout=10)[0], 201)
+                refused = competing.result(timeout=10)
+        self.assertEqual(refused[0], 409, refused[1])
+        self.assertEqual(refused[1]['code'], 'doctor_daily_limit_below_bookings')
+
+    def test_daily_same_day_reschedule_does_not_require_an_extra_place(self):
+        self.seed_daily_capacity(29)
+        self.payload.update(schedule_id=self.capacity_shift(), preferred_time='15:00')
+        saved = self.post()
+        self.assertEqual(saved[0], 201)
+        other_shift = self.capacity_shift(start='17:00', end='18:00')
+        with self.api.app.test_client() as client:
+            response = client.patch('/api/appointments/' + saved[1]['appointment']['id'],
+                json={'schedule_id': other_shift, 'preferred_time': '17:00'},
+                headers={'X-Appointment-Access-Code': saved[1]['access_code']})
+        self.assertEqual(response.status_code, 200, response.json)
+        self.assertEqual(response.json['appointment']['schedule_id'], other_shift)
+        self.assertEqual(self.counts()['appointments'], 30)
+
+    def test_daily_full_date_rejects_reschedule_without_losing_original_booking(self):
+        self.seed_daily_capacity(30)
+        later = self.api.clinic_today() + timedelta(days=2)
+        later_shift = self.capacity_shift(day=later)
+        saved = self.post(payload={**self.payload, 'schedule_id': later_shift, 'preferred_time': '15:00'})
+        self.assertEqual(saved[0], 201)
+        full_shift = self.capacity_shift()
+        with self.api.app.test_client() as client:
+            response = client.patch('/api/appointments/' + saved[1]['appointment']['id'],
+                json={'schedule_id': full_shift, 'preferred_time': '15:00'},
+                headers={'X-Appointment-Access-Code': saved[1]['access_code']})
+        self.assertEqual(response.status_code, 409, response.json)
+        self.assertEqual(response.json['code'], 'doctor_daily_limit_reached')
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute('select schedule_id from appointments where id=%s', (saved[1]['appointment']['id'],))
+                self.assertEqual(str(cursor.fetchone()['schedule_id']), later_shift)
+
+    def test_daily_other_doctor_and_next_date_keep_independent_capacity(self):
+        self.seed_daily_capacity(30)
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("insert into doctors(name) values('Synthetic Other Doctor') returning id")
+                other = str(cursor.fetchone()['id'])
+        for shift in (self.capacity_shift(doctor=other),
+                      self.capacity_shift(day=self.api.clinic_today() + timedelta(days=2))):
+            saved = self.post(self.new_key(), {**self.payload, 'schedule_id': shift, 'preferred_time': '15:00'})
+            self.assertEqual(saved[0], 201, saved[1])
+
+    def test_daily_limit_cannot_drop_below_bookings_and_direct_sql_cannot_exceed_thirty(self):
+        self.seed_daily_capacity(3)
+        manager = {**self.reply_actor(), 'clinic_role': 'clinic_admin'}
+        with patch.object(self.api, 'authenticate_admin_request', return_value=(manager, None)):
+            with self.api.app.test_client() as client:
+                rejected = client.patch('/api/doctors/' + self.doctor, json={'daily_patient_limit': 2})
+                self.assertEqual(rejected.status_code, 409, rejected.json)
+                self.assertEqual(rejected.json['code'], 'doctor_daily_limit_below_bookings')
+                saved = client.patch('/api/doctors/' + self.doctor, json={'daily_patient_limit': 3})
+                self.assertEqual(saved.status_code, 200, saved.json)
+                self.assertEqual(saved.json['doctor']['daily_patient_limit'], 3)
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                with self.assertRaises(psycopg2.errors.CheckViolation):
+                    cursor.execute('update doctors set daily_patient_limit=31 where id=%s', (self.doctor,))
+            connection.rollback()
+
+    def test_daily_public_schedule_counts_all_shifts_and_completed_records_without_identity(self):
+        self.seed_daily_capacity(2)
+        self.seed_daily_capacity(1, status='completed')
+        self.capacity_shift()
+        with self.api.app.test_client() as client:
+            response = client.get('/api/schedules?available=true')
+        self.assertEqual(response.status_code, 200, response.json)
+        for shift in response.json['schedules']:
+            self.assertEqual(shift['daily_patient_limit'], 30)
+            self.assertEqual(shift['daily_booked_count'], 3)
+            self.assertNotIn('patient_name', shift)
+            self.assertNotIn('contact_number', shift)
+
+    def test_daily_capacity_migration_can_be_reapplied_without_losing_records(self):
+        self.seed_daily_capacity(2)
+        before = self.counts()
+        with self.connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute((BACKEND / 'doctor_capacity_migration.sql').read_text(encoding='utf-8'))
+        self.assertEqual(self.counts(), before)
 
     def clinic_reply(self, appointment_id, message="Synthetic clinic reply", key=None, token=None):
         headers = {"Idempotency-Key": key} if key else {}

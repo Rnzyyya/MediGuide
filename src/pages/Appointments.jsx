@@ -49,6 +49,7 @@ import AppointmentTimePicker from '../components/AppointmentTimePicker'
 import PrivacyDialog from '../components/PrivacyDialog'
 import {
   appointmentTimeGroups,
+  dailyCapacityMessage,
   bookingStepError,
   buildAppointmentPayload,
   createAppointmentDraft,
@@ -564,7 +565,9 @@ function Appointments() {
       if (outcome === 'slot') {
         setForm((current) => ({ ...current, schedule_id: '', preferred_time: '' }))
         setBookingStep(0)
-        setError('That shift or time is no longer available. Choose a shift and time again. Your other details are still here.')
+        setError(err.code === 'doctor_daily_limit_reached'
+          ? 'This doctor has reached the daily patient limit. Choose another date. Your other details are still here.'
+          : 'That shift or time is no longer available. Choose a shift and time again. Your other details are still here.')
         try {
           const result = await listSchedules({ availableOnly: true })
           setSchedules(result.schedules || [])
@@ -995,7 +998,7 @@ function Appointments() {
               disabled={isLoading || isSaving}
               onChange={(shift, time) => setForm((current) => selectAppointmentTime(current, shift, time))}
               formatTime={timeLabel}
-              emptyMessage={isLoading ? 'Loading appointment times...' : !form.preferred_date ? 'Choose a date to see available times.' : 'No available times for this date. Choose another date or doctor.'}
+              emptyMessage={isLoading ? 'Loading appointment times...' : !form.preferred_date ? 'Choose a date to see available times.' : dailyCapacityMessage(schedules, { doctorId: form.doctor_id, date: form.preferred_date }) || 'No available times for this date. Choose another date or doctor.'}
             />
 
             <div className="appointment-grid">
@@ -1483,7 +1486,7 @@ function Appointments() {
                         disabled={Boolean(reschedulingId)}
                         onChange={(shift, time) => setRescheduleForm((current) => selectAppointmentTime(current, shift, time))}
                         formatTime={timeLabel}
-                        emptyMessage={!rescheduleForm.preferred_date ? 'Choose a date to see available times.' : 'No available times for this date. Choose another date or doctor.'}
+                        emptyMessage={!rescheduleForm.preferred_date ? 'Choose a date to see available times.' : dailyCapacityMessage(schedules, { doctorId: rescheduleForm.doctor_id, date: rescheduleForm.preferred_date }) || 'No available times for this date. Choose another date or doctor.'}
                       />
                       <div className="appointment-actions">
                         <button type="button" disabled={Boolean(reschedulingId)} aria-busy={reschedulingId === appointment.id} onClick={() => saveReschedule(appointment.id)}>

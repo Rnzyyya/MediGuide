@@ -50,6 +50,12 @@ class FakeCursor:
         self.calls.append((query, params))
 
     def fetchall(self):
+        if self.current_query == schema_preflight.DAILY_CAPACITY_QUERY:
+            return [
+                {'name': name, 'enabled': 'O', 'security_definer': True,
+                 'anon_execute': False, 'authenticated_execute': False}
+                for name in ('enforce_doctor_daily_capacity', 'guard_doctor_daily_limit')
+            ]
         return self.rows
 
     def fetchone(self):
@@ -71,6 +77,20 @@ class FakeConnection:
 
 
 class SchemaPreflightTests(unittest.TestCase):
+    def test_daily_capacity_triggers_must_be_present_enabled_and_protected(self):
+        self.assertEqual(len(schema_preflight.daily_capacity_issues([])), 2)
+        rows = [
+            {'name': name, 'enabled': 'O', 'security_definer': True,
+             'anon_execute': False, 'authenticated_execute': False}
+            for name in ('enforce_doctor_daily_capacity', 'guard_doctor_daily_limit')
+        ]
+        self.assertEqual(schema_preflight.daily_capacity_issues(rows), [])
+        for field, value in [('enabled', 'D'), ('security_definer', False),
+                             ('anon_execute', True), ('authenticated_execute', True)]:
+            with self.subTest(field=field):
+                unsafe = [{**rows[0], field: value}, rows[1]]
+                self.assertEqual(len(schema_preflight.daily_capacity_issues(unsafe)), 1)
+
     def test_explicit_reply_readiness_requires_table_without_enabling_flag(self):
         with patch.dict(os.environ, {'CLINIC_REPLY_IDEMPOTENCY_ENABLED': 'false'}):
             self.assertNotIn('clinic_reply_receipts', schema_preflight.required_columns())

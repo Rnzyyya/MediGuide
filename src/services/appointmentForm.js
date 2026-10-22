@@ -1,4 +1,23 @@
 export const APPOINTMENT_DRAFT_VERSION = 2
+export const MAX_DAILY_PATIENTS = 30
+
+export function dailyPatientLimitError(value) {
+  return Number.isInteger(value) && value >= 1 && value <= MAX_DAILY_PATIENTS
+    ? '' : 'Daily patient limit must be a whole number from 1 to 30.'
+}
+
+export function doctorDayCapacity(shift) {
+  const limit = shift?.daily_patient_limit
+  const booked = shift?.daily_booked_count
+  if (dailyPatientLimitError(limit) || !Number.isInteger(booked) || booked < 0) return null
+  return { limit, booked, remaining: Math.max(0, limit - booked), full: booked >= limit }
+}
+
+export function dailyCapacityMessage(schedules, { doctorId = '', date = '' } = {}) {
+  const matching = filterAvailableSchedules(schedules, { doctorId, date })
+  return date && matching.length > 0 && matching.every((shift) => doctorDayCapacity(shift)?.full)
+    ? 'The daily patient limit has been reached. Choose another date or doctor.' : ''
+}
 
 // Keep refresh recovery useful without writing identity, contact, or health data to storage.
 const DRAFT_FIELDS = [
@@ -132,8 +151,10 @@ export function availableTimesForShift(shift, {
   includeTime = '',
   today = '',
   currentMinutes = -1,
+  hasDailyReservation = false,
 } = {}) {
   if (!shift?.start_time || !shift?.end_time) return []
+  if (doctorDayCapacity(shift)?.full && !hasDailyReservation) return []
   const start = timeToMinutes(shift.start_time)
   const end = timeToMinutes(shift.end_time)
   const booked = new Set(bookedTimesForShift(shift).map((value) => String(value).slice(0, 5)))
@@ -168,6 +189,9 @@ export function appointmentTimeGroups(schedules, {
       shift,
       times: availableTimesForShift(shift, {
         today, currentMinutes,
+        hasDailyReservation: ['pending', 'approved', 'confirmed'].includes(existingAppointment?.status)
+          && existingAppointment.doctor_id === shift.doctor_id
+          && existingAppointment.preferred_date === shift.schedule_date,
         includeTime: shift.id === existingAppointment?.schedule_id
           ? existingAppointment.preferred_time?.slice(0, 5) : '',
       }),

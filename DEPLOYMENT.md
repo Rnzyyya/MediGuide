@@ -15,6 +15,11 @@ Use `DEPLOYMENT_VERSIONS.md` to check the public frontend manifest and backend
 health release against the expected full Git commit after deployment. This uses
 only two credential-free GETs and rejects unknown, stale or dirty version metadata.
 It is separate from chatbot behavior and clinical validation.
+For the daily patient-limit release, apply
+`backend/doctor_capacity_migration.sql` **before** deploying the new API. It adds
+the 1-30 per-doctor daily setting and protected booking guards; the new preflight
+will reject a database without them. See `DOCTOR_DAILY_CAPACITY.md` for the
+agreed counting rules, local evidence and rollout/rollback steps.
 For root-directory-filtered releases, explicitly supply each component's expected
 SHA rather than assuming a docs-only commit redeployed the API.
 
