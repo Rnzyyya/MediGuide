@@ -15,7 +15,8 @@ the current doctor specialties.
 ## Confirmed progress
 
 - Latest 2026-10-22 ambiguous-reference task is implemented/verified locally,
-  not pushed/deployed. Selected `pwede ba ito?` / `Can I take that?` questions
+  pushed/deployed as `84fe054cff08f9e4a776bde4558db57ab3feadf3` together with doctor
+  capacity. Selected `pwede ba ito?` / `Can I take that?` questions
   clarify without guessing a medicine/action/diagnosis. Both engines reuse the
   existing boundary routing, preserve symptoms and pending clarification budgets,
   and keep safety first. Fixed 24 cases: 9/24 to 24/24 each engine, eight related
@@ -32,13 +33,20 @@ the current doctor specialties.
   User signed in manually; capacity migration now applied and read-only metadata
   passes all actual preflight validators (15 tables, both receipt requirements).
   Nine preservation/default/bounds/search-path checks pass. No local production
-  credentials stored. Commit/push and release verification are next. Next chatbot
-  task: fixed multi-turn ambiguous-reference real-HTTP cases
+  credentials stored. First public two-GET verifier accepted frontend/current
+  health but rejected older backend identity; after bounded 60-second wait,
+  second passed both exact implementation SHAs and API status ok. Two additional
+  public read-only GETs verified two doctor limits of 30 and six shift/day capacity
+  aggregates, with checked patient identity fields absent. No hosted chatbot POST,
+  booking or staff edit. Reported identity/current health only, not hosted chat
+  behavior, full booking E2E or clinical validation. A docs-only checkpoint may
+  advance frontend metadata while Render retains runtime SHA. Next chatbot task:
+  fixed multi-turn ambiguous-reference real-HTTP cases
   across failures/cooldown/recovery. Independent clinical/language review pending.
 
 - Latest 2026-10-22 user-prioritized doctor capacity task is implemented locally,
-  not committed/pushed or application-deployed; production migration is now
-  applied and read-only checks pass. User confirmed a per-doctor daily
+  migrated and deployed in `84fe054c`; release and read-only capacity checks pass.
+  User confirmed a per-doctor daily
   cap, shared across shifts. Default 30; managers may choose 1-30. Pending,
   approved, confirmed and completed reserve capacity; cancellation/decline release
   it; archived completed visits still count. Database triggers serialize new
@@ -56,10 +64,11 @@ the current doctor specialties.
   preserved; both doctors default to 30, bounds/default/NOT NULL and protected
   search paths pass. Actual preflight validators accept read-only browser metadata
   with both receipt requirements enabled (15 tables); no local DB connection or
-  production credentials used. Next: push, deploy and verify without live booking
-  writes. Details in
+  production credentials used. Release verified as described above, including
+  public aggregate response fields; no live booking/edit was made. Details in
   `DOCTOR_DAILY_CAPACITY.md`. Chatbot ambiguous-reference work is locally verified
-  as recorded above; both changes are awaiting deployment.
+  as recorded above; both changes are deployed. Next: fixed multi-turn chatbot
+  ambiguity transport checks and independent review, without live record writes.
 
 - Latest 2026-10-20 informal-boundary implementation expands finite diagnosis,
   medicine/dose and medicine-change questions; no clinical copy changes. Fixed

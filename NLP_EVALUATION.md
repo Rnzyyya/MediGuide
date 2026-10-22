@@ -11,10 +11,11 @@ Full backend 1,140/1,140 in 306.213 seconds, prior display-state fingerprint
 unchanged; frontend 1,487/1,487, build 1,482 modules and existing real transport
 27/27 and 87/87 turns pass. Five isolated browser turns pass, including actual
 Flask, injected outage and local warning; no all-new-case real-HTTP or mobile
-claim. See `CHATBOT_AMBIGUOUS_REFERENCE_CHECKS.md` for hashes and local-only
-release status. No old medical copy/rules, training/model or anatomy changes;
-frozen review material untouched. Independent review remains pending. Next:
-deployment after the capacity migration, then fixed multi-turn real-HTTP cases.
+claim. See `CHATBOT_AMBIGUOUS_REFERENCE_CHECKS.md` for hashes and deployment
+identity/current-health evidence (`84fe054c`, not hosted chat verification).
+No old medical copy/rules, training/model or anatomy changes; frozen review
+material untouched. Independent review remains pending. Next: fixed multi-turn
+real-HTTP cases.
 
 ## Informal Diagnosis / Medicine Requests (2026-10-20)
 

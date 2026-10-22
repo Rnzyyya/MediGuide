@@ -1,7 +1,7 @@
 # Doctor Daily Patient Limit
 
-Implemented on 2026-10-22. Production migration applied and read-only checks pass;
-application deployment is the next step.
+Implemented and deployed on 2026-10-22. Production migration and read-only
+schema/release/capacity checks pass. No live test booking was created.
 
 ## Agreed Rule
 
@@ -58,7 +58,7 @@ and [locking](https://www.postgresql.org/docs/current/explicit-locking.html).
 - After the subsequent chatbot clarification changes, the combined checkout also
   passes the full backend suite (1,140 tests), all frontend tests (1,487) and build
   (1,482 modules). See `CHATBOT_AMBIGUOUS_REFERENCE_CHECKS.md`; neither feature
-  has been deployed yet; the production schema is now prepared as recorded below.
+  was deployed at that local-checkpoint stage; release is now verified below.
 - Synthetic browser checks at 1280x720 and 390x844: doctor controls stay within
   the viewport; invalid 31 is rejected; 30/30 displays no time choices; 29/30
   displays one daily place remaining and permits selecting a preferred time.
@@ -78,7 +78,7 @@ full-day booking on 5191, and one-place-left booking on 5192. The staff fixture
 accepts a synthetic email/password but rejects record mutations. Never enter
 actual clinic credentials in this preview.
 
-## Next: Production Rollout
+## Production Rollout
 
 User approved continuing rollout and signed in manually. The exact tested SQL
 was applied to production project `mycdrjyxvypmkvnljmlc` on 2026-10-22. The first
@@ -96,11 +96,22 @@ capacity triggers pass with no issues. This was a metadata-snapshot validation,
 not a local CLI database connection. Render startup will run the connection-based
 preflight during deployment. No local production credentials were stored.
 
-1. Completed: apply `backend/doctor_capacity_migration.sql` and validate production
-   metadata read-only. Precheck found no over-30 doctor/date groups.
-2. Deploy backend and frontend together, then verify their release/health identity
-   and read-only schedule counts. Do not create a live test booking without
-   separate approval.
+Implementation `84fe054cff08f9e4a776bde4558db57ab3feadf3` is pushed. Initial public
+two-GET verifier accepted the frontend/current API health but rejected the older
+backend identity. After a bounded 60-second wait, both components reported the
+exact implementation SHA and API `status: ok`. Two further read-only public GETs
+verified two doctor limits of 30 and valid daily-count fields on six shifts/six
+doctor dates, consistent across each date and without the checked patient-name,
+contact-number or access-code-hash fields. No records were created or altered by
+those checks. No live quota-refusal or manager-edit test was attempted; those
+paths are covered by the local tests above, not hosted write verification.
+
+This is reported identity/current health and a finite public-response check, not
+permanent uptime, cryptographic attestation, a complete security audit or clinical
+validation. A later documentation-only commit may update the frontend release
+metadata while Render retains the implementation SHA. All existing/test accounts
+and records are preserved. Next: fixed multi-turn chatbot ambiguity transport
+checks; do not create live test bookings without separate approval.
 
 Rollback application code before removing schema objects. Leaving the additive
 column and triggers in place preserves quota protection even with the older API;
