@@ -1,5 +1,22 @@
 # OrthoGuide NLP Evaluation
 
+## Multi-Concern Paraphrases (2026-10-23)
+
+Fresh fixed-before-runtime 24-case challenge, eight related groups across three
+input cohorts with explicit output preference: 6/24 to 24/24 each engine, 2/8 to
+8/8 per cohort. Original inputs/expectations unchanged. Finite punctuation and
+conjunction coverage asks for a single concern without shared details; repeated
+conflicting sides/onsets cannot escape pending focus by naming one body type.
+Eight later guard groups plus transport/endpoint check are separate, dedicated
+33/33 each. All frontend 1,579/1,579, full backend 1,228/1,228 in 304.447 seconds,
+old display-state fingerprint unchanged, build 1,483 modules and old real local
+87/87, 27/27, 60/60 transport turns pass. Ten synthetic UI turns include actual
+Flask, injected outage, fresh corrected details, cooldown and local warning.
+See `CHATBOT_SCOPE_PARAPHRASE_CHECKS.md` for hashes and exact limits. No new
+clinical wording/thresholds, training/model or anatomy changes. Not independent
+language or clinical accuracy. Next: new fixed multi-turn real-HTTP transport
+coverage for these paraphrases; independent review remains pending.
+
 ## Finite Typo Tolerance (2026-10-22)
 
 Fixed-before-runtime challenge: 36 cases, twelve related groups across English,

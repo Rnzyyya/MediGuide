@@ -1,6 +1,6 @@
 # MediGuide handoff
 
-Updated: 2026-10-22. This document preserves the working plan for Codex tasks
+Updated: 2026-10-23. This document preserves the working plan for Codex tasks
 started on another computer. Verify the repository state and any claims below
 before continuing.
 
@@ -13,6 +13,28 @@ The supported branch is San Pablo City. Physician and Orthopedic Specialist are
 the current doctor specialties.
 
 ## Confirmed progress
+
+- Latest 2026-10-23 multi-concern paraphrase task expands finite punctuation and
+  selected conjunction boundaries, and prevents a still-conflicting one-body
+  message from escaping pending focus. Keeps one-concern restatement, shared
+  predicates, one-extra-attempt budget, language switches and safety priority.
+  Fixed 24 cases saved/run before runtime edits: 6/24 to 24/24 each engine,
+  eight related groups/three input cohorts with explicit output preference;
+  inputs/expectations unchanged. Eight later guards plus transport/endpoint check
+  separate, dedicated 33/33 each. All frontend 1,579/1,579, full backend
+  1,228/1,228 in 304.447 seconds, old display-state fingerprint unchanged, build
+  1,483 modules and old real local transport 87/87, 27/27, 60/60 turns pass.
+  Ten local synthetic UI turns pass: seven chat requests/six Flask/one unavailable,
+  two cooldown/one local emergency. Corrected wrist gets fresh side/score/onset;
+  repeated opposite knees remain in focus. Screenshots inspected 1280x720, no
+  new mobile claim. History reset, fixture healthy, temporary tabs closed and
+  helpers stopped; no listeners on their ports. No hosted chat POST, production
+  records/accounts/schema/provider settings, medical copy, thresholds, anatomy,
+  checked-in model or frozen-review changes. See
+  `CHATBOT_SCOPE_PARAPHRASE_CHECKS.md` for hashes and release limits. Next: a
+  separately fixed multi-turn real-HTTP suite for the new paraphrases and
+  corrections through failed/malformed responses and recovery. Independent
+  clinical/Filipino review is still pending.
 
 - Latest user-prioritized 2026-10-22 typo tolerance adds 19 finite whole-token
   variants shared by Flask/fallback, not arbitrary fuzzy/repeated-letter repair.

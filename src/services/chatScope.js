@@ -12,7 +12,8 @@ export function scopedConcern(message, previousParts = []) {
   if (value.length > 2000 || new RegExp(rules.non_report).test(value.toLowerCase())) return null
   const normalized = removeDeniedAnatomy(normalizeAnatomy(affirmedText(value)))
     .replace(new RegExp(rules.extra_denial, 'g'), ' ')
-  const clauses = normalized.split(new RegExp(rules.separator)).map(text => text.trim().replace(/^[,;.! ]+|[,;.! ]+$/g, ''))
+  const clauses = normalized.split(new RegExp(rules.separator))
+    .map(text => text.trim().replace(/^[,;.! ]+|[,;.! ]+$/g, '')).filter(Boolean)
   if (clauses.length < 2 || clauses.length > 4) return null
   const recurrence = recurrenceRequest(clauses[0])
   const named = clauses.slice(recurrence ? 1 : 0).map(text => ({ parts: partsIn(text), text }))

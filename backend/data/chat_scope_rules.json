@@ -1,7 +1,7 @@
 {
   "version": 1,
   "review_status": "researcher-authored finite clarification grammar, not clinical validation",
-  "separator": "\\s*(?:;|\\s+(?:and|but|at|pero|kaso)\\s+)\\s*",
+  "separator": "\\s*(?:[;,!\\n]|\\.(?!\\d)|\\s+(?:and|but|at|pero|kaso|whereas|while|habang|samantalang)\\s+)\\s*",
   "non_report": "[?]|\\b(?:what if|what is|what are|if|suppose|kung|kapag|ano ang|paano kung)\\b",
   "symptom": "\\b(?:pain|painful|hurts?|aches?|aching|sore|swelling|swollen|stiffness|stiff|numbness|numb|tingling|weakness|masakit|sakit|namamaga|pamamaga|naninigas|paninigas|namamanhid|pamamanhid|pangingilig|nanghihina|panghihina)\\b",
   "extra_denial": "\\b(?:not|no|without|denies|hindi|di|walang)\\s+(?:stiffness|stiff|naninigas|paninigas)\\b",

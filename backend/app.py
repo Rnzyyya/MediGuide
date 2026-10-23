@@ -5135,7 +5135,7 @@ def process_message(message, state):
     if source.get("focus_required") is True and (len(specific_old) > 1 or source.get('scope_focus') is True):
         if preference:
             return focus_question(language, source, old_parts)
-        if len(specific_current) == 1:
+        if len(specific_current) == 1 and not scoped and not has_separate_details(message):
             source = reset_conversation_state(language, source)
             previous = ""
         elif type(source.get("focus_clarifications")) is int and source["focus_clarifications"] == 1:

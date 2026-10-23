@@ -26,6 +26,7 @@ def scoped_concern(message, previous_parts=()):
     normalized = remove_denied_anatomy(normalize_anatomy(affirmed_text(value)))
     normalized = re.sub(RULES['extra_denial'], ' ', normalized)
     clauses = [text.strip().strip(',;.! ') for text in re.split(RULES['separator'], normalized)]
+    clauses = [text for text in clauses if text]
     if not 2 <= len(clauses) <= 4:
         return None
     recurrence = recurrence_request(clauses[0])

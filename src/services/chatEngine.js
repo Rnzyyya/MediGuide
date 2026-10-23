@@ -677,7 +677,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   }
   if (source.focus_required === true && (specificParts(old).length > 1 || source.scope_focus === true)) {
     if (preference) return focusQuestion(language, source, old)
-    if (specificParts(current).length === 1) {
+    if (specificParts(current).length === 1 && !scoped && !hasSeparateDetails(message)) {
       source = resetConversationState(language, source)
       context = { ...source }
       original = ''

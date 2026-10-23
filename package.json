@@ -27,6 +27,7 @@
     "test:chat-compound-recurrence": "node --test scripts/test-chat-compound-recurrence.mjs",
     "test:chat-symptom-summary": "node --test scripts/test-chat-symptom-summary.mjs",
     "test:chat-scope": "node --test scripts/test-chat-scope.mjs",
+    "test:chat-scope-paraphrases": "node --test scripts/test-chat-scope-paraphrases.mjs",
     "test:chat-reference": "node --test scripts/test-chat-reference.mjs",
     "test:chat-integration": "node --test scripts/test-chat-integration.mjs",
     "test:chat-spelling": "node --test scripts/test-chat-spelling.mjs",
