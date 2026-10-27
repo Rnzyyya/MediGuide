@@ -14,6 +14,26 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- Guidance context 2026-10-27, validated LOCAL pending release: user requested improvements
+  after severity/duration repetition checks. Follow-up self-care/avoidance now
+  keeps the existing priority instruction first and repeats confirmed severity/
+  duration labels. A single-region completed assessment offers an existing
+  supported follow-up question selected by severe/chronic versus other known
+  details; booking remains first, just-answered questions suppressed. No new
+  medical thresholds, advice, diagnosis, model/CSV, state schema, API/DB or
+  frozen-packet edits. Unknown details, references and safety still win.
+  Fixed initial Node baseline 1/20 -> final focused 23/23; Python focused 24/24
+  includes blocked-DB/external-HTTP Flask route. All production Node 2,317/2,317
+  after final fix. Full chat/language Python 1,531/1,531 in 1380.942s; unchanged
+  display fingerprint. Final build 1,508. Local final-code browser 12 invented
+  turns: 9 healthy backend, 1 injected503/fallback, 1 cooldown-local and 1 direct
+  warning; healthy recovery, repeat suppression, 320/390/844/1280 layouts and
+  reading scroll preservation pass, logs empty. Tabs/servers closed; five
+  clinical/model/CSV hashes unchanged. Release verification pending; do not claim
+  deployment. See CHATBOT_GUIDANCE_CONTEXT_CHECKS.md.
+  NEXT: finish verification, then versioned clinician review of medical-response
+  relevance; current work improves context/actions, not duration-based triage.
+
 - Final live rehearsal 2026-10-27: no runtime edits or clinic writes. Initial
   public metadata matches frontend 44bb3042e5113234f46667ff9a5fe48d136cb0e6 and
   healthy backend 74d14a1b51ab6b9ec9c6d65d5751383f2f616091. Twelve invented UI

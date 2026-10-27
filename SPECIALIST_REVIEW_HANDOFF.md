@@ -6,6 +6,16 @@ approval.
 
 ## Phase 1: Independent Blinded Labeling
 
+The 2026-10-27 guidance-context update reuses existing medical instructions but
+changes their presentation: priority first in self-care/activity follow-ups,
+confirmed severity/onset labels, and a supported question selected for the known
+context without immediately reoffering it after an answer. No new duration-based
+triage, medical advice, model or approved-CSV change. Future versioned Phase 2
+review should include this ordering, comprehension and question choice in both
+languages. Researcher-authored matrix tests are not clinician approval; the
+earlier limited physician feedback does not automatically approve this change.
+See `CHATBOT_GUIDANCE_CONTEXT_CHECKS.md`; keep frozen packets and gates unchanged.
+
 The 2026-10-27 presentation guard reuses conservative reference clarification
 after selected complex old symptom reports. It needs future versioned Phase 2
 review of clarification, current-fact restatement and safety/language/retry

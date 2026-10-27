@@ -55,6 +55,21 @@ export function referenceMismatchReply(language) {
   return `<p>${escape(copy[language].reference_mismatch)}</p>`
 }
 
+export function withGuidanceQuestion(chips, state, language, answeredTopics = []) {
+  const choices = Array.isArray(chips) ? [...chips] : []
+  if (!choices.length || state?.stage !== 'GUIDANCE'
+      || !['mild', 'moderate', 'severe'].includes(state.severity)
+      || !['acute', 'days', 'chronic'].includes(state.duration)
+      || state.severity_uncertain || state.duration_uncertain || state.safety_screen
+      || ['urgent', 'uncertain'].includes(state.safety_outcome)
+      || state.focus_required || state.reference_required
+      || !Array.isArray(state.affected_body_parts) || state.affected_body_parts.length !== 1) return choices
+  const topic = state.severity === 'severe' || state.duration === 'chronic' ? 'seek_care' : 'self_care'
+  if ((Array.isArray(answeredTopics) ? answeredTopics : [answeredTopics]).includes(topic)) return choices
+  const question = (copy[language] || copy.english).questions[topic]
+  return choices.includes(question) ? choices : [choices[0], question, ...choices.slice(1)]
+}
+
 export function followupReply(topic, language, body, selfCare, priority, uncertain = false, safetyAdvice = null) {
   const text = copy[language]
   const heading = escape(text.heading.replace('{body}', body))
@@ -62,7 +77,7 @@ export function followupReply(topic, language, body, selfCare, priority, uncerta
   if (uncertain) content = `<p>${escape(text.uncertain)}</p>`
   else {
     const topics = Array.isArray(topic) ? topic : [topic]
-    const choices = { self_care: selfCare.slice(0, 3), avoid: [selfCare[0], text.activity_limit], seek_care: [priority, selfCare.at(-1)] }
+    const choices = { self_care: [priority, ...selfCare.slice(0, 3)], avoid: [priority, selfCare[0], text.activity_limit], seek_care: [priority, selfCare.at(-1)] }
     let items = [...new Set(topics.flatMap((name) => choices[name]))].slice(0, 6)
     if (safetyAdvice) items = [...items.filter(item => item !== safetyAdvice).slice(0, 5), safetyAdvice]
     content = `<ul>${items.map((item) => `<li>${escape(item)}</li>`).join('')}</ul>`

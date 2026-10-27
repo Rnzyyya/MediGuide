@@ -47,7 +47,7 @@ from chat_location_reference import location_reference_turn, location_reference_
 from chat_anatomy import anatomy_options, anatomy_question
 from chat_multi_area import multi_area_turn, keep_area_flow
 from chat_area_reports import capture_area_reports, area_report_turn, keep_area_reports, CHOICE as AREA_REPORT_CHOICE
-from chat_followup import followup_intent, followup_reply, followup_request, reference_mismatch_reply
+from chat_followup import followup_intent, followup_reply, followup_request, reference_mismatch_reply, with_guidance_question
 from chat_region_care import region_care
 from chat_leg_warning import leg_warning, POLICY as LEG_WARNING_COPY
 from chat_breathing_warning import breathing_warning, POLICY as BREATHING_WARNING_COPY
@@ -1021,12 +1021,24 @@ def starter_chips(language):
     )
 
 
-def next_step_chips(language):
-    return pick(
+def next_step_chips(language, state=None, answered_topics=()):
+    return with_guidance_question(pick(
         language,
         ["Book appointment", "Describe new symptoms", "Clinic info", "Start over"],
         ["Magpa-appointment", "Bagong sintomas", "Impormasyon ng klinika", "Ulit"],
-    )
+    ), state, language, answered_topics)
+
+
+def known_detail_summary(state, language):
+    details = []
+    if state.get("severity") in ("mild", "moderate", "severe") and not state.get("severity_uncertain"):
+        details.append(f"{pick(language, 'Severity', 'Tindi')}: {severity_label(state['severity'], language)}")
+    if state.get("duration") in ("acute", "days", "chronic") and not state.get("duration_uncertain"):
+        details.append(f"{pick(language, 'Duration', 'Tagal')}: {duration_label(state['duration'], language)}")
+    return (
+        f"<strong>{pick(language, 'What I understood', 'Naintindihan ko')}:</strong> "
+        f"{html.escape('; '.join(details))}. "
+    ) if details else ""
 
 
 SAFETY_SCREEN_COPY = {
@@ -4878,10 +4890,13 @@ def completed_followup(topic, language, context, references=()):
                                            context.get("severity", "severe"))
     body = ", ".join(FILIPINO_BODY_PART_LABELS.get(part, part) if language == "filipino" else part
                      for part in context["affected_body_parts"])
-    return {"reply": followup_reply(topic, language, body, care,
+    summary = known_detail_summary(context, language) if not uncertain else ""
+    prefix = f'<p class="chat-followup-context">{summary.strip()}</p>' if summary else ""
+    return {"reply": prefix + followup_reply(topic, language, body, care,
                                     CHAT_PRIORITY_COPY["backend"][urgency][language]["message"], uncertain,
                                     conservative[-1] if conservative else None),
-            "state": {**context, "stage": "GUIDANCE"}, "chips": next_step_chips(language)}
+            "state": {**context, "stage": "GUIDANCE"},
+            "chips": next_step_chips(language, {**context, "stage": "GUIDANCE"}, topic)}
 
 
 def process_message(message, state):
@@ -5384,29 +5399,14 @@ def _process_message_turn(message, state):
     if mixed_topic:
         return completed_followup(mixed_topic, language, context, request_parts.get("references", ()))
     if context.get("severity_uncertain") or context.get("duration_uncertain"):
-        known_details = []
-        if context.get("severity") and not context.get("severity_uncertain"):
-            known_details.append(pick(
-                language,
-                f"Severity: {severity_label(context['severity'], language)}",
-                f"Tindi: {severity_label(context['severity'], language)}",
-            ))
-        if context.get("duration") and not context.get("duration_uncertain"):
-            known_details.append(pick(
-                language,
-                f"Duration: {duration_label(context['duration'], language)}",
-                f"Tagal: {duration_label(context['duration'], language)}",
-            ))
-        detail_summary = (
-            f"<strong>{pick(language, 'What I understood', 'Naintindihan ko')}:</strong> "
-            f"{html.escape('; '.join(known_details))}. "
-        ) if known_details else ""
+        detail_summary = known_detail_summary(context, language)
         return {"reply": acknowledgment + detail_summary + pick(language,
                     "Some details are uncertain, so I cannot reliably assess the urgency. Please contact a healthcare professional for assessment. Seek immediate help for severe or rapidly worsening symptoms, sudden weakness, or breathing difficulty. You can add or correct details here. This is not a diagnosis.",
                     "May hindi tiyak na detalye kaya hindi ko matutukoy nang maaasahan ang urgency. Makipag-ugnayan sa healthcare professional para masuri. Humingi agad ng tulong kung matindi o mabilis lumalala ang sintomas, biglang nanghihina, o hirap huminga. Maaari kang magdagdag o magwasto ng detalye. Hindi ito diagnosis."),
                 "state": {**context, "stage": "GUIDANCE"}, "chips": next_step_chips(language)}
     return {"reply": acknowledgment + build_guidance_response(context),
-            "state": {**context, "stage": "GUIDANCE"}, "chips": next_step_chips(language)}
+            "state": {**context, "stage": "GUIDANCE"},
+            "chips": next_step_chips(language, {**context, "stage": "GUIDANCE"})}
 
 
 def _process_message_legacy(message, state, safety_only=False):

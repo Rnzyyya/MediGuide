@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "review_status": "researcher-authored; independent language and clinical review pending",
   "sources": [
     "https://www.nhs.uk/symptoms/knee-pain/",
@@ -15,6 +15,7 @@
   "question_connector": "(?:^|\\s)(?:and|at|then|tapos)\\s*$",
   "body_reference": "^(.*?) (?:for (?:my|the)|sa(?: aking)?) ((?:(?:left|right|both|kaliwa|kaliwang|kanan|kanang|magkabilang) )?(?:knee|elbow|wrist|shoulder|ankle|hip|back|neck|hand|arm|leg|foot|heel|finger|toe|tuhod|siko|pulso|balikat|balakang|likod|leeg|kamay|braso|binti|paa|sakong|daliri|bukong bukong)(?: ko)?)(?: po| please)?[.!?]*$",
   "english": {
+    "questions": {"self_care": "What can I do?", "seek_care": "When should I see a doctor?"},
     "heading": "About the symptoms you described in your {body}:",
     "activity_limit": "Do not force activity that increases symptoms. This answer is not clearance for exercise, work, or sport.",
     "uncertain": "Some assessment details are still uncertain. I cannot suggest a personal activity plan; please contact a healthcare professional for assessment.",
@@ -22,6 +23,7 @@
     "disclaimer": "This is general information, not a diagnosis or clearance to resume activity."
   },
   "filipino": {
+    "questions": {"self_care": "Ano ang pwede kong gawin?", "seek_care": "Kailan ako dapat magpatingin?"},
     "heading": "Tungkol sa mga sintomas na inilarawan mo sa {body}:",
     "activity_limit": "Huwag pilitin ang aktibidad na nagpapalala ng sintomas. Hindi ito pahintulot para sa ehersisyo, trabaho, o sports.",
     "uncertain": "May hindi pa tiyak na detalye sa assessment. Hindi ako makapagbibigay ng personal na plano sa aktibidad; makipag-ugnayan sa healthcare professional para masuri.",

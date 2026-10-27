@@ -1,5 +1,21 @@
 # OrthoGuide NLP Evaluation
 
+## Guidance Context Checks (2026-10-27)
+
+The new presentation/action checks cover 18 known severity/onset/language
+combinations. Initial fixed Node set: 1/20 passes; after the change and three
+later guard checks: 23/23. Focused Python 24/24 includes a Flask replay with
+database/external HTTP blocked. All production Node 2,317/2,317 after the final
+answered-suggestion suppression. Broader chat/language Python 1,531/1,531 in
+1380.942 seconds; existing display-state fingerprint unchanged. Build and local
+12-turn healthy/outage/recovery browser checks pass. These include nine healthy
+backend replies, one injected503 handled by fallback, one cooldown-local turn
+and one immediate client warning; no clinic-record operations.
+No new medical copy, threshold, training data/model or frozen review-packet
+change. These are researcher-authored behavioral checks, not clinical accuracy,
+independent language evaluation or a new duration-based triage policy. Evidence
+and current deployment status: `CHATBOT_GUIDANCE_CONTEXT_CHECKS.md`.
+
 ## Physician Feedback Status
 
 The user reports that an orthopedic doctor reviewed a limited sample of actual

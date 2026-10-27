@@ -31,6 +31,15 @@ Do not enable Groq or change auth/clinic accounts for the presentation.
 
 ## Validation Record
 
+The user later requested a limited guidance-context improvement after the final
+rehearsal: retain existing priority advice in self-care/activity follow-ups,
+repeat confirmed severity/onset, and offer a supported contextual question
+without immediately repeating an answered suggestion. Existing medical content,
+thresholds, approved CSV/model, clinic records and auth/schema stay unchanged.
+This does not add a clinician-approved duration-based treatment policy.
+Current validation and release checkpoint: `CHATBOT_GUIDANCE_CONTEXT_CHECKS.md`.
+Do not assume the earlier live rehearsal includes this later local change.
+
 - Before release, both live components reported healthy commit
   `207e14b25f9e24afbc04ffec82a128371d5defb1`. These two credential-free GETs
   do not prove the pending local fixes were live.

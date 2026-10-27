@@ -79,6 +79,23 @@ def reference_mismatch_reply(language):
     return f"<p>{html.escape(COPY[language]['reference_mismatch'])}</p>"
 
 
+def with_guidance_question(chips, state, language, answered_topics=()):
+    choices = list(chips) if isinstance(chips, list) else []
+    if (not choices or not isinstance(state, dict) or state.get("stage") != "GUIDANCE"
+            or state.get("severity") not in ("mild", "moderate", "severe")
+            or state.get("duration") not in ("acute", "days", "chronic")
+            or state.get("severity_uncertain") or state.get("duration_uncertain") or state.get("safety_screen")
+            or state.get("safety_outcome") in ("urgent", "uncertain")
+            or state.get("focus_required") or state.get("reference_required")
+            or not isinstance(state.get("affected_body_parts"), list) or len(state["affected_body_parts"]) != 1):
+        return choices
+    topic = "seek_care" if state["severity"] == "severe" or state["duration"] == "chronic" else "self_care"
+    if topic in (answered_topics if isinstance(answered_topics, (list, tuple)) else (answered_topics,)):
+        return choices
+    question = COPY.get(language, COPY["english"])["questions"][topic]
+    return choices if question in choices else [choices[0], question, *choices[1:]]
+
+
 def followup_reply(topic, language, body, self_care, priority, uncertain=False, safety_advice=None):
     copy = COPY[language]
     heading = html.escape(copy["heading"].replace("{body}", body))
@@ -86,7 +103,7 @@ def followup_reply(topic, language, body, self_care, priority, uncertain=False, 
         content = f"<p>{html.escape(copy['uncertain'])}</p>"
     else:
         topics = topic if isinstance(topic, list) else [topic]
-        choices = {"self_care": self_care[:3], "avoid": [self_care[0], copy["activity_limit"]],
+        choices = {"self_care": [priority, *self_care[:3]], "avoid": [priority, self_care[0], copy["activity_limit"]],
                    "seek_care": [priority, self_care[-1]]}
         items = list(dict.fromkeys(item for name in topics for item in choices[name]))[:6]
         if safety_advice:

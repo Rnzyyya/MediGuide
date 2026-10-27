@@ -1,5 +1,13 @@
 # OrthoGuide Chatbot
 
+The 2026-10-27 guidance-context improvement keeps existing priority advice
+first in self-care/activity follow-ups, repeats confirmed severity/onset labels
+and offers a relevant supported question without immediately reoffering it after
+an answer. It changes presentation/actions, not medical recommendations, urgency
+thresholds or the approved dataset/model. Current validation and release status:
+`CHATBOT_GUIDANCE_CONTEXT_CHECKS.md`. Do not treat this as duration-specific
+clinical guidance or a newly measured accuracy improvement.
+
 OrthoGuide provides non-diagnostic orthopedic guidance in English and Filipino.
 It combines a Flask NLP service with a browser fallback; it is not a Rasa or
 generative-LLM chatbot in production. System-wide clinical validation remains

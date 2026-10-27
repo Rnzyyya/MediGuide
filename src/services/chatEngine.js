@@ -2,7 +2,7 @@ import config from '../config.js'
 import emergencyCopy from '../../backend/data/chat_emergency_copy.json' with { type: 'json' }
 import { anatomyOptions, anatomyQuestion } from './chatAnatomy.js'
 import { FILIPINO_CONCERN_HEADING, localizedConcernLabel } from './chatDisplayCopy.js'
-import { followupIntent, followupReply, followupRequest, referenceMismatchReply } from './chatFollowup.js'
+import { followupIntent, followupReply, followupRequest, referenceMismatchReply, withGuidanceQuestion } from './chatFollowup.js'
 import { resolutionIntent, partialResolution, resolutionReply, qualifiedResolution, remainingStatement, historicalResolution, historicalReply } from './chatResolution.js'
 import { trendRequest, currentTrendDetails } from './chatTrend.js'
 import { recurrenceRequest } from './chatRecurrence.js'
@@ -143,13 +143,13 @@ function durationLabel(duration, language) {
 
 function knownDetailSummary(state, language) {
   const details = []
-  if (state.severity && !state.severity_uncertain) {
+  if (['mild', 'moderate', 'severe'].includes(state.severity) && !state.severity_uncertain) {
     const values = language === 'filipino'
       ? { mild: 'Banayad', moderate: 'Katamtaman', severe: 'Malubha' }
       : { mild: 'Mild', moderate: 'Moderate', severe: 'Severe' }
     details.push(`${language === 'filipino' ? 'Tindi' : 'Severity'}: ${values[state.severity]}`)
   }
-  if (state.duration && !state.duration_uncertain) {
+  if (['acute', 'days', 'chronic'].includes(state.duration) && !state.duration_uncertain) {
     details.push(`${language === 'filipino' ? 'Tagal' : 'Duration'}: ${durationLabel(state.duration, language)}`)
   }
   if (!details.length) return ''
@@ -325,9 +325,10 @@ function buildFallbackGuidance(state, durationText) {
   return {
     botReply: pickFallback(language, englishReply, filipinoReply),
     newState: resetConversationState(language, state),
-      showChips: language === 'filipino'
+      showChips: withGuidanceQuestion(language === 'filipino'
         ? ['Magpa-appointment', 'Impormasyon ng klinika', 'Bagong sintomas']
         : ['Book appointment', 'Clinic info', 'Doctor availability', 'Describe new symptoms'],
+      { ...state, stage: 'GUIDANCE' }, language),
     }
 }
 
@@ -389,10 +390,15 @@ function completedFollowup(topic, language, context, analysis, references = []) 
   const selfCare = getAssessmentSelfCare(categoryKey, analysis.affectedParts.map((part) => part.key), analysis.normalized, language)
   const safetyAdvice = regionCare(categoryKey, analysis.affectedParts.map(part => part.key), language)?.at(-1)
   const uncertain = Boolean(context.severity_uncertain || context.duration_uncertain || !context.severity || !context.duration)
+  const summary = !uncertain ? knownDetailSummary(context, language) : ''
+  const prefix = summary ? `<p class="chat-followup-context">${summary.trim()}</p>` : ''
   return {
-    botReply: followupReply(topic, language, affectedPartText(analysis, language), selfCare, getSeverityGuidance(context.severity, false, language).message, uncertain, safetyAdvice),
+    botReply: prefix + followupReply(topic, language, affectedPartText(analysis, language), selfCare,
+      getSeverityGuidance(context.severity, false, language).message, uncertain, safetyAdvice),
     newState: { ...context, stage: 'GUIDANCE' },
-    showChips: language === 'filipino' ? ['Magpa-appointment', 'Impormasyon ng klinika', 'Bagong sintomas'] : ['Book appointment', 'Clinic info', 'Describe new symptoms'],
+    showChips: withGuidanceQuestion(language === 'filipino'
+      ? ['Magpa-appointment', 'Impormasyon ng klinika', 'Bagong sintomas']
+      : ['Book appointment', 'Clinic info', 'Describe new symptoms'], { ...context, stage: 'GUIDANCE' }, language, topic),
     source: 'fallback',
   }
 }
