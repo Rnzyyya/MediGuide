@@ -14,6 +14,23 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- Final live rehearsal 2026-10-27: no runtime edits or clinic writes. Initial
+  public metadata matches frontend 44bb3042e5113234f46667ff9a5fe48d136cb0e6 and
+  healthy backend 74d14a1b51ab6b9ec9c6d65d5751383f2f616091. Twelve invented UI
+  turns across five flows verify English all-in-one, Filipino follow-ups,
+  independent new-region facts, shorter repeated off-topic redirection plus
+  valid Filipino return/booking command, and immediate emergency handling.
+  Reviewed synthetic shoulder summary transfers correctly to the unsent form;
+  exact 16:17 on October 28 reaches Patient information. No identity, consent,
+  booking, upload, message, feedback, account or shift write. Privacy/review
+  keyboard wrap and Escape/focus return pass. Clinic map tiles and both approved
+  dates render; no geolocation/directions/call permission/action. Home/clinic/
+  chat/booking navigation passes; mobile 390 and landscape 844 fit, logs empty.
+  Corrected stale no-future-slots sentence in CHATBOT.md. Evidence details in
+  PRESENTATION_RELEASE.md. No full test rerun or fresh clinical/auth/IDOR/live
+  booking/concurrency claim. NEXT: user/team run the same sequence on the actual
+  presentation device and connection, then feature freeze. Preserve all records.
+
 - Manual preferred time 2026-10-27: user explicitly chose any-minute entry like
   Google Forms. Booking and rescheduling now share one native time input with
   one-minute precision, replacing the half-hour radio grid. Invalid typed times

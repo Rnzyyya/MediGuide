@@ -25,9 +25,14 @@ local browser checks pass. Deployment checks are recorded in `PRESENTATION_RELEA
 The approved runtime release `d6875e1a964c453671361ab34100185c10705869` is live;
 both components matched its metadata, hosted 6-case/15-turn smoke and seven
 synthetic UI turns pass. This is not clinical accuracy or forced hosted-fallback
-validation. The public booking page has no future slots; clinic-confirmed
-availability must be set before a booking demo. Keep the medical feature set
-frozen for the presentation. Earlier evidence below remains historical.
+validation. Updated 2026-10-27: the live booking page now has clinic-confirmed
+Mannuel Alican shifts on October 28 and 31, 16:00-23:00 Manila time. Preferred
+time uses manual minute entry with the existing 22:30 final-start cutoff and
+daily limit of 30. Later booking/UI releases did not change the chatbot logic.
+The final live rehearsal passed 12 synthetic UI turns and a no-submission
+reviewed-summary booking handoff; this is a bounded behavior check, not clinical
+accuracy. Keep the medical feature set frozen for the presentation. Earlier
+evidence below remains historical. See `PRESENTATION_RELEASE.md` for scope.
 
 The latest 2026-10-26 task adds six anchored short moved/additional pain forms
 to the shared location policy (v2), including `It moved to my left knee` and

@@ -288,6 +288,62 @@ radio-button rehearsal above; it does not change the approved published shifts.
 NEXT: rehearse on the actual presentation device and freeze features. No new
 clinical/accuracy claim follows from this booking work.
 
+## Final Live Rehearsal (2026-10-27)
+
+This was a browser rehearsal on the deployed site, not a new accuracy study or
+a physical presentation-device test. No application/runtime code changed.
+Initial exact public manifests: frontend
+`44bb3042e5113234f46667ff9a5fe48d136cb0e6`, healthy backend
+`74d14a1b51ab6b9ec9c6d65d5751383f2f616091`. Evidence-only commits may update
+the frontend manifest while keeping that backend and runtime behavior.
+
+Twelve invented UI turns across five flows passed the observed checks:
+
+1. `My right knee hurts 5/10 for three days`: right knee, moderate, a few days,
+   without re-asking the supplied details (one turn).
+2. `Masakit ang kaliwang tuhod ko`, `4/10`, `tatlong araw na`: Filipino questions
+   collect the two missing fields and retain left knee in the summary (three).
+3. `My right wrist hurts and is stiff 3/10 for two days`, `Now my left knee
+   hurts`, `5/10 today`: the new knee question collects fresh details; its final
+   summary does not inherit wrist stiffness, mild intensity or old onset (three).
+4. `Tell me a joke`, `Who won the basketball game?`: the second redirect is
+   shorter. `Masakit ang kanang balikat ko 4/10 tatlong araw na` resumes a valid
+   Filipino summary; the `Magpa-appointment` quick reply offers reviewed booking
+   rather than silently sending it (four, including that booking command).
+5. `I cannot breathe`: immediate emergency guidance instead of routine intake,
+   observed in the mobile UI (one). This is an invented example, not a patient.
+
+- Privacy dialog: Shift+Tab wraps from Close to the last control, Tab wraps
+  back, and Escape closes it. Review dialog: backwards wrap reaches Continue;
+  Escape restores the review button. Reset returns focus to Message input.
+- The review dialog contains only the current synthetic shoulder concern,
+  moderate intensity and few-days onset. Continue transfers those exact fields
+  to the editable, unsent booking form. Selecting Mannuel Alican, October 28,
+  16:17 reaches Patient information. No identity details or consent entered;
+  no Send Request, feedback, upload, clinic message, account or shift mutation.
+- Clinic navigation loads map tiles (12 loaded at the observed desktop view),
+  Wednesday/Saturday 16:00-23:00 and both published October 28/31 dates. No
+  geolocation permission, route request, phone call or external clinic action.
+  Home, Chat, Book and Clinic routes load successfully.
+- Chat fits 390x844 and 844x390 without page horizontal overflow; the landscape
+  composer remains inside the viewport. The review and clinic desktop views
+  render at 1280x720. Observed browser warning/error logs are empty.
+- Saved screenshots in the thread visualization folder:
+  `final-rehearsal-english.jpg`, `final-rehearsal-filipino.jpg`,
+  `final-rehearsal-booking-review.jpg`, `final-rehearsal-clinic.jpg`,
+  `final-rehearsal-mobile-safety.jpg`.
+- No blocking issue observed in these bounded checks. These twelve turns are
+  not independent clinical/diagnostic accuracy, exhaustive bilingual/anatomy
+  coverage, proof of every hosted/fallback path, or fresh authenticated IDOR,
+  submitted live booking, real PostgreSQL concurrency or screen-reader testing.
+  No full automated suite rerun was needed for this evidence-only update; the
+  earlier versioned test results above remain historical. Ordinary server logs
+  may record synthetic traffic. The temporary verification tab is closed.
+
+NEXT: run the numbered sequence below on the actual presentation device and
+connection, then freeze features through the presentation. No further medical,
+dataset, authentication or schema changes are planned for this release.
+
 ## Rehearsal
 
 Use invented examples without names, phone numbers or other patient identifiers.
