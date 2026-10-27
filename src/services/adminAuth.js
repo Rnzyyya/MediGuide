@@ -239,14 +239,30 @@ export async function getClinicMfaFactors(session) {
   }))
 }
 
-function mfaQrImage(qrCode) {
-  if (typeof qrCode !== 'string' || qrCode.length >= 100000) return ''
-  // Supabase's SVG generator prefixes its image with XML and a generator comment.
-  const svg = qrCode.trim()
-    .replace(/^<\?xml\b[^?]*\?>\s*/i, '')
-    .replace(/^(?:<!--[\s\S]*?-->\s*)+/, '')
-  if (!/^<svg(?:\s|>)/.test(svg) || !/<\/svg>\s*$/.test(svg)) return ''
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+async function mfaQrImage(totp, email) {
+  try {
+    let uri = totp.uri
+    if (uri == null || uri === '') {
+      if (typeof email !== 'string' || !email || email.length > 254) return ''
+      const params = new URLSearchParams({ secret: totp.secret, issuer: 'OrthoGuide', algorithm: 'SHA1', digits: '6', period: '30' })
+      uri = `otpauth://totp/${encodeURIComponent(`OrthoGuide:${email}`)}?${params}`
+    }
+    if (typeof uri !== 'string' || uri.length > 2048 || /[\x00-\x20]/.test(uri)) return ''
+    const parsed = new URL(uri)
+    const params = parsed.searchParams
+    const keys = [...params.keys()]
+    if (parsed.protocol !== 'otpauth:' || parsed.hostname !== 'totp' || parsed.username || parsed.password || parsed.port || parsed.hash
+      || parsed.pathname.length <= 1 || new Set(keys).size !== keys.length
+      || keys.some(key => !['secret', 'issuer', 'algorithm', 'digits', 'period'].includes(key))
+      || params.get('secret')?.replace(/=+$/, '').toUpperCase() !== totp.secret.replace(/=+$/, '').toUpperCase()
+      || (params.get('algorithm') || 'SHA1').toUpperCase() !== 'SHA1'
+      || (params.get('digits') || '6') !== '6' || (params.get('period') || '30') !== '30') return ''
+    // Encode locally; provider SVG variants and external QR services are never used.
+    const { default: QRCode } = await import('qrcode')
+    return await QRCode.toDataURL(uri, { type: 'image/png', errorCorrectionLevel: 'M', margin: 4, scale: 6 })
+  } catch {
+    return ''
+  }
 }
 
 export async function enrollClinicMfa(session) {
@@ -263,13 +279,13 @@ export async function enrollClinicMfa(session) {
     factor_type: 'totp', issuer: 'OrthoGuide', friendly_name: `OrthoGuide ${Date.now()}`,
   }, session.access_token)
   requireFactorId(data.id)
-  if (data.type !== 'totp' || typeof data.totp?.secret !== 'string' || !/^[A-Z2-7]+=*$/i.test(data.totp.secret)) {
+  if (data.type !== 'totp' || typeof data.totp?.secret !== 'string' || !/^[A-Z2-7]{16,128}={0,6}$/i.test(data.totp.secret)) {
     throw new Error('Authenticator setup could not be read. Sign in again to restart setup.')
   }
   return {
     id: data.id,
     secret: data.totp.secret,
-    qr: mfaQrImage(data.totp.qr_code),
+    qr: await mfaQrImage(data.totp, session.user?.email),
   }
 }
 

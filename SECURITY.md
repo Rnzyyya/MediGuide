@@ -175,3 +175,39 @@ weaken MFA automatically.
 
 Provider-format references: [Supabase Auth enrollment source](https://github.com/supabase/auth/blob/master/internal/api/mfa.go)
 and [SVG generator preamble](https://github.com/ajstarks/svgo/blob/master/svg.go).
+
+### Local PNG QR Rendering (2026-10-28)
+
+The user still observed the fallback after the SVG correction; the live raw
+enrollment response was not inspected because it contains a private key. The
+specific remaining provider-image failure is therefore not claimed as proven.
+The SVG-dependent implementation above is superseded by local PNG generation
+with pinned `qrcode`1.5.4. No provider `qr_code` payload is rendered or fetched.
+
+The client validates Supabase's `otpauth://totp` URI against the returned base32
+secret and supported SHA1/six-digit/30-second parameters, rejecting conflicting
+secrets, duplicate/unknown parameters and external URLs. If the provider omits
+the URI, the same returned key and encoded account label form the standard TOTP
+URI locally. Unsupported QR details retain manual setup rather than opening a
+workspace. The encoder runs inside the browser and produces a PNG data URL;
+there is no third-party QR API, added key persistence or weaker MFA check.
+
+The compiled frontend, connected only to the loopback synthetic fixture,
+generated a real342px PNG. Independent `jsqr` decoding of that browser-produced
+image confirmed its exact synthetic account/issuer/key without printing the
+payload. Phone390px display was208px, loaded, with no horizontal overflow.
+Wrong-code rejection and synthetic verification to the protected workspace
+passed; browser warnings/errors were empty. Real live TOTP verification still
+requires the owner's private setup and fresh sign-in.
+
+Final checks: focused MFA23/23; all production Node2344/2344 in12.597s;
+production build1537 modules. No backend or live account/record changes.
+
+The production dependency audit reports zero findings. The full audit retains
+five pre-existing development-only findings (four high, one low) in
+brace-expansion, fast-uri, serialize-javascript, source-map-js and Vite. Their
+versions are unchanged by this patch; no broad audit upgrade was mixed into
+this urgent display repair. The independent decoder/PNG reader are test-only.
+
+References: [Supabase enrollment response](https://supabase.com/docs/reference/javascript/auth-mfa-enroll)
+and [local QR library](https://github.com/soldair/node-qrcode).
