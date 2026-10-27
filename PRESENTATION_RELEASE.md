@@ -271,9 +271,22 @@ radio-button rehearsal above; it does not change the approved published shifts.
   in the thread visualization folder. No physical-phone/screen-reader, fresh
   PostgreSQL concurrency or submitted live booking claim is made.
 
-NEXT: verify exact backend-first and frontend releases, perform a public
-no-submission time-entry check, then rehearse on the presentation device and
-freeze features. No new clinical/accuracy claim follows from this booking work.
+- Deployment completed: runtime frontend
+  `a7a32e573a051bd8077502a5ed3521e8dba79b11`, backend
+  `74d14a1b51ab6b9ec9c6d65d5751383f2f616091`. Exact public metadata matched,
+  and the backend reported healthy. A later evidence-only commit may change the
+  frontend manifest without changing this runtime or redeploying the backend.
+- Live no-submission check: October28 retains16:15 exactly;22:31 stays visible
+  with aria-invalid/error;22:30 clears the error. Changing to October31 resets
+  the time, and16:17 stays exact. Actual shift bounds remain16:00-23:00 with
+  final start22:30, daily cap30 and zero reservations displayed. No patient
+  details, consent, appointment, upload or message was submitted. Live1280x720
+  and390x844 show no horizontal overflow; observed warning/error logs empty.
+  Screenshots: `manual-time-live-desktop.jpg`, `manual-time-live-mobile.jpg`.
+  The local fixture and dev servers were stopped after verification.
+
+NEXT: rehearse on the actual presentation device and freeze features. No new
+clinical/accuracy claim follows from this booking work.
 
 ## Rehearsal
 
@@ -316,15 +329,18 @@ unless separately authorized.
 rtk proxy node scripts/verify-deployment-version.mjs https://orthoguide-api.onrender.com https://orthoguide.tech <FULL_FRONTEND_SHA> <FULL_BACKEND_SHA>
 ```
 
-Use the known deployed commits for each component; for an evidence-only
-frontend update, the backend may remain at runtime commit
-`d6875e1a964c453671361ab34100185c10705869`. Do not assume a docs-only commit
+Use the known deployed commits for each component; the manual-time frontend
+requires backend `74d14a1b51ab6b9ec9c6d65d5751383f2f616091` or its compatible
+successor. An evidence-only frontend update may leave that backend unchanged.
+Do not assume a docs-only commit
 redeployed both services. The script uses two read-only GETs with no credentials or clinic operations.
 Reported commit identity is not cryptographic attestation or clinical evidence.
 
-If a deployed regression is confirmed, restore both services to the previously
-healthy commit `207e14b25f9e24afbc04ffec82a128371d5defb1` using their existing
-deployment controls. Do not change the database or delete records. Preserve
+If a manual-time regression is confirmed, restore the compatible previous pair:
+frontend `3e1e65021d177e89d7acf97a436beb39c534db57` and backend
+`d6875e1a964c453671361ab34100185c10705869`, using the existing deployment
+controls. Do not roll back only the backend while retaining the manual-time
+frontend. Do not change the database or delete records. Preserve
 the failed release/logs for diagnosis instead of rewriting Git history.
 
 ## Evidence Hashes

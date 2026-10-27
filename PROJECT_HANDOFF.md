@@ -33,6 +33,13 @@ the current doctor specialties.
   mobile390/320 and landscape844 checks fit/scroll; observed logs empty.
   See `PRESENTATION_RELEASE.md` for deployment completion and evidence limits.
   This supersedes the prior fourteen-button booking UI, not the published shifts.
+  DEPLOYED: runtime frontend a7a32e573a051bd8077502a5ed3521e8dba79b11 and
+  backend 74d14a1b51ab6b9ec9c6d65d5751383f2f616091 matched public metadata;
+  backend healthy. Live no-submission check retains 16:15/16:17, accepts22:30,
+  flags22:31 without clearing, resets time on Oct28->Oct31. Desktop1280/mobile390
+  fit; logs empty. No patient details, consent, booking or clinic writes. Local
+  servers stopped. NEXT: team rehearsal on the actual presentation device, then
+  feature freeze. Subsequent docs-only frontend SHA may differ; backend unchanged.
 
 - Confirmed weekly hours 2026-10-27: user says Doc Mannuel Alican attends Wed/
   Sat 16:00-23:00 Manila, and explicitly approved October 28/31. October 28
