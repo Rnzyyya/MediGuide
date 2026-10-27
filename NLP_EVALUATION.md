@@ -25,9 +25,12 @@ clinical accuracy claim follows. Focused Node 16/16, Python 17/17 including
 Flask replay; release Node 2,270/2,270 excludes unpublished prototype tests.
 Full chatbot-only Python 1,450/1,450 in 827.786 seconds with unchanged display
 fingerprint; seventeen local HTTP suites pass 1,287 main turns + 30 warnings.
-Local browser verifies fresh knee details without old stiffness. Deployment
-evidence is being finalized in `PRESENTATION_RELEASE.md`. Keep frozen review
-packets unchanged.
+Local browser verifies fresh knee details without old stiffness. Runtime
+release d6875e1a964c453671361ab34100185c10705869 deployed with both components'
+metadata matched. Hosted 6-case/15-turn smoke and seven synthetic live UI turns
+pass; these reuse development expectations and are not independent clinical/
+language accuracy or forced hosted-fallback validation. Evidence and booking-
+availability limitation: `PRESENTATION_RELEASE.md`. Keep frozen review packets unchanged.
 
 ## Short Moved And Additional Pain (2026-10-26)
 

@@ -34,12 +34,19 @@ the current doctor specialties.
   seconds with unchanged display fingerprint; 17 local HTTP suites pass 1,287
   main turns + 30 warnings. Build 1,506, staged whitespace/import/credential
   checks pass. Local browser verifies no inherited stiffness or old fields;
-  test tab/servers closed. Publishing/deployment still pending; do not claim
-  ready until live versions/flows are verified. `PRESENTATION_RELEASE.md` has checklist, limits,
+  test tab/servers closed. Runtime release d6875e1a964c453671361ab34100185c10705869
+  committed/pushed; both live metadata components matched and API was healthy.
+  Hosted 6 cases/15 synthetic turns pass with exact orthoguide.tech CORS. Live
+  UI mixed-history, Filipino and emergency checks pass (7 synthetic turns);
+  home/booking/clinic map load. No live writes. No future public schedule dates
+  are available (latest is 2026-10-08), so positive live preferred-time booking
+  remains untested; clinic staff must add confirmed future availability before
+  that demo. No schedules were changed. `PRESENTATION_RELEASE.md` has checklist, limits,
   exact hashes and rollback. Exclude local Groq prototype, thesis snapshots,
   keys/environments/output from Git publishing. NEXT: finish verification,
-  controlled commit/push, exact live version and public-flow smoke checks,
-  then freeze features until the presentation. No new live records needed.
+  clinic-confirmed availability setup and rehearsal, then feature freeze until
+  the presentation. Evidence-only docs commits can update frontend SHA while
+  backend remains at the runtime release; verify components separately.
 
 - Earlier 2026-10-26 task adds six anchored bare moved/additional pain forms,
   shared location policy v2. Reuses explicit moved/both confirmation, fresh

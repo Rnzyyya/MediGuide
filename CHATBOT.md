@@ -22,8 +22,11 @@ new medical/dataset/model/API/database changes. New fixed 12 related dialogues /
 Node 2,270/2,270 excludes the unpublished prototype tests. Full chatbot-only
 Python 1,450/1,450, unchanged display fingerprint; 17 local HTTP suites and
 local browser checks pass. Deployment checks are recorded in `PRESENTATION_RELEASE.md`.
-The user approved deploying to the existing live domain; pending checks are
-not yet proof of a successful production release. Keep the medical feature set
+The approved runtime release `d6875e1a964c453671361ab34100185c10705869` is live;
+both components matched its metadata, hosted 6-case/15-turn smoke and seven
+synthetic UI turns pass. This is not clinical accuracy or forced hosted-fallback
+validation. The public booking page has no future slots; clinic-confirmed
+availability must be set before a booking demo. Keep the medical feature set
 frozen for the presentation. Earlier evidence below remains historical.
 
 The latest 2026-10-26 task adds six anchored short moved/additional pain forms
