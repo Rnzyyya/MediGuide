@@ -152,7 +152,9 @@ export function availableTimesForShift(shift, {
   today = '',
   currentMinutes = -1,
   hasDailyReservation = false,
+  minuteStep = 30,
 } = {}) {
+  if (![1, 30].includes(minuteStep)) throw new RangeError('Time precision must be one or thirty minutes')
   if (!shift?.start_time || !shift?.end_time) return []
   if (doctorDayCapacity(shift)?.full && !hasDailyReservation) return []
   const start = timeToMinutes(shift.start_time)
@@ -161,7 +163,7 @@ export function availableTimesForShift(shift, {
   const isToday = Boolean(today) && shift.schedule_date === today
   const times = []
 
-  for (let minutes = start; minutes + 30 <= end; minutes += 30) {
+  for (let minutes = start; minutes + 30 <= end; minutes += minuteStep) {
     const value = minutesToTime(minutes)
     const isPast = isToday && minutes <= currentMinutes
     if ((!booked.has(value) || value === includeTime) && !isPast) times.push(value)
@@ -180,6 +182,7 @@ export function selectAppointmentDoctor(form, doctorId) {
 
 export function appointmentTimeGroups(schedules, {
   doctorId = '', date = '', today = '', currentMinutes = -1, existingAppointment = null,
+  minuteStep = 30,
 } = {}) {
   if (!date) return []
   return filterAvailableSchedules(schedules, { doctorId, date })
@@ -188,7 +191,7 @@ export function appointmentTimeGroups(schedules, {
     .map((shift) => ({
       shift,
       times: availableTimesForShift(shift, {
-        today, currentMinutes,
+        today, currentMinutes, minuteStep,
         hasDailyReservation: ['pending', 'approved', 'confirmed'].includes(existingAppointment?.status)
           && existingAppointment.doctor_id === shift.doctor_id
           && existingAppointment.preferred_date === shift.schedule_date,
@@ -201,6 +204,22 @@ export function appointmentTimeGroups(schedules, {
 
 export function selectAppointmentTime(form, shift, time) {
   return { ...selectAppointmentSchedule(form, shift), preferred_time: time }
+}
+
+export function selectManualAppointmentTime(form, groups, time) {
+  const matching = groups.filter(({ shift, times }) => shift.doctor_id === form.doctor_id
+    && shift.schedule_date === form.preferred_date && times.includes(time))
+  const group = matching.find(({ shift }) => shift.id === form.schedule_id) || matching[0]
+  return selectAppointmentTime(form, group?.shift, time)
+}
+
+export function appointmentTimeSelectionError(form, groups) {
+  if (!form.preferred_time) return 'Enter your preferred appointment time.'
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(form.preferred_time)) return 'Enter a valid appointment time.'
+  return groups.some(({ shift, times }) => shift.id === form.schedule_id
+    && shift.doctor_id === form.doctor_id && shift.schedule_date === form.preferred_date
+    && times.includes(form.preferred_time))
+    ? '' : "That preferred time is unavailable. Enter another time within the doctor's shift."
 }
 
 export function shiftTimeError(start, end) {
@@ -269,12 +288,16 @@ function validDateOnly(value) {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
 }
 
-export function bookingStepError(step, form, { doctorRequired = true, today = '' } = {}) {
+export function bookingStepError(step, form, { doctorRequired = true, today = '', timeGroups } = {}) {
   if (step === 0) {
     if (doctorRequired && !form.doctor_id) return 'Choose an orthopedic specialist.'
     if (!form.preferred_date) return 'Choose your preferred appointment date.'
     if (!validDateOnly(form.preferred_date)) return 'Choose a valid appointment date.'
     if (today && form.preferred_date < today) return 'Choose today or a future appointment date.'
+    if (timeGroups !== undefined) {
+      const timeError = appointmentTimeSelectionError(form, timeGroups)
+      if (timeError) return timeError
+    }
     if (!form.schedule_id) return "Choose one of the doctor's available shifts."
     if (!form.preferred_time) return 'Choose your preferred appointment time.'
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(form.preferred_time)) return 'Choose a valid appointment time.'

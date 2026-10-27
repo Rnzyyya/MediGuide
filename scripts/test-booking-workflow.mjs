@@ -37,7 +37,7 @@ test('workflow is isolated per run and rejects non-synthetic, unauthorized and n
     const lookup = await (await fetch(`${base}/api/appointments`, { headers: { 'X-Appointment-Access-Code': 'FIXTUREONLY' } })).json()
     assert.deepEqual(lookup.appointments, [])
     assert.equal((await fetch(`${base}/api/appointments`, json('POST', { ...synthetic, preferred_time: '09:30:00' }))).status, 409)
-    assert.equal((await fetch(`${base}/api/appointments`, json('POST', { ...synthetic, preferred_time: '10:15:00' }))).status, 409)
+    assert.equal((await fetch(`${base}/api/appointments`, json('POST', { ...synthetic, preferred_time: '08:59:00' }))).status, 409)
     assert.equal((await fetch(`${base}/api/appointments`, json('POST', { ...synthetic, preferred_time: '13:60:00' }))).status, 409)
   })
   assert.throws(() => createBookingFixture({ workflow: true, failure: 'timeout' }), /cannot be combined/)
@@ -52,4 +52,18 @@ test('reschedule locks synchronously, disables controls, and refreshes availabil
   assert.match(handler, /listSchedules\(\{ availableOnly: true \}\)/)
   assert.match(handler, /finally \{\s+reschedulePendingRef.current = false/)
   assert.match(source, /aria-busy=\{reschedulingId === appointment.id\}/)
+})
+
+test('manual minute survives a synthetic create, lookup and reschedule without rounding', async () => {
+  await withFixture(async (base) => {
+    assert.equal((await fetch(`${base}/api/appointments`, json('POST', { ...synthetic, preferred_time: '10:17:30' }))).status, 409)
+    const created = await fetch(`${base}/api/appointments`, json('POST', { ...synthetic, preferred_time: '10:17:00' }))
+    assert.equal(created.status, 201)
+    const data = await created.json()
+    assert.equal(data.appointment.preferred_time, '10:17:00')
+    const changed = await fetch(`${base}/api/appointments/${data.appointment.id}`, json('PATCH', { schedule_id: 'fixture-shift-b', preferred_time: '14:43:00' }, 'FIXTUREONLY'))
+    assert.equal(changed.status, 200)
+    const lookup = await (await fetch(`${base}/api/appointments`, { headers: { 'X-Appointment-Access-Code': 'FIXTUREONLY' } })).json()
+    assert.equal(lookup.appointments[0].preferred_time, '14:43:00')
+  })
 })

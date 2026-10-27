@@ -14,6 +14,26 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- Manual preferred time 2026-10-27: user explicitly chose any-minute entry like
+  Google Forms. Booking and rescheduling now share one native time input with
+  one-minute precision, replacing the half-hour radio grid. Invalid typed times
+  stay visible and cannot pass review/submit; initial reschedule retains its
+  current shift. Exact doctor/date/shift binding, booked-time exclusion, Manila
+  future check, 30-minute final-start buffer, daily cap and retry/auth guards
+  remain. A 16:00-23:00 shift permits 16:15, but last start remains 22:30.
+  Legacy helper default stays 30 minutes; public paths explicitly request 1.
+  Backend parser accepts HH:MM or HH:MM:00 and rejects nonzero seconds without
+  rounding. No DB migration, account/clinic record, dataset or chatbot change.
+  Backend-first release: 74d14a1b51ab6b9ec9c6d65d5751383f2f616091 was pushed
+  before the frontend; both public manifests matched and backend was healthy
+  before the frontend push. Production Node 2,294/2,294 after the final repair;
+  focused rerun 51/51, Python booking/security/capacity 79/79, build
+  1,508 modules. Local memory-only browser saved exact 17:17 then rescheduled
+  to 18:43; invalid 08:15 blocked progress without clearing. Desktop1280,
+  mobile390/320 and landscape844 checks fit/scroll; observed logs empty.
+  See `PRESENTATION_RELEASE.md` for deployment completion and evidence limits.
+  This supersedes the prior fourteen-button booking UI, not the published shifts.
+
 - Confirmed weekly hours 2026-10-27: user says Doc Mannuel Alican attends Wed/
   Sat 16:00-23:00 Manila, and explicitly approved October 28/31. October 28
   already existed unchanged; after active/archived conflict and controlled-form

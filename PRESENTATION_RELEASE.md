@@ -231,6 +231,50 @@ NEXT: the team should run the presentation sequence on its actual device and
 connection, then keep features frozen. Do not create live test appointments,
 extra shifts, or account changes for that run-through without separate approval.
 
+## Manual Preferred Time (2026-10-27)
+
+The user explicitly requested a manual field accepting any minute, like Google
+Forms, rather than the existing half-hour buttons. This supersedes the previous
+radio-button rehearsal above; it does not change the approved published shifts.
+
+- Booking and patient rescheduling share one required native time field with
+  one-minute precision, an accessible label, shift bounds and inline errors.
+  Invalid/reserved entries remain visible rather than being silently cleared;
+  they cannot pass review or send. Opening reschedule retains the existing shift.
+- The server accepts exact HH:MM or HH:MM:00, rejects malformed/nonzero seconds,
+  and no longer imposes the half-hour modulo rule. It does not round entries.
+  Manila future checks, shift bounds, the existing 30-minute final-start buffer,
+  exact-time uniqueness, daily capacity, locks, authorization and receipts stay
+  in effect. For 16:00-23:00, 16:15 is valid and 22:30 remains the final start.
+  Any-minute preference is not a promise of a 30-minute non-overlapping visit
+  duration; the unchanged collision rule protects the exact doctor/date/time.
+- No migration or live clinic write is required. Test accounts, published shifts,
+  appointments, messages, auth settings and chatbot/dataset bytes are preserved.
+  Legacy availability helpers retain their default 30-minute step; the two public
+  manual-time paths explicitly request one-minute precision.
+- Backend-first commit: `74d14a1b51ab6b9ec9c6d65d5751383f2f616091`.
+  Both public manifests matched that exact SHA and the backend was healthy
+  before the frontend push. Old radio clients remain compatible with it.
+- Automated validation after the final reschedule-selection repair: all
+  production Node checks 2,294/2,294; focused rerun 51/51. Focused Python
+  appointment security, reschedule, booking receipts, daily capacity and schedule
+  tests pass 79/79 using mocked DB. Build passes with 1,508 modules.
+- Local browser: invalid 08:15 stayed visible and blocked progression; one
+  synthetic booking retained 17:17 through review/save, then rescheduled to
+  18:43 exactly. Reopening reschedule retained the original valid shift without
+  an error. The opt-in loopback fixture stores invented records in memory only.
+  No file upload, message, real booking or live account action was performed.
+- Layout: 1280x720, 390x844, 320x700 and 844x390 show no page horizontal
+  overflow. Landscape content scroll reached Continue. The field has step 60,
+  exact retained value and expected min/max. Observed warning/error logs empty.
+  Screenshots: `manual-time-local-desktop.jpg`, `manual-time-local-mobile.jpg`
+  in the thread visualization folder. No physical-phone/screen-reader, fresh
+  PostgreSQL concurrency or submitted live booking claim is made.
+
+NEXT: verify exact backend-first and frontend releases, perform a public
+no-submission time-entry check, then rehearse on the presentation device and
+freeze features. No new clinical/accuracy claim follows from this booking work.
+
 ## Rehearsal
 
 Use invented examples without names, phone numbers or other patient identifiers.

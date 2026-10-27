@@ -33,10 +33,11 @@ export function bookingWorkflow(today, { retryFault = '', metrics = {} } = {}) {
   }
   function chosenShift(data, existing = null) {
     const shift = shifts.find((item) => item.id === data.schedule_id)
+    if (typeof data.preferred_time !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d(?::00)?$/.test(data.preferred_time)) return null
     const time = String(data.preferred_time || '').slice(0, 5)
     if (!shift || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) return null
     const minutes = Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
-    if (minutes < 540 || minutes + 30 > 1439 || (minutes - 540) % 30) return null
+    if (minutes < 540 || minutes + 30 > 1439) return null
     const ownTime = existing?.schedule_id === shift.id && existing.preferred_time === `${time}:00`
     if (!ownTime && bookedTimes(shift).includes(`${time}:00`)) return null
     return { shift, time: `${time}:00` }

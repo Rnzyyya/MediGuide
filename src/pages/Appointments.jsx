@@ -56,7 +56,7 @@ import {
   createInitialAppointmentForm,
   selectAppointmentDate,
   selectAppointmentDoctor,
-  selectAppointmentTime,
+  selectManualAppointmentTime,
   selectAppointmentType,
   selectPaymentType,
   selectedAppointmentDocuments,
@@ -310,6 +310,7 @@ function Appointments() {
     [doctors, form.doctor_id],
   )
   const preferredTimeGroups = useMemo(() => appointmentTimeGroups(schedules, {
+      minuteStep: 1,
       doctorId: form.doctor_id, date: form.preferred_date,
       today: todayValue(),
       currentMinutes: timeNow.getHours() * 60 + timeNow.getMinutes(),
@@ -319,19 +320,12 @@ function Appointments() {
     [appointments, editingAppointmentId],
   )
   const rescheduleTimeGroups = useMemo(() => appointmentTimeGroups(schedules, {
+      minuteStep: 1,
       doctorId: rescheduleForm.doctor_id, date: rescheduleForm.preferred_date,
       existingAppointment: editingAppointment,
       today: todayValue(),
       currentMinutes: timeNow.getHours() * 60 + timeNow.getMinutes(),
     }), [schedules, rescheduleForm.doctor_id, rescheduleForm.preferred_date, editingAppointment, timeNow])
-
-  useEffect(() => {
-    if (isLoading || isSaving || submissionUnconfirmed || !form.preferred_time) return
-    const stillAvailable = preferredTimeGroups.some(({ shift, times }) => (
-      shift.id === form.schedule_id && times.includes(form.preferred_time)
-    ))
-    if (!stillAvailable) setForm((current) => ({ ...current, schedule_id: '', preferred_time: '' }))
-  }, [preferredTimeGroups, isLoading, isSaving, submissionUnconfirmed, form.schedule_id, form.preferred_time])
 
   async function loadStartupData({ autoRetry = false } = {}) {
     window.clearTimeout(scheduleRetryTimerRef.current)
@@ -461,6 +455,7 @@ function Appointments() {
       const validationError = bookingStepError(bookingStep, form, {
         doctorRequired: doctors.length > 0,
         today: todayValue(),
+        timeGroups: preferredTimeGroups,
       })
       if (validationError) {
         setError(validationError)
@@ -524,6 +519,7 @@ function Appointments() {
         const validationError = bookingStepError(step, form, {
           doctorRequired: doctors.length > 0,
           today: todayValue(),
+          timeGroups: preferredTimeGroups,
         })
         if (validationError) {
           setBookingStep(step)
@@ -674,7 +670,7 @@ function Appointments() {
     if (reschedulePendingRef.current) return
     setEditingAppointmentId(appointment.id)
     setRescheduleForm({
-      schedule_id: '',
+      schedule_id: appointment.schedule_id || '',
       doctor_id: appointment.doctor_id || '',
       preferred_date: appointment.preferred_date || todayValue(),
       preferred_time: appointment.preferred_time?.slice(0, 5) || '',
@@ -996,7 +992,7 @@ function Appointments() {
               doctors={doctors}
               value={form}
               disabled={isLoading || isSaving}
-              onChange={(shift, time) => setForm((current) => selectAppointmentTime(current, shift, time))}
+              onChange={(time) => setForm((current) => selectManualAppointmentTime(current, preferredTimeGroups, time))}
               formatTime={timeLabel}
               emptyMessage={isLoading ? 'Loading appointment times...' : !form.preferred_date ? 'Choose a date to see available times.' : dailyCapacityMessage(schedules, { doctorId: form.doctor_id, date: form.preferred_date }) || 'No available times for this date. Choose another date or doctor.'}
             />
@@ -1484,7 +1480,7 @@ function Appointments() {
                         doctors={doctors}
                         value={rescheduleForm}
                         disabled={Boolean(reschedulingId)}
-                        onChange={(shift, time) => setRescheduleForm((current) => selectAppointmentTime(current, shift, time))}
+                        onChange={(time) => setRescheduleForm((current) => selectManualAppointmentTime(current, rescheduleTimeGroups, time))}
                         formatTime={timeLabel}
                         emptyMessage={!rescheduleForm.preferred_date ? 'Choose a date to see available times.' : dailyCapacityMessage(schedules, { doctorId: rescheduleForm.doctor_id, date: rescheduleForm.preferred_date }) || 'No available times for this date. Choose another date or doctor.'}
                       />
