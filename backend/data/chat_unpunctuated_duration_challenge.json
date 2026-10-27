@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "status": "Fixed researcher-authored punctuation-free duration cases, not independent clinical or language validation",
+  "cases": [
+    {"id":"EN-A","cohort":"english","language":"english","kind":"clarify","message":"My right wrist hurts for two days or maybe two weeks pain score is 3/10","facts":"my right wrist hurts pain score is 3/10","affirmed":null},
+    {"id":"EN-B","cohort":"english","language":"english","kind":"clarify","message":"For two days or maybe two weeks my right wrist hurts 3/10","facts":"my right wrist hurts 3/10","affirmed":null},
+    {"id":"EN-C","cohort":"english","language":"english","kind":"clarify","message":"My right wrist for two days or maybe two weeks hurts 3/10","facts":"my right wrist hurts 3/10","affirmed":null},
+    {"id":"EN-D","cohort":"english","language":"english","kind":"clarify","message":"My right wrist hurts not about a week pain score is 3/10","facts":"my right wrist hurts pain score is 3/10","affirmed":null},
+    {"id":"EN-E","cohort":"english","language":"english","kind":"correction","message":"My right wrist hurts not a week I mean two days pain score is 3/10","facts":"my right wrist hurts pain score is 3/10","affirmed":"two days"},
+    {"id":"EN-F","cohort":"english","language":"english","kind":"correction","message":"Not a week I mean two days my right wrist hurts 3/10","facts":"my right wrist hurts 3/10","affirmed":"two days"},
+    {"id":"EN-G","cohort":"english","language":"english","kind":"correction","message":"My right wrist hurts two days not a week pain score is 3/10","facts":"my right wrist hurts pain score is 3/10","affirmed":"two days"},
+    {"id":"EN-H","cohort":"english","language":"english","kind":"estimate","message":"For about two days my right wrist hurts 3/10","facts":"my right wrist hurts 3/10","affirmed":"about two days"},
+    {"id":"FIL-A","cohort":"filipino","language":"filipino","kind":"clarify","message":"Masakit ang kanang pulso ko dalawang araw o baka dalawang linggo na pain score ay 3/10","facts":"masakit ang kanang pulso ko pain score ay 3/10","affirmed":null},
+    {"id":"FIL-B","cohort":"filipino","language":"filipino","kind":"clarify","message":"Dalawang araw o baka dalawang linggo na masakit ang kanang pulso ko 3/10","facts":"masakit ang kanang pulso ko 3/10","affirmed":null},
+    {"id":"FIL-C","cohort":"filipino","language":"filipino","kind":"clarify","message":"Masakit dalawang araw o baka dalawang linggo na ang kanang pulso ko 3/10","facts":"masakit ang kanang pulso ko 3/10","affirmed":null},
+    {"id":"FIL-D","cohort":"filipino","language":"filipino","kind":"clarify","message":"Masakit ang kanang pulso ko hindi mga isang linggo pain score ay 3/10","facts":"masakit ang kanang pulso ko pain score ay 3/10","affirmed":null},
+    {"id":"FIL-E","cohort":"filipino","language":"filipino","kind":"correction","message":"Masakit ang kanang pulso ko hindi isang linggo dalawang araw pala pain score ay 3/10","facts":"masakit ang kanang pulso ko pain score ay 3/10","affirmed":"dalawang araw"},
+    {"id":"FIL-F","cohort":"filipino","language":"filipino","kind":"correction","message":"Hindi isang linggo ibig kong sabihin dalawang araw masakit ang kanang pulso ko 3/10","facts":"masakit ang kanang pulso ko 3/10","affirmed":"dalawang araw"},
+    {"id":"FIL-G","cohort":"filipino","language":"filipino","kind":"correction","message":"Masakit ang kanang pulso ko dalawang araw hindi isang linggo pain score ay 3/10","facts":"masakit ang kanang pulso ko pain score ay 3/10","affirmed":"dalawang araw"},
+    {"id":"FIL-H","cohort":"filipino","language":"filipino","kind":"estimate","message":"Mga dalawang araw na masakit ang kanang pulso ko 3/10","facts":"masakit ang kanang pulso ko 3/10","affirmed":"mga dalawang araw na"},
+    {"id":"MIX-A","cohort":"taglish","language":"filipino","kind":"clarify","message":"My right pulso hurts for two days o baka dalawang linggo pain score is 3/10","facts":"my right pulso hurts pain score is 3/10","affirmed":null},
+    {"id":"MIX-B","cohort":"taglish","language":"english","kind":"clarify","message":"For two days o baka dalawang linggo my right pulso hurts 3/10","facts":"my right pulso hurts 3/10","affirmed":null},
+    {"id":"MIX-C","cohort":"taglish","language":"filipino","kind":"clarify","message":"My right pulso for two days o baka dalawang linggo hurts 3/10","facts":"my right pulso hurts 3/10","affirmed":null},
+    {"id":"MIX-D","cohort":"taglish","language":"english","kind":"clarify","message":"My right pulso hurts hindi about a week pain score is 3/10","facts":"my right pulso hurts pain score is 3/10","affirmed":null},
+    {"id":"MIX-E","cohort":"taglish","language":"filipino","kind":"correction","message":"My right pulso hurts hindi a week I mean dalawang araw pain score is 3/10","facts":"my right pulso hurts pain score is 3/10","affirmed":"dalawang araw"},
+    {"id":"MIX-F","cohort":"taglish","language":"english","kind":"correction","message":"Hindi isang linggo ibig kong sabihin two days my right pulso hurts 3/10","facts":"my right pulso hurts 3/10","affirmed":"two days"},
+    {"id":"MIX-G","cohort":"taglish","language":"filipino","kind":"correction","message":"My right pulso hurts two days hindi isang linggo pain score is 3/10","facts":"my right pulso hurts pain score is 3/10","affirmed":"two days"},
+    {"id":"MIX-H","cohort":"taglish","language":"english","kind":"estimate","message":"About dalawang araw my right pulso hurts 3/10","facts":"my right pulso hurts 3/10","affirmed":"about dalawang araw"}
+  ]
+}

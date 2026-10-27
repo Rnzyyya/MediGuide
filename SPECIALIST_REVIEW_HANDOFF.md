@@ -6,6 +6,106 @@ approval.
 
 ## Phase 1: Independent Blinded Labeling
 
+The 2026-10-27 presentation guard reuses conservative reference clarification
+after selected complex old symptom reports. It needs future versioned Phase 2
+review of clarification, current-fact restatement and safety/language/retry
+handling; it does not infer which symptom moved or add medical advice. Related
+development cases and deployment success do not establish clinical accuracy or
+inherit approval from earlier limited feedback. See `PRESENTATION_RELEASE.md`.
+Keep frozen packets and the Phase 1 gate below unchanged.
+
+The later 2026-10-26 six-form bare-location extension needs future versioned
+Phase 2 review of short-phrase interpretation, full Filipino possessive bodies,
+explicit attribution, missing-field collection, independent reports and safety/
+language/retry behavior. See `CHATBOT_BARE_LOCATION_CHECKS.md`. Related synthetic
+development dialogues do not validate arbitrary wording, multi-symptom previous
+histories or all anatomy groups. Medical content is unchanged; earlier limited
+physician feedback does not approve the new interpretation. Preserve frozen
+packets and the Phase 1 gate below.
+
+The later 2026-10-26 implicit-location/additional-pain extension needs future
+versioned Phase 2 review of explicit moved-versus-both confirmation, unconfirmed
+facts, fresh intake, independent report histories, language/finite retries and
+raw/candidate/retained safety priority. See `CHATBOT_LOCATION_REFERENCE_CHECKS.md`.
+Its selected templates and related development dialogues do not validate short
+bare phrases, arbitrary prose or all anatomy groups. Existing medical content
+is unchanged; earlier limited physician feedback does not approve this new
+interpretation. Preserve frozen packets and the Phase 1 gate below.
+
+The later 2026-10-26 new-location intake extension needs future versioned Phase
+2 review of new-vs-corrected concern attribution, independent fields, reset retry/
+unknown budgets, ago/na onset suffixes, language handling and safety precedence.
+See `CHATBOT_CONCERN_TRANSITION_CHECKS.md`. Its finite detail-bearing gate does
+not validate implicit moved-location prose or additional-vs-replacement intent.
+Medical content is unchanged; earlier limited physician feedback does not
+approve this interpretation change. Preserve frozen packets and Phase 1 gate.
+
+The later 2026-10-26 mixed-update/sequential-history extension needs future
+versioned Phase 2 review of independent score/onset attribution, latest affirmed
+answer retention, obsolete-value removal, unknown/retry/language handling and
+unchanged safety/second-area isolation. See `CHATBOT_MIXED_UPDATE_CHECKS.md`.
+Different-body/side transition gaps and arbitrary prose remain outside its
+positive development results. Medical content is unchanged; earlier limited
+physician feedback does not approve the new interpretation. Preserve frozen
+packets and the Phase 1 gate below.
+
+The later 2026-10-26 ongoing-uncertainty change needs future versioned Phase 2
+review of obsolete-value removal, retained affirmed symptoms/side/other detail,
+independent clarification, later negative-screen rechecking and queued second-
+area isolation. See `CHATBOT_FOLLOWUP_UNCERTAINTY_CHECKS.md`. Mixed updates with
+a newly clear other field and histories with multiple sequential values remain
+known gaps outside its positive results. Medical wording is unchanged; this
+interpretation is not approved by the earlier limited sample or independent
+clinical/language validation. Keep frozen packets and the Phase 1 gate intact.
+
+The later 2026-10-26 simultaneous intake-uncertainty composition needs future
+versioned Phase 2 review of field attribution, affirmed history, separate
+intensity/onset questions, explicit unknown answers, later clear corrections
+and unchanged safety priority. See `CHATBOT_INITIAL_UNCERTAINTY_CHECKS.md`.
+Existing medical wording is unchanged, but the new interpretation is not broad
+language or clinical validation or approved by earlier limited feedback. Keep
+frozen packets and the Phase 1 gate below intact.
+
+The later 2026-10-26 punctuation-free duration extension needs future versioned
+Phase 2 review of finite temporal spans, denied-versus-affirmed corrections,
+retained symptom/side/intensity, history hygiene, unsupported mixed uncertainty
+and unchanged warning/safety priority. See
+`CHATBOT_UNPUNCTUATED_DURATION_CHECKS.md`. Development replay is not broad language
+or clinical validation or approval by earlier limited feedback. Preserve frozen
+packets and the Phase 1 gate below.
+
+The later 2026-10-26 sentence-internal duration extension needs future versioned
+Phase 2 review of temporal-clause attribution, uncertainty versus affirmed
+corrections, retained symptoms/side/intensity, history hygiene and unchanged
+warning/safety priority. Its finite comma/semicolon grammar and development
+replay are not broad language or clinical validation. See
+`CHATBOT_INTERNAL_DURATION_CHECKS.md`. Medical wording is unchanged, but the
+new interpretation is not approved by earlier limited feedback. Preserve the
+frozen packets and Phase 1 gate below.
+
+The later 2026-10-26 incomplete-report change makes per-area score/onset optional
+inside the existing finite two-report grammar. Future versioned Phase 2 review
+must assess retained symptom/side facts, missing-detail questions, independent
+second-area entry, uncertainty/correction isolation and warning/safety priority.
+See `CHATBOT_PARTIAL_REPORT_CHECKS.md`. Development replay and local browser
+checks are not clinical approval; the earlier limited physician sample does not
+approve this extension. Preserve frozen packets and the Phase 1 gate below.
+
+The later 2026-10-25 independent-report task adds finite supplied-detail reuse
+and selection wording in `chat_area_reports.json`. Future versioned Phase 2
+review must cover report-to-location attribution, retained symptoms/sides/scores/
+onsets, incomplete/severe exclusions and bilingual choice/invitation copy. See
+`CHATBOT_AREA_REPORT_CHECKS.md`. Existing medical copy/rules are unchanged, but
+new interpretation is not approved by the earlier limited sample. No frozen
+packet updates or Phase 1 bypass are authorized by these development results.
+
+The 2026-10-25 two-area shared-pain flow adds researcher-authored confirmation,
+selection and second-area invitation copy in `chat_multi_area.json`. Future
+versioned Phase 2 review should assess anatomy confirmation, finite simple-pair
+scope, independent details, pending-safety priority and bilingual wording. It
+does not inherit approval from the limited physician sample. See
+`CHATBOT_MULTI_AREA_CHECKS.md`; preserve frozen packets and the Phase 1 gate below.
+
 1. Give Reviewer A only the contents of
    `phase-1-blinded-holdout/reviewer-a`.
 2. Give Reviewer B only the contents of

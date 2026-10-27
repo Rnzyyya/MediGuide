@@ -1,0 +1,14 @@
+{
+  "unclear": ["not 7/10", "not around zero po", "I guess five", "tingin ko 5/10", "my score is around 5/10", "not 7/10, around 3/10", "not 7/10, I mean around 3/10", "hindi 7/10, siguro 3/10 pala", "I think 3/10, not 7/10", "not 7/10, not 3/10"],
+  "corrections": [
+    {"message":"not 7/10, it is zero","score":0},
+    {"message":"0 po, hindi around 7/10","score":0},
+    {"message":"hindi mga 7/10, dalawa pala","score":2},
+    {"message":"not 7/10, I meant two please","score":2},
+    {"message":"three out of 10, not around seven out of 10","score":3},
+    {"message":"not four or six, two","score":2},
+    {"message":"hindi 4 hanggang 6/10 po, 2/10 pala","score":2},
+    {"message":"9/10, not around three","score":9}
+  ],
+  "outside_grammar": ["not 7 mg, 3 mg", "not 7 years old, 3 years old", "what if not 7/10, I mean 3/10?", "my knee hurts not 7/10, I mean 3/10", "not 7/10, I mean 11/10", "not 7/10, I mean -3/10", "not 7/10, I mean 3.5/10", "not 7/10, I mean 3/10, and 4/10", "constructor"]
+}

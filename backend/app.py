@@ -36,8 +36,17 @@ from chat_text import (
     saddle_emergency,
     injury_context,
 )
-from chat_conversation import PAIN_SCORE_WORDS, UNCERTAIN_ANSWER, prepare_state
+from chat_conversation import UNCERTAIN_ANSWER, prepare_state
+from chat_short_score import short_pain_score
+from chat_score_ambiguity import score_ambiguity, COPY as SCORE_AMBIGUITY_COPY
+from chat_score_statement import score_statement
+from chat_duration_reply import duration_reply
+from chat_followup_uncertainty import followup_uncertainty
+from chat_concern_transition import concern_transition
+from chat_location_reference import location_reference_turn, location_reference_question, location_reference_unable, location_reference_reports
 from chat_anatomy import anatomy_options, anatomy_question
+from chat_multi_area import multi_area_turn, keep_area_flow
+from chat_area_reports import capture_area_reports, area_report_turn, keep_area_reports, CHOICE as AREA_REPORT_CHOICE
 from chat_followup import followup_intent, followup_reply, followup_request, reference_mismatch_reply
 from chat_region_care import region_care
 from chat_leg_warning import leg_warning, POLICY as LEG_WARNING_COPY
@@ -4881,6 +4890,11 @@ def completed_followup(topic, language, context, references=()):
 
 def process_message(message, state):
     source = state if isinstance(state, dict) else {}
+    return keep_area_reports(keep_area_flow(_process_message_turn(message, source), source), source)
+
+
+def _process_message_turn(message, state):
+    source = state if isinstance(state, dict) else {}
     preference = requested_language(message)
     if preference:
         source = {**source, "preferred_language": preference}
@@ -4997,7 +5011,12 @@ def process_message(message, state):
             old = mediguide_nlp.extract_body_parts(mediguide_nlp.normalize_assessment(previous))
             return reference_question(language, source, reference_hints(current, old), source.get('reference_required') is True)
         # Locations only: separate clauses' scores, onset and symptoms must be restated.
-        return focus_question(language, {**source, 'scope_focus': True, 'original_message': ' '.join(scoped)}, scoped)
+        result = focus_question(language, {**source, 'scope_focus': True, 'original_message': ' '.join(scoped)}, scoped)
+        reports = capture_area_reports(message, source)
+        if reports:
+            result['state']['area_reports'] = reports
+            result['reply'] = AREA_REPORT_CHOICE[language]
+        return result
     if source.get('reference_required') is True and (resolved or qualified or historical or trend or recurrence):
         named = mediguide_nlp.extract_body_parts(mediguide_nlp.normalize_assessment(clean))
         specific = [part for part in named if part not in {'bone', 'muscle', 'joint'}]
@@ -5077,8 +5096,10 @@ def process_message(message, state):
         normalized_facts = mediguide_nlp.normalize_assessment(affirmed_text(facts))
         short_answer = facts.strip().casefold()
         pending_answer = (
-            source.get("stage") == "ASK_SEVERITY"
-            and (re.fullmatch(r"10|[0-9]", short_answer) or short_answer in PAIN_SCORE_WORDS)
+            short_pain_score(facts, source.get("stage")) is not None
+            or score_ambiguity(facts, source.get("stage")) is not None
+            or score_statement(facts, source.get("stage")) is not None
+            or duration_reply(facts, source.get("stage"), detect_duration) is not None
         ) or (source.get("stage") in {"ASK_SEVERITY", "ASK_DURATION"} and UNCERTAIN_ANSWER.search(short_answer))
         has_update = bool(
             mediguide_nlp.has_orthopedic_signal(normalized_facts)
@@ -5122,7 +5143,60 @@ def process_message(message, state):
             and not mediguide_nlp.has_orthopedic_signal(normalized_clean)):
         return _process_message_legacy(message, source)
 
+    location = location_reference_turn(message, source)
+    if location and location['kind'] == 'hold':
+        screen = source.get('safety_screen', source.get('safety_screened'))
+        if screen in SAFETY_SCREEN_COPY:
+            context, _ = prepare_state('', source, mediguide_nlp, detect_severity, detect_duration)
+            context['language'] = language
+            if context.get('safety_outcome') in ('urgent', 'uncertain'):
+                return safety_screen_result(screen, language, context, uncertain=context['safety_outcome'] == 'uncertain')
+            return safety_question(screen, language, context)
+    elif location:
+        fresh = reset_conversation_state(language, {**source, 'preferred_language': language} if preference else source)
+        preview = process_message(location['candidate'] if location['kind'] == 'clarify' else location['pending']['candidate'], fresh)
+        if preview.get('is_emergency') or preview.get('is_urgent') or preview['state']['stage'] == 'ASK_SAFETY':
+            return preview
+        if location['kind'] == 'clarify':
+            return reference_question(language, fresh, location['parts'])
+        if location['kind'] == 'moved':
+            return preview
+        if location['kind'] == 'both':
+            reports = location_reference_reports(location['pending'], preview['state'])
+            return ({**preview, 'state': {**preview['state'], 'area_reports': reports}} if reports else
+                    {'reply': location_reference_unable(language), 'state': fresh, 'chips': []})
+        if location['kind'] == 'unable':
+            return {'reply': location_reference_unable(language), 'state': fresh, 'chips': []}
+        question = location_reference_question(location['pending'], language)
+        return {'reply': question['text'], 'state': {**fresh, 'affected_body_parts': question['parts'], 'location_reference': location['pending']},
+                'chips': question['chips']}
+
+    report_turn = area_report_turn(message, source)
+    if report_turn and report_turn['kind'] == 'hold':
+        if source.get('safety_screen') in SAFETY_SCREEN_COPY:
+            return safety_question(source['safety_screen'], language, source)
+        report_turn = None
+    if report_turn:
+        fresh = reset_conversation_state(language, source)
+        if report_turn['reports']:
+            fresh['area_reports'] = report_turn['reports']
+        return process_message(report_turn['text'], fresh)
+
     # A language-only request is not an answer to the pending assessment question.
+    area = multi_area_turn(message, source, language)
+    if area and area['kind'] == 'hold':
+        if source.get('safety_screen') in SAFETY_SCREEN_COPY:
+            return safety_question(source['safety_screen'], language, source)
+        area = None
+    if area:
+        fresh = reset_conversation_state(language, source)
+        if area['flow']:
+            fresh['area_flow'] = area['flow']
+        if area['kind'] == 'assess':
+            return process_message(area['text'], fresh)
+        parts = sorted(area['flow']['parts']) if area['flow'] and area['flow']['phase'] == 'choose' else []
+        return {'reply': area['text'], 'state': {**fresh, 'affected_body_parts': parts}, 'chips': area['chips']}
+
     state_message = "" if preference else message
     current_parts = mediguide_nlp.extract_body_parts(normalized_clean)
     old_parts = mediguide_nlp.extract_body_parts(mediguide_nlp.normalize_assessment(previous))
@@ -5176,8 +5250,29 @@ def process_message(message, state):
                 ),
             )
 
+    if not preference and concern_transition(message, source, current_parts, old_parts,
+                                            mediguide_nlp.has_orthopedic_signal(normalized_clean)):
+        screen = source.get('safety_screen', source.get('safety_screened'))
+        if screen in SAFETY_SCREEN_COPY:
+            context, _ = prepare_state('', source, mediguide_nlp, detect_severity, detect_duration)
+            context['language'] = language
+            if context.get('safety_outcome') in ('urgent', 'uncertain'):
+                return safety_screen_result(screen, language, context, uncertain=context['safety_outcome'] == 'uncertain')
+            if context.get('safety_screen') or context.get('safety_outcome') != 'clear':
+                return safety_question(screen, language, context)
+        # A new location reuses fresh intake, without old answers or retry budgets.
+        return process_message(message, reset_conversation_state(language, source))
+
     symptom_retracted = retract_symptoms(previous, message) != previous
     conflicts = detail_conflicts(message)
+    ambiguous_score = score_ambiguity(message, source.get('stage'))
+    statement = score_statement(message, source.get('stage'))
+    duration_answer = duration_reply(message, source.get('stage'), detect_duration)
+    if duration_answer:
+        conflicts['duration'] = duration_answer['unclear']
+    if ambiguous_score or (statement and statement['score'] is None):
+        conflicts['severity'] = True
+    uncertainty_update = followup_uncertainty(message, source, detect_duration)
     has_assessment_update = bool(
         mediguide_nlp.has_orthopedic_signal(normalized_clean)
         or mediguide_nlp.extract_body_parts(normalized_clean)
@@ -5187,6 +5282,9 @@ def process_message(message, state):
         or symptom_retracted
         or any(conflicts.values())
         or denied_onset(message)
+        or statement
+        or duration_answer
+        or uncertainty_update
     )
     if source.get("stage") == "GUIDANCE" and not has_assessment_update and not preference:
         context, _ = prepare_state("", source, mediguide_nlp, detect_severity, detect_duration)
@@ -5249,11 +5347,11 @@ def process_message(message, state):
             else:
                 context["severity_clarifications"] = 1
                 return {
-                    "reply": acknowledgment + pick(
+                    "reply": acknowledgment + (SCORE_AMBIGUITY_COPY[language] if ambiguous_score else pick(
                         language,
                         "I could not determine the intensity from that answer. Choose Mild, Moderate, or Severe, or enter a pain score from 0 to 10. Choose I don't know if you are unsure.",
                         "Hindi ko matukoy ang tindi mula sa sagot na iyon. Piliin ang Banayad, Katamtaman, o Malubha, o magbigay ng pain score na 0 hanggang 10. Piliin ang Hindi ko alam kung hindi ka sigurado.",
-                    ),
+                    )),
                     "state": {**context, "stage": "ASK_SEVERITY"},
                     "chips": severity_chips(language),
                 }

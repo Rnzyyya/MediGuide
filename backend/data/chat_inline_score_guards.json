@@ -1,0 +1,19 @@
+{
+  "unclear": [
+    {"message":"My right wrist hurts not 7/10, I mean around 3/10 today","duration":"acute"},
+    {"message":"Masakit ang kanang pulso ko hindi 7/10, siguro 3/10 pala simula kahapon","duration":"acute"},
+    {"message":"My right wrist hurts not 7/10, not 3/10 for two days","duration":"days"},
+    {"message":"My right wrist hurts between 4/10 and 6/10 for two days","duration":"days"},
+    {"message":"My right wrist hurts my pain score is about five for 3 hrs","duration":"acute"}
+  ],
+  "unsupported": [
+    "My right wrist hurts 11/10 today",
+    "My right wrist hurts -3/10 today",
+    "My right wrist hurts 3.5/10 today",
+    "My right wrist hurts around 5/10 maybe tomorrow",
+    "My right wrist hurts around 5/10 not today",
+    "My right wrist hurts around 5/10 for three days or a week",
+    "My right wrist hurts 5 tablets today",
+    "My right wrist hurts around 5/10 for 3d"
+  ]
+}

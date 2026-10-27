@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "status": "Fixed researcher-authored synthetic development cases, not clinical accuracy",
+  "cases": [
+    {"id":"EN-1","language":"english","message":"My hand and toes hurt","parts":["hand","toe"],"confirm":false,"first":"Hand","second":"Discuss Toe"},
+    {"id":"EN-2","language":"english","message":"my hand and finger on feet hurts","parts":["hand","toe"],"confirm":true,"first":"Hand","second":"Discuss Toe"},
+    {"id":"EN-3","language":"english","message":"My knee and elbow ache","parts":["knee","elbow"],"confirm":false,"first":"Knee","second":"Discuss Elbow"},
+    {"id":"FIL-1","language":"filipino","message":"Masakit ang kamay at mga daliri ng paa ko","parts":["hand","toe"],"confirm":false,"first":"Kamay","second":"Sunod: Daliri ng paa"},
+    {"id":"FIL-2","language":"filipino","message":"Masakit ang kamay at fingers on my feet ko","parts":["hand","toe"],"confirm":true,"first":"Kamay","second":"Sunod: Daliri ng paa"},
+    {"id":"FIL-3","language":"filipino","message":"Masakit ang tuhod at siko ko","parts":["knee","elbow"],"confirm":false,"first":"Tuhod","second":"Sunod: Siko"},
+    {"id":"MIX-1","language":"filipino","message":"My kamay and toes hurt","parts":["hand","toe"],"confirm":false,"first":"Kamay","second":"Sunod: Daliri ng paa"},
+    {"id":"MIX-2","language":"english","message":"My kamay and fingers of the foot hurt","parts":["hand","toe"],"confirm":true,"first":"Hand","second":"Discuss Toe"},
+    {"id":"MIX-3","language":"english","message":"My tuhod and siko hurts","parts":["knee","elbow"],"confirm":false,"first":"Knee","second":"Discuss Elbow"}
+  ]
+}

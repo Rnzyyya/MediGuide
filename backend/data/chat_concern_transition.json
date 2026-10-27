@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "review_status": "Researcher-authored finite new-location intake reset, not clinical or independent language validation",
+  "max_message_characters": 320,
+  "max_history_characters": 480,
+  "stages": ["GUIDANCE", "ASK_SEVERITY", "ASK_DURATION", "ASK_SAFETY"]
+}

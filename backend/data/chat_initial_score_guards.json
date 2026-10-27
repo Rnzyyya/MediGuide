@@ -1,0 +1,14 @@
+{
+  "unclear_suffixes": [
+    "not 7/10, I mean around 3/10",
+    "hindi 7/10, siguro 3/10 pala",
+    "not 7/10, not 3/10",
+    "between 4/10 and 6/10",
+    "sa tingin ko lima po",
+    "my pain score is about five"
+  ],
+  "unsupported_suffixes": [
+    "2 tablets", "age 5", "11/10", "-3/10", "3.5/10",
+    "3/10 tomorrow maybe", "constructor", "5 mg", "some score"
+  ]
+}

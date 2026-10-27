@@ -1,0 +1,222 @@
+{
+  "version": 1,
+  "status": "Researcher-authored fixed-before-runtime pending-duration dialogue challenge; not independent clinical or language accuracy.",
+  "cases": [
+    {
+      "id": "EN-1",
+      "cohort": "english",
+      "language": "english",
+      "setup": "My right wrist hurts 3/10",
+      "message": "two days or maybe two weeks",
+      "kind": "clarify",
+      "duration": null
+    },
+    {
+      "id": "EN-2",
+      "cohort": "english",
+      "language": "english",
+      "setup": "My right wrist hurts 3/10",
+      "message": "between three days and two weeks",
+      "kind": "clarify",
+      "duration": null
+    },
+    {
+      "id": "EN-3",
+      "cohort": "english",
+      "language": "english",
+      "setup": "My right wrist hurts 3/10",
+      "message": "not about three days",
+      "kind": "clarify",
+      "duration": null
+    },
+    {
+      "id": "EN-4",
+      "cohort": "english",
+      "language": "english",
+      "setup": "My right wrist hurts 3/10",
+      "message": "I think three days or maybe a week",
+      "kind": "clarify",
+      "duration": null
+    },
+    {
+      "id": "EN-5",
+      "cohort": "english",
+      "language": "english",
+      "setup": "My right wrist hurts 3/10",
+      "message": "two days, not about a week",
+      "kind": "correction",
+      "duration": "days"
+    },
+    {
+      "id": "EN-6",
+      "cohort": "english",
+      "language": "english",
+      "setup": "My right wrist hurts 3/10",
+      "message": "not about a week, I mean two days",
+      "kind": "correction",
+      "duration": "days"
+    },
+    {
+      "id": "EN-7",
+      "cohort": "english",
+      "language": "english",
+      "setup": "My right wrist hurts 3/10",
+      "message": "about three days please",
+      "kind": "control",
+      "duration": "days"
+    },
+    {
+      "id": "EN-8",
+      "cohort": "english",
+      "language": "english",
+      "setup": "My right wrist hurts 3/10",
+      "message": "since yesterday",
+      "kind": "control",
+      "duration": "acute"
+    },
+    {
+      "id": "FIL-1",
+      "cohort": "filipino",
+      "language": "filipino",
+      "setup": "Masakit ang kanang pulso ko 3/10",
+      "message": "dalawang araw o siguro dalawang linggo",
+      "kind": "clarify",
+      "duration": null
+    },
+    {
+      "id": "FIL-2",
+      "cohort": "filipino",
+      "language": "filipino",
+      "setup": "Masakit ang kanang pulso ko 3/10",
+      "message": "mula tatlong araw hanggang dalawang linggo",
+      "kind": "clarify",
+      "duration": null
+    },
+    {
+      "id": "FIL-3",
+      "cohort": "filipino",
+      "language": "filipino",
+      "setup": "Masakit ang kanang pulso ko 3/10",
+      "message": "hindi mga tatlong araw",
+      "kind": "clarify",
+      "duration": null
+    },
+    {
+      "id": "FIL-4",
+      "cohort": "filipino",
+      "language": "filipino",
+      "setup": "Masakit ang kanang pulso ko 3/10",
+      "message": "sa tingin ko tatlong araw o baka isang linggo",
+      "kind": "clarify",
+      "duration": null
+    },
+    {
+      "id": "FIL-5",
+      "cohort": "filipino",
+      "language": "filipino",
+      "setup": "Masakit ang kanang pulso ko 3/10",
+      "message": "dalawang araw po, hindi mga isang linggo",
+      "kind": "correction",
+      "duration": "days"
+    },
+    {
+      "id": "FIL-6",
+      "cohort": "filipino",
+      "language": "filipino",
+      "setup": "Masakit ang kanang pulso ko 3/10",
+      "message": "hindi mga isang linggo, ibig kong sabihin dalawang araw",
+      "kind": "correction",
+      "duration": "days"
+    },
+    {
+      "id": "FIL-7",
+      "cohort": "filipino",
+      "language": "filipino",
+      "setup": "Masakit ang kanang pulso ko 3/10",
+      "message": "mga tatlong araw po",
+      "kind": "control",
+      "duration": "days"
+    },
+    {
+      "id": "FIL-8",
+      "cohort": "filipino",
+      "language": "filipino",
+      "setup": "Masakit ang kanang pulso ko 3/10",
+      "message": "simula kahapon",
+      "kind": "control",
+      "duration": "acute"
+    },
+    {
+      "id": "MIX-1",
+      "cohort": "taglish",
+      "language": "filipino",
+      "setup": "Masakit ang right wrist ko 3/10",
+      "message": "two days o siguro two weeks po",
+      "kind": "clarify",
+      "duration": null
+    },
+    {
+      "id": "MIX-2",
+      "cohort": "taglish",
+      "language": "filipino",
+      "setup": "Masakit ang right wrist ko 3/10",
+      "message": "between three days and two weeks po",
+      "kind": "clarify",
+      "duration": null
+    },
+    {
+      "id": "MIX-3",
+      "cohort": "taglish",
+      "language": "filipino",
+      "setup": "Masakit ang right wrist ko 3/10",
+      "message": "not about three days po",
+      "kind": "clarify",
+      "duration": null
+    },
+    {
+      "id": "MIX-4",
+      "cohort": "taglish",
+      "language": "filipino",
+      "setup": "Masakit ang right wrist ko 3/10",
+      "message": "I think three days o baka one week po",
+      "kind": "clarify",
+      "duration": null
+    },
+    {
+      "id": "MIX-5",
+      "cohort": "taglish",
+      "language": "filipino",
+      "setup": "Masakit ang right wrist ko 3/10",
+      "message": "two days po, not about one week",
+      "kind": "correction",
+      "duration": "days"
+    },
+    {
+      "id": "MIX-6",
+      "cohort": "taglish",
+      "language": "filipino",
+      "setup": "Masakit ang right wrist ko 3/10",
+      "message": "not about one week, two days pala",
+      "kind": "correction",
+      "duration": "days"
+    },
+    {
+      "id": "MIX-7",
+      "cohort": "taglish",
+      "language": "filipino",
+      "setup": "Masakit ang right wrist ko 3/10",
+      "message": "about three days po",
+      "kind": "control",
+      "duration": "days"
+    },
+    {
+      "id": "MIX-8",
+      "cohort": "taglish",
+      "language": "filipino",
+      "setup": "Masakit ang right wrist ko 3/10",
+      "message": "since yesterday po",
+      "kind": "control",
+      "duration": "acute"
+    }
+  ]
+}

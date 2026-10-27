@@ -1,0 +1,22 @@
+{
+  "same_group": [
+    {"message":"two days or three days","duration":"days"},
+    {"message":"today or since yesterday","duration":"acute"},
+    {"message":"one week or two months","duration":"chronic"},
+    {"message":"about three days","duration":"days"},
+    {"message":"mga tatlong araw po","duration":"days"}
+  ],
+  "unclear": [
+    "not three days, not two weeks",
+    "hindi tatlong araw, hindi isang linggo",
+    "not since yesterday",
+    "not about a week, I mean two days or maybe two weeks",
+    "two days or maybe two weeks, not about a month",
+    "hindi isang linggo, dalawang araw o siguro dalawang linggo pala"
+  ],
+  "unsupported": [
+    "3 tablets", "age 5", "-3 days", "3.5 days", "3d", "constructor",
+    "two days or a week and I cannot breathe", "my elbow hurts for two days",
+    "maybe tomorrow", "three days, two weeks, one month"
+  ]
+}

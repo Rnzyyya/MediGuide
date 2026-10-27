@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "status": "Fixed researcher-authored short-answer development cases, eight related groups across three input cohorts with explicit reply preferences; not independent language or clinical accuracy.",
+  "cases": [
+    {"id":"EN-1","cohort":"english","language":"english","setup":"My right wrist hurts","message":"2 please","severity":"mild"},
+    {"id":"EN-2","cohort":"english","language":"english","setup":"My right wrist hurts","message":"five please","severity":"moderate"},
+    {"id":"EN-3","cohort":"english","language":"english","setup":"My right wrist hurts","message":"please 7","severity":"severe"},
+    {"id":"EN-4","cohort":"english","language":"english","setup":"My right wrist hurts","message":"please two","severity":"mild"},
+    {"id":"EN-5","cohort":"english","language":"english","setup":"My right wrist hurts","message":"  SIX PLEASE!  ","severity":"moderate"},
+    {"id":"EN-6","cohort":"english","language":"english","setup":"My right wrist hurts","message":"10 please.","severity":"severe"},
+    {"id":"EN-7","cohort":"english","language":"english","setup":"My right wrist hurts","message":"2","severity":"mild"},
+    {"id":"EN-8","cohort":"english","language":"english","setup":"My right wrist hurts","message":"4/10 please","severity":"moderate"},
+    {"id":"FIL-1","cohort":"filipino","language":"filipino","setup":"Masakit ang kanang pulso ko","message":"2 po","severity":"mild"},
+    {"id":"FIL-2","cohort":"filipino","language":"filipino","setup":"Masakit ang kanang pulso ko","message":"lima po","severity":"moderate"},
+    {"id":"FIL-3","cohort":"filipino","language":"filipino","setup":"Masakit ang kanang pulso ko","message":"opo 7","severity":"severe"},
+    {"id":"FIL-4","cohort":"filipino","language":"filipino","setup":"Masakit ang kanang pulso ko","message":"po dalawa","severity":"mild"},
+    {"id":"FIL-5","cohort":"filipino","language":"filipino","setup":"Masakit ang kanang pulso ko","message":"  ANIM PO!  ","severity":"moderate"},
+    {"id":"FIL-6","cohort":"filipino","language":"filipino","setup":"Masakit ang kanang pulso ko","message":"sampu po.","severity":"severe"},
+    {"id":"FIL-7","cohort":"filipino","language":"filipino","setup":"Masakit ang kanang pulso ko","message":"dalawa","severity":"mild"},
+    {"id":"FIL-8","cohort":"filipino","language":"filipino","setup":"Masakit ang kanang pulso ko","message":"4/10 po","severity":"moderate"},
+    {"id":"MIX-1","cohort":"taglish","language":"english","setup":"Masakit right wrist ko po","message":"two po","severity":"mild"},
+    {"id":"MIX-2","cohort":"taglish","language":"english","setup":"Masakit right wrist ko po","message":"5 po","severity":"moderate"},
+    {"id":"MIX-3","cohort":"taglish","language":"english","setup":"Masakit right wrist ko po","message":"opo 7","severity":"severe"},
+    {"id":"MIX-4","cohort":"taglish","language":"english","setup":"Masakit right wrist ko po","message":"please dalawa","severity":"mild"},
+    {"id":"MIX-5","cohort":"taglish","language":"english","setup":"Masakit right wrist ko po","message":"  SIX PO!  ","severity":"moderate"},
+    {"id":"MIX-6","cohort":"taglish","language":"english","setup":"Masakit right wrist ko po","message":"10 po.","severity":"severe"},
+    {"id":"MIX-7","cohort":"taglish","language":"english","setup":"Masakit right wrist ko po","message":"two","severity":"mild"},
+    {"id":"MIX-8","cohort":"taglish","language":"english","setup":"Masakit right wrist ko po","message":"4/10 po","severity":"moderate"}
+  ]
+}

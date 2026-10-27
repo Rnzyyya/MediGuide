@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "status": "Fixed researcher-authored incomplete two-area conversations, not independent clinical or language validation",
+  "families": [
+    {"id":"A","concerns":[{"part":"hand","kind":"pain"},{"part":"toe","kind":"stiffness"}],"transports":["unavailable","cooldown","cooldown","recovery","api"],"expect":[
+      {"stage":"ASK_SYMPTOMS","parts":["hand","toe"],"side":null,"severity":null,"duration":null},
+      {"stage":"ASK_SEVERITY","parts":["hand"],"side":"right","severity":null,"duration":"days"},
+      {"stage":"GUIDANCE","parts":["hand"],"side":"right","severity":"mild","duration":"days"},
+      {"stage":"ASK_DURATION","parts":["toe"],"side":"left","severity":"moderate","duration":null},
+      {"stage":"GUIDANCE","parts":["toe"],"side":"left","severity":"moderate","duration":"chronic"}]},
+    {"id":"B","concerns":[{"part":"wrist","kind":"stiffness"},{"part":"knee","kind":"pain"}],"transports":["api","api","api","api","api"],"expect":[
+      {"stage":"ASK_SYMPTOMS","parts":["wrist","knee"],"side":null,"severity":null,"duration":null},
+      {"stage":"ASK_SEVERITY","parts":["knee"],"side":"left","severity":null,"duration":"chronic"},
+      {"stage":"GUIDANCE","parts":["knee"],"side":"left","severity":"moderate","duration":"chronic"},
+      {"stage":"ASK_DURATION","parts":["wrist"],"side":"right","severity":"mild","duration":null},
+      {"stage":"GUIDANCE","parts":["wrist"],"side":"right","severity":"mild","duration":"days"}]},
+    {"id":"C","concerns":[{"part":"elbow","kind":"pain"},{"part":"ankle","kind":"stiffness"}],"transports":["api","api","malformed","cooldown","recovery","api","api"],"expect":[
+      {"stage":"ASK_SYMPTOMS","parts":["elbow","ankle"],"side":null,"severity":null,"duration":null},
+      {"stage":"ASK_SEVERITY","parts":["elbow"],"side":null,"severity":null,"duration":null},
+      {"stage":"ASK_DURATION","parts":["elbow"],"side":null,"severity":"mild","duration":null},
+      {"stage":"GUIDANCE","parts":["elbow"],"side":null,"severity":"mild","duration":"days"},
+      {"stage":"ASK_SEVERITY","parts":["ankle"],"side":null,"severity":null,"duration":null},
+      {"stage":"ASK_DURATION","parts":["ankle"],"side":null,"severity":"moderate","duration":null},
+      {"stage":"GUIDANCE","parts":["ankle"],"side":null,"severity":"moderate","duration":"chronic"}]},
+    {"id":"D","concerns":[{"part":"knee","kind":"pain"},{"part":"shoulder","kind":"stiffness"}],"transports":["api","api","unavailable","cooldown"],"expect":[
+      {"stage":"ASK_SYMPTOMS","parts":["knee","shoulder"],"side":null,"severity":null,"duration":null},
+      {"stage":"GUIDANCE","parts":["knee"],"side":"right","severity":"mild","duration":"days"},
+      {"stage":"ASK_SEVERITY","parts":["shoulder"],"side":"left","severity":null,"duration":"chronic"},
+      {"stage":"GUIDANCE","parts":["shoulder"],"side":"left","severity":"moderate","duration":"chronic"}]},
+    {"id":"E","concerns":[{"part":"wrist","kind":"stiffness"},{"part":"knee","kind":"pain"}],"transports":["malformed","cooldown","cooldown","recovery"],"expect":[
+      {"stage":"ASK_SYMPTOMS","parts":["wrist","knee"],"side":null,"severity":null,"duration":null},
+      {"stage":"ASK_DURATION","parts":["wrist"],"side":"left","severity":"mild","duration":null},
+      {"stage":"GUIDANCE","parts":["wrist"],"side":"left","severity":"mild","duration":"days"},
+      {"stage":"GUIDANCE","parts":["knee"],"side":"right","severity":"moderate","duration":"chronic"}]},
+    {"id":"F","concerns":[{"part":"hand","kind":"pain"},{"part":"toe","kind":"stiffness"}],"transports":["api","api","api","api","api"],"expect":[
+      {"stage":"ASK_SYMPTOMS","parts":["hand","toe"],"side":null,"severity":null,"duration":null},
+      {"stage":"ASK_SEVERITY","parts":["toe"],"side":"left","severity":null,"duration":null},
+      {"stage":"ASK_DURATION","parts":["toe"],"side":"left","severity":"moderate","duration":null},
+      {"stage":"GUIDANCE","parts":["toe"],"side":"left","severity":"moderate","duration":"chronic"},
+      {"stage":"GUIDANCE","parts":["hand"],"side":"right","severity":"mild","duration":"days"}]}
+  ],
+  "cases": [
+    {"id":"EN-A","cohort":"english","language":"english","family":"A","turns":["My right hand hurts for two days and my left toes are stiff 6/10","Hand","3/10","Discuss Toe","for one week"]},
+    {"id":"EN-B","cohort":"english","language":"english","family":"B","turns":["My right wrist is stiff 3/10 but my left knee hurts for one week","Knee","6/10","Discuss Wrist","for two days"]},
+    {"id":"EN-C","cohort":"english","language":"english","family":"C","turns":["My elbow aches and my ankle is stiff","Elbow","3/10","for two days","Discuss Ankle","6/10","for one week"]},
+    {"id":"EN-D","cohort":"english","language":"english","family":"D","turns":["My right knee hurts 3/10 for two days; my left shoulder is stiff for one week","Knee","Discuss Shoulder","6/10"]},
+    {"id":"EN-E","cohort":"english","language":"english","family":"E","turns":["My left wrist is stiff 3/10 and my right knee hurts 6/10 for one week","Wrist","for two days","Discuss Knee"]},
+    {"id":"EN-F","cohort":"english","language":"english","family":"F","turns":["My right hand hurts 3/10 for two days and my left toes are stiff","Toe","6/10","for one week","Discuss Hand"]},
+    {"id":"FIL-A","cohort":"filipino","language":"filipino","family":"A","turns":["Masakit ang kanang kamay ko dalawang araw na at naninigas ang kaliwang mga daliri ng paa ko 6/10","Kamay","3/10","Sunod: Daliri ng paa","isang linggo na"]},
+    {"id":"FIL-B","cohort":"filipino","language":"filipino","family":"B","turns":["Naninigas ang kanang pulso ko 3/10 pero masakit ang kaliwang tuhod ko isang linggo na","Tuhod","6/10","Sunod: Pulso","dalawang araw na"]},
+    {"id":"FIL-C","cohort":"filipino","language":"filipino","family":"C","turns":["Masakit ang siko ko at naninigas ang bukong-bukong ko","Siko","3/10","dalawang araw na","Sunod: Bukong-bukong","6/10","isang linggo na"]},
+    {"id":"FIL-D","cohort":"filipino","language":"filipino","family":"D","turns":["Masakit ang kanang tuhod ko 3/10 dalawang araw na; naninigas ang kaliwang balikat ko isang linggo na","Tuhod","Sunod: Balikat","6/10"]},
+    {"id":"FIL-E","cohort":"filipino","language":"filipino","family":"E","turns":["Naninigas ang kaliwang pulso ko 3/10 at masakit ang kanang tuhod ko 6/10 isang linggo na","Pulso","dalawang araw na","Sunod: Tuhod"]},
+    {"id":"FIL-F","cohort":"filipino","language":"filipino","family":"F","turns":["Masakit ang kanang kamay ko 3/10 dalawang araw na at naninigas ang kaliwang mga daliri ng paa ko","Daliri ng paa","6/10","isang linggo na","Sunod: Kamay"]},
+    {"id":"MIX-A","cohort":"taglish","language":"filipino","family":"A","turns":["My right kamay hurts for two days at naninigas ang left toes ko 6/10","Kamay","3/10","Sunod: Daliri ng paa","isang linggo na"]},
+    {"id":"MIX-B","cohort":"taglish","language":"english","family":"B","turns":["My right pulso is stiff 3/10 pero masakit ang left knee ko isang linggo na","Knee","6/10","Discuss Wrist","for two days"]},
+    {"id":"MIX-C","cohort":"taglish","language":"filipino","family":"C","turns":["My siko aches at naninigas ang ankle ko","Siko","3/10","dalawang araw na","Sunod: Bukong-bukong","6/10","isang linggo na"]},
+    {"id":"MIX-D","cohort":"taglish","language":"english","family":"D","turns":["My right tuhod hurts 3/10 for two days; naninigas ang left shoulder ko isang linggo na","Knee","Discuss Shoulder","6/10"]},
+    {"id":"MIX-E","cohort":"taglish","language":"filipino","family":"E","turns":["My left wrist is stiff 3/10 at masakit ang right knee ko 6/10 isang linggo na","Pulso","dalawang araw na","Sunod: Tuhod"]},
+    {"id":"MIX-F","cohort":"taglish","language":"english","family":"F","turns":["My right kamay hurts 3/10 for two days and naninigas ang left toes ko","Toe","6/10","for one week","Discuss Hand"]}
+  ]
+}

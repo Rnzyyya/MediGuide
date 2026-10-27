@@ -1,15 +1,15 @@
 """Conversation context without model labels or diagnostic confidence in state."""
 
 import re
-from chat_text import affirmed_text, denied_onset, detail_conflicts, laterality, retract_symptoms
-
-
-PAIN_SCORE_WORDS = {
-    "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4,
-    "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
-    "sero": 0, "isa": 1, "dalawa": 2, "tatlo": 3, "apat": 4,
-    "lima": 5, "anim": 6, "pito": 7, "walo": 8, "siyam": 9, "sampu": 10,
-}
+from chat_text import affirmed_text, denied_onset, detail_conflicts, has_separate_details, laterality, retract_symptoms
+from chat_short_score import short_pain_score
+from chat_score_ambiguity import score_ambiguity
+from chat_score_statement import score_statement
+from chat_initial_score import initial_score
+from chat_duration_reply import duration_reply
+from chat_initial_duration import initial_duration
+from chat_initial_uncertainty import initial_uncertainty
+from chat_followup_uncertainty import followup_uncertainty
 
 UNCERTAIN_ANSWER = re.compile(
     r"\b(i don't know|i do not know|not sure|unsure|can't remember|cannot remember|"
@@ -49,8 +49,72 @@ def prepare_state(message, state, nlp, severity_detector, duration_detector):
     if source.get("safety_outcome") in ("clear", "urgent", "uncertain"):
         state["safety_outcome"] = source["safety_outcome"]
 
-    text = affirmed_text(message)
-    conflicts = detail_conflicts(message)
+    statement = score_statement(message, stage)
+    collection = f"{statement['score']}/10" if statement and statement['score'] is not None else message
+    duration_answer = duration_reply(message, stage, duration_detector)
+    if duration_answer:
+        collection = duration_answer['text']
+    initial_onset = initial_duration(message, stage, duration_detector) if not original else None
+    initial_onset_applied = False
+    if initial_onset:
+        head = affirmed_text(initial_onset['facts'])
+        normalized_head = nlp.normalize_assessment(head)
+        head_parts = nlp.extract_body_parts(normalized_head)
+        if (len(head_parts) == 1 and head_parts[0] not in {'bone', 'muscle', 'joint'}
+                and nlp.has_orthopedic_signal(normalized_head)
+                and duration_detector(head) == 'unknown' and not has_separate_details(head)):
+            duration_answer = initial_onset['answer']
+            collection = head if duration_answer['unclear'] else f"{head}. {duration_answer['text']}"
+            initial_onset_applied = True
+    initial = initial_score(message, stage) if not original and not initial_onset_applied else None
+    if initial:
+        head = affirmed_text(initial['facts'])
+        normalized_head = nlp.normalize_assessment(head)
+        head_parts = nlp.extract_body_parts(normalized_head)
+        if (len(head_parts) == 1 and head_parts[0] not in {'bone', 'muscle', 'joint'}
+                and nlp.has_orthopedic_signal(normalized_head)
+                and not severity_detector(head) and not has_separate_details(head)):
+            collection = head if initial['score'] is None else f"{head}. {initial['score']}/10"
+        else:
+            initial = None
+    combined = initial_uncertainty(message, stage, duration_detector) if not original and not initial_onset_applied else None
+    if combined:
+        head = affirmed_text(combined['facts'])
+        normalized_head = nlp.normalize_assessment(head)
+        head_parts = nlp.extract_body_parts(normalized_head)
+        if (len(head_parts) == 1 and head_parts[0] not in {'bone', 'muscle', 'joint'}
+                and nlp.has_orthopedic_signal(normalized_head)
+                and not severity_detector(head) and duration_detector(head) == 'unknown'
+                and not has_separate_details(head)):
+            collection = head
+            duration_answer = combined['duration_answer']
+            initial = {'score': None}
+    update = followup_uncertainty(message, source, duration_detector)
+    update_applied = False
+    if update:
+        head = affirmed_text(update['facts'])
+        normalized_head = nlp.normalize_assessment(head)
+        head_parts = nlp.extract_body_parts(normalized_head)
+        old_parts = nlp.extract_body_parts(nlp.normalize_assessment(original))
+        if (len(old_parts) == 1 and old_parts[0] not in {'bone', 'muscle', 'joint'}
+                and set(head_parts) == set(old_parts) and nlp.has_orthopedic_signal(normalized_head)
+                and not has_separate_details(head)):
+            collection = head
+            duration_answer = None
+            statement = None
+            initial = None
+            update_applied = True
+            if state.get('safety_outcome') == 'clear':
+                state.pop('safety_screened', None)
+                state.pop('safety_outcome', None)
+    text = affirmed_text(collection)
+    conflicts = detail_conflicts(collection)
+    if duration_answer:
+        conflicts['duration'] = duration_answer['unclear']
+    if score_ambiguity(message, stage) or (statement and statement['score'] is None) or (initial and initial['score'] is None):
+        conflicts['severity'] = True
+    if update_applied:
+        conflicts.update({field: True for field in update['fields']})
     normalized = nlp.normalize_assessment(text)
     parts = nlp.extract_body_parts(normalized)
     old_parts = nlp.extract_body_parts(nlp.normalize_assessment(original))
@@ -63,7 +127,9 @@ def prepare_state(message, state, nlp, severity_detector, duration_detector):
     side_only_correction = bool(correction and laterality(message) and parts
                                 and set(parts) == set(old_parts)
                                 and not nlp.has_orthopedic_signal(normalized))
-    if new_concern or (correction and parts and not side_only_correction):
+    if update_applied:
+        original = text
+    elif new_concern or (correction and parts and not side_only_correction):
         original = text
         if new_concern and not correction:
             state.pop("severity", None)
@@ -85,12 +151,9 @@ def prepare_state(message, state, nlp, severity_detector, duration_detector):
     if side:
         state["side"] = side
     severity = severity_detector(text)
-    if not severity and stage == "ASK_SEVERITY":
-        short_score = text.strip().casefold()
-        if re.fullmatch(r"10|[0-9]", short_score):
-            severity = severity_detector(f"{short_score}/10")
-        elif short_score in PAIN_SCORE_WORDS:
-            severity = severity_detector(f"{PAIN_SCORE_WORDS[short_score]}/10")
+    short_score = short_pain_score(message, stage)
+    if not severity and short_score is not None:
+        severity = severity_detector(f"{short_score}/10")
     duration = duration_detector(text)
     if duration == "unknown" and denied_onset(message):
         state.pop("duration", None)

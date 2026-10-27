@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "review_status": "Researcher-authored bounded ongoing-detail invalidation and mixed updates with finite standalone answer history, not clinical or independent language validation",
+  "max_message_characters": 320,
+  "max_history_characters": 480,
+  "max_history_clauses": 6,
+  "correction_prefix": "^(?:actually|correction|i meant|ibig kong sabihin|pala)[ \\t,:;]+",
+  "onset_connector": "[ \\t]+(?:and it started|and it began|at nagsimula ito|at nagsimula|and nagsimula)[ \\t]+"
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "status": "Fixed researcher-authored presentation regression cases, not clinical validation",
+  "cases": [
+    {"id":"EN-A","language":"english","seed":"My right wrist hurts and is stiff 3/10 for two days","cue":"It moved to my left knee","report":"My left knee hurts 4/10 today"},
+    {"id":"EN-B","language":"english","seed":"My right wrist hurts and is stiff 3/10 for two days","cue":"My left knee also hurts","report":"My left knee hurts 4/10 today"},
+    {"id":"EN-C","language":"english","seed":"My right wrist hurts and is stiff 3/10 for two days","cue":"It moved to my left knee and is around 6/10 for one week","report":"My left knee hurts 4/10 today"},
+    {"id":"EN-D","language":"english","seed":"My right wrist is stiff 3/10 for two days","cue":"It moved to my left knee","report":"My left knee hurts 4/10 today"},
+    {"id":"FIL-A","language":"filipino","seed":"Masakit at naninigas ang kanang pulso ko 3/10 dalawang araw na","cue":"Lumipat sa kaliwang tuhod ko","report":"Masakit ang kaliwang tuhod ko 4/10 ngayon lang"},
+    {"id":"FIL-B","language":"filipino","seed":"Masakit at naninigas ang kanang pulso ko 3/10 dalawang araw na","cue":"Masakit din ang kaliwang tuhod ko","report":"Masakit ang kaliwang tuhod ko 4/10 ngayon lang"},
+    {"id":"FIL-C","language":"filipino","seed":"Masakit at naninigas ang kanang pulso ko 3/10 dalawang araw na","cue":"Lumipat sa kaliwang tuhod ko mga 6/10 isang linggo na","report":"Masakit ang kaliwang tuhod ko 4/10 ngayon lang"},
+    {"id":"FIL-D","language":"filipino","seed":"Naninigas ang kanang pulso ko 3/10 dalawang araw na","cue":"Lumipat sa kaliwang tuhod ko","report":"Masakit ang kaliwang tuhod ko 4/10 ngayon lang"},
+    {"id":"MIX-A","language":"english","seed":"My right pulso hurts and is stiff 3/10 for two days","cue":"It moved to my left tuhod","report":"My left tuhod hurts 4/10 today"},
+    {"id":"MIX-B","language":"filipino","seed":"My right pulso hurts and is stiff 3/10 for two days","cue":"My left tuhod also hurts","report":"Masakit ang kaliwang tuhod ko 4/10 ngayon lang"},
+    {"id":"MIX-C","language":"english","seed":"My right pulso hurts and is stiff 3/10 for two days","cue":"Sa left tuhod naman, around 6/10 for one week","report":"My left tuhod hurts 4/10 today"},
+    {"id":"MIX-D","language":"filipino","seed":"My right pulso is stiff 3/10 for two days","cue":"Sa left tuhod naman.","report":"Masakit ang kaliwang tuhod ko 4/10 ngayon lang"}
+  ]
+}

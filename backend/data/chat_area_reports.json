@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "review_status": "Researcher-authored finite report separation with optional per-area details, not clinical validation",
+  "max_characters": 480,
+  "max_report_characters": 200,
+  "groups": ["hand", "arm", "shoulder", "knee", "leg", "foot"],
+  "separator": "\\s+(?:and|but|at|pero)\\s+|\\s*[;]\\s*|\\.\\s+(?!\\d)",
+  "body": "(?:(?:my|the|ang)\\s+)?(?:(?:left|right|kaliwang|kanang)\\s+)?(?:{part})(?:\\s+ko)?",
+  "details": "(?:\\s+[1-6]\\s*/\\s*10(?:\\s+(?:(?:for|since|simula|mula)\\s+)?(?:{duration}))?|\\s+(?:(?:for|since|simula|mula)\\s+)?(?:{duration}))?",
+  "patterns": [
+    "^(?:{body})\\s+(?:hurts?|aches?|is stiff|are stiff)(?:{details})(?:\\s+po)?[.!]?$",
+    "^(?:masakit|sumasakit|naninigas)\\s+(?:{body})(?:{details})(?:\\s+po)?[.!]?$"
+  ],
+  "choice": {
+    "english": "Let us discuss one concern at a time. Which body part should we start with? I will use only the symptoms and details you gave for that area.",
+    "filipino": "Unahin natin ang isang concern. Aling bahagi ng katawan ang uunahin natin? Gagamitin ko lamang ang mga sintomas at detalye na sinabi mo para sa bahaging iyon."
+  }
+}

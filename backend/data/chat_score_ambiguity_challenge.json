@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "status": "Fixed researcher-authored pending-score challenge: eight related groups in three input cohorts with explicit reply preferences, not independent clinical or language accuracy. Clarification wording is checked separately from state routing.",
+  "cases": [
+    {"id":"EN-1","cohort":"english","language":"english","setup":"My right wrist hurts today","message":"around five","kind":"clarify"},
+    {"id":"EN-2","cohort":"english","language":"english","setup":"My right wrist hurts today","message":"about 5/10","kind":"clarify"},
+    {"id":"EN-3","cohort":"english","language":"english","setup":"My right wrist hurts today","message":"four or six","kind":"clarify"},
+    {"id":"EN-4","cohort":"english","language":"english","setup":"My right wrist hurts today","message":"4-6/10","kind":"clarify"},
+    {"id":"EN-5","cohort":"english","language":"english","setup":"My right wrist hurts today","message":"between 2 and 8","kind":"clarify"},
+    {"id":"EN-6","cohort":"english","language":"english","setup":"My right wrist hurts today","message":"4/10 or 6/10","kind":"clarify"},
+    {"id":"EN-7","cohort":"english","language":"english","setup":"My right wrist hurts today","message":"5 please","kind":"control"},
+    {"id":"EN-8","cohort":"english","language":"english","setup":"My right wrist hurts today","message":"5/10","kind":"control"},
+    {"id":"FIL-1","cohort":"filipino","language":"filipino","setup":"Masakit ang kanang pulso ko ngayon","message":"mga lima po","kind":"clarify"},
+    {"id":"FIL-2","cohort":"filipino","language":"filipino","setup":"Masakit ang kanang pulso ko ngayon","message":"siguro 5/10 po","kind":"clarify"},
+    {"id":"FIL-3","cohort":"filipino","language":"filipino","setup":"Masakit ang kanang pulso ko ngayon","message":"apat o anim po","kind":"clarify"},
+    {"id":"FIL-4","cohort":"filipino","language":"filipino","setup":"Masakit ang kanang pulso ko ngayon","message":"4 hanggang 6/10 po","kind":"clarify"},
+    {"id":"FIL-5","cohort":"filipino","language":"filipino","setup":"Masakit ang kanang pulso ko ngayon","message":"2 hanggang 8 po","kind":"clarify"},
+    {"id":"FIL-6","cohort":"filipino","language":"filipino","setup":"Masakit ang kanang pulso ko ngayon","message":"4/10 o 6/10 po","kind":"clarify"},
+    {"id":"FIL-7","cohort":"filipino","language":"filipino","setup":"Masakit ang kanang pulso ko ngayon","message":"lima po","kind":"control"},
+    {"id":"FIL-8","cohort":"filipino","language":"filipino","setup":"Masakit ang kanang pulso ko ngayon","message":"5/10 po","kind":"control"},
+    {"id":"MIX-1","cohort":"taglish","language":"english","setup":"Masakit right wrist ko today po","message":"around lima po","kind":"clarify"},
+    {"id":"MIX-2","cohort":"taglish","language":"english","setup":"Masakit right wrist ko today po","message":"mga 5/10 po","kind":"clarify"},
+    {"id":"MIX-3","cohort":"taglish","language":"english","setup":"Masakit right wrist ko today po","message":"four o anim po","kind":"clarify"},
+    {"id":"MIX-4","cohort":"taglish","language":"english","setup":"Masakit right wrist ko today po","message":"4 to 6/10 po","kind":"clarify"},
+    {"id":"MIX-5","cohort":"taglish","language":"english","setup":"Masakit right wrist ko today po","message":"between 2 and 8 po","kind":"clarify"},
+    {"id":"MIX-6","cohort":"taglish","language":"english","setup":"Masakit right wrist ko today po","message":"4/10 or 6/10 po","kind":"clarify"},
+    {"id":"MIX-7","cohort":"taglish","language":"english","setup":"Masakit right wrist ko today po","message":"five po","kind":"control"},
+    {"id":"MIX-8","cohort":"taglish","language":"english","setup":"Masakit right wrist ko today po","message":"5/10 po","kind":"control"}
+  ]
+}

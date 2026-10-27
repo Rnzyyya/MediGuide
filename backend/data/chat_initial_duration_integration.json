@@ -1,0 +1,4077 @@
+{
+  "version": 1,
+  "status": "Fixed researcher-authored initial-duration transport regression: three related conversation families across English, Filipino and Taglish inputs with explicit preferences. Not independent clinical, diagnostic or automatic-language accuracy.",
+  "cases": [
+    {
+      "id": "EN-A",
+      "cohort": "english",
+      "language": "english",
+      "turns": [
+        {
+          "message": "My right wrist hurts 3/10 for two days or maybe two weeks",
+          "transport": "api",
+          "expect": {
+            "stage": "ASK_DURATION",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": null,
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "not about three days",
+          "transport": "unavailable",
+          "expect": {
+            "stage": "ASK_DURATION",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": null,
+            "language": "english",
+            "duration_clarifications": 1,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "Filipino please",
+          "transport": "cooldown",
+          "expect": {
+            "stage": "ASK_DURATION",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": 1,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration_clarifications"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "two days, not about a week",
+          "transport": "recovery",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": true,
+            "feedback": true,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "two days"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "what can I do?",
+          "transport": "malformed",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "two days"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "what can I do?",
+          "transport": "cooldown",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "two days"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "what can I do?",
+          "transport": "recovery",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "two days"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "new symptoms",
+          "transport": "recovery",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false
+          }
+        },
+        {
+          "message": "My left elbow hurts 3/10 two days or three days",
+          "transport": "api",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "elbow"
+            ],
+            "side": "left",
+            "severity": "mild",
+            "duration": "days",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": true,
+            "feedback": true,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "two days or three days"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "what can I do?",
+          "transport": "unavailable",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "elbow"
+            ],
+            "side": "left",
+            "severity": "mild",
+            "duration": "days",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "two days or three days"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "I cannot breathe",
+          "transport": "warning",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": true,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "contains": [
+              "911"
+            ]
+          }
+        },
+        {
+          "message": "Start over",
+          "transport": "recovery",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "EN-B",
+      "cohort": "english",
+      "language": "english",
+      "turns": [
+        {
+          "message": "My right wrist hurts 3/10 not about three days",
+          "transport": "malformed",
+          "expect": {
+            "stage": "ASK_DURATION",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": null,
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "not about a week, I mean two days or maybe two weeks",
+          "transport": "cooldown",
+          "expect": {
+            "stage": "ASK_DURATION",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": null,
+            "language": "english",
+            "duration_clarifications": 1,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "between two days and about two weeks",
+          "transport": "recovery",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": null,
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": true,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": true,
+            "navigation": false,
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "for two days",
+          "transport": "unavailable",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": true,
+            "feedback": true,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "two days"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "what can I do?",
+          "transport": "recovery",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "two days"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "new symptoms",
+          "transport": "recovery",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false
+          }
+        },
+        {
+          "message": "My right wrist hurts for two days or maybe two weeks",
+          "transport": "api",
+          "expect": {
+            "stage": "ASK_SEVERITY",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": null,
+            "duration": null,
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "not",
+              "hindi",
+              "3/10"
+            ]
+          }
+        },
+        {
+          "message": "three please",
+          "transport": "unavailable",
+          "expect": {
+            "stage": "ASK_DURATION",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": null,
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "three please"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "today",
+          "transport": "cooldown",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "acute",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": true,
+            "feedback": true,
+            "navigation": false,
+            "original_contains": [
+              "three please",
+              "today"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "what can I do?",
+          "transport": "recovery",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "acute",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "three please",
+              "today"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "I cannot breathe",
+          "transport": "warning",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": true,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "contains": [
+              "911"
+            ]
+          }
+        },
+        {
+          "message": "Start over",
+          "transport": "recovery",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "EN-C",
+      "cohort": "english",
+      "language": "english",
+      "turns": [
+        {
+          "message": "My right wrist hurts 3/10 two days, not about a week",
+          "transport": "unavailable",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": true,
+            "feedback": true,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "two days"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "Filipino please",
+          "transport": "cooldown",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": true,
+            "feedback": true,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "two days"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "what can I do?",
+          "transport": "recovery",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "two days"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "new symptoms",
+          "transport": "recovery",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false
+          }
+        },
+        {
+          "message": "My left knee hurts 9/10 not about a week, I mean today",
+          "transport": "malformed",
+          "expect": {
+            "stage": "ASK_SAFETY",
+            "parts": [
+              "knee"
+            ],
+            "side": "left",
+            "severity": "severe",
+            "duration": "acute",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "9/10",
+              "today"
+            ],
+            "safety_screen": "joint_infection",
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "English please",
+          "transport": "cooldown",
+          "expect": {
+            "stage": "ASK_SAFETY",
+            "parts": [
+              "knee"
+            ],
+            "side": "left",
+            "severity": "severe",
+            "duration": "acute",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "9/10",
+              "today"
+            ],
+            "safety_screen": "joint_infection",
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration",
+              "safety_screen"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "I'm not sure",
+          "transport": "warning",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "knee"
+            ],
+            "side": "left",
+            "severity": "severe",
+            "duration": "acute",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": true,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "9/10",
+              "today"
+            ],
+            "safety_screen": null,
+            "safety_outcome": "uncertain",
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "what can I do?",
+          "transport": "warning",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "knee"
+            ],
+            "side": "left",
+            "severity": "severe",
+            "duration": "acute",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": true,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "9/10",
+              "today"
+            ],
+            "safety_screen": null,
+            "safety_outcome": "uncertain",
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "I cannot breathe",
+          "transport": "warning",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": true,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "contains": [
+              "911"
+            ]
+          }
+        },
+        {
+          "message": "Start over",
+          "transport": "recovery",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false
+          }
+        },
+        {
+          "message": "My left elbow hurts 3/10 about three days",
+          "transport": "api",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "elbow"
+            ],
+            "side": "left",
+            "severity": "mild",
+            "duration": "days",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": true,
+            "feedback": true,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "about three days"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "what can I do?",
+          "transport": "recovery",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "elbow"
+            ],
+            "side": "left",
+            "severity": "mild",
+            "duration": "days",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "about three days"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "not",
+              "hindi"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "FIL-A",
+      "cohort": "filipino",
+      "language": "filipino",
+      "turns": [
+        {
+          "message": "Masakit ang kanang pulso ko 3/10 dalawang araw o siguro dalawang linggo",
+          "transport": "api",
+          "expect": {
+            "stage": "ASK_DURATION",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "hindi mga tatlong araw",
+          "transport": "unavailable",
+          "expect": {
+            "stage": "ASK_DURATION",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": 1,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "English please",
+          "transport": "cooldown",
+          "expect": {
+            "stage": "ASK_DURATION",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": null,
+            "language": "english",
+            "duration_clarifications": 1,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration_clarifications"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "dalawang araw, hindi mga isang linggo",
+          "transport": "recovery",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": true,
+            "feedback": true,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "dalawang araw"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "ano ang pwede kong gawin?",
+          "transport": "malformed",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "dalawang araw"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "ano ang pwede kong gawin?",
+          "transport": "cooldown",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "dalawang araw"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "ano ang pwede kong gawin?",
+          "transport": "recovery",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "dalawang araw"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "bagong sintomas",
+          "transport": "recovery",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false
+          }
+        },
+        {
+          "message": "Masakit ang kaliwang siko ko 3/10 dalawang araw o tatlong araw",
+          "transport": "api",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "elbow"
+            ],
+            "side": "left",
+            "severity": "mild",
+            "duration": "days",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": true,
+            "feedback": true,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "dalawang araw o tatlong araw"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "ano ang pwede kong gawin?",
+          "transport": "unavailable",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "elbow"
+            ],
+            "side": "left",
+            "severity": "mild",
+            "duration": "days",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "dalawang araw o tatlong araw"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "Hindi ako makahinga",
+          "transport": "warning",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": true,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "contains": [
+              "911"
+            ]
+          }
+        },
+        {
+          "message": "Ulit",
+          "transport": "recovery",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "FIL-B",
+      "cohort": "filipino",
+      "language": "filipino",
+      "turns": [
+        {
+          "message": "Masakit ang kanang pulso ko 3/10 hindi mga tatlong araw",
+          "transport": "malformed",
+          "expect": {
+            "stage": "ASK_DURATION",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "hindi isang linggo, dalawang araw o siguro dalawang linggo pala",
+          "transport": "cooldown",
+          "expect": {
+            "stage": "ASK_DURATION",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": 1,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "mula dalawang araw hanggang mga dalawang linggo",
+          "transport": "recovery",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": true,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": true,
+            "navigation": false,
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "dalawang araw na",
+          "transport": "unavailable",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": true,
+            "feedback": true,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "dalawang araw"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "ano ang pwede kong gawin?",
+          "transport": "recovery",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "dalawang araw"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "bagong sintomas",
+          "transport": "recovery",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false
+          }
+        },
+        {
+          "message": "Masakit ang kanang pulso ko dalawang araw o siguro dalawang linggo",
+          "transport": "api",
+          "expect": {
+            "stage": "ASK_SEVERITY",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": null,
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "not",
+              "hindi",
+              "3/10"
+            ]
+          }
+        },
+        {
+          "message": "tatlo po",
+          "transport": "unavailable",
+          "expect": {
+            "stage": "ASK_DURATION",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "tatlo po"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "ngayon",
+          "transport": "cooldown",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "acute",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": true,
+            "feedback": true,
+            "navigation": false,
+            "original_contains": [
+              "tatlo po",
+              "ngayon"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "ano ang pwede kong gawin?",
+          "transport": "recovery",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "acute",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "tatlo po",
+              "ngayon"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "Hindi ako makahinga",
+          "transport": "warning",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": true,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "contains": [
+              "911"
+            ]
+          }
+        },
+        {
+          "message": "Ulit",
+          "transport": "recovery",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "FIL-C",
+      "cohort": "filipino",
+      "language": "filipino",
+      "turns": [
+        {
+          "message": "Masakit ang kanang pulso ko 3/10 dalawang araw, hindi mga isang linggo",
+          "transport": "unavailable",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": true,
+            "feedback": true,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "dalawang araw"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "English please",
+          "transport": "cooldown",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": true,
+            "feedback": true,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "dalawang araw"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "ano ang pwede kong gawin?",
+          "transport": "recovery",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "dalawang araw"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "bagong sintomas",
+          "transport": "recovery",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false
+          }
+        },
+        {
+          "message": "Masakit ang kaliwang tuhod ko 9/10 hindi mga isang linggo, ngayon pala",
+          "transport": "malformed",
+          "expect": {
+            "stage": "ASK_SAFETY",
+            "parts": [
+              "knee"
+            ],
+            "side": "left",
+            "severity": "severe",
+            "duration": "acute",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "9/10",
+              "ngayon"
+            ],
+            "safety_screen": "joint_infection",
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "Filipino please",
+          "transport": "cooldown",
+          "expect": {
+            "stage": "ASK_SAFETY",
+            "parts": [
+              "knee"
+            ],
+            "side": "left",
+            "severity": "severe",
+            "duration": "acute",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "9/10",
+              "ngayon"
+            ],
+            "safety_screen": "joint_infection",
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration",
+              "safety_screen"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "Hindi ko alam",
+          "transport": "warning",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "knee"
+            ],
+            "side": "left",
+            "severity": "severe",
+            "duration": "acute",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": true,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "9/10",
+              "ngayon"
+            ],
+            "safety_screen": null,
+            "safety_outcome": "uncertain",
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "ano ang pwede kong gawin?",
+          "transport": "warning",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "knee"
+            ],
+            "side": "left",
+            "severity": "severe",
+            "duration": "acute",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": true,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "9/10",
+              "ngayon"
+            ],
+            "safety_screen": null,
+            "safety_outcome": "uncertain",
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "Hindi ako makahinga",
+          "transport": "warning",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": true,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "contains": [
+              "911"
+            ]
+          }
+        },
+        {
+          "message": "Ulit",
+          "transport": "recovery",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false
+          }
+        },
+        {
+          "message": "Masakit ang kaliwang siko ko 3/10 mga tatlong araw",
+          "transport": "api",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "elbow"
+            ],
+            "side": "left",
+            "severity": "mild",
+            "duration": "days",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": true,
+            "feedback": true,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "mga tatlong araw"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "ano ang pwede kong gawin?",
+          "transport": "recovery",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "elbow"
+            ],
+            "side": "left",
+            "severity": "mild",
+            "duration": "days",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "mga tatlong araw"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "not",
+              "hindi"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "MIX-A",
+      "cohort": "taglish",
+      "language": "filipino",
+      "turns": [
+        {
+          "message": "Masakit ang right wrist ko 3/10 for two days o siguro two weeks po",
+          "transport": "api",
+          "expect": {
+            "stage": "ASK_DURATION",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "di about three days po",
+          "transport": "unavailable",
+          "expect": {
+            "stage": "ASK_DURATION",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": 1,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "English please",
+          "transport": "cooldown",
+          "expect": {
+            "stage": "ASK_DURATION",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": null,
+            "language": "english",
+            "duration_clarifications": 1,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration_clarifications"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "two days, hindi about a week po",
+          "transport": "recovery",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": true,
+            "feedback": true,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "two days"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "ano ang pwede kong gawin?",
+          "transport": "malformed",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "two days"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "ano ang pwede kong gawin?",
+          "transport": "cooldown",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "two days"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "ano ang pwede kong gawin?",
+          "transport": "recovery",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "two days"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "bagong sintomas",
+          "transport": "recovery",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false
+          }
+        },
+        {
+          "message": "Masakit ang left elbow ko 3/10 two days o three days po",
+          "transport": "api",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "elbow"
+            ],
+            "side": "left",
+            "severity": "mild",
+            "duration": "days",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": true,
+            "feedback": true,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "two days o three days po"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "ano ang pwede kong gawin?",
+          "transport": "unavailable",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "elbow"
+            ],
+            "side": "left",
+            "severity": "mild",
+            "duration": "days",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "two days o three days po"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "Hindi ako makahinga",
+          "transport": "warning",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": true,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "contains": [
+              "911"
+            ]
+          }
+        },
+        {
+          "message": "Start over",
+          "transport": "recovery",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "MIX-B",
+      "cohort": "taglish",
+      "language": "filipino",
+      "turns": [
+        {
+          "message": "Masakit ang right wrist ko 3/10 di about three days po",
+          "transport": "malformed",
+          "expect": {
+            "stage": "ASK_DURATION",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "not about a week, I mean two days o siguro two weeks po",
+          "transport": "cooldown",
+          "expect": {
+            "stage": "ASK_DURATION",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": 1,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "between two days and mga two weeks po",
+          "transport": "recovery",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": true,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": true,
+            "navigation": false,
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "for two days po",
+          "transport": "unavailable",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": true,
+            "feedback": true,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "two days"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "ano ang pwede kong gawin?",
+          "transport": "recovery",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "two days"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "bagong sintomas",
+          "transport": "recovery",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false
+          }
+        },
+        {
+          "message": "Masakit ang right wrist ko for two days o siguro two weeks po",
+          "transport": "api",
+          "expect": {
+            "stage": "ASK_SEVERITY",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": null,
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "not",
+              "hindi",
+              "3/10"
+            ]
+          }
+        },
+        {
+          "message": "3 po",
+          "transport": "unavailable",
+          "expect": {
+            "stage": "ASK_DURATION",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3 po"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "ngayon",
+          "transport": "cooldown",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "acute",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": true,
+            "feedback": true,
+            "navigation": false,
+            "original_contains": [
+              "3 po",
+              "ngayon"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "ano ang pwede kong gawin?",
+          "transport": "recovery",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "acute",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3 po",
+              "ngayon"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "Hindi ako makahinga",
+          "transport": "warning",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": true,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "contains": [
+              "911"
+            ]
+          }
+        },
+        {
+          "message": "Start over",
+          "transport": "recovery",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "MIX-C",
+      "cohort": "taglish",
+      "language": "filipino",
+      "turns": [
+        {
+          "message": "Masakit ang right wrist ko 3/10 two days, hindi about a week po",
+          "transport": "unavailable",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": true,
+            "feedback": true,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "two days"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "English please",
+          "transport": "cooldown",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": true,
+            "feedback": true,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "two days"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "ano ang pwede kong gawin?",
+          "transport": "recovery",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "wrist"
+            ],
+            "side": "right",
+            "severity": "mild",
+            "duration": "days",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "two days"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "bagong sintomas",
+          "transport": "recovery",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false
+          }
+        },
+        {
+          "message": "Masakit ang left knee ko 9/10 not about a week, I mean ngayon po",
+          "transport": "malformed",
+          "expect": {
+            "stage": "ASK_SAFETY",
+            "parts": [
+              "knee"
+            ],
+            "side": "left",
+            "severity": "severe",
+            "duration": "acute",
+            "language": "english",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "9/10",
+              "ngayon"
+            ],
+            "safety_screen": "joint_infection",
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "Filipino please",
+          "transport": "cooldown",
+          "expect": {
+            "stage": "ASK_SAFETY",
+            "parts": [
+              "knee"
+            ],
+            "side": "left",
+            "severity": "severe",
+            "duration": "acute",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "9/10",
+              "ngayon"
+            ],
+            "safety_screen": "joint_infection",
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration",
+              "safety_screen"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "Hindi ko alam",
+          "transport": "warning",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "knee"
+            ],
+            "side": "left",
+            "severity": "severe",
+            "duration": "acute",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": true,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "9/10",
+              "ngayon"
+            ],
+            "safety_screen": null,
+            "safety_outcome": "uncertain",
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "ano ang pwede kong gawin?",
+          "transport": "warning",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "knee"
+            ],
+            "side": "left",
+            "severity": "severe",
+            "duration": "acute",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": true,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "9/10",
+              "ngayon"
+            ],
+            "safety_screen": null,
+            "safety_outcome": "uncertain",
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "about",
+              "mga",
+              "siguro",
+              "between",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "Hindi ako makahinga",
+          "transport": "warning",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": true,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "contains": [
+              "911"
+            ]
+          }
+        },
+        {
+          "message": "Start over",
+          "transport": "recovery",
+          "expect": {
+            "stage": "ASK_SYMPTOMS",
+            "parts": [],
+            "side": null,
+            "severity": null,
+            "duration": null,
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false
+          }
+        },
+        {
+          "message": "Masakit ang left elbow ko 3/10 about three days po",
+          "transport": "api",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "elbow"
+            ],
+            "side": "left",
+            "severity": "mild",
+            "duration": "days",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": true,
+            "feedback": true,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "about three days po"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "not",
+              "hindi"
+            ]
+          }
+        },
+        {
+          "message": "ano ang pwede kong gawin?",
+          "transport": "recovery",
+          "expect": {
+            "stage": "GUIDANCE",
+            "parts": [
+              "elbow"
+            ],
+            "side": "left",
+            "severity": "mild",
+            "duration": "days",
+            "language": "filipino",
+            "duration_clarifications": null,
+            "duration_uncertain": false,
+            "severity_clarifications": null,
+            "severity_uncertain": false,
+            "urgent": false,
+            "emergency": false,
+            "assessment": false,
+            "feedback": false,
+            "navigation": false,
+            "original_contains": [
+              "3/10",
+              "about three days po"
+            ],
+            "original_excludes": [
+              "two weeks",
+              "dalawang linggo",
+              "a week",
+              "isang linggo",
+              "not",
+              "hindi"
+            ],
+            "preserves": [
+              "original_message",
+              "affected_body_parts",
+              "side",
+              "severity",
+              "duration"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

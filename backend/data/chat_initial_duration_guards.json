@@ -1,0 +1,17 @@
+{
+  "status": "Later development guards, separate from the fixed primary challenge; helper rejection is not full-parser safety.",
+  "unsupported": [
+    "My right wrist hurts around 5/10 for two days or maybe two weeks",
+    "My right wrist hurts 4-6/10 for two days or maybe two weeks",
+    "My right wrist hurts not 7/10, I mean 3/10 for two days or maybe two weeks",
+    "My right wrist hurts 3/10 today for two days or maybe two weeks",
+    "My right wrist hurts 3/10 for 2d",
+    "My right wrist hurts 3/10 maybe tomorrow",
+    "My right wrist hurts 3/10 for two days or maybe two weeks, please diagnose me"
+  ],
+  "clear": [
+    { "message": "My right wrist hurts 3/10 two days, not about a week", "text": "two days" },
+    { "message": "Masakit ang kanang pulso ko 3/10 hindi mga isang linggo, dalawang araw pala", "text": "dalawang araw" },
+    { "message": "My right wrist hurts 3/10 two days or three days", "text": "two days or three days" }
+  ]
+}

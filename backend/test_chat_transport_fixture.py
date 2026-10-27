@@ -1,5 +1,6 @@
 """Synthetic fixture boundaries and real-backend handoff, with no external services."""
 import unittest
+from unittest.mock import patch
 
 from chat_transport_fixture import create_fixture
 
@@ -62,6 +63,33 @@ class ChatTransportFixtureTests(unittest.TestCase):
         self.assertEqual(status["booking_reads"], 2)
         self.assertEqual(status["blocked_booking_requests"], 6)
         self.assertEqual(status["chat_requests"], 0)
+
+    def test_diagnostics_contain_only_bounded_non_content_metadata(self):
+        self.call('/_fixture', 'post', data={'mode': 'unavailable'})
+        response = self.call('/api/chat', 'post', json={'message': 'synthetic-private-marker', 'state': {'private': 'synthetic-private-marker'}})
+        self.assertEqual(response.headers['X-Synthetic-Chat-Request'], '1')
+        data = self.call('/_fixture/diagnostics').get_json()
+        self.assertEqual(set(data), {'version', 'requests'})
+        self.assertEqual(data['version'], 1)
+        event = data['requests'][0]
+        self.assertEqual(set(event), {'request', 'mode', 'phase', 'status', 'elapsed_ms', 'injected_delay_ms'})
+        self.assertEqual(event['status'], 503)
+        self.assertEqual(event['phase'], 'completed')
+        self.assertGreaterEqual(event['elapsed_ms'], 0)
+        self.assertNotIn('synthetic-private-marker', str(data))
+        self.assertEqual(self.call('/_fixture/diagnostics', headers={'Authorization': 'synthetic'}).status_code, 403)
+
+    def test_first_healthy_delay_is_opt_in_bounded_and_applied_only_once(self):
+        for delay in (-1, 5001, True, '100'):
+            with self.assertRaises(ValueError):
+                create_fixture(first_healthy_delay_ms=delay)
+        self.client = create_fixture(first_healthy_delay_ms=3800).test_client()
+        with patch('chat_transport_fixture.time.sleep') as sleep:
+            for _ in range(2):
+                self.assertEqual(self.call('/api/chat', 'post', json={'message': 'hello'}).status_code, 200)
+        sleep.assert_called_once_with(3.8)
+        events = self.call('/_fixture/diagnostics').get_json()['requests']
+        self.assertEqual([event['injected_delay_ms'] for event in events], [3800, 0])
 
 
 if __name__ == "__main__":

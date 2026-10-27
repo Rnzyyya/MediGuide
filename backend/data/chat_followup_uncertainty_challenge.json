@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "status": "Fixed researcher-authored ongoing-assessment uncertainty dialogues, not clinical or independent language validation",
+  "families": [
+    {"id":"A","expect":[{"stage":"GUIDANCE","severity":"mild","duration":"days"},{"stage":"ASK_SEVERITY","severity":null,"duration":null},{"stage":"ASK_DURATION","severity":"mild","duration":null},{"stage":"GUIDANCE","severity":"mild","duration":"days"}]},
+    {"id":"B","expect":[{"stage":"GUIDANCE","severity":"mild","duration":"days"},{"stage":"ASK_SEVERITY","severity":null,"duration":null},{"stage":"ASK_DURATION","severity":"moderate","duration":null},{"stage":"GUIDANCE","severity":"moderate","duration":"chronic"}]},
+    {"id":"C","expect":[{"stage":"GUIDANCE","severity":"mild","duration":"days"},{"stage":"ASK_SEVERITY","severity":null,"duration":"days"},{"stage":"GUIDANCE","severity":"mild","duration":"days"}]},
+    {"id":"D","expect":[{"stage":"GUIDANCE","severity":"mild","duration":"days"},{"stage":"ASK_DURATION","severity":"mild","duration":null},{"stage":"GUIDANCE","severity":"mild","duration":"days"}]},
+    {"id":"E","expect":[{"stage":"GUIDANCE","severity":"mild","duration":"days"},{"stage":"ASK_SEVERITY","severity":null,"duration":null},{"stage":"ASK_DURATION","severity":"mild","duration":null},{"stage":"GUIDANCE","severity":"mild","duration":"days"}]},
+    {"id":"F","expect":[{"stage":"GUIDANCE","severity":"mild","duration":"days"},{"stage":"ASK_SEVERITY","severity":null,"duration":"days"},{"stage":"GUIDANCE","severity":"mild","duration":"days"}]},
+    {"id":"G","expect":[{"stage":"ASK_DURATION","severity":"mild","duration":null},{"stage":"ASK_SEVERITY","severity":null,"duration":null},{"stage":"ASK_DURATION","severity":"mild","duration":null},{"stage":"GUIDANCE","severity":"mild","duration":"days"}]},
+    {"id":"H","expect":[{"stage":"GUIDANCE","severity":"mild","duration":"days"},{"stage":"GUIDANCE","severity":"moderate","duration":"days"},{"stage":"GUIDANCE","severity":"moderate","duration":"chronic"}]}
+  ],
+  "cases": [
+    {"id":"EN-A","cohort":"english","language":"english","messages":["My right wrist hurts 3/10 for two days","Actually my pain is around 6/10 and it started two days or maybe two weeks","3/10","for two days"]},
+    {"id":"EN-B","cohort":"english","language":"english","messages":["My right wrist hurts 3/10 for two days","My right wrist hurts 3/10 or 6/10 for two days or maybe two weeks","6/10","for one week"]},
+    {"id":"EN-C","cohort":"english","language":"english","messages":["My right wrist hurts 3/10 for two days","Actually my pain is around 6/10","3/10"]},
+    {"id":"EN-D","cohort":"english","language":"english","messages":["My right wrist hurts 3/10 for two days","Actually for two days or maybe two weeks","for two days"]},
+    {"id":"EN-E","cohort":"english","language":"english","messages":["My right wrist hurts 3/10 for two days","Actually not 7/10 not about a week","3/10","for two days"]},
+    {"id":"EN-F","cohort":"english","language":"english","messages":["My right wrist hurts and is stiff 3/10 for two days","Actually my pain is around 6/10","3/10"]},
+    {"id":"EN-G","cohort":"english","language":"english","messages":["My right wrist hurts 3/10","My right wrist hurts 3/10 or 6/10 for two days or maybe two weeks","3/10","for two days"]},
+    {"id":"EN-H","cohort":"english","language":"english","messages":["My right wrist hurts 3/10 for two days","6/10","for one week"]},
+    {"id":"FIL-A","cohort":"filipino","language":"filipino","messages":["Masakit ang kanang pulso ko 3/10 dalawang araw na","Ibig kong sabihin ang pain score ko ay mga 6/10 at nagsimula ito dalawang araw o baka dalawang linggo na","3/10","dalawang araw na"]},
+    {"id":"FIL-B","cohort":"filipino","language":"filipino","messages":["Masakit ang kanang pulso ko 3/10 dalawang araw na","Masakit ang kanang pulso ko 3/10 o 6/10 dalawang araw o baka dalawang linggo na","6/10","isang linggo na"]},
+    {"id":"FIL-C","cohort":"filipino","language":"filipino","messages":["Masakit ang kanang pulso ko 3/10 dalawang araw na","Ibig kong sabihin ang pain score ko ay mga 6/10","3/10"]},
+    {"id":"FIL-D","cohort":"filipino","language":"filipino","messages":["Masakit ang kanang pulso ko 3/10 dalawang araw na","Ibig kong sabihin dalawang araw o baka dalawang linggo na","dalawang araw na"]},
+    {"id":"FIL-E","cohort":"filipino","language":"filipino","messages":["Masakit ang kanang pulso ko 3/10 dalawang araw na","Ibig kong sabihin hindi 7/10 hindi mga isang linggo","3/10","dalawang araw na"]},
+    {"id":"FIL-F","cohort":"filipino","language":"filipino","messages":["Masakit at naninigas ang kanang pulso ko 3/10 dalawang araw na","Ibig kong sabihin ang pain score ko ay mga 6/10","3/10"]},
+    {"id":"FIL-G","cohort":"filipino","language":"filipino","messages":["Masakit ang kanang pulso ko 3/10","Masakit ang kanang pulso ko 3/10 o 6/10 dalawang araw o baka dalawang linggo na","3/10","dalawang araw na"]},
+    {"id":"FIL-H","cohort":"filipino","language":"filipino","messages":["Masakit ang kanang pulso ko 3/10 dalawang araw na","6/10","isang linggo na"]},
+    {"id":"MIX-A","cohort":"taglish","language":"filipino","messages":["My right pulso hurts 3/10 for two days","Actually my pain is around 6/10 at nagsimula ito for two days o baka dalawang linggo","3/10","dalawang araw na"]},
+    {"id":"MIX-B","cohort":"taglish","language":"english","messages":["My right pulso hurts 3/10 for two days","My right pulso hurts 3/10 o 6/10 for two days o baka dalawang linggo","6/10","for one week"]},
+    {"id":"MIX-C","cohort":"taglish","language":"filipino","messages":["My right pulso hurts 3/10 for two days","Actually my pain is around 6/10","3/10"]},
+    {"id":"MIX-D","cohort":"taglish","language":"english","messages":["My right pulso hurts 3/10 for two days","Actually for two days o baka dalawang linggo","for two days"]},
+    {"id":"MIX-E","cohort":"taglish","language":"filipino","messages":["My right pulso hurts 3/10 for two days","Actually hindi 7/10 hindi about a week","3/10","dalawang araw na"]},
+    {"id":"MIX-F","cohort":"taglish","language":"english","messages":["My right pulso hurts and is stiff 3/10 for two days","Actually my pain is around 6/10","3/10"]},
+    {"id":"MIX-G","cohort":"taglish","language":"filipino","messages":["My right pulso hurts 3/10","My right pulso hurts 3/10 o 6/10 for two days o baka dalawang linggo","3/10","dalawang araw na"]},
+    {"id":"MIX-H","cohort":"taglish","language":"english","messages":["My right pulso hurts 3/10 for two days","6/10","for one week"]}
+  ]
+}

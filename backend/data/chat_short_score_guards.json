@@ -1,0 +1,13 @@
+{
+  "invalid": [
+    "2 mg po", "two tablets please", "2 years old", "edad ko 2 po",
+    "2 days", "2 linggo po", "dalawang araw po", "I am 2",
+    "not 2 po", "hindi dalawa po", "di 2 po", "no two please",
+    "2 or 7 po", "2, 7", "-2 po", "+2 po", "11 po", "02 po",
+    "2.5 po", "2/5 po", "2% po", "two hundred please", "dalawang po",
+    "constructor", "toString", "unknown", "2?", "po po 2", "2 po po",
+    "2\npo", "2 po and today", "if two po", "what if two po?"
+  ],
+  "english": ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"],
+  "filipino": ["sero", "isa", "dalawa", "tatlo", "apat", "lima", "anim", "pito", "walo", "siyam", "sampu"]
+}

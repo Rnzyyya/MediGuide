@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "review_status": "Finite conversation routing, not clinical validation",
+  "max_characters": 240,
+  "ambiguous_toe": "\\bfingers?\\s+(?:on|of)\\s+(?:(?:my|the)\\s+)?(?:feet|foot)\\b",
+  "pair_patterns": [
+    "^(?:my |the )?({part}) (?:and|at) (?:my |the )?({part}) (?:hurts?|aches?|are sore|are painful)[.!]?$",
+    "^(?:masakit|sumasakit) (?:ang )?({part}) (?:at|and) (?:ang )?({part})(?: ko)?[.!]?$"
+  ],
+  "yes": "^(?:yes|yes please|yes po|oo|opo|tama|tama po)[.!]?$",
+  "no": "^(?:no|nope|hindi|hindi po)[.!]?$",
+  "copy": {
+    "english": {
+      "confirm": "Do you mean pain in your {areas}? Please confirm before I record those locations.",
+      "choose": "You mentioned pain in two areas. Which should we discuss first? I will ask about each area separately so their details do not get mixed.",
+      "unable": "I could not confirm the locations. Please describe one painful area and its symptoms to start again.",
+      "offer": "Would you like to discuss your {area} separately next?",
+      "next": "Discuss {area}",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "filipino": {
+      "confirm": "Ang ibig mo bang sabihin ay masakit ang {areas}? Pakikumpirma muna bago ko itala ang mga bahaging ito.",
+      "choose": "Dalawang bahagi ang nabanggit mong masakit. Alin ang uunahin natin? Magtatanong ako nang hiwalay para sa bawat bahagi upang hindi mapaghalo ang mga detalye.",
+      "unable": "Hindi ko makumpirma ang mga bahagi. Ilarawan muna ang isang masakit na bahagi at mga sintomas nito upang magsimula ulit.",
+      "offer": "Gusto mo bang hiwalay na pag-usapan ang {area} sa susunod?",
+      "next": "Sunod: {area}",
+      "yes": "Oo",
+      "no": "Hindi"
+    }
+  }
+}

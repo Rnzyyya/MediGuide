@@ -1,0 +1,6 @@
+{
+  "approximate": ["approximately five", "roughly 5/10", "maybe seven out of 10", "siguro lima po", "sigurong 5/10 po", "parang five po", "opo mga 5 po", "ABOUT 0/10!"],
+  "alternatives": ["2-8/10", "between four and anim out of 10", "4 or 5 or 6", "2/10 or four/10 or 6/10 or eight/10", "apat hanggang anim po", "opo 2-8 po"],
+  "duplicates": ["4/10 or 4/10", "4/10 or four/10", "zero/10 to 0/10"],
+  "outside_grammar": ["2 mg to 6 mg", "between 4 and 6 years", "not about 5/10", "what if 4-6/10?", "My knee hurts 4-6/10", "4-6 hours", "about 11/10", "-2 to 4", "4 or 6 or 8 or 9 or 10", "constructor", "4to6", "fourorfive"]
+}

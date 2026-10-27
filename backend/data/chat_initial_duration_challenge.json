@@ -1,0 +1,246 @@
+{
+  "version": 1,
+  "status": "Fixed researcher-authored initial-duration challenge: eight related groups across three input cohorts with explicit reply preferences. Not independent clinical, diagnostic or automatic-language accuracy.",
+  "cases": [
+    {
+      "id": "EN-1",
+      "cohort": "english",
+      "language": "english",
+      "facts": "My right wrist hurts 3/10",
+      "message": "My right wrist hurts 3/10 for two days or maybe two weeks",
+      "kind": "clarify",
+      "duration": null,
+      "affirmed": ""
+    },
+    {
+      "id": "EN-2",
+      "cohort": "english",
+      "language": "english",
+      "facts": "My right wrist hurts 3/10",
+      "message": "My right wrist hurts 3/10 between two days and about two weeks",
+      "kind": "clarify",
+      "duration": null,
+      "affirmed": ""
+    },
+    {
+      "id": "EN-3",
+      "cohort": "english",
+      "language": "english",
+      "facts": "My right wrist hurts 3/10",
+      "message": "My right wrist hurts 3/10 not about three days",
+      "kind": "clarify",
+      "duration": null,
+      "affirmed": ""
+    },
+    {
+      "id": "EN-4",
+      "cohort": "english",
+      "language": "english",
+      "facts": "My right wrist hurts 3/10",
+      "message": "My right wrist hurts 3/10 not about a week, I mean two days or maybe two weeks",
+      "kind": "clarify",
+      "duration": null,
+      "affirmed": ""
+    },
+    {
+      "id": "EN-5",
+      "cohort": "english",
+      "language": "english",
+      "facts": "My right wrist hurts 3/10",
+      "message": "My right wrist hurts 3/10 two days, not about a week",
+      "kind": "correction",
+      "duration": "days",
+      "affirmed": "two days"
+    },
+    {
+      "id": "EN-6",
+      "cohort": "english",
+      "language": "english",
+      "facts": "My right wrist hurts 3/10",
+      "message": "My right wrist hurts 3/10 not about a week, I mean two days",
+      "kind": "correction",
+      "duration": "days",
+      "affirmed": "two days"
+    },
+    {
+      "id": "EN-7",
+      "cohort": "english",
+      "language": "english",
+      "facts": "My right wrist hurts 3/10",
+      "message": "My right wrist hurts 3/10 about three days",
+      "kind": "estimate",
+      "duration": "days",
+      "affirmed": "about three days"
+    },
+    {
+      "id": "EN-8",
+      "cohort": "english",
+      "language": "english",
+      "facts": "My right wrist hurts 3/10",
+      "message": "My right wrist hurts 3/10 two days or three days",
+      "kind": "same_group",
+      "duration": "days",
+      "affirmed": "two days or three days"
+    },
+    {
+      "id": "FIL-1",
+      "cohort": "filipino",
+      "language": "filipino",
+      "facts": "Masakit ang kanang pulso ko 3/10",
+      "message": "Masakit ang kanang pulso ko 3/10 dalawang araw o siguro dalawang linggo",
+      "kind": "clarify",
+      "duration": null,
+      "affirmed": ""
+    },
+    {
+      "id": "FIL-2",
+      "cohort": "filipino",
+      "language": "filipino",
+      "facts": "Masakit ang kanang pulso ko 3/10",
+      "message": "Masakit ang kanang pulso ko 3/10 mula dalawang araw hanggang mga dalawang linggo",
+      "kind": "clarify",
+      "duration": null,
+      "affirmed": ""
+    },
+    {
+      "id": "FIL-3",
+      "cohort": "filipino",
+      "language": "filipino",
+      "facts": "Masakit ang kanang pulso ko 3/10",
+      "message": "Masakit ang kanang pulso ko 3/10 hindi mga tatlong araw",
+      "kind": "clarify",
+      "duration": null,
+      "affirmed": ""
+    },
+    {
+      "id": "FIL-4",
+      "cohort": "filipino",
+      "language": "filipino",
+      "facts": "Masakit ang kanang pulso ko 3/10",
+      "message": "Masakit ang kanang pulso ko 3/10 hindi isang linggo, dalawang araw o siguro dalawang linggo pala",
+      "kind": "clarify",
+      "duration": null,
+      "affirmed": ""
+    },
+    {
+      "id": "FIL-5",
+      "cohort": "filipino",
+      "language": "filipino",
+      "facts": "Masakit ang kanang pulso ko 3/10",
+      "message": "Masakit ang kanang pulso ko 3/10 dalawang araw, hindi mga isang linggo",
+      "kind": "correction",
+      "duration": "days",
+      "affirmed": "dalawang araw"
+    },
+    {
+      "id": "FIL-6",
+      "cohort": "filipino",
+      "language": "filipino",
+      "facts": "Masakit ang kanang pulso ko 3/10",
+      "message": "Masakit ang kanang pulso ko 3/10 hindi mga isang linggo, dalawang araw pala",
+      "kind": "correction",
+      "duration": "days",
+      "affirmed": "dalawang araw"
+    },
+    {
+      "id": "FIL-7",
+      "cohort": "filipino",
+      "language": "filipino",
+      "facts": "Masakit ang kanang pulso ko 3/10",
+      "message": "Masakit ang kanang pulso ko 3/10 mga tatlong araw",
+      "kind": "estimate",
+      "duration": "days",
+      "affirmed": "mga tatlong araw"
+    },
+    {
+      "id": "FIL-8",
+      "cohort": "filipino",
+      "language": "filipino",
+      "facts": "Masakit ang kanang pulso ko 3/10",
+      "message": "Masakit ang kanang pulso ko 3/10 dalawang araw o tatlong araw",
+      "kind": "same_group",
+      "duration": "days",
+      "affirmed": "dalawang araw o tatlong araw"
+    },
+    {
+      "id": "MIX-1",
+      "cohort": "taglish",
+      "language": "filipino",
+      "facts": "Masakit ang right wrist ko 3/10",
+      "message": "Masakit ang right wrist ko 3/10 for two days o siguro two weeks po",
+      "kind": "clarify",
+      "duration": null,
+      "affirmed": ""
+    },
+    {
+      "id": "MIX-2",
+      "cohort": "taglish",
+      "language": "filipino",
+      "facts": "Masakit ang right wrist ko 3/10",
+      "message": "Masakit ang right wrist ko 3/10 between two days and mga two weeks po",
+      "kind": "clarify",
+      "duration": null,
+      "affirmed": ""
+    },
+    {
+      "id": "MIX-3",
+      "cohort": "taglish",
+      "language": "filipino",
+      "facts": "Masakit ang right wrist ko 3/10",
+      "message": "Masakit ang right wrist ko 3/10 di about three days po",
+      "kind": "clarify",
+      "duration": null,
+      "affirmed": ""
+    },
+    {
+      "id": "MIX-4",
+      "cohort": "taglish",
+      "language": "filipino",
+      "facts": "Masakit ang right wrist ko 3/10",
+      "message": "Masakit ang right wrist ko 3/10 not about a week, I mean two days o siguro two weeks po",
+      "kind": "clarify",
+      "duration": null,
+      "affirmed": ""
+    },
+    {
+      "id": "MIX-5",
+      "cohort": "taglish",
+      "language": "filipino",
+      "facts": "Masakit ang right wrist ko 3/10",
+      "message": "Masakit ang right wrist ko 3/10 two days, hindi about a week po",
+      "kind": "correction",
+      "duration": "days",
+      "affirmed": "two days"
+    },
+    {
+      "id": "MIX-6",
+      "cohort": "taglish",
+      "language": "filipino",
+      "facts": "Masakit ang right wrist ko 3/10",
+      "message": "Masakit ang right wrist ko 3/10 hindi about a week, I mean two days po",
+      "kind": "correction",
+      "duration": "days",
+      "affirmed": "two days"
+    },
+    {
+      "id": "MIX-7",
+      "cohort": "taglish",
+      "language": "filipino",
+      "facts": "Masakit ang right wrist ko 3/10",
+      "message": "Masakit ang right wrist ko 3/10 about three days po",
+      "kind": "estimate",
+      "duration": "days",
+      "affirmed": "about three days po"
+    },
+    {
+      "id": "MIX-8",
+      "cohort": "taglish",
+      "language": "filipino",
+      "facts": "Masakit ang right wrist ko 3/10",
+      "message": "Masakit ang right wrist ko 3/10 two days o three days po",
+      "kind": "same_group",
+      "duration": "days",
+      "affirmed": "two days o three days po"
+    }
+  ]
+}

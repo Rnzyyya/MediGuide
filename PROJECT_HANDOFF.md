@@ -1,6 +1,6 @@
 # MediGuide handoff
 
-Updated: 2026-10-23. This document preserves the working plan for Codex tasks
+Updated: 2026-10-27. This document preserves the working plan for Codex tasks
 started on another computer. Verify the repository state and any claims below
 before continuing.
 
@@ -13,6 +13,776 @@ The supported branch is San Pablo City. Physician and Orthopedic Specialist are
 the current doctor specialties.
 
 ## Confirmed progress
+
+- User clarification: an orthopedic doctor reviewed a limited sample of actual
+  chatbot replies in both English and Filipino and found those replies accurate.
+  Record this as preliminary, user-reported physician feedback, not no review.
+  Case count, consultation date, reviewer identity and written ratings were not
+  supplied. Do not turn this into system-wide 100% accuracy, independent blinded
+  validation or approval of later changes. Keep frozen packets/process untouched.
+
+- Presentation release 2026-10-27: user will demonstrate https://orthoguide.tech
+  on 2026-10-28 and explicitly approved publishing validated chatbot fixes to
+  GitHub and Vercel/Render. Preserve all clinic accounts/records/auth/schema.
+  Both components initially healthy at 207e14b25f9e24afbc04ffec82a128371d5defb1;
+  accumulated local fixes not yet live. Added bounded conservative reference
+  clarification for selected new-location cues after complex symptom histories;
+  existing safety and fresh-intake behavior reused, no new medical logic.
+  Fixed new 12 related dialogues / 36 turns, baseline 0/12 -> 12/12 both engines.
+  Node dedicated 16/16, Python focused 17/17; release Node 2,270/2,270 excludes
+  unpublished prototype tests. Full chatbot-only Python 1,450/1,450 in 827.786
+  seconds with unchanged display fingerprint; 17 local HTTP suites pass 1,287
+  main turns + 30 warnings. Build 1,506, staged whitespace/import/credential
+  checks pass. Local browser verifies no inherited stiffness or old fields;
+  test tab/servers closed. Publishing/deployment still pending; do not claim
+  ready until live versions/flows are verified. `PRESENTATION_RELEASE.md` has checklist, limits,
+  exact hashes and rollback. Exclude local Groq prototype, thesis snapshots,
+  keys/environments/output from Git publishing. NEXT: finish verification,
+  controlled commit/push, exact live version and public-flow smoke checks,
+  then freeze features until the presentation. No new live records needed.
+
+- Earlier 2026-10-26 task adds six anchored bare moved/additional pain forms,
+  shared location policy v2. Reuses explicit moved/both confirmation, fresh
+  unknown fields and independent reports. Complete bodies consume `ko` rather
+  than using it as a trailing detail. Bounds, safety priority and old cases
+  unchanged; no new medical/CSV/model/state/API/DB changes. Fixed primary 24
+  related EN/FIL/Taglish dialogues / 117 turns per engine: baseline six complete
+  passes (three clear controls + three accidental Filipino matches) -> 24/24
+  in both; primary bytes/expectations unchanged. Dedicated Node 84/84 includes
+  47 older shared checks; 37 tests added. Focused Python 31/31 with 117 DB/
+  external-HTTP-blocked Flask turns. All Node 2,263/2,263, build 1,506; seventeen
+  real local HTTP suites pass 1,287 main turns + 30 separate warnings. Full
+  chatbot-only Python 1,433/1,433 in 837.317 seconds, unchanged display-state
+  fingerprint. Browser verifies bare English moved/Filipino additional-pain
+  flows, separate new fields and the saved wrist. Temporary tab and QA servers
+  closed. Evidence: `CHATBOT_BARE_LOCATION_CHECKS.md`.
+  Local only, not deployed. No live accounts/records/auth/schema, providers/
+  Groq/keys, frozen packets or manuscript changes. Not clinical/independent
+  language accuracy or approval by earlier limited physician feedback. NEXT:
+  fixed/baselined location/additional-pain clarification after a multi-symptom
+  previous report. Separate probes still merge wrist/knee history or omit the
+  prior report queue; excluded from positive results.
+
+- Earlier 2026-10-26 task adds finite moved-versus-additional pain confirmation.
+  `Pain moved` starts fresh; `Both areas hurt` reuses the independent report
+  queue. Shared EN/FIL/Taglish cue patterns, strict bounded optional metadata,
+  no unconfirmed main-state facts, language-preserving finite retries, and raw/
+  candidate/retained safety priority. No medical/CSV/model changes. Fixed primary
+  24 related dialogues / 102 turns per engine, baseline three complete controls
+  only -> 24/24 in both; original bytes/expectations unchanged. Dedicated Node
+  78/78 includes 40 older shared checks; 38 tests added. Focused backend 32/32,
+  including 102 DB/external-HTTP-blocked Flask turns. All Node 2,226/2,226,
+  build 1,506; sixteen real local HTTP suites pass 1,170 main turns + 27 separate
+  warnings. Full chatbot-only backend 1,402/1,402 in 673.485 seconds, unchanged
+  display-state fingerprint. Browser verifies moved/both, Filipino switch and
+  independent saved wrist; temporary tab and both QA servers closed. Evidence:
+  `CHATBOT_LOCATION_REFERENCE_CHECKS.md`. Local only, not deployed. No accounts,
+  records, auth/schema, external providers/Groq/keys, frozen packets or paper
+  snapshot changes. Not clinical/independent bilingual accuracy or approval by
+  earlier limited physician feedback. NEXT: short bare moved/additional phrases
+  without supplied details. Separate EN browser-engine probes still merge old
+  history or omit the prior report queue; not included in the positive results.
+
+- Earlier 2026-10-26 task re-enters fresh intake for bounded explicit symptom
+  reports with assessment details at a different body part/opposite named side.
+  One old/new specific part, positive signal, stage/focus/reference and 320/480
+  character gates. No inherited answers, symptoms, side or retry/unknown state.
+  Detail-bearing transitions hold pending/retained safety; old bare/correction
+  behavior stays unchanged. Initial-score policy v3 adds optional whole ago/na
+  suffix to existing onset vocabulary, fixing three Filipino cases. No medical
+  wording/rules, state schema, anatomy/model/training or approved CSV edits.
+  Fixed primary 24 related EN/FIL/Taglish dialogues / 81 turns, wrist -> knee/
+  opposite wrist/shoulder/ankle: baseline only three complete clear controls
+  pass; now 24/24 in both. Original primary bytes/expectations unchanged. Node
+  dedicated 70/70 includes 33 older transport checks; 37 tests added. Focused
+  backend 31/31 includes 81 DB/external-HTTP-blocked Flask turns. All Node
+  2,188/2,188, build 1,504; all fifteen real local HTTP suites pass 1,068 main
+  turns + 24 separate warning checks. Full chatbot-only backend 1,370/1,370 in
+  674.783 seconds with unchanged display-state fingerprint; whitespace passes.
+  Browser confirms wrist -> left knee, Filipino switch,
+  then right-knee unknown onset -> moderate/days; temporary QA tab/servers closed.
+  Local only, not deployed. No live accounts/records/schema/auth, provider/Groq/
+  keys, frozen-review access or paper snapshot changes. Evidence/bounds/guard
+  correction: `CHATBOT_CONCERN_TRANSITION_CHECKS.md`; not clinical/independent
+  language accuracy or approval by earlier limited physician sample. NEXT:
+  fixed/baselined implicit location references and additional-vs-replacement
+  concerns. Separate browser-engine moved-location/no-symptom probes still merge
+  old/new history and guess an uncertain score; excluded from positive results.
+
+- Earlier 2026-10-26 task handles selected mixed updates (new clear onset with
+  uncertain score, or new clear score with uncertain onset), plus bounded
+  sequential standalone answer histories. Retains latest independently affirmed
+  detail/symptoms/side; asks only unknown detail. Shared follow-up policy v2 caps
+  history at six clauses/480 characters, message at 320. Arbitrary clauses,
+  ambiguous histories, conflicting sides, pending/urgent safety stay guarded;
+  old clear whole corrections retain priority. No medical/schema/anatomy/model/
+  approved CSV changes. Fixed primary 24 related EN/FIL/Taglish wrist dialogues /
+  87 turns per engine: baseline only three complete H controls pass, each failed
+  dialogue stopped at first failed turn; now 24/24 complete dialogues in both.
+  Original primary bytes/expectations unchanged. Dedicated Node 63/63 includes
+  26 older transport checks; 37 tests added. Focused backend 31/31 includes 87
+  DB/external-HTTP-blocked Flask turns. All Node 2,151/2,151, build 1,502, all
+  fourteen real local HTTP suites pass 987 main turns + 21 separate warnings.
+  Full chatbot-only backend 1,339/1,339 in 850.596 seconds with unchanged
+  display-state fingerprint; whitespace checks pass.
+  Browser verifies each mixed direction and a Filipino switch; temporary QA
+  tab/servers closed. Local only, not deployed. No accounts/records/auth/schema,
+  providers/Groq/keys, frozen packets or paper snapshots changed. Evidence:
+  `CHATBOT_MIXED_UPDATE_CHECKS.md`; not clinical/independent language accuracy or
+  approval by earlier limited physician sample. NEXT: fixed/baselined transitions
+  to another body part or side. Three separate browser-engine probes still
+  infer an uncertain detail after changing concern/side; excluded from positive
+  primary results. Preserve warning/safety outcomes when resetting intake.
+
+- Earlier 2026-10-26 task invalidates selected newly uncertain score/onset fields
+  during an ongoing single-body assessment, removing obsolete history while
+  retaining the other known detail, side and affirmed symptoms. Bounded shared
+  policy composes existing grammars; clear whole corrections retain priority.
+  No medical copy/rules, schema, vocabulary, model/training or approved CSV edits.
+  Raw/pending safety, later screening, retry/language and queued-report isolation
+  guarded. Fixed 24 related EN/FIL/Taglish dialogues / 84 turns per engine pass
+  in both engines; baseline correction-entry checks 3/24 clear controls, not an
+  84-turn baseline score. Original primary bytes/expectations unchanged. New
+  Node 31 direct/guard checks + seven transport checks; dedicated command 57/57
+  includes nineteen older transport checks. Backend focused 31/31 includes 84
+  DB/external-HTTP-blocked Flask turns. All Node 2,114/2,114, build 1,502; all
+  thirteen real local HTTP suites pass 900 main turns + eighteen separate warning
+  checks. Full chatbot-only backend 1,308/1,308 in 832.242 seconds, unchanged
+  display-state fingerprint; whitespace checks pass.
+  Browser verifies separate questions and Filipino summary; temporary QA tab/
+  servers closed. Local only, not deployed. No live accounts/records/auth/schema,
+  providers/Groq/keys, frozen packets or paper snapshots changed. Evidence:
+  `CHATBOT_FOLLOWUP_UNCERTAINTY_CHECKS.md`; not clinical/language accuracy or
+  approval by the limited earlier physician sample. NEXT: fixed/baselined mixed
+  follow-ups with one unknown and a newly affirmed other detail, plus competing
+  values after sequential corrections. Separate probes still expose guessing;
+  exclude them from positive primary counts rather than claiming general prose.
+
+- Earlier 2026-10-26 task composes existing intake parsers for simultaneous score/
+  onset uncertainty in fresh single-concern reports. Both unknown details are
+  removed from affirmed facts and left unset; clear intensity still leads to an
+  onset question. No new metadata/schema, copy, medical thresholds, vocabulary,
+  anatomy, model/training or approved CSV changes. Explicit internal boolean
+  parser options only; old helper guards remain default. Fresh one-specific-
+  affirmed-concern and separate-detail gates, raw warning/multi-area/pending
+  safety priority retained. Fixed primary 24 related right-wrist cases / eight
+  families across EN/FIL/Taglish, 66 turns per engine: baseline 6/24 single-
+  uncertainty controls to 24/24 in both, original bytes/expectations unchanged.
+  Dedicated Node 50/50 includes twelve existing shared transport checks (38 new
+  checks), backend 31/31 including 66 DB/external-HTTP-blocked Flask turns. All
+  Node 2,076/2,076; full chatbot-only backend 1,277/1,277 in 574.078 seconds,
+  unchanged display-state fingerprint; build 1,500 and whitespace pass. All
+  twelve real HTTP suites pass 816 main turns + fifteen separate warning checks.
+  New suite verifies fallback/cooldown/recovery without either guessed value.
+  Browser confirms intensity -> onset -> Filipino mild/days summary; temporary
+  tab/servers closed. No deployment, live account/record/schema/auth changes,
+  providers/keys/Groq, frozen packets or manuscript snapshots. This is development
+  evidence, not clinical/independent language accuracy or approval by the earlier
+  limited physician sample. Evidence: `CHATBOT_INITIAL_UNCERTAINTY_CHECKS.md`.
+  NEXT: fixed/baselined uncertainty introduced during an ongoing assessment.
+  Two separate probes after a known wrist mild/days assessment still guess
+  chronic onset (one also guides with a qualified score). Fresh-only fix does
+  not cover them; exclude these remaining gaps from positive primary results.
+
+- Earlier 2026-10-26 task handles bounded punctuation-free onset spans in fresh
+  single-concern intake. Shared initial-duration policy v3 reuses unchanged
+  pending-duration vocabulary and delegates captured correction fragments back
+  to that interpreter after inserting only a comma. Supports explicit I mean/
+  I meant/ibig kong sabihin, trailing pala and affirmed-before-denied order.
+  Maximum whole/answer length 320/160 and twelve raw temporal matches; whole-word
+  boundaries, competing-span/known-onset and recognized score-conflict guards.
+  One affirmed specific concern still required; multi-area focus, raw/pending
+  safety and older suffix/internal paths retain priority. No medical copy/rules/
+  thresholds/anatomy/model/training/approved CSV changes. Fixed primary 24 related
+  right-wrist cases / eight families across EN/FIL/Taglish, 36 turns per engine:
+  strict baseline 3/24 estimate controls to 24/24 in both, unchanged fixture.
+  Several baseline correction failures concern rejected history, not category.
+  Dedicated Node 44/44 includes six existing internal-transport tests (38 added
+  checks), backend 32/32 including 36 DB/external-HTTP-blocked Flask turns plus
+  repeated replays. All Node 2,038/2,038; full chatbot-only backend 1,246/1,246 in
+  643.621 seconds, unchanged display-state fingerprint; build 1,499 and whitespace
+  pass. All eleven real HTTP suites pass 750 main turns + twelve separate warning
+  checks, including new failed API/malformed/cooldown/recovery cases. Browser
+  confirms no-comma onset question, clear Filipino reply, and fresh Filipino pala
+  correction; temporary tab/servers closed. No deployment, live accounts/records/
+  schema/auth changes, providers/keys, Groq, frozen packets or paper snapshots.
+  Not clinical or automatic-language accuracy or approval by earlier physician
+  feedback. Evidence/hashes: `CHATBOT_UNPUNCTUATED_DURATION_CHECKS.md`.
+  NEXT: fixed/baselined simultaneous score-plus-duration uncertainty. Two separate
+  probes still assign chronic onset despite uncertain time (one also guides with
+  a qualified score); these are known remaining gaps, excluded from passing
+  primary results. Preserve both unknowns and safety priority, do not guess.
+
+- Earlier 2026-10-26 task handles bounded sentence-internal onset clauses in fresh
+  single-concern intake. Shared initial-duration policy v2 allows at most five
+  nonempty comma/semicolon clauses, reuses unchanged duration-reply grammar,
+  preserves fact order and rejects collected onset/recognized score conflicts.
+  Complete corrections precede shorter denied fragments; successful sanitized
+  onset parsing cannot be overwritten by raw initial-score reparse. No medical
+  copy/threshold/anatomy/model/training/approved CSV changes. One specific
+  affirmed concern still required; multi-area focus and raw/pending safety retain
+  priority. Primary fixed before edits: 24 related right-wrist cases / eight
+  families across English/Filipino/Taglish, 36 turns per engine. Strict baseline
+  3/24 (estimate controls) to 24/24 in both engines; several corrected-duration
+  baseline failures were rejected-history hygiene, not wrong coarse categories.
+  Original fixture/expectations unchanged. Dedicated Node 38/38, backend 31/31
+  including 36 DB/external-HTTP-blocked Flask test-client turns; all Node 2,000/
+  2,000, build 1,499 and whitespace pass. Full chatbot-only backend 1,214/1,214 in
+  468.422 seconds, unchanged display-state fingerprint (not the entire backend
+  or clinical accuracy). New real local HTTP suite passes 36 main
+  turns + three warning bypasses, API/outage/malformed/cooldown/recovery. All ten
+  suites pass 714 main turns + nine separate warnings. Browser confirms onset
+  question instead of guessing, then Filipino clear answer produces wrist/mild/
+  days. No deployment, production account/clinic/schema/auth changes, providers/
+  keys, Groq, frozen packets or paper snapshot access. Review of this
+  interpretation remains separate from limited prior physician feedback.
+  Evidence/hashes/limits: `CHATBOT_INTERNAL_DURATION_CHECKS.md`. NEXT: fixed and
+  baselined punctuation-free uncertain/corrected internal-duration cases, then
+  bounded parsing with no onset guessing or per-area fact sharing. Two separate
+  no-comma English/Filipino probes still choose GUIDANCE/chronic; they are a
+  confirmed remaining gap, not part of the passing primary matrix. Temporary
+  browser tab/servers closed.
+
+- Earlier 2026-10-26 task preserves incomplete independent two-area reports.
+  Optional score/onset in shared report policy v2; existing single-area questions
+  collect only missing facts. Second area starts fresh from its own saved text,
+  never the first area's details/corrections/uncertainty/safety clearance. Same
+  finite pain/stiffness, different-limb-group, 480/200-character restrictions;
+  supplied numeric scores remain 1-6/10 before onset. No severe/ambiguous/denied/
+  three-area/spine expansion. Raw warnings and pending safety retain priority.
+  Fixed-before-runtime 18 related cases / six families / 90 turns per engine:
+  baseline 0/18 retained report entries, now all pass, original fixture unchanged.
+  Node 25 direct/guard + six runner tests, backend 24 including 90 DB/HTTP-blocked
+  Flask test-client turns, all Node 1,962/1,962 and build 1,499 pass. Final full
+  chatbot-only backend 1,182/1,182 in 501.674 seconds, unchanged display-state
+  fingerprint (not the entire backend or clinical accuracy). New real HTTP
+  suite passes 90 main turns + three separate warning checks, including outage,
+  invalid payload, cooldown and recovery; strict six-conversation count only for
+  this suite. All nine real HTTP suites pass 678 main turns + six separate warning
+  checks. Browser confirms hand mild/days then independent left-toe stiffness
+  moderate/chronic after Filipino switch, asking only missing details; temporary
+  tab and QA servers closed. Test-only
+  queue-lifecycle/uncertainty guard corrections are not runtime gains. No clinical
+  accuracy claim, deployment, live records/accounts/schema/auth/provider/key,
+  model/medical-rule/anatomy/approved CSV, frozen packet or paper snapshot changes.
+  Details/hashes: `CHATBOT_PARTIAL_REPORT_CHECKS.md`. NEXT: fixed/baselined natural
+  sentence-internal uncertain/corrected durations, then bounded handling without
+  guessing or sharing per-area facts. Formal independent review remains separate.
+
+- Earlier 2026-10-26 task investigates the intermittent test result, not parser
+  expansion. Reproduced a PowerShell false failure: loops ended with code 1 while
+  all three repeated or all eight suite reports contained only passing cohorts
+  and child exit 0. Minimal stderr-only/exit-0 native program reproduces it;
+  capturing native status before formatting and explicitly exiting with it
+  restores correct status. Corrected real replay passes 108/108, wrapper exit 0.
+  This explains today's false alarms and is a plausible, not proven, explanation
+  for the older incomplete-output alert. No natural chatbot failure reproduced.
+  New synthetic-only diagnostics retain exact case/turn/check, monotonic request/
+  body timing, status, abort and safe error types; no request/reply/credential/
+  URL/history values. Fixture has bounded content-free service diagnostics and
+  opt-in one-time healthy delay (default 0). Deliberate 3,800-ms delay produces
+  genuine EN-A turn-1 transport_source failure, abort at 3,503.725 ms; fixture
+  later completes 200 at 3,958.032 ms. Expected negative exit 1, not a benchmark
+  pass or proof of old root cause. Production timeout/cooldown/copy/rules/model/
+  dataset unchanged. Python runner saves unique ignored output/chat-transport
+  JSON reports, preserves all cohorts and errors, and prints one complete batch
+  summary. Cleanup errors no longer erase primary runner failures. Area-report
+  runner retains named-field/case/turn errors. Node 1,931/1,931, backend integration
+  subset 72/72 and fixture/reporting 13/13 (85 distinct focused backend checks),
+  build 1,499. Eight real local suites: 588 main turns + three area warning checks
+  pass. Three extra initial-duration repeats pass 324 turns; corrected-wrapper
+  replay adds 108. Primary hashes unchanged. Not a new full-backend, clinical,
+  browser/hosted result or deployment. No live records/accounts/schema/auth,
+  provider/key, paper or frozen-packet changes; temporary servers closed.
+  Details/evidence and reliable PowerShell commands:
+  `CHATBOT_TRANSPORT_DIAGNOSTICS.md`. NEXT: fixed/baselined incomplete two-area
+  reports, then ask only each area's missing details; retain safety priority.
+
+- Earlier 2026-10-25 task preserves explicit independent two-area pain/stiffness
+  reports, not just location keys. New `chat_area_reports` helpers/policy keep two
+  bounded normalized report strings and an active key in page-memory/API context.
+  Exact validated metadata only; no persistent history/storage or provider added.
+  Both clauses need a score 1-6/10 and onset, distinct supported limb groups,
+  maximum whole/report lengths 480/200. More severe/unclear/missing/complex forms
+  stay on existing paths; no new triage accuracy claim. Selection uses only its
+  own report; next area uses only its saved report and no first-area history or
+  safety clearance. Warning/pending safety priority retained. Primary fixed nine
+  related cases / 27 turns per engine: selected-report baseline 0/9 to 9/9, fixture
+  unchanged. Node 19/19, backend 18/18 including 27 blocked-DB/external-HTTP Flask
+  test-client turns, all Node 1,923/1,923, build 1,499. New real local HTTP suite
+  `area-reports`: 9/9 conversations, 30/30 main turns, three separate warning
+  checks, 24 requests, 15 actual Flask replies, nine injected failures and six
+  cooldown bypasses. Test-only import cycle corrected before successful replay.
+  Full chatbot-only backend 1,149/1,149 in 462.078 seconds, unchanged display-state
+  fingerprint; not entire backend or independent clinical validation.
+  Browser shows independent right-hand mild/days, then left-toe stiffness with
+  moderate/chronic details after switching to Filipino. New copy requires future
+  review, not inherited physician approval. No deployment, live records/accounts,
+  schema/auth/provider/key/model/training/medical-rule/anatomy/CSV changes or
+  frozen packet/paper snapshot access. Full backend/compatibility final evidence
+  and hashes: `CHATBOT_AREA_REPORT_CHECKS.md`. All seven older real HTTP suites
+  passed their complete per-cohort rerun (558 turns). First concurrent initial-
+  duration batch failed despite final Taglish cohort passing; filtered output
+  lost the earlier failed check, cause not established. NEXT: preserve complete
+  failure diagnostics and investigate that intermittent transport result before
+  expansion, then fixed/baselined two-area cases with missing details. Earlier
+  sentence-internal duration work remains queued. Scores are not clinical accuracy.
+
+- Earlier 2026-10-25 user-prioritized original-chatbot task adds bounded shared-
+  pain pairs: exact ambiguous hand/finger-on-feet wording confirms hand/toes,
+  asks which to assess first, then offers the second from entirely fresh state.
+  Only location keys persist, not two parallel assessments. Finite whole-message
+  grammar/240-character/two-different-group bounds; complex/independent details
+  stay on existing paths. Warning checks first; queued selection cannot bypass
+  pending safety and unsafe outcomes discard the queue. New phrasing needs future
+  review, not inherited physician approval. Primary fixed nine related cases /
+  66 turns per engine, entry 0/9 to 9/9; original fixture unchanged. Dedicated
+  Node 18/18, backend 17/17 including 66 Flask test-client turns (DB/external HTTP
+  forbidden); full Node 1,904/1,904 and build 1,497 pass. Full chatbot-only backend
+  1,131/1,131 in 506.132 seconds and seven old local HTTP suites passed before the
+  last queue-only safety guard; focused backend/all Node repeated after it, not
+  a second final-revision full-backend claim. Synthetic browser confirms exact
+  wording, separate intake and Filipino switch. Vite hot reload left stale state
+  during QA; explicit reset used for final confirmation. Temporary fixtures are
+  not production servers. No deployment, clinic/account/schema/auth writes,
+  provider/key use, anatomy/medical-rule/model/CSV, paper snapshot or frozen packet
+  changes. See `CHATBOT_MULTI_AREA_CHECKS.md`. NEXT: fixed natural two-area reports
+  with independently stated details and real HTTP failure/recovery before widening
+  parsing. Earlier sentence-internal duration work remains queued. Development
+  passes are not clinical or system-wide language accuracy.
+
+- Earlier 2026-10-25 original-chatbot task adds initial-duration transport
+  regression coverage, not runtime/medical-rule changes. Fixed
+  `chat_initial_duration_integration.json`: nine conversations / 108 turns, three
+  related families across English/Filipino/Taglish inputs with explicit preferences
+  and switches. Saved/hashed before replay; all original inputs/expectations/hash
+  unchanged, no primary fixture authoring corrections or runtime fixes needed.
+  Covers fresh uncertain/denied/corrected onset, same-category wording, bounded
+  attempts, missing severity then polite score, severe recent screening,
+  language changes, warning retention, reset and single-estimate controls.
+  Actual local HTTP 36/36 turns per cohort, 9/9 conversations: 75 requests,
+  51 actual Flask replies, 24 injected failures (15 unavailable/nine malformed),
+  18 cooldown bypasses, 15 warning/safety bypasses and 39 recoveries. Existing
+  strict schemas reused; tests check severity/duration counters/uncertainty,
+  history, details and actions. Database/external HTTP forbidden, globals/fixture
+  health restored and local servers closed by runner. Dedicated Node 17/17;
+  backend 13/13 in 12.799 seconds, included in final integration subset 72/72 in
+  65.846 seconds. All Node 1,886/1,886, six older real local suites 87/87, 27/27,
+  60/60, 72/72, 96/96, 108/108 and build 1,495 modules pass. Not a new full-backend/
+  chatbot-suite total or independent clinical/automatic-language result; no new
+  browser/UI/hosted verification. No runtime, medical copy/threshold/model/
+  training/anatomy/approved CSV/duration grammar changes, provider/key use,
+  production/clinic/account/schema/auth writes, paper snapshot edits or frozen
+  packet access. See `CHATBOT_INITIAL_DURATION_INTEGRATION_CHECKS.md` for hashes
+  and reproduction. NEXT: save a separate fixed challenge for sentence-internal
+  duration clauses followed by symptom/score details, measure complete current
+  routing first, then fix confirmed failures. Do not infer full-parser safety
+  from helper rejection or treat these related cases as clinical accuracy.
+  Preliminary physician feedback remains separate from formal independent review.
+
+- Earlier 2026-10-25 original-chatbot task fixes selected fresh initial-duration
+  suffixes, not provider activation. New `chat_initial_duration` helpers share a
+  320-character policy and reuse existing initial-score boundaries plus pending-
+  duration grammar/detectors. No earlier collected complaint, one specific body
+  concern, orthopedic signal, no earlier onset/separate details required. Known
+  severity survives; missing severity is collected first. Recognized score clauses
+  stay on their existing path. Raw warnings, safety/focus and bounded attempts
+  remain first. No new medical wording/threshold/model/training/anatomy/CSV or
+  existing score/duration policy changes. Fixed-before-runtime 24 cases/eight
+  related groups/three input cohorts with explicit preferences: strict state/
+  routing/history 3/24 to 24/24 each; three estimate controls pass throughout.
+  Some denied-first categories were already correct but retained rejected text.
+  Original inputs/expectations/hash unchanged, no primary authoring correction,
+  36 dialogue turns including twelve clear-onset recoveries. Eight later guard
+  groups separate; dedicated Node/backend 33/33 each, backend 24.687 seconds.
+  Includes mock failure/cooldown/recovery and 36 Flask endpoint turns with DB/
+  external HTTP forbidden. All Node 1,869/1,869; full backend chatbot-only
+  1,101/1,101 in 437.666 seconds, unchanged display-state fingerprint (not the
+  entire backend suite); six old real local suites 87/87,
+  27/27, 60/60, 72/72, 96/96, 108/108 and build 1,495 modules pass. Five synthetic
+  browser turns verify actual Flask, Filipino switch, outage correction, cooldown
+  follow-up and emergency bypass: three requests, two actual replies, one failure.
+  Captured logs empty, fixture restored, agent tabs closed, local servers stopped.
+  No production/provider/account/clinic/schema/auth/frozen-packet changes. Paper
+  code-only appendix remains its earlier snapshot, not silently refreshed.
+  See `CHATBOT_INITIAL_DURATION_CHECKS.md` for exact limits, hashes and commands.
+  NEXT: fixed combined initial-duration/correction conversations through real
+  local HTTP with failure/recovery, then a separate sentence-internal duration
+  challenge before widening parsing. Helper rejection is not complete-parser
+  safety; development scores are not clinical/automatic-language accuracy.
+  Preliminary limited physician feedback and formal independent review remain
+  separate. Keep working on the original chatbot, not the experimental provider.
+
+- Earlier 2026-10-25 original-chatbot task adds fixed duration transport coverage,
+  not runtime/medical-rule or provider changes. `chat_duration_integration.json`
+  has nine conversations / 108 turns, three related families across English,
+  Filipino and Taglish inputs with explicit preferences and switches. Saved/hashed
+  before direct replay; original messages/expectations/hash remain unchanged,
+  no fixture authoring corrections needed. Covers alternatives, denied onset,
+  uncertain correction replacement, bounded clarification, clear correction,
+  same-category wording, severe recent screening, warning retention and reset.
+  Shared test contract now supports strict duration counters/uncertainty;
+  negative/mutation tests catch misspellings, bool/string/fractional counters,
+  invalid booleans, dropped budgets and retained/missing duration history.
+  Actual HTTP 36/36 turns per cohort, 9/9 conversations: 78 requests, 54 actual
+  Flask replies, 24 injected failures (15 unavailable/nine malformed), 15 cooldown
+  bypasses, 15 warning/safety bypasses and 36 recoveries. Database/external HTTP
+  forbidden; helper restores globals/fixture health and closes local servers.
+  Dedicated Node 17/17; backend 13/13 in 10.011 seconds, included in final
+  integration subset 59/59 in 45.021 seconds. All Node 1,836/1,836, five old real
+  local suites 87/87, 27/27, 60/60, 72/72, 96/96 and build 1,493 modules pass.
+  Not a new full-backend/chatbot-suite, independent clinical/language result,
+  browser/UI or hosted verification. No chatbot runtime, medical copy/threshold,
+  model/training, anatomy/approved CSV/duration policy changes, provider/key use,
+  deployment, clinic/account/schema/auth writes or frozen packet access. See
+  `CHATBOT_DURATION_INTEGRATION_CHECKS.md` for exact hashes and reproduction.
+  NEXT: save a separate fixed challenge for conflicting/denied duration in
+  initial/all-in-one complaints, measure full routing first, then fix actual
+  failures while preserving body/side/severity and warnings. Do not infer full-
+  parser safety from helper rejection or call development pass rates clinical
+  accuracy. Formal independent review remains separate from the limited physician
+  feedback reported by the user. Stay focused on the original chatbot.
+
+- Earlier 2026-10-25 original-chatbot task handles selected whole uncertain/denied
+  duration replies and affirmed corrections at `ASK_DURATION`, not Groq activation.
+  Shared `chat_duration_reply.json` finite grammar, maximum 160 characters; each
+  engine's existing detector/category thresholds/copy remain unchanged. Different
+  coarse alternatives clarify; sole denied onset supplies no positive duration;
+  supported corrections collect only affirmed text. Single estimates and same-
+  category alternatives retain wording, not an invented exact onset. Clear
+  body/side/severity/preference, bounded clarification and safety/focus priority
+  are preserved. Initial/all-in-one duration ambiguity is outside this scope.
+  Fixed-before-runtime 24 cases/eight related groups/three input cohorts with
+  explicit preferences, 60 full-dialogue turns; original inputs/expectations/hash
+  unchanged. Strict state/routing/context 6/24 to 24/24 each, six controls pass
+  throughout; some failures concern denied-history hygiene despite right category.
+  Eight later guard groups separate; guards exposed uncertain replacements and
+  unknown detector results accepted as clear, now clarified. Test-only import
+  path corrected, not a clinical/behavior gain. Dedicated Node/backend 33/33 each,
+  backend 27.087 seconds; includes mock transport and 60 Flask endpoint requests
+  with database/external HTTP forbidden. All Node 1,819/1,819 after loopback-enabled
+  rerun; full backend chatbot-only 1,055/1,055 in 416.589 seconds (not the entire
+  backend suite), unchanged display-state fingerprint, five old actual local
+  HTTP suites 87/87, 27/27, 60/60, 72/72, 96/96 and build 1,493 modules pass.
+  Six synthetic browser turns verify actual Flask,
+  Filipino switch, correction during outage, cooldown follow-up and warning bypass:
+  four requests, three actual responses, one injected failure. Captured logs empty,
+  fixture restored, temporary tabs closed and servers verified stopped.
+  No new medical copy/thresholds, model/training, anatomy/approved CSV changes,
+  provider/key use, deployment, clinic writes, accounts/schema/auth settings or
+  frozen review packet access. See `CHATBOT_DURATION_REPLY_CHECKS.md` for exact
+  hashes, limitations and commands. NEXT: fixed multi-turn duration conversations
+  through real local HTTP, outage/cooldown and recovery; extend strict assertions
+  to duration counters/uncertainty and collected history. Later, separately test
+  initial/all-in-one duration ambiguity. Do not infer full-parser safety from
+  helper rejection. Formal independent review remains open; Groq synthetic-only.
+
+- Earlier 2026-10-25 original-chatbot task adds combined score transport coverage,
+  not runtime/medical-rule changes or Groq activation. Fixed
+  `chat_score_integration.json`: nine conversations / 96 turns, three related
+  families across English/Filipino/Taglish inputs with explicit preferences and
+  switches. Saved/validated/hashed before direct replay; all original messages,
+  expectations and hash unchanged, no fixture-authoring correction needed.
+  Covers initial/inline uncertainty, pending negation/qualification/range,
+  correction after uncertainty, polite short answers, onset collection, zero,
+  severe recent correction, screening uncertainty, warnings and resets.
+  Shared test contract now supports strict severity counters/uncertainty and
+  non-empty collected-history contains/excludes lists. Negative tests catch
+  misspellings, bool/string counters, bad lists, dropped budgets and retained or
+  missing scores. Python actual-counter assertion rejects `True == 1`; no
+  clinical-accuracy gain is implied by this checker change.
+  New real local Node/Flask suite passes 32/32 turns per cohort, 9/9 conversations:
+  63 requests, 42 actual Flask responses, 21 injected failures (12 unavailable,
+  nine malformed), 21 cooldown turns, 12 local warning/safety bypasses and 27
+  recoveries. Dedicated Node 17/17; 13 new backend checks included in final
+  integration subset 46/46 in 30.137 seconds. All Node 1,786/1,786, four older
+  real local suites 87/87, 27/27, 60/60, 72/72 and build 1,491 modules pass.
+  Not a new full-backend/chatbot-suite or independent clinical/language result.
+  Database/external HTTP forbidden; helper mode/clock/global state restored and
+  local servers closed by runner. No browser/UI or hosted validation claim.
+  No chatbot runtime/medical copy/threshold/model/training/anatomy/approved CSV/
+  score-policy changes, provider/key use, deployment, accounts, clinic records,
+  schema/auth settings or frozen review packet access. See
+  `CHATBOT_SCORE_INTEGRATION_CHECKS.md` for exact counts, hash and commands.
+  NEXT: a separate fixed full-dialogue challenge for uncertain/contradictory
+  duration answers, preserving body/side/severity and bounded clarification.
+  Do not infer full-parser safety from helper rejection or call development
+  pass rates clinical accuracy. Independent clinical/Filipino review stays
+  pending; Groq remains separate, synthetic-only and outside live chat.
+
+- Earlier 2026-10-24 original-chatbot task extends the existing initial-message
+  parser for selected score clauses before a finite trailing onset. Shared
+  `chat_initial_score.json` version 2 adds inline boundaries/onset forms; old
+  suffix path first, then the complete score clause plus enumerated onset. Keep
+  fresh/no-history, one affirmed specific body concern, no preceding severity/
+  separate conflicts and 320-character bounds. Retain clear facts, clarify
+  uncertainty or collect only the affirmed correction. Raw warnings, scope,
+  focus/safety and bounded clarification remain first. No new clinical wording,
+  thresholds, training/model, anatomy or approved CSV changes.
+  Fixed-before-runtime 24 cases, eight related groups/three input cohorts with
+  explicit reply preferences; original inputs/expectations/hash unchanged.
+  Strict state/routing/context 6/24 to 24/24 each; state/category alone 9/24 to
+  24/24. Twelve uncertain/denied scores wrongly became definite, three
+  affirmative-first corrections chose denied categories, three denial-first
+  corrections already had correct categories but retained rejected text. Three
+  exact-score and three prior uncertainty controls passed throughout. Fixed
+  dialogues: 39 turns including fifteen clear-score recoveries. Eight later
+  guard groups plus transport/endpoint test, dedicated 33/33 each. One guard
+  expectation about existing severe/recent versus days routing was corrected to
+  check both paths, without runtime/clinical threshold changes or validation.
+  All Node 1,769/1,769, backend chatbot-only 1,009/1,009 in 401.956 seconds,
+  unchanged display fingerprint, build 1,491 modules and old actual local HTTP
+  87/87, 27/27, 60/60, 72/72 pass. Five synthetic browser turns: actual Flask
+  English inline-score clarification/clear answer, UI reset, Filipino inline
+  score during outage, cooldown clear answer retaining days and current warning.
+  Three requests: two actual Flask responses and one injected failure; two local
+  bypasses, no captured console warnings/errors. Screenshot inspected, fixture
+  healthy, temporary tabs/servers closed and preview ports refused. No hosted/
+  provider/key use, deployment, accounts, clinic records, schema/auth changes or
+  frozen review packet access. Not a full-backend or clinical-accuracy result.
+  See `CHATBOT_INLINE_SCORE_CHECKS.md` for exact bounds, hashes and guard chronology.
+  Its combined score failure/recovery follow-up is completed above.
+  Do not infer unsupported full-parser safety
+  from helper rejection. Independent clinical/Filipino review stays pending;
+  Groq remains separate, synthetic-only and outside live chat.
+
+- Earlier 2026-10-24 original-chatbot task handles selected uncertain/denied score
+  suffixes in fresh all-in-one complaints. Shared `chat_initial_score.json` sets
+  boundaries (comma, semicolon, colon, and/at) and 320-character maximum. Helpers
+  reuse existing finite ambiguity/statement/word policies. Only absent or
+  `ASK_SYMPTOMS` stage and no prior complaint/symptom history; callers require
+  exactly one specific affirmed body concern, no preceding severity or separate
+  conflicting details. Preserve clear body/side/onset; exclude uncertain score
+  text or append only an affirmed correction. Raw warnings/scope/focus/safety
+  precede collection, and later clarification stays bounded. No new medical copy,
+  thresholds, training/model, anatomy or approved CSV change.
+  Fixed-before-runtime 24 cases, eight related groups/three input cohorts with
+  explicit reply preferences. Messages/expectations/hash unchanged. Strict
+  state/routing/context 6/24 to 24/24 each; state/category alone 9/24 to 24/24.
+  Twelve uncertain/denied cases wrongly accepted definite scores, three
+  affirmative-first corrections selected denied categories, three denial-first
+  corrections had correct categories but retained rejected text, six controls
+  passed throughout. Fixed dialogue: 36 turns including twelve recoveries.
+  Eight later guard groups plus transport/endpoint check, dedicated 33/33 each.
+  Guard corrections, not runtime gains: existing duration supports `3 hrs`, not
+  `3d`; safety test now answers the pending question instead of changing body.
+  All Node 1,736/1,736, backend chatbot-only 976/976 in 433.795 seconds, unchanged
+  display-state fingerprint; build 1,491 modules and old actual local transport
+  87/87, 27/27, 60/60, 72/72 pass. Five synthetic browser turns: Flask initial
+  estimate/clear reply, UI reset, Taglish initial qualified score during outage,
+  cooldown clear reply and current warning. Three requests: two actual Flask
+  responses and one injected failure, two local bypasses. No captured console
+  warnings/errors; screenshot inspected, fixture healthy, tabs/servers closed,
+  preview ports refused. No hosted/provider/key use, deployment, accounts, clinic
+  records, schema/auth settings or frozen review packet access. Not a new full-
+  backend or clinical-accuracy result. See `CHATBOT_INITIAL_SCORE_CHECKS.md` for
+  exact bounds/hashes and guard chronology.
+  Its sentence-internal qualifier/onset follow-up is completed above. Helper
+  rejection is not proof of safety through other parsers.
+  Independent clinical/Filipino review stays pending; Groq remains separate,
+  synthetic-only and outside live chat.
+
+- Earlier 2026-10-24 original-chatbot task adds finite negated/qualified numeric
+  replies and two-clause corrections only at pending `ASK_SEVERITY`. Shared
+  `chat_score_statement.json` uses existing score words and estimate/range grammar;
+  whole statements, maximum 160 characters, enumerated prefixes/commas/particles.
+  Unclear replies clarify without a guessed score; supported corrections collect
+  only the affirmed value, not the denied clause. Body/side/onset/preference and
+  the one-extra-attempt budget survive. Raw warnings, safety and focus precede
+  collection; zero/high corrections and selected mixed follow-ups are covered.
+  No new clinical copy or medical threshold/model/dataset/anatomy change.
+  Fixed set saved/run before runtime edits: 24 cases, eight related groups across
+  three input cohorts with explicit reply preferences; messages/expectations/hash
+  unchanged. Strict state/routing/context 6/24 to 24/24 each; state/category alone
+  9/24 to 24/24. Twelve denied/qualified cases wrongly accepted a definite score,
+  three affirmative-first corrections selected the denied category, three
+  denial-first corrections got the category right but retained denied text;
+  six exact-score controls passed throughout. Fixed dialogue replay: 60 turns,
+  including twelve clear recoveries. Eight later guard groups exposed uncertain
+  replacements with `I mean` / `pala` and doubly denied values; policy extended,
+  primary fixture unchanged. Dedicated 33/33 each including transport/endpoint.
+  All Node 1,703/1,703, backend chatbot-only 943/943 in 444.145 seconds, unchanged
+  display fingerprint, build 1,489 modules and old actual local HTTP 87/87, 27/27,
+  60/60, 72/72 pass. Six local browser turns: Flask concern/clarification/language,
+  correction during outage, Filipino self-care during cooldown and current
+  emergency. Four chat requests: three actual Flask and one injected failure;
+  two local bypass turns, no captured console warnings/errors. Screenshot
+  inspected, fixture healthy; temporary tabs/helpers closed, ports refused.
+  No hosted/provider/key use, clinic/account/schema/auth/deploy changes or frozen
+  review packet access. See `CHATBOT_SCORE_STATEMENT_CHECKS.md` for exact bounds
+  and hashes. These are software regression scores, not clinical accuracy.
+  Its fresh initial-message suffix follow-up is completed above. Unsupported helper
+  rejection is not proof of safety through other parsers. Independent clinical/
+  Filipino review stays pending. Groq lab remains separate, synthetic-only.
+
+- Earlier 2026-10-24 original-chatbot task adds finite estimate/range clarification
+  at pending `ASK_SEVERITY`, not Groq activation. Shared `chat_score_ambiguity.json`
+  grammar/copy and small Python/JS helpers reuse the short-score word map. Whole
+  answers only, max 80 characters, selected estimate prefixes or two-to-four
+  distinct alternatives. Denominators do not count as values; equivalent values
+  retain old behavior. Recognized ambiguous scores clear any stale score and do
+  not append to original symptom context. Side/body/onset/language and the existing
+  one-extra-attempt severity budget survive; repeated ambiguity becomes uncertain,
+  never a guessed category. Supported mixed facts clarify; warnings/safety/focus
+  precede this collection. New researcher-authored conversation copy needs review;
+  medical urgency thresholds/model/dataset/anatomy unchanged.
+  Fixed set saved/run before runtime edits: 24 cases, eight related groups across
+  three input cohorts with explicit reply preferences; messages/expectations/hash
+  unchanged. Core state/routing 18/24 to 24/24 each; strict including new wording
+  6/24 to 24/24 each. Twelve prior cases already clarified generically, six had
+  wrongly accepted an estimate/range, six controls passed throughout. Do not call
+  all 18 strict failures unsafe or clinical accuracy gains. Eight later guard
+  groups plus transport/endpoint check separate; dedicated 33/33 each. All Node
+  1,670/1,670, backend chatbot-only 910/910 in 357.012 seconds with unchanged display
+  fingerprint, build 1,487 modules and old local real HTTP 87/87, 27/27, 60/60,
+  72/72 pass. Six local UI turns: Flask clarification, language switch, repeated
+  range during outage, bounded uncertainty, explicit correction during cooldown,
+  current warning. Four requests: three actual Flask and one injected fault, two
+  local bypass turns; no captured console warnings/errors. Fixture healthy;
+  temporary tabs/helpers closed. No hosted/provider/key use, accounts/clinic/
+  schema/auth/deploy changes or frozen review packet access. See
+  `CHATBOT_SCORE_AMBIGUITY_CHECKS.md` for hashes and exact limits.
+  Its negated/qualified numeric-score dialogue follow-up is completed above.
+  Outside-grammar helper rejection is NOT
+  proof that other existing parsers handle those sentences safely. Keep scope
+  pending-severity only; broader ranges and independent clinical/Filipino review
+  remain open. Groq lab is still separate, synthetic-only, not live.
+
+- Latest 2026-10-24 original-chatbot task adds bounded polite short-score answers,
+  not Groq activation. New shared `chat_short_score.json` grammar/existing word
+  map and small Python/JS helpers replace duplicated bare-number/word paths in
+  context collection and supported mixed fact/follow-up routing. Only pending
+  `ASK_SEVERITY`, whole answer, maximum 80 characters, finite zero-ten digits/
+  English/Filipino words, optional po/opo/please and terminal periods/exclamations.
+  Preserve zero, existing thresholds, safety priority, onset/side/body/preference
+  and clarification bounds. No free-form extraction, fuzzy matching or new ranges.
+  Fixed challenge saved/run before runtime edits: 24 cases, eight related groups
+  across three input cohorts with explicit reply preference. Both engines 6/24
+  to 24/24, original inputs/expectations/hash unchanged. Seven later guard groups
+  plus mocked HTTP / Flask endpoint check separate; dedicated 32/32 each. Endpoint
+  test initially exceeded its shared synthetic budget; per-case clearing affects
+  only that test process, not live limits. HTTP recovery mock corrected to include
+  required emergency boolean. All Node 1,637/1,637, production build 1,485 modules
+  and old real local suites general 87/87, boundaries 27/27, ambiguity 60/60,
+  scope 72/72 pass. Final backend chatbot-only 877/877 in 276.015 seconds, unchanged
+  display-state fingerprint; full run repeated after the synthetic budget fix.
+  This is not a new full-backend or clinical result.
+  Nine local UI turns: actual Flask accepts `2 po`, invalid dose
+  prompts clarification, `five po` works in outage/cooldown, current warning
+  bypasses HTTP. Seven requests, six actual Flask replies and one injected fault;
+  no warning/error console logs. Temporary tabs/servers closed, fixture healthy.
+  No hosted/provider/key use, accounts/clinic/schema/auth/deployment or frozen
+  review changes. Existing medical rules/anatomy/model/CSV unchanged. See
+  `CHATBOT_SHORT_SCORE_CHECKS.md` for hashes and exact limits.
+  Its approximate/conflicting-score follow-up is completed above. Independent clinical/Filipino
+  review remains pending; Groq synthetic-only lab is still separate and disabled
+  in production. Do not represent development scores as clinical accuracy.
+
+- Latest 2026-10-24 request returns to the original chatbot, not Groq activation.
+  Added fixed multi-concern real-HTTP transport suite: nine conversations /
+  72 turns, three related English/Filipino/Taglish families with explicit reply
+  preferences and language switches. Local Node/Flask run passes 24/24 per cohort:
+  45 requests, 30 actual Flask replies, 15 injected failures, 15 cooldown turns,
+  12 local warning/safety bypasses and 15 recoveries. Verifies preserved focus,
+  bounded counters, corrected concerns with fresh side/score/onset, summaries
+  and assessment/feedback/navigation boundaries. Shared evaluator now checks
+  scope flag/counter and ID/cohort agreement, rejects invalid expectations and
+  compares preserved body locations without requiring engine traversal order.
+  Mutation tests still reject lost/replaced/duplicated locations. Initial fixture
+  was saved before runs, then four warning messages corrected from difficulty to
+  explicit inability to breathe and one `2 po` changed to explicit `2/10 po`.
+  Existing medical policy/expectations were not weakened. This is fixture repair,
+  not a before/after chatbot accuracy gain; exact initial/final hashes recorded.
+  Dedicated Node 17/17, Python 13/13, all Node 1,605/1,605, old real HTTP suites
+  general 87/87, boundaries 27/27, ambiguity 60/60 and build 1,483 modules pass.
+  Backend chatbot-only: 845/845 in 214.684 seconds, old display-state fingerprint
+  unchanged. This is not a new full-backend result.
+  Runtime/dataset/model/medical/anatomy/scope policy unchanged, CSV hashes intact.
+  No hosted/provider requests, account/clinic/schema/auth/deploy changes or frozen
+  review packet access. No new UI/clinical/full-backend claim. Tests initially
+  blocked by sandbox loopback permissions pass with local-network access.
+  See `CHATBOT_SCOPE_INTEGRATION_CHECKS.md`; run with `--suite scope`.
+  Its polite short-score follow-up is completed by the later task above.
+  Independent clinical/Filipino review remains pending. The separate Groq lab
+  and its private-key/manual-wording-review task remain experimental, not live.
+
+- Latest 2026-10-23 task adds the isolated synthetic browser lab, not production
+  AI. Start: `rtk proxy node scripts/start-chat-prototype.mjs` (builds isolated
+  `prototype/dist`, serves loopback 5194; `--port` supported). Server expires after
+  30 minutes; key is only in browser memory for use up to 15 minutes/page-hide,
+  then used in a local request body for one fixed Groq call. No key file/env/
+  browser persistence/server key cache. Session key eye toggle, Free-account
+  assertion, 15 fixed cases/27 turns, preview/AI modes, source excerpts without
+  condition labels, per-case in-memory results/review flags and sanitized JSON
+  export. No arbitrary messages/history, clinic routes or production integration.
+  Exact Host/Origin/loopback plus page-token gates, restrictive CSP/no-store,
+  2 KiB requests, one in flight, three-second cooldown, 12 provider attempts and
+  64 key-free synthetic receipts per server lifetime. Duplicate IDs replay;
+  mismatched IDs reject. Read-only Check result recovers without resending.
+  Free billing status is operator-confirmed, not independently verified.
+  Final Python 51/51 in 26.788 seconds (19 browser boundary/receipt + 32 prototype),
+  Node 9/9, isolated build 1,336 modules, normal build 1,483 pass. No new full-suite
+  or clinical accuracy claim. Mock browser QA forbids external HTTP/DB; preview,
+  AI-display path, timestamps, filters, eye/key clearing, keyboard/dialog, evidence,
+  export and malformed-confirmation recovery checked. Mock counter stayed ONE
+  after read-only recovery. No new real Groq calls or new-key use in this task.
+  Screenshots inspected 1280x720, 390x844, 320x568, 640x360; no horizontal overflow,
+  narrow/short page scrolling works and bitmap assets load. Normal server also
+  verified real canonical preview with zero provider calls, no console warnings/
+  errors; final case-switch preservation checked. User reports revoking exposed
+  key and supplied successful replacement-key CLI output, not the replacement
+  secret itself. No accounts/clinic/schema/provider-setting/deployment/frozen-
+  review changes. See `CHATBOT_AI_PROTOTYPE.md` for launch and exact limitations.
+  Next: user privately enters replacement in browser, then review a fixed small
+  English/Filipino/Taglish sample for wording/fact/repetition issues. AI still
+  adds only an opening; broader medical generation and live activation are NOT
+  approved/completed. Prior paraphrase transport and independent review remain open.
+
+- Subsequent 2026-10-23 synthetic Groq connectivity check used a user-supplied key
+  transiently only, not in source/frontend/.env or a new key file. Key was exposed
+  in chat: user should revoke/replace before further use. No account billing
+  changes or independent Free-plan verification. First sandbox attempt fell back;
+  public DNS failed inside sandbox and worked outside. Two CLI `knee-fil` turn-0
+  requests then reached Groq outside sandbox. Initial acknowledgement copied
+  patient first person (`Masakit ang kanan kong tuhod.`), a manual-review FAILURE
+  that the original structural gate missed. Added role instructions, normalized
+  verbatim-message rejection, selected first-person patient-ownership guards and
+  four regression tests. Follow-up: `Nabanggit mong masakit ang kanan mong tuhod.`
+  Canonical guidance unchanged; still experimental-needs-human-review. Final
+  prototype-only 32/32 tests in 32.437 seconds; earlier 172-test combined run was
+  not rerun in full after this change. Two same-message outputs, intervening fix
+  and a similar prompt example are not independent language/clinical accuracy.
+  No real patient data, live chatbot integration, clinic/account writes, deploy
+  or UI verification. Next: replace exposed key privately, then evaluate a fixed
+  English/Filipino/Taglish sample without enabling live AI. See prototype guide.
+
+- Latest 2026-10-23 user-authorized generative-AI work is a LOCAL SYNTHETIC-ONLY
+  Groq Free prototype, not a live chatbot integration. New standalone
+  `backend/synthetic_groq_prototype.py` accepts only 15 fixed invented cases /
+  27 selectable turns. Default offline preview; external use requires explicit
+  `--send --confirm-free-plan` and a hidden terminal key prompt (no env/file key).
+  Retrieves exact positive-symptom excerpts from the pinned existing CSV, strips
+  condition labels from outgoing context, requests a short acknowledgement and
+  appends unchanged canonical guidance after HTML-to-text conversion. Warnings,
+  safety screens, severe/unsupported stages and no-evidence cases bypass the LLM.
+  Fixed endpoint/model, one POST, no redirects/retries/paid fallback, bounded
+  response and strict JSON/hygiene checks. These do not prove clinical safety,
+  hallucination resistance or output-language correctness. Free billing status
+  is operator-confirmed, not programmatically verified. Existing dataset approval
+  is user-reported and does not extend to generated replies.
+  Final combined suite: 172/172 in 76.606 seconds, including 28 prototype tests
+  and 144 existing warning/breathing/leg/saddle/paraphrase tests. All 27 fixed
+  turns replay offline with network/database forbidden; provider outputs mocked.
+  CLI Filipino knee dry run and protected Filipino warning with `--send` pass;
+  warning makes no provider call. Both CSV hashes verified unchanged. No real
+  Groq request/key, hosted chat POST, clinic/account/schema/provider-setting
+  changes, frozen-review access, deployment or full-suite/frontend rerun.
+  See `CHATBOT_AI_PROTOTYPE.md` for exact commands and limitations. Next: user
+  privately creates a Free Groq key, runs ONE fixed synthetic request, then
+  evaluate generated wording separately across English/Filipino/Taglish before
+  considering broader generation. Live AI stays disconnected; clinical/language
+  review, privacy controls and patient opt-in remain open. Earlier paraphrase
+  real-HTTP failure/recovery task is also still open, not silently completed.
 
 - Latest 2026-10-23 multi-concern paraphrase task expands finite punctuation and
   selected conjunction boundaries, and prevents a still-conflicting one-body

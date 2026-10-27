@@ -24,6 +24,18 @@ import { breathingWarning, BREATHING_WARNING_COPY } from './chatBreathingWarning
 import { reportScope, REPORT_COPY, REPORT_CONDITIONAL } from './chatReport.js'
 import { educationalRequest, educationalReply } from './chatEducation.js'
 import { boundaryRequest, boundaryReply } from './chatBoundaries.js'
+import { shortPainScore } from './chatShortScore.js'
+import { scoreAmbiguity, SCORE_AMBIGUITY_COPY } from './chatScoreAmbiguity.js'
+import { scoreStatement } from './chatScoreStatement.js'
+import { initialScore } from './chatInitialScore.js'
+import { durationReply } from './chatDurationReply.js'
+import { initialDuration } from './chatInitialDuration.js'
+import { initialUncertainty } from './chatInitialUncertainty.js'
+import { followupUncertainty } from './chatFollowupUncertainty.js'
+import { concernTransition } from './chatConcernTransition.js'
+import { locationReferenceTurn, locationReferenceQuestion, locationReferenceUnable, locationReferenceReports } from './chatLocationReference.js'
+import { multiAreaTurn, keepAreaFlow } from './chatMultiArea.js'
+import { captureAreaReports, areaReportTurn, keepAreaReports, AREA_REPORT_CHOICE } from './chatAreaReports.js'
 
 const CHAT_API_TIMEOUT_MS = 3500
 const BACKEND_RETRY_DELAY_MS = 30000
@@ -51,13 +63,6 @@ const TAGALOG_HINTS = [
   'pulikat', 'kinukuryente', 'tuhod', 'kamay', 'paa', 'likod', 'balikat',
   'balakang', 'leeg', 'braso', 'binti', 'tadyang', 'buto', 'kalamnan',
 ]
-
-const PAIN_SCORE_WORDS = {
-  zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5,
-  six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
-  sero: 0, isa: 1, dalawa: 2, tatlo: 3, apat: 4, lima: 5,
-  anim: 6, pito: 7, walo: 8, siyam: 9, sampu: 10,
-}
 
 const UNCERTAIN_ANSWERS = [
   "i don't know", 'i do not know', 'not sure', 'unsure', "can't remember",
@@ -393,6 +398,10 @@ function completedFollowup(topic, language, context, analysis, references = []) 
 }
 
 export function fallbackOrthopedicReply(message, conversationState = null) {
+  return keepAreaReports(keepAreaFlow(fallbackOrthopedicTurn(message, conversationState), conversationState), conversationState)
+}
+
+function fallbackOrthopedicTurn(message, conversationState = null) {
   const preference = requestedLanguage(message)
   let source = preference ? { ...conversationState, preferred_language: preference } : (conversationState || {})
   const language = fallbackLanguage(message, source)
@@ -419,6 +428,11 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   if (requestParts && !requestParts.facts) topic = requestParts.topic
   let mixedTopic = null
   let conflicts = detailConflicts(message)
+  let ambiguousScore = scoreAmbiguity(message, source.stage)
+  let statement = scoreStatement(message, source.stage)
+  let durationAnswer = durationReply(message, source.stage, classifyDuration)
+  if (durationAnswer) conflicts.duration = durationAnswer.unclear
+  if (ambiguousScore || statement?.kind === 'unclear') conflicts.severity = true
   let original = String(source.original_message || source.originalMessage || '').slice(0, 2000)
   if (!original && Array.isArray(source.symptoms)) original = source.symptoms.filter((s) => typeof s === 'string').slice(0, 10).join(' ').slice(0, 2000)
   const originalBeforeMessage = original
@@ -519,7 +533,9 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
       referenceHints(current.affectedParts.map(part => part.key), old.affectedParts.map(part => part.key)), source.reference_required === true)
     // Retain locations for clarification, never attach the separate clauses' details to them.
     const locations = scoped.join(' ')
-    return focusQuestion(language, { ...source, scope_focus: true, original_message: locations }, analyzeOrthopedicSymptoms(locations))
+    const result = focusQuestion(language, { ...source, scope_focus: true, original_message: locations }, analyzeOrthopedicSymptoms(locations))
+    const reports = captureAreaReports(message, source)
+    return reports ? { ...result, botReply: AREA_REPORT_CHOICE[language], newState: { ...result.newState, area_reports: reports } } : result
   }
   if (source.reference_required === true && (resolved || qualified || historical || trend || recurrence)) {
     const named = current.affectedParts.filter(part => !['bone', 'muscle', 'joint'].includes(part.key))
@@ -607,7 +623,7 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
     const facts = requestParts.facts
     const factAnalysis = analyzeOrthopedicSymptoms(facts)
     const shortAnswer = facts.trim().toLowerCase()
-    const pendingAnswer = (source.stage === 'ASK_SEVERITY' && (/^(10|[0-9])$/.test(shortAnswer) || Object.hasOwn(PAIN_SCORE_WORDS, shortAnswer)))
+    const pendingAnswer = shortPainScore(facts, source.stage) !== null || scoreAmbiguity(facts, source.stage) !== null || scoreStatement(facts, source.stage) !== null || durationReply(facts, source.stage, classifyDuration) !== null
       || (['ASK_SEVERITY', 'ASK_DURATION'].includes(source.stage) && includesAny(shortAnswer, UNCERTAIN_ANSWERS))
     const hasUpdate = Boolean(factAnalysis.primary || factAnalysis.affectedParts.length
       || classifySeverity(facts) || classifyDuration(facts) || deniedOnset(facts)
@@ -622,6 +638,11 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
       topic = null
       current = factAnalysis
       conflicts = detailConflicts(facts)
+      ambiguousScore = scoreAmbiguity(facts, source.stage)
+      statement = scoreStatement(facts, source.stage)
+      durationAnswer = durationReply(facts, source.stage, classifyDuration)
+      if (durationAnswer) conflicts.duration = durationAnswer.unclear
+      if (ambiguousScore || statement?.kind === 'unclear') conflicts.severity = true
     }
   }
   if (includesAny(message, [
@@ -666,6 +687,51 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
       || (!current.primary && includesAny(message, GREETING_PHRASES)
           && ['ASK_SYMPTOMS', undefined].includes(source?.stage))) {
     return legacyFallbackReply(message, context)
+  }
+  const location = locationReferenceTurn(message, source)
+  if (location?.kind === 'hold') {
+    const screen = context.safety_screen || context.safety_screened
+    if (Object.hasOwn(SAFETY_SCREEN_COPY, screen)) {
+      if (['urgent', 'uncertain'].includes(context.safety_outcome)) return safetyScreenResult(screen, language, context, context.safety_outcome === 'uncertain')
+      return safetyQuestion(screen, language, context)
+    }
+  } else if (location) {
+    const fresh = resetConversationState(language, context)
+    const preview = fallbackOrthopedicReply(location.kind === 'clarify' ? location.candidate : location.pending.candidate, fresh)
+    if (preview.isEmergency || preview.isUrgent || preview.newState.stage === 'ASK_SAFETY') return preview
+    if (location.kind === 'clarify') return referenceQuestion(language, fresh, location.parts)
+    if (location.kind === 'moved') return preview
+    if (location.kind === 'both') {
+      const reports = locationReferenceReports(location.pending, preview.newState)
+      return reports ? { ...preview, newState: { ...preview.newState, area_reports: reports } }
+        : { botReply: locationReferenceUnable(language), newState: fresh, showChips: [], source: 'fallback' }
+    }
+    if (location.kind === 'unable') return { botReply: locationReferenceUnable(language), newState: fresh, showChips: [], source: 'fallback' }
+    const question = locationReferenceQuestion(location.pending, language)
+    return { botReply: question.text, newState: { ...fresh, affected_body_parts: question.parts, location_reference: location.pending },
+      showChips: question.chips, source: 'fallback' }
+  }
+  let reportTurn = areaReportTurn(message, source)
+  if (reportTurn?.kind === 'hold') {
+    if (Object.hasOwn(SAFETY_SCREEN_COPY, source.safety_screen)) return safetyQuestion(source.safety_screen, language, source)
+    reportTurn = null
+  }
+  if (reportTurn) {
+    const fresh = resetConversationState(language, source)
+    if (reportTurn.reports) fresh.area_reports = reportTurn.reports
+    return fallbackOrthopedicReply(reportTurn.text, fresh)
+  }
+  let area = multiAreaTurn(message, source, language)
+  if (area?.kind === 'hold') {
+    if (Object.hasOwn(SAFETY_SCREEN_COPY, source.safety_screen)) return safetyQuestion(source.safety_screen, language, source)
+    area = null
+  }
+  if (area) {
+    const fresh = resetConversationState(language, source)
+    if (area.flow) fresh.area_flow = area.flow
+    if (area.kind === 'assess') return fallbackOrthopedicReply(area.text, fresh)
+    const parts = area.flow?.phase === 'choose' ? [...area.flow.parts].sort() : []
+    return { botReply: area.text, newState: { ...fresh, affected_body_parts: parts }, showChips: area.chips, source: 'fallback' }
   }
   const specificParts = (analysis) => analysis.affectedParts.filter((part) => !['bone', 'muscle', 'joint'].includes(part.key))
   if (source.reference_required === true) {
@@ -721,7 +787,18 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
       )
     }
   }
+  if (!preference && concernTransition(message, source, current.affectedParts.map(part => part.key),
+    old.affectedParts.map(part => part.key), Boolean(current.primary))) {
+    const screen = context.safety_screen || context.safety_screened
+    if (Object.hasOwn(SAFETY_SCREEN_COPY, screen)) {
+      if (['urgent', 'uncertain'].includes(context.safety_outcome)) return safetyScreenResult(screen, language, context, context.safety_outcome === 'uncertain')
+      if (context.safety_screen || context.safety_outcome !== 'clear') return safetyQuestion(screen, language, context)
+    }
+    // Reuse fresh intake so neither old answers nor retry budgets belong to the new location.
+    return fallbackOrthopedicReply(message, resetConversationState(language, source))
+  }
   const symptomRetracted = retractSymptoms(original, message) !== original
+  const uncertaintyUpdate = safetyCleared || preference ? null : followupUncertainty(message, source, classifyDuration)
   const hasAssessmentUpdate = Boolean(
     current.primary
     || current.affectedParts.length
@@ -731,6 +808,9 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
     || symptomRetracted
     || conflicts.severity || conflicts.duration
     || deniedOnset(message)
+    || statement
+    || durationAnswer
+    || uncertaintyUpdate
   )
   if (source?.stage === 'GUIDANCE' && !hasAssessmentUpdate && !preference) {
     if (Object.hasOwn(SAFETY_SCREEN_COPY, context.safety_screened) && ['urgent', 'uncertain'].includes(context.safety_outcome)) {
@@ -749,6 +829,69 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
       source: 'fallback',
     }
   }
+  if (statement && statement.score !== null) {
+    clean = `${statement.score}/10`
+    conflicts = detailConflicts(clean)
+  }
+  if (durationAnswer) {
+    clean = affirmedText(durationAnswer.text)
+    conflicts = detailConflicts(clean)
+    conflicts.duration = durationAnswer.unclear
+  }
+  const initialOnset = original ? null : initialDuration(message, source.stage, classifyDuration)
+  let initialOnsetApplied = false
+  if (initialOnset) {
+    const head = affirmedText(initialOnset.facts)
+    const facts = analyzeOrthopedicSymptoms(head)
+    if (facts.affectedParts.length === 1 && !['bone', 'muscle', 'joint'].includes(facts.affectedParts[0].key)
+        && facts.primary && !classifyDuration(head) && !hasSeparateDetails(head)) {
+      clean = initialOnset.answer.unclear ? head : `${head}. ${initialOnset.answer.text}`
+      current = facts
+      conflicts = detailConflicts(clean)
+      conflicts.duration = initialOnset.answer.unclear
+      initialOnsetApplied = true
+    }
+  }
+  const initial = original || initialOnsetApplied ? null : initialScore(message, source.stage)
+  if (initial) {
+    const head = affirmedText(initial.facts)
+    const facts = analyzeOrthopedicSymptoms(head)
+    if (facts.affectedParts.length === 1 && !['bone', 'muscle', 'joint'].includes(facts.affectedParts[0].key)
+        && facts.primary && !classifySeverity(head) && !hasSeparateDetails(head)) {
+      clean = initial.score === null ? head : `${head}. ${initial.score}/10`
+      current = facts
+      conflicts = detailConflicts(clean)
+      if (initial.score === null) conflicts.severity = true
+    }
+  }
+  const combined = original || initialOnsetApplied ? null : initialUncertainty(message, source.stage, classifyDuration)
+  if (combined) {
+    const head = affirmedText(combined.facts)
+    const facts = analyzeOrthopedicSymptoms(head)
+    if (facts.affectedParts.length === 1 && !['bone', 'muscle', 'joint'].includes(facts.affectedParts[0].key)
+        && facts.primary && !classifySeverity(head) && !classifyDuration(head) && !hasSeparateDetails(head)) {
+      clean = head
+      current = facts
+      conflicts = { ...detailConflicts(head), severity: true, duration: true }
+    }
+  }
+  let uncertaintyUpdateApplied = false
+  if (uncertaintyUpdate) {
+    const head = affirmedText(uncertaintyUpdate.facts)
+    const facts = analyzeOrthopedicSymptoms(head)
+    if (old.affectedParts.length === 1 && !['bone', 'muscle', 'joint'].includes(old.affectedParts[0].key)
+        && facts.affectedParts.length === 1 && facts.affectedParts[0].key === old.affectedParts[0].key
+        && facts.primary && !hasSeparateDetails(head)) {
+      clean = head
+      current = facts
+      conflicts = { ...detailConflicts(head), ...Object.fromEntries(uncertaintyUpdate.fields.map(field => [field, true])) }
+      uncertaintyUpdateApplied = true
+      if (context.safety_outcome === 'clear') {
+        delete context.safety_screened
+        delete context.safety_outcome
+      }
+    }
+  }
   const newConcern = current.primary && current.affectedParts.length && old.affectedParts.length
     && current.affectedParts.every((part) => !old.affectedParts.some((previous) => previous.key === part.key))
   if (!safetyCleared && old.affectedParts.length <= 1 && current.affectedParts.every((part) => old.affectedParts.some((previous) => previous.key === part.key))) {
@@ -761,6 +904,9 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   // A language-only request preserves the complaint and clarification budget.
   if (safetyCleared || preference) {
     context.original_message = original
+  } else if (uncertaintyUpdateApplied) {
+    original = clean
+    context.original_message = clean
   } else if (newConcern || (correction && current.affectedParts.length && !sideOnlyCorrection)) {
     original = clean
     if (newConcern && !correction) context = { schema_version: 1, language, stage: 'ASK_SYMPTOMS', ...(context.preferred_language ? { preferred_language: context.preferred_language } : {}) }
@@ -773,12 +919,8 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
   }
   const side = laterality(message)
   if (side) context.side = side
-  const shortScore = clean.trim().toLowerCase()
-  const scoreText = context.stage === 'ASK_SEVERITY' && /^\s*(10|[0-9])\s*$/.test(clean)
-    ? `${shortScore}/10`
-    : context.stage === 'ASK_SEVERITY' && Object.hasOwn(PAIN_SCORE_WORDS, shortScore)
-      ? `${PAIN_SCORE_WORDS[shortScore]}/10`
-      : clean
+  const shortScore = shortPainScore(message, context.stage)
+  const scoreText = shortScore === null ? clean : `${shortScore}/10`
   const severity = classifySeverity(scoreText)
   const duration = classifyDuration(clean)
   if (!duration && deniedOnset(message)) {
@@ -860,11 +1002,11 @@ export function fallbackOrthopedicReply(message, conversationState = null) {
       } else {
         context.severity_clarifications = 1
         return {
-          botReply: acknowledgment + pickFallback(
+          botReply: acknowledgment + (ambiguousScore ? SCORE_AMBIGUITY_COPY[language] : pickFallback(
             language,
             "I could not determine the intensity from that answer. Choose Mild, Moderate, or Severe, or enter a pain score from 0 to 10. Choose I don't know if you are unsure.",
             'Hindi ko matukoy ang tindi mula sa sagot na iyon. Piliin ang Banayad, Katamtaman, o Malubha, o magbigay ng pain score na 0 hanggang 10. Piliin ang Hindi ko alam kung hindi ka sigurado.',
-          ),
+          )),
           newState: { ...context, stage: 'ASK_SEVERITY' },
           showChips: language === 'filipino' ? ['Banayad', 'Katamtaman', 'Malubha', 'Hindi ko alam'] : ['Mild', 'Moderate', 'Severe', "I don't know"],
           source: 'fallback',

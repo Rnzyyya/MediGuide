@@ -6,13 +6,16 @@ CHOICES = {
     'safety_screen': (None, 'nerve', 'spine', 'injury', 'joint_infection', 'leg_swelling', 'breathing'),
     'safety_outcome': (None, 'clear', 'urgent', 'uncertain'),
     'reference_clarifications': (None, 1),
+    'focus_clarifications': (None, 1),
+    'severity_clarifications': (None, 0, 1),
+    'duration_clarifications': (None, 0, 1),
 }
-BOOLEANS = {'urgent', 'emergency', 'reference_required', 'focus_required', 'assessment', 'feedback', 'navigation'}
+BOOLEANS = {'urgent', 'emergency', 'reference_required', 'focus_required', 'scope_focus', 'severity_uncertain', 'duration_uncertain', 'assessment', 'feedback', 'navigation'}
 PRESERVED_FIELDS = {'original_message', 'stage', 'preferred_language', 'side', 'severity', 'duration', 'affected_body_parts',
                     'reference_required', 'focus_required', 'scope_focus', 'reference_clarifications', 'focus_clarifications',
                     'severity_clarifications', 'duration_clarifications', 'severity_uncertain', 'duration_uncertain',
                     'safety_screen', 'safety_screened', 'safety_outcome', 'safety_clarifications'}
-LISTS = {'parts', 'contains', 'excludes', 'summary_contains', 'summary_excludes', 'preserves'}
+LISTS = {'parts', 'contains', 'excludes', 'summary_contains', 'summary_excludes', 'original_contains', 'original_excludes', 'preserves'}
 TRANSPORTS = {'api', 'unavailable', 'malformed', 'cooldown', 'recovery', 'warning'}
 
 
@@ -31,6 +34,7 @@ def validate_challenge(challenge):
         require(row['id'] in {f'{prefix}-{family}' for prefix in ('EN', 'FIL', 'MIX') for family in 'ABC'} and row['id'] not in ids, 'Unique case ID')
         ids.add(row['id'])
         require(row['cohort'] in cohorts and row['language'] in CHOICES['language'], 'Case language/cohort')
+        require(row['cohort'] == {'EN': 'english', 'FIL': 'filipino', 'MIX': 'taglish'}[row['id'].split('-')[0]], 'Case ID/cohort agreement')
         cohorts[row['cohort']] += 1
         require(isinstance(row['turns'], list) and 0 < len(row['turns']) <= 12, 'Case turns')
         for turn in row['turns']:
@@ -43,7 +47,7 @@ def validate_challenge(challenge):
                 require(field in set(CHOICES) | BOOLEANS | LISTS, 'Unsupported expectation')
                 if field in CHOICES:
                     require(value in CHOICES[field], 'Expectation choice')
-                    if field == 'reference_clarifications':
+                    if field in {'reference_clarifications', 'focus_clarifications', 'severity_clarifications', 'duration_clarifications'}:
                         require(value is None or type(value) is int, 'Expectation integer')
                 elif field in BOOLEANS:
                     require(type(value) is bool, 'Expectation boolean')

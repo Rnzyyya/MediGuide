@@ -1,0 +1,38 @@
+{
+  "version": 2,
+  "review_status": "Researcher-authored bounded attribution clarification, not clinical validation",
+  "max_message_characters": 240,
+  "max_report_characters": 200,
+  "stages": ["GUIDANCE", "ASK_SEVERITY", "ASK_DURATION", "ASK_SAFETY"],
+  "bare_patterns": [
+    "^it moved to ({body})[.!]?$",
+    "^lumipat sa ({body})[.!]?$",
+    "^at ({body}) now[.!]?$",
+    "^sa ({body}) naman[.!]?$",
+    "^({body}) also hurts[.!]?$",
+    "^masakit din ({body})[.!]?$"
+  ],
+  "patterns": [
+    "^it moved to ({body}) and is (.+)$",
+    "^lumipat sa ({body}) (.+)$",
+    "^at ({body}) now, (.+)$",
+    "^sa ({body}) naman, (.+)$",
+    "^({body}) also hurts (.+)$",
+    "^masakit din ({body}) (.+)$"
+  ],
+  "ambiguous": "^(?:yes|yes please|yes po|no|nope|oo|opo|tama|tama po|hindi|hindi po|both|pareho|not sure|not sure po|hindi ko alam|what|ano)[.!?]?$",
+  "copy": {
+    "english": {
+      "question": "Do you mean the same pain moved to your {after}, or that both your {before} and {after} hurt?",
+      "moved": "Pain moved",
+      "both": "Both areas hurt",
+      "unable": "I could not confirm whether the pain moved or affects both areas. Please describe one painful area and its current symptoms to start again."
+    },
+    "filipino": {
+      "question": "Lumipat ba ang parehong pananakit sa {after}, o parehong masakit ang {before} at {after}?",
+      "moved": "Lumipat ang sakit",
+      "both": "Parehong masakit",
+      "unable": "Hindi ko makumpirma kung lumipat ang sakit o parehong masakit ang dalawang bahagi. Ilarawan muna ang isang masakit na bahagi at ang kasalukuyang sintomas nito upang magsimula ulit."
+    }
+  }
+}

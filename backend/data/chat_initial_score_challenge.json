@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "status": "Researcher-authored fixed-before-runtime initial-message dialogue challenge; not independent clinical or language accuracy.",
+  "cases": [
+    {"id":"EN-1","cohort":"english","language":"english","kind":"clarify","part":"wrist","side":"right","duration":"acute","message":"My right wrist hurts today, around 5/10"},
+    {"id":"EN-2","cohort":"english","language":"english","kind":"clarify","part":"elbow","side":"left","duration":"days","message":"My left elbow hurts for three days and I think 5/10"},
+    {"id":"EN-3","cohort":"english","language":"english","kind":"clarify","part":"shoulder","side":"right","duration":"acute","message":"My right shoulder hurts today; not about 5/10"},
+    {"id":"EN-4","cohort":"english","language":"english","kind":"clarify","part":"knee","side":"left","duration":"chronic","message":"My left knee hurts for a week, 4-6/10"},
+    {"id":"EN-5","cohort":"english","language":"english","kind":"correction","part":"wrist","side":"left","duration":"days","message":"My left wrist hurts for three days; 3/10, not about 7/10"},
+    {"id":"EN-6","cohort":"english","language":"english","kind":"correction","part":"elbow","side":"right","duration":"acute","message":"My right elbow hurts today, not 7/10, I mean 3/10"},
+    {"id":"EN-7","cohort":"english","language":"english","kind":"control","part":"shoulder","side":"right","duration":"acute","message":"My right shoulder hurts today and my pain score is 3/10"},
+    {"id":"EN-8","cohort":"english","language":"english","kind":"control","part":"knee","side":"left","duration":"days","message":"My left knee hurts 3/10 for three days"},
+    {"id":"FIL-1","cohort":"filipino","language":"filipino","kind":"clarify","part":"wrist","side":"right","duration":"acute","message":"Masakit ang kanang pulso ko ngayon, mga 5/10 po"},
+    {"id":"FIL-2","cohort":"filipino","language":"filipino","kind":"clarify","part":"elbow","side":"left","duration":"days","message":"Masakit ang kaliwang siko ko ilang araw at sa tingin ko 5/10"},
+    {"id":"FIL-3","cohort":"filipino","language":"filipino","kind":"clarify","part":"shoulder","side":"right","duration":"acute","message":"Masakit ang kanang balikat ko ngayon; hindi mga 5/10 po"},
+    {"id":"FIL-4","cohort":"filipino","language":"filipino","kind":"clarify","part":"knee","side":"left","duration":"chronic","message":"Masakit ang kaliwang tuhod ko isang linggo, 4-6/10 po"},
+    {"id":"FIL-5","cohort":"filipino","language":"filipino","kind":"correction","part":"wrist","side":"left","duration":"days","message":"Masakit ang kaliwang pulso ko ilang araw; 3/10 po, hindi mga 7/10"},
+    {"id":"FIL-6","cohort":"filipino","language":"filipino","kind":"correction","part":"elbow","side":"right","duration":"acute","message":"Masakit ang kanang siko ko ngayon, hindi 7/10, 3/10 pala"},
+    {"id":"FIL-7","cohort":"filipino","language":"filipino","kind":"control","part":"shoulder","side":"right","duration":"acute","message":"Masakit ang kanang balikat ko ngayon at ang pain score ko ay 3/10"},
+    {"id":"FIL-8","cohort":"filipino","language":"filipino","kind":"control","part":"knee","side":"left","duration":"days","message":"Masakit ang kaliwang tuhod ko 3/10 ilang araw"},
+    {"id":"MIX-1","cohort":"taglish","language":"filipino","kind":"clarify","part":"wrist","side":"right","duration":"acute","message":"Masakit ang right wrist ko today, around 5/10 po"},
+    {"id":"MIX-2","cohort":"taglish","language":"filipino","kind":"clarify","part":"elbow","side":"left","duration":"days","message":"Masakit ang left elbow ko for three days and I think 5/10 po"},
+    {"id":"MIX-3","cohort":"taglish","language":"filipino","kind":"clarify","part":"shoulder","side":"right","duration":"acute","message":"Masakit ang right shoulder ko today; not about 5/10 po"},
+    {"id":"MIX-4","cohort":"taglish","language":"filipino","kind":"clarify","part":"knee","side":"left","duration":"chronic","message":"Masakit ang left knee ko for a week, 4-6/10 po"},
+    {"id":"MIX-5","cohort":"taglish","language":"filipino","kind":"correction","part":"wrist","side":"left","duration":"days","message":"Masakit ang left wrist ko for three days; 3/10 po, not about 7/10"},
+    {"id":"MIX-6","cohort":"taglish","language":"filipino","kind":"correction","part":"elbow","side":"right","duration":"acute","message":"Masakit ang right elbow ko today, not 7/10, 3/10 pala"},
+    {"id":"MIX-7","cohort":"taglish","language":"filipino","kind":"control","part":"shoulder","side":"right","duration":"acute","message":"Masakit ang right shoulder ko today and my pain score is 3/10"},
+    {"id":"MIX-8","cohort":"taglish","language":"filipino","kind":"control","part":"knee","side":"left","duration":"days","message":"Masakit ang left knee ko 3/10 for three days"}
+  ]
+}

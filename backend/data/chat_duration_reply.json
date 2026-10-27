@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "review_status": "Researcher-authored finite pending-duration parsing, not independent clinical or language validation. Reuses existing duration categories and clarification copy.",
+  "max_characters": 160,
+  "atom": "(?:(?:for|since|mula|simula)[ \\t]+)?(?:today|yesterday|just now|this morning|ngayon|kahapon|kanina|(?:(?:[1-9][0-9]{0,2}|a|an|one|two|three|four|five|six|seven|eight|nine|ten|few|several|couple|isang|dalawang|tatlong|apat|ilang)[ \\t]+)?(?:hours?|days?|weeks?|months?|years?|oras|araw|linggo|buwan|taon))(?:[ \\t]+(?:ago|na))?",
+  "qualifier": "(?:(?:i think|i guess|sa tingin ko|tingin ko)[ \\t]+)?",
+  "approximate": "(?:(?:around|about|roughly|approximately|maybe|mga|siguro|sigurong|parang|baka)[ \\t]+)?",
+  "denial": "(?:not|hindi|di)",
+  "polite": "(?:[ \\t]+(?:po|opo|please))?",
+  "corrections": [
+    "{denial}[ \\t]+{answer}{polite}[ \\t]*,[ \\t]*(?:(?:i mean|i meant|it is|it's|ibig kong sabihin)[ \\t]+)?({answer})(?:[ \\t]+pala)?{polite}[.!]*",
+    "({answer}){polite}[ \\t]*,[ \\t]*{denial}[ \\t]+{answer}{polite}[.!]*"
+  ],
+  "denied": [
+    "{denial}[ \\t]+{answer}{polite}[.!]*",
+    "{denial}[ \\t]+{answer}{polite}[ \\t]*,[ \\t]*{denial}[ \\t]+{answer}{polite}[.!]*"
+  ],
+  "alternatives": "(?:(?:between|mula)[ \\t]+{value}[ \\t]+(?:and|hanggang)[ \\t]+{value}|{value}(?:[ \\t]+(?:or|o|to|hanggang)[ \\t]+{value}){1,3})"
+}

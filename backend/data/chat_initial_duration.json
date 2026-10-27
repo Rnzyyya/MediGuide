@@ -1,0 +1,13 @@
+{
+  "version": 3,
+  "review_status": "Researcher-authored finite initial-duration suffix, internal-clause and punctuation-free span splitting, not independent clinical or language validation. Callers validate fresh single-concern facts; existing temporal vocabulary, pending-answer grammar and medical thresholds are unchanged.",
+  "max_temporal_matches": 12,
+  "unpunctuated_corrections": [
+    "({denial}[ \\t]+{answer}{polite})[ \\t]+((?:i mean|i meant|ibig kong sabihin)[ \\t]+{answer}(?:[ \\t]+pala)?{polite})[.!]*",
+    "({denial}[ \\t]+{answer}{polite})[ \\t]+({answer}[ \\t]+pala{polite})[.!]*",
+    "({answer})[ \\t]+({denial}[ \\t]+{answer}{polite})[.!]*"
+  ],
+  "internal_separator": "[ \\t]*[,;][ \\t]*",
+  "max_clauses": 5,
+  "max_characters": 320
+}

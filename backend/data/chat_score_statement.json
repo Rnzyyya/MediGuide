@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "review_status": "Researcher-authored finite score-statement parsing; independent language and clinician review pending. Reuses existing clarification and severity rules.",
+  "qualifier": "(?:i think|i guess|sa tingin ko|tingin ko)",
+  "report": "(?:my pain is|my pain score is|my score is|ang pain score ko ay|ang sakit ko ay|pain ko is)",
+  "denial": "(?:not|hindi|di)",
+  "polite": "(?:[ \\t]+(?:po|opo|please))?",
+  "corrections": [
+    "{denial}[ \\t]+{value}{polite}[ \\t]*,[ \\t]*(?:(?:i mean|i meant|it is|it's|ibig kong sabihin)[ \\t]+)?{affirmed}(?:[ \\t]+pala)?{polite}[.!]*",
+    "{affirmed}{polite}[ \\t]*,[ \\t]*{denial}[ \\t]+{value}{polite}[.!]*"
+  ],
+  "unclear": [
+    "{denial}[ \\t]+{value}{polite}[.!]*",
+    "{qualified}{polite}[.!]*",
+    "{report}[ \\t]+{uncertain}{polite}[.!]*",
+    "{denial}[ \\t]+{value}{polite}[ \\t]*,[ \\t]*(?:(?:i mean|i meant|it is|it's|ibig kong sabihin)[ \\t]+)?{uncertain}(?:[ \\t]+pala)?{polite}[.!]*",
+    "{uncertain}{polite}[ \\t]*,[ \\t]*{denial}[ \\t]+{value}{polite}[.!]*",
+    "{denial}[ \\t]+{value}{polite}[ \\t]*,[ \\t]*{denial}[ \\t]+{value}{polite}[.!]*"
+  ]
+}

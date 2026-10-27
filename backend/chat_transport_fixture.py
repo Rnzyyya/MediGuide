@@ -3,21 +3,26 @@ import argparse
 import re
 import threading
 import time
+from collections import deque
 from datetime import datetime
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
-from flask import Flask, jsonify, redirect, request
+from flask import Flask, g, jsonify, redirect, request
 import app as api
 
 
-def create_fixture(*, booking_readonly=False):
+def create_fixture(*, booking_readonly=False, first_healthy_delay_ms=0):
+    if type(first_healthy_delay_ms) is not int or not 0 <= first_healthy_delay_ms <= 5000:
+        raise ValueError('Synthetic first healthy delay must be an integer from 0 to 5000 ms')
     fixture = Flask(__name__)
     fixture.config["MAX_CONTENT_LENGTH"] = 10000
     state = {"mode": "healthy", "chat_requests": 0, "backend_responses": 0, "injected_failures": 0}
     if booking_readonly:
         state.update(booking_reads=0, blocked_booking_requests=0)
     lock = threading.Lock()
+    diagnostics = deque(maxlen=30)
+    healthy_delay_used = False
     modes = {"healthy", "unavailable", "malformed", "timeout"}
 
     @fixture.before_request
@@ -37,6 +42,12 @@ def create_fixture(*, booking_readonly=False):
 
     @fixture.after_request
     def local_headers(response):
+        event = getattr(g, 'synthetic_chat_event', None)
+        if event is not None:
+            with lock:
+                event.update(phase='completed', status=response.status_code,
+                             elapsed_ms=round((time.perf_counter() - g.synthetic_chat_start) * 1000, 3))
+            response.headers['X-Synthetic-Chat-Request'] = str(event['request'])
         origin = request.headers.get("Origin")
         if origin and re.fullmatch(r"http://(?:127\.0\.0\.1|localhost):\d+", origin):
             response.headers["Access-Control-Allow-Origin"] = origin
@@ -73,6 +84,12 @@ def create_fixture(*, booking_readonly=False):
         with lock:
             return jsonify(dict(state))
 
+    @fixture.get('/_fixture/diagnostics')
+    def diagnostic_status():
+        # No messages, states, replies, credentials or identifying headers.
+        with lock:
+            return jsonify(version=1, requests=[dict(event) for event in diagnostics])
+
     @fixture.get("/api/health")
     def health():
         return jsonify(status="synthetic-local-fixture")
@@ -97,6 +114,7 @@ def create_fixture(*, booking_readonly=False):
 
     @fixture.route("/api/chat", methods=["POST", "OPTIONS"])
     def chat():
+        nonlocal healthy_delay_used
         if request.method == "OPTIONS":
             return "", 204
         with lock:
@@ -105,6 +123,14 @@ def create_fixture(*, booking_readonly=False):
             state["chat_requests"] += 1
             mode = state["mode"]
             state["backend_responses" if mode == "healthy" else "injected_failures"] += 1
+            delay_ms = first_healthy_delay_ms if mode == 'healthy' and not healthy_delay_used else 0
+            if mode == 'healthy':
+                healthy_delay_used = True
+            event = {'request': state['chat_requests'], 'mode': mode, 'phase': 'processing',
+                     'status': None, 'elapsed_ms': None, 'injected_delay_ms': delay_ms}
+            diagnostics.append(event)
+            g.synthetic_chat_event = event
+            g.synthetic_chat_start = time.perf_counter()
         if mode == "unavailable":
             return jsonify(error="Synthetic API outage"), 503
         if mode == "malformed":
@@ -112,6 +138,8 @@ def create_fixture(*, booking_readonly=False):
         if mode == "timeout":
             time.sleep(5)
             return jsonify(error="Synthetic delayed API outage"), 503
+        if delay_ms:
+            time.sleep(delay_ms / 1000)
         with patch.object(api, "get_connection", side_effect=AssertionError("Fixture database access forbidden")), \
                 patch.object(api.requests.sessions.Session, "request", side_effect=AssertionError("Fixture external HTTP forbidden")):
             result = api.app.test_client().post("/api/chat", json=request.get_json(silent=True))
