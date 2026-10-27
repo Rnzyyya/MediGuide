@@ -332,28 +332,35 @@ function Map() {
               <p>{clinic.doctor}</p>
             </div>
           </div>
-          <div className="schedule-list">
+          <div className="schedule-list" role="group" aria-label="Regular orthopedic hours">
+            {clinic.schedule.map((slot) => (
+              <div className="schedule-row" key={slot.day}>
+                <span>{slot.day}</span>
+                <strong>{slot.hours}</strong>
+                <small>{slot.status}</small>
+              </div>
+            ))}
+          </div>
+          <div className="schedule-list" role="group" aria-label="Published appointment dates">
             {scheduleState === 'loading' && (
               <div className="schedule-loading"><Loader2 size={16} className="spinning" aria-hidden="true" /> Loading clinic slots...</div>
             )}
-            {scheduleState === 'ready' && liveSchedules.length > 0
-              ? liveSchedules.map((slot) => (
+            {scheduleState === 'ready' && liveSchedules.map((slot) => (
                   <div className="schedule-row" key={slot.id}>
                     <span>{dateLabel(slot.schedule_date)}</span>
                     <strong>{timeLabel(slot.start_time)} - {timeLabel(slot.end_time)}</strong>
-                    <small>{slot.slot_label || 'Available for booking'}</small>
-                  </div>
-                ))
-              : scheduleState !== 'loading' && clinic.schedule.map((slot) => (
-                  <div className="schedule-row" key={slot.day}>
-                    <span>{slot.day}</span>
-                    <strong>{slot.hours}</strong>
-                    <small>{slot.status}</small>
+                    <small>{slot.doctor_name || slot.slot_label || 'Available for booking'}</small>
                   </div>
                 ))}
+            {scheduleState === 'ready' && liveSchedules.length === 0 && (
+              <p className="clinic-schedule-note">No appointment dates are currently published.</p>
+            )}
+            {scheduleState === 'fallback' && (
+              <p className="clinic-schedule-note">Published availability is unavailable. Call the clinic to confirm.</p>
+            )}
           </div>
           <p className="clinic-schedule-note">
-            Physician and schedule details will be added after clinic confirmation. Call AIC before visiting.
+            Orthopedic hours are in Manila time and may differ from general clinic hours. Confirm your appointment before visiting.
           </p>
         </section>
 

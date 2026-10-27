@@ -66,6 +66,7 @@
     "verify:deployment-version": "node scripts/verify-deployment-version.mjs",
     "test:appointments": "node --test scripts/test-appointments.mjs",
     "test:doctor-capacity": "node --test scripts/test-doctor-capacity.mjs",
+    "test:clinic-schedule": "node --test scripts/test-clinic-schedule.mjs",
     "test:booking-workflow": "node --test scripts/test-booking-workflow.mjs",
     "test:booking-retry": "node --test scripts/test-booking-retry.mjs",
     "test:privacy": "node --test scripts/test-privacy.mjs",

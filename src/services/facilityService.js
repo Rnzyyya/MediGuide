@@ -1,9 +1,10 @@
 import config from '../config'
+import { ORTHOPEDIC_CLINIC_HOURS } from './clinicSchedule'
 
 export const PARTNER_CLINIC = {
   id: 'aic-health-hub-san-pablo',
   name: import.meta.env.VITE_PARTNER_CLINIC_NAME || 'AIC Health Hub San Pablo City',
-  doctor: import.meta.env.VITE_PARTNER_DOCTOR_NAME || 'Orthopedic Specialist',
+  doctor: import.meta.env.VITE_PARTNER_DOCTOR_NAME || ORTHOPEDIC_CLINIC_HOURS.doctor,
   address:
     import.meta.env.VITE_PARTNER_CLINIC_ADDRESS
     || 'M. Alimario St. cor. Lt. R. Brion St., Brgy. III-F, San Pablo City, Laguna',
@@ -13,9 +14,9 @@ export const PARTNER_CLINIC = {
   website: 'https://aichealthhub.com/pages/aic-health-hub-san-pablo-city',
   lat: Number(import.meta.env.VITE_PARTNER_CLINIC_LAT || 14.0685491),
   lon: Number(import.meta.env.VITE_PARTNER_CLINIC_LON || 121.3279795),
-  schedule: [
-    { day: 'Orthopedic clinic', hours: 'By appointment', status: 'Call to confirm' },
-  ],
+  schedule: ORTHOPEDIC_CLINIC_HOURS.days.map(({ label }) => ({
+    day: label, hours: ORTHOPEDIC_CLINIC_HOURS.hours, status: 'By appointment',
+  })),
   clinicHours: [
     { day: 'Monday - Friday', hours: '8:00 AM - 6:00 PM' },
     { day: 'Saturday', hours: '9:00 AM - 4:00 PM' },

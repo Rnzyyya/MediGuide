@@ -87,6 +87,7 @@ import DeleteRecordDialog from './DeleteRecordDialog'
 import RetentionCleanupDialog from './RetentionCleanupDialog'
 import { doctorAccountStatus } from '../services/doctorAccountStatus'
 import { getWorkspaceFeedback } from '../services/workspaceFeedback'
+import { applyClinicShiftPreset, ORTHOPEDIC_CLINIC_HOURS } from '../services/clinicSchedule'
 import { dailyPatientLimitError, doctorDayCapacity, MAX_DAILY_PATIENTS, shiftTimeError } from '../services/appointmentForm'
 import { getAdminWorkspacePath, getAllowedAdminSections, normalizeAdminRole } from '../services/adminAccess'
 import { useViewScope } from '../hooks/useViewScope'
@@ -970,6 +971,11 @@ function ClinicAdmin({ portalMode = 'staff' }) {
     } finally {
       setIsSaving(false)
     }
+  }
+
+  function chooseRegularClinicDay(weekday) {
+    setScheduleForm((current) => applyClinicShiftPreset(current, weekday))
+    setShiftNotice(null)
   }
 
   async function toggleAvailability(schedule) {
@@ -1967,6 +1973,24 @@ function ClinicAdmin({ portalMode = 'staff' }) {
             </div>
 
             <form className="admin-form shift-form" onSubmit={guardStaffMutation(handleScheduleSubmit)}>
+              <div className="shift-regular-hours">
+                <p>Wednesday &amp; Saturday, {ORTHOPEDIC_CLINIC_HOURS.hours} (Manila)</p>
+                <div className="shift-preset-actions" role="group" aria-label="Regular orthopedic hours">
+                  {ORTHOPEDIC_CLINIC_HOURS.days.map((day) => (
+                    <button
+                      key={day.weekday}
+                      type="button"
+                      className="admin-action-btn"
+                      onClick={() => chooseRegularClinicDay(day.weekday)}
+                      disabled={writeBlocked || isSaving || !scheduleForm.doctor_id}
+                      aria-label={`Use ${day.label} orthopedic hours`}
+                      title={`Next ${day.label}, ${ORTHOPEDIC_CLINIC_HOURS.hours} (Manila)`}
+                    >
+                      <CalendarDays size={16} aria-hidden="true" /> {day.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div className="shift-form-row">
               <label className="appointment-field">
                 <span>Doctor *</span>

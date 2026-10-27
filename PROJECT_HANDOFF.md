@@ -14,6 +14,21 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- Confirmed weekly hours 2026-10-27: user says Doc Mannuel Alican attends Wed/
+  Sat 16:00-23:00 Manila, and explicitly approved October 28/31. October 28
+  already existed unchanged; after active/archived conflict and controlled-form
+  checks, added ONLY October 31 through signed-in super-admin UI. Public reads
+  verify both dates, limit 30, zero reservations, original projected row
+  unchanged. No accounts, appointments or other shifts changed. Do NOT resend.
+  Added draft-only weekday presets and separate regular/public dates on Clinic
+  page; no recurring job, API/DB/medical/capacity/interval changes. Existing
+  half-hour interval means 14 starts (16:00..22:30), not 30 promised slots.
+  Node 2,286/2,286, focused 55/55, backend schedule/capacity 14/14, build 1,508.
+  Local AX renders presets; browser transport closed before interactive/mobile
+  preset and live preferred-time checks finished. Screenshot of verified live
+  shifts exists. NEXT: deployment verification, then read-only device rehearsal
+  when browser control returns. See `PRESENTATION_RELEASE.md`.
+
 - Workspace feedback repair 2026-10-27: user reported sticky stacked loading/
   success notices over doctor fields. Feedback now sits outside the scroll
   region below the header, displays one priority message, and delays the

@@ -81,23 +81,23 @@ Do not enable Groq or change auth/clinic accounts for the presentation.
 ## Remaining Presentation Setup
 
 The user confirms that Doc Mannuel Alican is the clinic's only real orthopedic
-doctor. Existing test doctor profiles are not additional clinic physicians.
-Do not rename, relink or remove those accounts from this clarification alone.
-His clinic-confirmed future date and start/end hours have not been supplied;
-do not invent them or publish assumed availability.
+doctor and regularly attends Wednesday and Saturday, 4:00-11:00 PM Manila time.
+Existing test doctor profiles are not additional clinic physicians. Do not
+rename, relink or remove those accounts from this clarification alone.
 
-Public schedules currently contain six dates, all before 2026-10-27 (latest
-2026-10-08). There are no upcoming available slots. The booking form correctly
-shows no times for today, including with the existing Test Doctor selected.
-Positive live preferred-time selection/booking was therefore not exercised.
-Before demonstrating booking, clinic staff must add the doctor's confirmed
-future availability. Do not invent clinic hours or make real test bookings.
-No schedules or other records were changed by this release.
+The user explicitly approved publishing October 28 and October 31, 2026 at
+those hours. The live October 28 shift already existed and was left unchanged.
+An authenticated super-admin UI save added only October 31, after checking
+active/archived availability and the exact controlled form values. Public API
+reads confirm both shifts are available with limit 30 and zero reservations;
+the original public row is byte-for-byte unchanged in the captured projection.
+No account, existing shift, appointment or medical data was changed. One new
+shift and its normal audit entry were created. No patient booking was submitted.
+Live preferred-time selection still needs a presentation-device rehearsal.
 
-The runtime release is deployed. Keep functionality frozen and rehearse on the
-actual presentation device/connection; availability setup remains a separate
-clinic action. Evidence-only documentation commits may change the frontend
-manifest SHA without changing runtime code or redeploying the backend.
+Keep functionality frozen after this user-requested schedule/preset update and
+rehearse on the actual presentation device/connection. Evidence-only docs may
+change the frontend manifest SHA without changing backend runtime code.
 
 This is development regression evidence, not clinical/diagnostic accuracy.
 An orthopedic doctor reportedly reviewed a limited sample of actual English
@@ -166,6 +166,35 @@ Screenshots in the visualization folder: `workspace-notice-desktop-pending.png`,
 `workspace-notice-narrow-error.png`, and `workspace-notice-success.png`.
 This frontend-only repair does not change medical logic, accounts, real doctor
 details, schedules, appointments, authentication settings or database schema.
+
+## Confirmed Weekly Hours (2026-10-27)
+
+The shift form has Wednesday/Saturday draft presets for the next eligible
+Manila date, 16:00-23:00. They preserve the selected doctor, availability flag
+and all other form values, perform no request, and still require Save Shift.
+There is no recurring background job, automatic series creation or overwrite
+of existing shifts. Same-day presets skip to the following week when no future
+half-hour start remains. Unit checks cover UTC/Manila midnight, year rollover,
+other host timezones, unsupported weekdays and the existing daily cap.
+
+The Clinic page shows user-confirmed regular orthopedic hours separately from
+published dates, labels dated shifts with their actual doctor, and distinguishes
+an empty date list from an unavailable service. General clinic hours are not
+changed. Medical logic, visit interval, capacity rules, API and schema remain
+unchanged. The existing 30-minute interval allows 14 distinct preferred start
+times in a seven-hour shift: 16:00 through 22:30; 23:00 is closing time, not an
+appointment start. A cap of 30 does not promise 30 available time slots.
+
+All production Node checks pass 2,286/2,286 (unpublished Groq tests excluded),
+focused booking/clinic-hours checks 55/55, backend schedule/capacity 14/14,
+and the production build passes with 1,508 modules. Local browser rendering
+exposes both named preset controls. The browser-control connection closed
+before interactive preset/responsive checks could finish; do not claim those
+checks or live booking were completed. The two live shifts were saved/verified
+before that interruption; do not resend the Saturday save. Screenshot:
+`clinic-live-approved-shifts.png` in the visualization folder. NEXT: confirm
+deployment and finish a read-only preferred-time/preset rehearsal when browser
+control returns. Never submit a real patient booking as a rehearsal.
 
 ## Rehearsal
 

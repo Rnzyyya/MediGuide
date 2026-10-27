@@ -209,6 +209,24 @@
   gap: 12px;
 }
 
+.shift-regular-hours,
+.shift-preset-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.shift-regular-hours {
+  justify-content: space-between;
+}
+
+.shift-regular-hours p {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 640px) {
   .shift-form-row {
     grid-template-columns: minmax(0, 1fr);
