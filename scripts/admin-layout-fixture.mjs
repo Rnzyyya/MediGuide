@@ -3,9 +3,12 @@ import http from 'node:http'
 import { pathToFileURL } from 'node:url'
 import { randomUUID } from 'node:crypto'
 
-export function createAdminLayoutFixture({ mutationDelayMs = 0, uncertainMutations = false, replyWorkflow = false, replyRecovery = false, receiptMisses = 0 } = {}) {
+export function createAdminLayoutFixture({ mutationDelayMs = 0, readDelayMs = 0, doctorWorkflow = false, uncertainMutations = false, replyWorkflow = false, replyRecovery = false, receiptMisses = 0 } = {}) {
   if (!Number.isInteger(mutationDelayMs) || mutationDelayMs < 0 || mutationDelayMs > 5000) {
     throw new RangeError('Fixture mutation delay must be 0..5000 milliseconds')
+  }
+  if (!Number.isInteger(readDelayMs) || readDelayMs < 0 || readDelayMs > 5000) {
+    throw new RangeError('Fixture read delay must be 0..5000 milliseconds')
   }
   if (!Number.isInteger(receiptMisses) || receiptMisses < 0 || receiptMisses > 5) throw new RangeError('Fixture receipt misses must be 0..5')
   const protectedReplies = replyWorkflow && replyRecovery
@@ -62,6 +65,40 @@ export function createAdminLayoutFixture({ mutationDelayMs = 0, uncertainMutatio
     if (request.method !== 'GET') {
       const key = `${request.method} ${path}`
       mutationCounts.set(key, (mutationCounts.get(key) || 0) + 1)
+      const doctor = doctorWorkflow && !uncertainMutations && request.method === 'PATCH'
+        && doctors.find((item) => path === `/api/doctors/${item.id}`)
+      if (doctor) {
+        let body = ''
+        let oversized = false
+        request.setEncoding('utf8')
+        request.on('data', (chunk) => {
+          if (oversized) return
+          body += chunk
+          if (body.length > 2048) {
+            oversized = true
+            response.writeHead(413).end('{"error":"Synthetic doctor payload too large"}')
+          }
+        })
+        request.on('end', () => {
+          if (oversized) return
+          let payload
+          try { payload = JSON.parse(body) } catch { return response.writeHead(400).end('{"error":"Invalid synthetic doctor"}') }
+          if (!payload || Object.keys(payload).some((field) => !['name', 'specialty', 'phone', 'daily_patient_limit'].includes(field))
+            || payload.name !== doctor.name || payload.phone !== '09170000001'
+            || !['Orthopedic Specialist', 'Physician'].includes(payload.specialty)
+            || !Number.isInteger(payload.daily_patient_limit) || payload.daily_patient_limit < 1 || payload.daily_patient_limit > 30) {
+            return response.writeHead(400).end('{"error":"Use the documented synthetic doctor only"}')
+          }
+          const save = () => {
+            Object.assign(doctor, payload)
+            response.end(JSON.stringify({ doctor }))
+          }
+          if (!mutationDelayMs) return save()
+          const timer = setTimeout(save, mutationDelayMs)
+          response.once('close', () => clearTimeout(timer))
+        })
+        return
+      }
       if (replyWorkflow && !uncertainMutations && request.method === 'POST' && path === '/api/clinic-messages') {
         let body = ''
         request.setEncoding('utf8')
@@ -145,7 +182,13 @@ export function createAdminLayoutFixture({ mutationDelayMs = 0, uncertainMutatio
     }
     const patient = patients.find((item) => path === `/api/patients/${item.id}`)
     if (patient) return response.end(JSON.stringify({ patient, encounters: [], documents: [], appointments: appointments.filter((item) => item.patient_id === patient.id), archived_encounters: [], archived_documents: [] }))
-    if (data[path]) return response.end(JSON.stringify(data[path]))
+    if (data[path]) {
+      const respond = () => response.end(JSON.stringify(data[path]))
+      if (!readDelayMs) return respond()
+      const timer = setTimeout(respond, readDelayMs)
+      response.once('close', () => clearTimeout(timer))
+      return
+    }
     response.writeHead(404).end('{"error":"Fixture endpoint not found"}')
   })
 }
@@ -153,6 +196,8 @@ export function createAdminLayoutFixture({ mutationDelayMs = 0, uncertainMutatio
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   createAdminLayoutFixture({
     mutationDelayMs: process.argv.includes('--delay-mutations') ? 2500 : 0,
+    readDelayMs: process.argv.includes('--delay-reads') ? 2500 : 0,
+    doctorWorkflow: process.argv.includes('--doctor-workflow'),
     uncertainMutations: process.argv.includes('--uncertain-mutations'),
     replyWorkflow: process.argv.includes('--reply-workflow'),
     replyRecovery: process.argv.includes('--reply-recovery'),

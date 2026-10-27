@@ -74,7 +74,7 @@
     "test:admin-session": "node --test scripts/test-admin-session.mjs",
     "test:staff-write-recovery": "node --test scripts/test-staff-write-recovery.mjs",
     "verify:reply-recovery": "node scripts/verify-reply-recovery.mjs",
-    "test:admin-layout": "node --test scripts/test-admin-layout.mjs",
+    "test:admin-layout": "node --test scripts/test-admin-layout.mjs scripts/test-workspace-feedback.mjs",
     "test:security-config": "node --test scripts/test-security-config.mjs",
     "test:accessibility": "node --test scripts/test-accessibility-source.mjs scripts/test-dialog-keyboard.mjs"
   },

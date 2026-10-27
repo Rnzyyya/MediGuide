@@ -80,6 +80,12 @@ Do not enable Groq or change auth/clinic accounts for the presentation.
 
 ## Remaining Presentation Setup
 
+The user confirms that Doc Mannuel Alican is the clinic's only real orthopedic
+doctor. Existing test doctor profiles are not additional clinic physicians.
+Do not rename, relink or remove those accounts from this clarification alone.
+His clinic-confirmed future date and start/end hours have not been supplied;
+do not invent them or publish assumed availability.
+
 Public schedules currently contain six dates, all before 2026-10-27 (latest
 2026-10-08). There are no upcoming available slots. The booking form correctly
 shows no times for today, including with the existing Test Doctor selected.
@@ -98,6 +104,68 @@ An orthopedic doctor reportedly reviewed a limited sample of actual English
 and Filipino replies and found them accurate. The count, date, written ratings
 and reviewer identity were not supplied; that feedback does not validate every
 possible input or automatically approve the new interpretation change.
+
+## Follow-Up Rehearsal (2026-10-27)
+
+- Public release metadata still matches frontend
+  `c3c37f0fc8f3c9b3a7028e9b11ad657615d28ccd` and backend
+  `d6875e1a964c453671361ab34100185c10705869`. These are compatible:
+  the frontend-only follow-up changed four Markdown files, not runtime code.
+- Focused booking/capacity/retry/layout/accessibility checks pass 96/96 with
+  loopback networking. The first sandboxed run could not connect to its local
+  fixtures (EACCES); the controlled network-enabled rerun passes unchanged.
+- At 1280x720, the live booking privacy dialog wraps Shift+Tab/Tab at its
+  boundaries and Escape returns focus to Privacy & Data. No page-level
+  horizontal overflow was observed. This is not a mobile or screen-reader test.
+- An isolated localhost browser used the existing memory-only synthetic
+  workflow: choosing 5:00 PM selected its matching doctor/shift, ArrowRight
+  selected 5:30 PM, a single name was rejected, HMO document controls appeared
+  only for HMO, and review retained the exact time and synthetic birth date.
+  One synthetic request saved 5:30 PM; rescheduling saved exactly 6:00 PM.
+  The fixture has no live database connection. No real booking, upload,
+  conversation or account was created/changed. Screenshot:
+  `presentation-booking-synthetic-rehearsal.png` in the visualization folder.
+- One invented live Filipino message, `Masakit ang kanang tuhod ko 4/10
+  tatlong araw na`, produced a right-knee, moderate/few-days summary in
+  Filipino without re-asking those supplied details. Language selection locks
+  during the response. Reset clears this tab's conversation and returns focus
+  to Message input. No feedback was sent and no clinic records were changed;
+  ordinary service logs can record the synthetic request. Screenshot:
+  `presentation-live-all-in-one-rehearsal.png`. Browser warning/error logs were
+  empty for the observed booking fixture and live chat checks. These are
+  bounded rehearsal observations, not clinical accuracy or live booking proof.
+
+## Workspace Feedback Repair (2026-10-27)
+
+The user reported stacked processing/loading/success banners covering doctor
+fields while scrolling. Feedback now occupies a separate, bounded strip below
+the header, outside the record scroll container. It is not sticky, fixed or
+overlaid. One message is chosen: error, then processing/loading, then success.
+Success stays hidden during the save/refresh and its five-second dismissal
+starts only after both finish. Existing mutation guards, view-scope clearing,
+write-recovery notices and clinic operations are unchanged. The strip can be
+keyboard-focused/scrolled if a long error exceeds its maximum height.
+
+Production Node regressions pass 2,278/2,278, excluding the unpublished Groq
+prototype. Eight new checks cover message precedence, layout/timer integration
+and the opt-in delayed doctor fixture. Existing source checks now follow the
+extracted message selector instead of requiring obsolete sticky CSS or inline
+message text. The fixture defaults still reject writes; its optional doctor
+mode validates synthetic values, rejects unrelated writes/non-local origins,
+and keeps changes in memory only.
+
+Local browser checks use fake credentials and four synthetic doctors. Delayed
+save and refresh reproduce the original timing without touching production.
+At 1280x720, 390x844 and 844x390, exactly one notice is visible while saving,
+and its bottom aligns with the top of the record scroll region: no overlap.
+Keyboard PageDown works in short landscape; 320x700 shows a wrapping validation
+error without horizontal overflow. Success appears alone after completion,
+controls unlock, and switching to Staff clears the doctor success message.
+Screenshots in the visualization folder: `workspace-notice-desktop-pending.png`,
+`workspace-notice-mobile-pending.png`, `workspace-notice-landscape-pending.png`,
+`workspace-notice-narrow-error.png`, and `workspace-notice-success.png`.
+This frontend-only repair does not change medical logic, accounts, real doctor
+details, schedules, appointments, authentication settings or database schema.
 
 ## Rehearsal
 

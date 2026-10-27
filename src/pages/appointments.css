@@ -2218,20 +2218,33 @@
 }
 
 .admin-workspace-feedback {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  display: grid;
-  gap: var(--spacing-2);
   flex-shrink: 0;
+  min-width: 0;
+  width: 100%;
+  max-width: 1600px;
+  max-height: min(28dvh, 160px);
+  margin: 0 auto;
+  padding: var(--spacing-2) var(--spacing-4);
+  overflow-y: auto;
 }
 
 .admin-workspace-feedback .appointment-alert {
+  align-items: flex-start;
   overflow-wrap: anywhere;
+}
+
+.admin-workspace-feedback:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.admin-workspace-feedback .appointment-alert span {
+  min-width: 0;
 }
 
 .admin-workspace-feedback svg {
   flex-shrink: 0;
+  margin-top: 1px;
 }
 
 @media (max-width: 640px) {
@@ -2453,6 +2466,10 @@
     max-width: 1600px;
     margin: 0 auto;
     padding: clamp(24px, 3vw, 48px);
+  }
+
+  .admin-workspace-feedback {
+    padding-inline: clamp(24px, 3vw, 48px);
   }
 
   .appointment-section {

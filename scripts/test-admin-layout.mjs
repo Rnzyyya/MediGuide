@@ -63,10 +63,11 @@ test('staff table stacks on phones without dropping accessible table roles', asy
 test('workspace feedback and appointment controls have accessible names', async () => {
   const jsx = await source('../src/pages/ClinicAdmin.jsx')
   const css = await source('../src/pages/appointments.css')
-  assert.match(jsx, /\(mutationPending \|\| isLoading \|\| error \|\| statusMessage\) && \(\s*<div className="admin-workspace-feedback">/)
-  assert.match(css, /\.admin-workspace-feedback\s*\{\s*position: sticky;\s*top: 0;/)
-  assert.match(jsx, /appointment-alert--error" role="alert"/)
-  assert.match(jsx, /appointment-alert--success" role="status"/)
+  assert.match(jsx, /workspaceFeedback && \(\s*<div className="admin-workspace-feedback" role="region" aria-label="Clinic workspace feedback" tabIndex=\{0\}>/)
+  assert.ok(jsx.indexOf('className="admin-workspace-feedback"') < jsx.indexOf('aria-label="Clinic workspace content"'))
+  assert.doesNotMatch(css, /\.admin-workspace-feedback\s*\{[^}]*position: (?:sticky|fixed|absolute);/)
+  assert.match(jsx, /className=\{`appointment-alert appointment-alert--\$\{workspaceFeedback.type\}`\}/)
+  assert.match(jsx, /role=\{workspaceFeedback.type === 'error' \? 'alert' : 'status'\}/)
   assert.match(jsx, /aria-label="Filter appointment status"/)
   assert.match(jsx, /aria-label="Refresh appointment records"/)
   for (const field of ['Doctor', 'Appointment date', 'Appointment time']) {

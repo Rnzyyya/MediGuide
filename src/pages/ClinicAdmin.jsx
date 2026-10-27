@@ -86,6 +86,7 @@ import ArchivedStaff from './ArchivedStaff'
 import DeleteRecordDialog from './DeleteRecordDialog'
 import RetentionCleanupDialog from './RetentionCleanupDialog'
 import { doctorAccountStatus } from '../services/doctorAccountStatus'
+import { getWorkspaceFeedback } from '../services/workspaceFeedback'
 import { dailyPatientLimitError, doctorDayCapacity, MAX_DAILY_PATIENTS, shiftTimeError } from '../services/appointmentForm'
 import { getAdminWorkspacePath, getAllowedAdminSections, normalizeAdminRole } from '../services/adminAccess'
 import { useViewScope } from '../hooks/useViewScope'
@@ -288,6 +289,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
   const previousActiveTab = useRef(activeTab)
   const workspaceContentRef = useRef(null)
   const { pending: mutationPending, guard: guardStaffMutation } = useMutationGate()
+  const workspaceFeedback = getWorkspaceFeedback({ error, mutationPending, isLoading, statusMessage })
   const writeRecovery = useSyncExternalStore(staffWriteRecovery.subscribe, staffWriteRecovery.getSnapshot, staffWriteRecovery.getSnapshot)
   const writeBlocked = writeRecovery.status === 'uncertain'
   const [workspaceRevision, setWorkspaceRevision] = useState(0)
@@ -423,12 +425,12 @@ function ClinicAdmin({ portalMode = 'staff' }) {
   }, [activeTab, adminSession])
 
   useEffect(() => {
-    if (!adminSession || !statusMessage) return undefined
+    if (!adminSession || !statusMessage || mutationPending || isLoading) return undefined
     const timeoutId = window.setTimeout(() => {
       setStatusMessage('')
     }, WORKSPACE_STATUS_DISMISS_MS)
     return () => window.clearTimeout(timeoutId)
-  }, [adminSession, statusMessage])
+  }, [adminSession, statusMessage, mutationPending, isLoading])
 
   useEffect(() => {
     if (loginRetrySeconds <= 0) return undefined
@@ -1468,35 +1470,22 @@ function ClinicAdmin({ portalMode = 'staff' }) {
       {deleteTarget && <DeleteRecordDialog writeBlocked={writeBlocked} target={deleteTarget} onCancel={() => setDeleteTarget(null)} onConfirm={guardStaffMutation(confirmPermanentDelete)} />}
       {retentionPreview && <RetentionCleanupDialog writeBlocked={writeBlocked} preview={retentionPreview} returnFocusRef={retentionTriggerRef} onCancel={() => setRetentionPreview(null)} onConfirm={guardStaffMutation(handleRetentionCleanup)} />}
 
-      <div className="appointment-content" role="region" aria-label="Clinic workspace content" tabIndex={0} ref={workspaceContentRef}>
-        {(mutationPending || isLoading || error || statusMessage) && (
-          <div className="admin-workspace-feedback">
-            {mutationPending && (
-              <div className="appointment-alert appointment-alert--info" role="status">
-                <Loader2 size={16} className="spinning" aria-hidden="true" />
-                Processing clinic request. Please wait.
-              </div>
-            )}
-            {isLoading && (
-              <div className="appointment-alert appointment-alert--info" role="status">
-                <Loader2 size={16} className="spinning" aria-hidden="true" />
-                Loading clinic records.
-              </div>
-            )}
-            {error && (
-              <div className="appointment-alert appointment-alert--error" role="alert">
-                <AlertCircle size={16} aria-hidden="true" />
-                {error}
-              </div>
-            )}
-            {statusMessage && (
-              <div className="appointment-alert appointment-alert--success" role="status">
-                <CheckCircle2 size={16} aria-hidden="true" />
-                {statusMessage}
-              </div>
-            )}
+      {workspaceFeedback && (
+        <div className="admin-workspace-feedback" role="region" aria-label="Clinic workspace feedback" tabIndex={0}>
+          <div
+            className={`appointment-alert appointment-alert--${workspaceFeedback.type}`}
+            role={workspaceFeedback.type === 'error' ? 'alert' : 'status'}
+            aria-atomic="true"
+          >
+            {workspaceFeedback.type === 'info' ? <Loader2 size={16} className="spinning" aria-hidden="true" />
+              : workspaceFeedback.type === 'error' ? <AlertCircle size={16} aria-hidden="true" />
+                : <CheckCircle2 size={16} aria-hidden="true" />}
+            <span>{workspaceFeedback.message}</span>
           </div>
-        )}
+        </div>
+      )}
+
+      <div className="appointment-content" role="region" aria-label="Clinic workspace content" tabIndex={0} ref={workspaceContentRef}>
 
         {writeBlocked && <StaffWriteRecoveryNotice storageUnavailable={writeRecovery.storageUnavailable}
           pending={mutationPending || replyCheckPending} onConfirmed={acknowledgeStaffWrite}

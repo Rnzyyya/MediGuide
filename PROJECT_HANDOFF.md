@@ -14,6 +14,27 @@ the current doctor specialties.
 
 ## Confirmed progress
 
+- Workspace feedback repair 2026-10-27: user reported sticky stacked loading/
+  success notices over doctor fields. Feedback now sits outside the scroll
+  region below the header, displays one priority message, and delays the
+  success dismissal timer until save/refresh complete. Mutation/scope/recovery
+  guards unchanged. All production Node 2,278/2,278. Delayed synthetic doctor
+  fixture/browser verifies pending/success, scrolling and no overlap at
+  1280x720, 390x844, 844x390, wrapping error at 320x700, and section cleanup.
+  Local fake accounts/data only; no live record/account changes. See
+  `PRESENTATION_RELEASE.md`. Frontend-only correction; chatbot/DB unchanged.
+
+- Presentation follow-up rehearsal 2026-10-27: 96 focused booking/capacity/
+  retry/layout/accessibility checks pass with loopback networking; initial
+  sandbox EACCES resolved by an unchanged controlled rerun. Local synthetic UI
+  verifies keyboard preferred-time selection, name validation, HMO visibility,
+  exact review/create time and rescheduling; no live booking/records changed.
+  Live privacy keyboard wrap/Escape and one invented Filipino all-in-one
+  moderate/few-days right-knee reply pass at 1280x720. No new app code or medical
+  changes. User identifies Doc Mannuel Alican as the only real orthopedic
+  doctor; preserve test profiles/accounts. Confirmed future date/start/end
+  hours still missing: do not invent a shift. See `PRESENTATION_RELEASE.md`.
+
 - User clarification: an orthopedic doctor reviewed a limited sample of actual
   chatbot replies in both English and Filipino and found those replies accurate.
   Record this as preliminary, user-reported physician feedback, not no review.
