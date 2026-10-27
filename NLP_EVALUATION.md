@@ -15,6 +15,10 @@ No new medical copy, threshold, training data/model or frozen review-packet
 change. These are researcher-authored behavioral checks, not clinical accuracy,
 independent language evaluation or a new duration-based triage policy. Evidence
 and current deployment status: `CHATBOT_GUIDANCE_CONTEXT_CHECKS.md`.
+Runtime `9c92aec232d596d3def68fa680b2749a2cc4d0a2` is deployed with exact
+public frontend/healthy-backend identities verified. Four live synthetic UI
+turns verify EN/FIL context, priority and question suppression; these limited
+spot checks are additional software evidence, not patient/clinical accuracy.
 
 ## Physician Feedback Status
 

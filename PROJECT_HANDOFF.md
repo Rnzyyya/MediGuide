@@ -14,7 +14,7 @@ the current doctor specialties.
 
 ## Confirmed progress
 
-- Guidance context 2026-10-27, validated LOCAL pending release: user requested improvements
+- Guidance context 2026-10-27, DEPLOYED and verified: user requested improvements
   after severity/duration repetition checks. Follow-up self-care/avoidance now
   keeps the existing priority instruction first and repeats confirmed severity/
   duration labels. A single-region completed assessment offers an existing
@@ -29,10 +29,16 @@ the current doctor specialties.
   turns: 9 healthy backend, 1 injected503/fallback, 1 cooldown-local and 1 direct
   warning; healthy recovery, repeat suppression, 320/390/844/1280 layouts and
   reading scroll preservation pass, logs empty. Tabs/servers closed; five
-  clinical/model/CSV hashes unchanged. Release verification pending; do not claim
-  deployment. See CHATBOT_GUIDANCE_CONTEXT_CHECKS.md.
-  NEXT: finish verification, then versioned clinician review of medical-response
-  relevance; current work improves context/actions, not duration-based triage.
+  clinical/model/CSV hashes unchanged. Exact public frontend and healthy backend
+  match runtime 9c92aec232d596d3def68fa680b2749a2cc4d0a2. Four live synthetic
+  turns across EN ongoing/FIL recent symptoms verify contextual actions, confirmed
+  labels, priority-first ordering and answered-question suppression. Screenshots
+  saved, logs empty, temporary tab closed. No clinic-record or auth/schema write.
+  Evidence-only commits may advance frontend identity while backend stays at
+  this runtime. See CHATBOT_GUIDANCE_CONTEXT_CHECKS.md.
+  NEXT: versioned clinician review of medical-response relevance and escalation;
+  current work improves context/actions, not duration-based triage. Rehearse on
+  the actual presentation device/connection, then freeze features.
 
 - Final live rehearsal 2026-10-27: no runtime edits or clinic writes. Initial
   public metadata matches frontend 44bb3042e5113234f46667ff9a5fe48d136cb0e6 and

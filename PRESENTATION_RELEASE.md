@@ -38,7 +38,19 @@ without immediately repeating an answered suggestion. Existing medical content,
 thresholds, approved CSV/model, clinic records and auth/schema stay unchanged.
 This does not add a clinician-approved duration-based treatment policy.
 Current validation and release checkpoint: `CHATBOT_GUIDANCE_CONTEXT_CHECKS.md`.
-Do not assume the earlier live rehearsal includes this later local change.
+Do not assume the earlier live rehearsal includes this later change. Runtime
+`9c92aec232d596d3def68fa680b2749a2cc4d0a2` is now deployed with exact public
+frontend/healthy-backend identities verified. Four additional live synthetic
+EN/FIL turns confirm context, priority ordering and answered-question suppression.
+No clinic-record writes. Local test totals and live screenshot evidence are
+recorded in the linked context-check document. Documentation-only commits may
+advance frontend identity without a backend runtime change.
+
+If this guidance-context update needs rollback, the immediately preceding
+compatible pair is frontend `38eb95a476f035c616c9f535f20aea1d7f3bcd2e` and
+backend `74d14a1b51ab6b9ec9c6d65d5751383f2f616091`. This pair retains the
+any-minute preferred-time change. Older rollback checkpoints below refer to
+their earlier release scope, not this later context update.
 
 - Before release, both live components reported healthy commit
   `207e14b25f9e24afbc04ffec82a128371d5defb1`. These two credential-free GETs

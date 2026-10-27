@@ -7,6 +7,10 @@ an answer. It changes presentation/actions, not medical recommendations, urgency
 thresholds or the approved dataset/model. Current validation and release status:
 `CHATBOT_GUIDANCE_CONTEXT_CHECKS.md`. Do not treat this as duration-specific
 clinical guidance or a newly measured accuracy improvement.
+The runtime release `9c92aec232d596d3def68fa680b2749a2cc4d0a2` is deployed:
+exact frontend/backend identities match and four live synthetic EN/FIL turns
+verify the follow-up behavior. Later documentation commits may advance only
+the frontend identity. No clinic record or authentication changes were made.
 
 OrthoGuide provides non-diagnostic orthopedic guidance in English and Filipino.
 It combines a Flask NLP service with a browser fallback; it is not a Rasa or

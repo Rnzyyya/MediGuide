@@ -101,6 +101,36 @@ Observed browser warning/error logs are empty. Temporary local tabs were closed,
 viewport sizing restored, and both local servers stopped. Deployment verification
 is recorded separately below; these are not hosted outage or live clinic checks.
 
+## Deployment Verification
+
+Runtime release `9c92aec232d596d3def68fa680b2749a2cc4d0a2` was committed and
+pushed. Two credential-free, no-store public GETs confirm the exact frontend
+and healthy backend commit at `https://orthoguide.tech` and
+`https://orthoguide-api.onrender.com`. A prior check saw the backend still on
+the earlier release; only the subsequent exact-match check counts as complete.
+Public release metadata is not cryptographic attestation or clinical evidence.
+
+Live browser spot checks on the matched release use four synthetic turns:
+
+- English: `My right knee hurts 5/10 for two weeks`, then the actual suggested
+  `When should I see a doctor?` button. The follow-up repeats Moderate and
+  A week or longer, or recurring; existing priority advice is first, and the
+  answered suggestion is removed while booking/navigation remain.
+- Filipino: clean reset, `Masakit ang kanang tuhod ko 5/10 ngayon lang`, then
+  `Ano ang pwede kong gawin?`. The reply repeats Katamtaman and Ngayon o
+  kamakailan, puts existing priority before self-care, and removes that question.
+- Both replies remain non-diagnostic. Screenshots in the thread visualization
+  folder: `guidance-context-live-english.jpg` and
+  `guidance-context-live-filipino.jpg`. Observed warning/error logs are empty.
+  The temporary verification tab was closed; the user's original tab remains.
+
+These four turns are limited hosted UI checks, not a forced live outage,
+authenticated clinic-workflow test or independent clinical validation. No
+feedback, booking, upload, clinic message, shift, account, auth or schema write.
+Ordinary hosting/rate-limit logs may record synthetic request traffic. Later
+evidence-only commits can change frontend metadata without changing the backend
+runtime; verify those two identities separately.
+
 ## Preserved Medical Content
 
 No edits to the approved CSV, trained model, medical safety rules, priority
