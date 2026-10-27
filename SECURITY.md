@@ -11,6 +11,9 @@ issue.
 - Assigned-doctor filtering limits doctor access to their own appointments,
   conversations, documents, and patient records.
 - New staff accounts remain pending until a super admin assigns a role.
+- Mandatory authenticator-app MFA is implemented for all approved clinic roles
+  (doctor, secretary, clinic admin and super-admin). Deployment/enrollment
+  verification is tracked below; local tests alone do not prove live activation.
 - Staff password creation and recovery fail closed against the HIBP Pwned
   Passwords range API. Only the first five characters of a SHA-1 digest leave
   the backend; plaintext passwords and complete digests are never sent to HIBP.
@@ -35,8 +38,8 @@ issue.
 ## Production requirements
 
 - Keep Supabase email confirmation enabled and configure custom SMTP.
-- Enable MFA for super-admin and clinic-admin accounts when the authentication
-  plan supports it.
+- Keep Supabase TOTP enrollment and verification enabled. Complete and verify
+  the owner's authenticator enrollment after the mandatory-MFA release.
 - Verify all Supabase RLS migrations in production after every schema change.
 - Add provider-level rate limiting and alerting for authentication, chat,
   appointment lookup, and document endpoints.
@@ -44,3 +47,96 @@ issue.
 - Run `npm audit`, backend tests, and the NLP benchmark before deployment.
 
 Reference: https://owasp.org/Top10/2025/
+
+## Staff MFA Rollout (2026-10-28)
+
+The user explicitly selected mandatory MFA for every staff account, not an
+optional pilot. The public chatbot and patient booking do not require a staff
+authenticator. No database migration, account role change or clinic-record edit
+is required by this release.
+
+### Enforcement
+
+The backend first verifies the exact bearer token with Supabase's `/auth/v1/user`
+endpoint and resolves authoritative active staff access. Only then does it read
+the token's AAL claim, require `aal2`, bind its `sub` to the verified user ID, and
+require a currently verified TOTP factor. JWT decoding alone is not signature
+verification and is never used as such. Allowlisted bootstrap admins follow the
+same MFA policy. Password-only, missing/stale-factor and malformed sessions get
+`403 staff_mfa_required` before clinical queries or handlers. Existing staff-role,
+deactivation, assigned-doctor and super-admin restrictions still apply.
+
+The browser keeps the password-authenticated session only in temporary component
+memory. It lists provider factors, permits explicit TOTP setup when none is
+active, challenges/verifies a six-digit code directly with Supabase, then asks
+the protected backend to confirm the upgraded session. The new client also
+requires `user.mfa_verified: true` from that endpoint, preventing accidental
+admission while an older backend is still deploying. This is not a user-editable
+metadata flag. Only after confirmation does the mounted UI save the in-memory
+workspace session. There is no remember-device/password-only bypass.
+
+Setup QR codes are image data, not injected HTML; keys and codes are not stored
+in browser storage, copied to logs or sent to external QR-generation services.
+Setup expires within ten minutes or earlier token expiry. Invalid codes remain
+blocked; provider throttling produces a countdown. Requests have timeouts and
+are not automatically retried. Cancel signs out the temporary local session.
+Restarting setup replaces only unfinished, OrthoGuide-named factors; it never
+automatically removes a verified factor. Multiple existing TOTP factors can be
+selected at sign-in. Expired or MFA-rejected private requests clear the workspace
+session and loaded clinic data. New pending staff still require role approval.
+
+### Recovery And Rollout
+
+The owner must set up their authenticator personally and test a fresh sign-in.
+Never ask them to send a QR code, setup key or OTP in chat. A password reset
+does not bypass MFA. Lost-device recovery requires an independently verified
+identity and an authorized owner using Supabase's administrative recovery flow;
+this app adds no self-service MFA reset or support override. Do not remove
+factors or disable MFA merely to get a presentation working. Supabase supports
+additional factors but not native recovery codes; backup-factor management is
+not added to this minimal sign-in release.
+
+Provider enrollment/verification and its brute-force controls remain Supabase's
+responsibility. App enforcement protects the Flask clinic APIs; retain private
+tables, RLS and storage policies to prevent alternative data paths. TOTP is not
+phishing-resistant, and this release is not an independent penetration test or
+security certification.
+
+Supabase dashboard was read-only checked: TOTP Enabled, maximum ten factors,
+and limited-duration AAL1 sessions enabled. No provider settings changed.
+See [Supabase TOTP](https://supabase.com/docs/guides/auth/auth-mfa/totp) and
+[MFA reference](https://supabase.com/docs/reference/javascript/auth-mfa).
+
+### Validation Checkpoint
+
+Before deployment: all production Node tests pass 2,338/2,338, excluding the
+unpublished Groq prototype. Selected backend authentication/authorization,
+record access, booking, receipt, capacity, retention, schema and review tests
+pass 284/284 in 13.540 seconds. Synthetic fixtures and mocked provider responses
+are not live Supabase verification. Earlier narrower 107 Node/110 Python checks
+also passed; the first sandboxed Node run had localhost EACCES failures and was
+rerun with loopback access rather than counted as a pass.
+
+The final production build passes with 1,509 modules. A final synthetic HTTP
+lifecycle separately confirms enrollment, wrong-code rejection, upgraded private
+read access and fresh password-only sign-in being blocked again. No extra live
+factor or account was created for these checks.
+
+Local browser checks found and fixed tall-setup centering that could hide the
+heading. The form fits desktop1280x720, phone390x844/320x700 and landscape844x390
+without horizontal overflow; keyboard PageDown moves the MFA region (278px on
+desktop, 593px in landscape). Fixture-only wrong-code rejection, cancellation,
+unfinished-setup restart and successful verification were observed. These use
+an explicitly fake QR illustration and fixed synthetic code, not live factors.
+Browser control then became unavailable (Work settings reports local browser
+use disabled, including after the user attempted to enable it). Consequently
+the final clean UI rehearsal and real Supabase enrollment are not claimed.
+Public version verification must finish before marking code deployed; owner
+enrollment and fresh-sign-in verification remain a separate manual gate.
+Existing user accounts/factors unchanged during implementation.
+
+Pre-MFA read-only release checkpoint: frontend
+`ad7f09fb52b15f5ae8193d3202dde22b0521f1b5`, healthy backend
+`9c92aec232d596d3def68fa680b2749a2cc4d0a2`. Both exact versions were verified
+before publishing. Do not roll back to password-only enforcement without an
+explicit security decision by the owner; that would weaken the MFA policy.

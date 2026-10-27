@@ -526,6 +526,13 @@ def authenticate_admin_request():
             403,
         )
 
+    from staff_mfa import staff_mfa_error
+    mfa_error = staff_mfa_error(access_token, user)
+    if mfa_error:
+        response = jsonify(mfa_error)
+        response.headers["Cache-Control"] = "no-store"
+        return None, (response, 403)
+
     return user, None
 
 
@@ -1471,6 +1478,7 @@ def admin_session():
             "email": g.admin_user.get("email"),
             "name": g.admin_user.get("clinic_staff_name"),
             "role": role or "clinic_admin",
+            "mfa_verified": True,
         },
     })
 

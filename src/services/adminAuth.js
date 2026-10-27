@@ -21,6 +21,10 @@ export function isAdminAuthConfigured() {
 async function authRequest(path, body, accessToken = '', method = 'POST') {
   const response = await fetch(`${config.SUPABASE_URL}/auth/v1${path}`, {
     method,
+    cache: 'no-store',
+    credentials: 'omit',
+    redirect: 'error',
+    signal: AbortSignal.timeout(15000),
     headers: {
       apikey: config.SUPABASE_PUBLISHABLE_KEY,
       'Content-Type': 'application/json',
@@ -35,6 +39,7 @@ async function authRequest(path, body, accessToken = '', method = 'POST') {
     error.code = data.error_code || data.code
     error.details = data
     error.status = response.status
+    error.retryAfterSeconds = Math.max(1, Number(response.headers.get('Retry-After')) || 60)
     throw error
   }
 
@@ -52,6 +57,10 @@ function normalizeSession(data) {
 
 async function verifyClinicAdmin(accessToken) {
   const response = await fetch(`${config.API_URL}/api/admin/session`, {
+    cache: 'no-store',
+    credentials: 'omit',
+    redirect: 'error',
+    signal: AbortSignal.timeout(15000),
     headers: {
       Authorization: `Bearer ${accessToken}`,
     },
@@ -66,6 +75,12 @@ async function verifyClinicAdmin(accessToken) {
     throw error
   }
 
+  if (data.user?.mfa_verified !== true) {
+    const error = new Error('Authenticator verification is required before opening the clinic workspace.')
+    error.code = 'staff_mfa_required'
+    error.status = 403
+    throw error
+  }
   return data
 }
 
@@ -167,6 +182,10 @@ export async function signInClinicAdmin(email, password) {
     const verification = await verifyClinicAdmin(session.access_token)
     session.admin = verification.user
   } catch (error) {
+    if (error.code === 'staff_mfa_required') {
+      clearAdminSession()
+      return { mfaRequired: true, session }
+    }
     if (error.code === 'staff_approval_pending') {
       await authRequest('/logout', null, session.access_token).catch(() => {})
       return {
@@ -194,6 +213,90 @@ export async function signInClinicAdmin(email, password) {
   }
 
   return saveAdminSession(session)
+}
+
+function requireMfaSession(session) {
+  if (!session?.access_token || !Number.isFinite(session.expires_at) || session.expires_at <= Date.now()) {
+    throw new Error('Your verification session expired. Sign in again.')
+  }
+}
+
+function requireFactorId(factorId) {
+  if (typeof factorId !== 'string' || !/^[a-zA-Z0-9-]{1,100}$/.test(factorId)) {
+    throw new Error('Invalid authenticator. Sign in again.')
+  }
+}
+
+export async function getClinicMfaFactors(session) {
+  requireMfaSession(session)
+  const data = await authRequest('/user', null, session.access_token, 'GET')
+  const user = data.user || data
+  if (user.id !== session.user?.id || !Array.isArray(user.factors || [])) {
+    throw new Error('Unable to confirm the authenticator account. Sign in again.')
+  }
+  return (user.factors || []).filter(factor => factor.factor_type === 'totp').map(factor => ({
+    id: factor.id, status: factor.status, friendly_name: factor.friendly_name || 'Authenticator',
+  }))
+}
+
+export async function enrollClinicMfa(session) {
+  const factors = await getClinicMfaFactors(session)
+  if (factors.some(factor => factor.status === 'verified')) {
+    throw new Error('An authenticator is already active. Return to sign in and use its code.')
+  }
+  // Starting a new setup explicitly replaces only unfinished OrthoGuide factors.
+  for (const factor of factors.filter(item => item.status === 'unverified' && item.friendly_name.startsWith('OrthoGuide '))) {
+    requireFactorId(factor.id)
+    await authRequest(`/factors/${factor.id}`, null, session.access_token, 'DELETE')
+  }
+  const data = await authRequest('/factors', {
+    factor_type: 'totp', issuer: 'OrthoGuide', friendly_name: `OrthoGuide ${Date.now()}`,
+  }, session.access_token)
+  requireFactorId(data.id)
+  if (data.type !== 'totp' || typeof data.totp?.secret !== 'string' || !/^[A-Z2-7]+=*$/i.test(data.totp.secret)) {
+    throw new Error('Authenticator setup could not be read. Sign in again to restart setup.')
+  }
+  return {
+    id: data.id,
+    secret: data.totp.secret,
+    qr: typeof data.totp.qr_code === 'string' && data.totp.qr_code.length < 100000
+      && data.totp.qr_code.trimStart().startsWith('<svg')
+      ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(data.totp.qr_code)}` : '',
+  }
+}
+
+export async function verifyClinicMfa(session, factorId, code) {
+  requireMfaSession(session)
+  requireFactorId(factorId)
+  if (typeof code !== 'string' || !/^[0-9]{6}$/.test(code)) {
+    throw new Error('Enter the six-digit code from your authenticator app.')
+  }
+  const challenge = await authRequest(`/factors/${factorId}/challenge`, {}, session.access_token)
+  if (typeof challenge.id !== 'string' || !challenge.id) throw new Error('Unable to create an authenticator challenge.')
+  const data = await authRequest(`/factors/${factorId}/verify`, {
+    challenge_id: challenge.id, code,
+  }, session.access_token)
+  if (!data.access_token || !data.refresh_token || data.user?.id !== session.user?.id) {
+    throw new Error('Authenticator confirmation was incomplete. Sign in again.')
+  }
+  const upgraded = normalizeSession(data)
+  try {
+    const verification = await verifyClinicAdmin(upgraded.access_token)
+    if (verification.user.id !== upgraded.user.id) throw new Error('The clinic account could not be confirmed. Sign in again.')
+    upgraded.admin = verification.user
+  } catch (error) {
+    error.mfaSession = upgraded
+    throw error
+  }
+  return upgraded
+}
+
+export async function cancelClinicMfa(session) {
+  try {
+    if (session?.access_token) await authRequest('/logout?scope=local', null, session.access_token)
+  } finally {
+    clearAdminSession()
+  }
 }
 
 export async function requestClinicAdminPasswordReset(email) {

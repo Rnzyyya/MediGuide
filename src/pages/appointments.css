@@ -2623,3 +2623,13 @@
 .booking-recovery .appointment-primary-btn { margin-bottom: 12px; }
 .booking-form-fields { border: 0; padding: 0; margin: 0; min-width: 0; display: contents; }
 .booking-recovery:focus { outline: 2px solid #1766ad; outline-offset: 3px; }
+.admin-auth-content.admin-mfa-content { justify-content: flex-start; }
+.admin-mfa-panel { min-width: 0; flex-shrink: 0; margin-block: auto; gap: 12px; }
+.admin-mfa-panel p { margin: 0; }
+.admin-mfa-account { overflow-wrap: anywhere; }
+.admin-mfa-expiry { font-variant-numeric: tabular-nums; color: #526173; font-size: 0.875rem; }
+.admin-mfa-setup { display: grid; gap: 12px; margin-block: 16px; }
+.admin-mfa-qr { width: 208px; max-width: 100%; height: auto; aspect-ratio: 1; justify-self: center; background: #fff; }
+.admin-mfa-secret { display: block; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; overflow-wrap: anywhere; user-select: all; font-size: 0.875rem; }
+.admin-mfa-security-note { color: #526173; font-size: 0.8125rem; line-height: 1.5; }
+.admin-mfa-fields { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 14px; }

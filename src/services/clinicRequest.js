@@ -61,7 +61,7 @@ export function createClinicRequester({ apiUrl, getAdminAccessToken, clearAdminS
       let parsed = false
       try { data = await response.json(); parsed = true } catch { /* Lost or malformed confirmation is uncertain for staff writes. */ }
       if (!response.ok) {
-        if (admin && response.status === 401 && identityCurrent()) clearAdminSession()
+        if (admin && (response.status === 401 || data?.code === 'staff_mfa_required') && identityCurrent()) clearAdminSession()
         const error = new Error(data?.error || data?.message || `Request failed with ${response.status}`)
         error.status = response.status
         error.code = data?.code

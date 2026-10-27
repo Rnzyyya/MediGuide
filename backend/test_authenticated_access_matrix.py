@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from unittest.mock import Mock, patch
 
 import app as api
+from auth_test_support import synthetic_access_token, verified_totp
 
 
 IDENTITIES = {
@@ -81,7 +82,7 @@ class AuthenticatedAccessMatrixTests(unittest.TestCase):
             self.assertEqual(url, "https://auth.example.invalid/auth/v1/user")
             self.assertEqual(timeout, 8)
             token_value = headers["Authorization"].removeprefix("Bearer ")
-            identity = IDENTITIES.get(token_value)
+            identity = next((value for value in IDENTITIES.values() if synthetic_access_token(value[0]) == token_value), None)
             if token_value == "unregistered-token":
                 identity = ("staff-x", "super_admin", None)
             if not identity:
@@ -91,9 +92,11 @@ class AuthenticatedAccessMatrixTests(unittest.TestCase):
                 "id": identity[0],
                 "email": f"{identity[0]}@example.invalid",
                 "app_metadata": {"role": "super_admin"},
+                "factors": [verified_totp()],
             })
 
-        headers = {"Authorization": f"Bearer {token}"} if token else {}
+        bearer = synthetic_access_token(IDENTITIES[token][0]) if token in IDENTITIES else token
+        headers = {"Authorization": f"Bearer {bearer}"} if token else {}
         with patch.object(api, "supabase_auth_config", return_value=("https://auth.example.invalid", "synthetic-key")), \
              patch.object(api, "supabase_storage_config", return_value=("https://storage.example.invalid", "synthetic-service-key")), \
              patch.object(api, "admin_email_allowlist", return_value=set()), \

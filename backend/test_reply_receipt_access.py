@@ -13,6 +13,7 @@ from uuid import uuid4
 
 import app as api
 import clinic_reply_receipts as receipts
+from auth_test_support import synthetic_access_token, verified_totp
 
 
 class ReceiptAccessCursor:
@@ -113,18 +114,21 @@ class ReceiptAccessTests(unittest.TestCase):
         def auth_response(url, headers, timeout):
             self.assertEqual(url, "https://auth.example.invalid/auth/v1/user")
             self.assertEqual(timeout, 8)
-            name = headers["Authorization"].removeprefix("Bearer synthetic-")
+            token = headers["Authorization"].removeprefix("Bearer ")
+            name = next((label for label, actor in self.identities.items() if synthetic_access_token(actor) == token), None)
             if name not in self.identities:
                 return Mock(status_code=401)
             # Every provider identity deliberately forges a privileged metadata role.
             return Mock(status_code=200, json=lambda: {
                 "id": self.identities[name], "email": f"{name}@example.invalid",
                 "app_metadata": {"role": "super_admin"},
+                "factors": [verified_totp()],
             })
 
         headers = {"Idempotency-Key": self.key if key is None else key}
         if label:
-            headers["Authorization"] = f"Bearer synthetic-{label}"
+            token = synthetic_access_token(self.identities[label]) if label in self.identities else f"invalid-{label}"
+            headers["Authorization"] = f"Bearer {token}"
         before = deepcopy(self.state)
         with patch.object(api, "supabase_auth_config", return_value=("https://auth.example.invalid", "synthetic-publishable")), \
              patch.object(api.requests, "get", side_effect=auth_response), \

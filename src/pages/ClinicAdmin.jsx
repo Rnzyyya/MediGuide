@@ -63,6 +63,7 @@ import {
 } from '../services/appointmentService'
 import {
   clearAdminSession,
+  cancelClinicMfa,
   completeConfirmedStaffSignup,
   completeClinicInvite,
   getAdminSession,
@@ -75,9 +76,12 @@ import {
   registerClinicStaff,
   signInClinicAdmin,
   signOutClinicAdmin,
+  subscribeToAdminSession,
   updateClinicAdminPassword,
 } from '../services/adminAuth'
 import ClinicCalendar from './ClinicCalendar'
+import ClinicMfa from './ClinicMfa'
+import { saveAdminSession } from '../services/adminSessionStore'
 import { collectCalendarAppointments, collectCalendarSchedules } from '../services/calendarPaging'
 import ClinicPatients from './ClinicPatients'
 import ClinicStaff from './ClinicStaff'
@@ -225,6 +229,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
   const [inviteForm, setInviteForm] = useState({ fullName: '', password: '', confirmation: '' })
   const [visiblePasswords, setVisiblePasswords] = useState({})
   const [pendingProfile, setPendingProfile] = useState(null)
+  const [pendingMfa, setPendingMfa] = useState(null)
   const [isAuthenticating, setIsAuthenticating] = useState(false)
   const [loginRetrySeconds, setLoginRetrySeconds] = useState(0)
   const [doctors, setDoctors] = useState([])
@@ -441,6 +446,11 @@ function ClinicAdmin({ portalMode = 'staff' }) {
     return () => window.clearTimeout(timeoutId)
   }, [loginRetrySeconds])
 
+  useEffect(() => subscribeToAdminSession(session => {
+    setAdminSession(session)
+    if (!session) clearClinicWorkspaceData()
+  }), [])
+
   useEffect(() => {
     if (adminSession && activeTab === 'insights') {
       setIsLoading(false)
@@ -499,6 +509,10 @@ function ClinicAdmin({ portalMode = 'staff' }) {
       setLoginForm({ email: '', password: '' })
       if (session.pending) {
         setPendingProfile(session.user)
+        return
+      }
+      if (session.mfaRequired) {
+        setPendingMfa(session.session)
         return
       }
       setAdminSession(session)
@@ -1200,6 +1214,22 @@ function ClinicAdmin({ portalMode = 'staff' }) {
 
   if (!adminSession) {
     const authConfigured = isAdminAuthConfigured()
+
+    if (pendingMfa) return (
+      <div className="page appointment-page admin-page">
+        {adminHeader}
+        <div className="appointment-content admin-auth-content admin-mfa-content" role="region" aria-label="Authenticator verification content" tabIndex={0}>
+          <ClinicMfa initialSession={pendingMfa} onVerified={session => {
+            setPendingMfa(null)
+            saveAdminSession(session)
+            setAdminSession(session)
+          }} onCancel={session => {
+            setPendingMfa(null)
+            cancelClinicMfa(session).catch(() => {})
+          }} />
+        </div>
+      </div>
+    )
 
     return (
       <div className="page appointment-page admin-page">
