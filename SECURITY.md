@@ -128,15 +128,50 @@ without horizontal overflow; keyboard PageDown moves the MFA region (278px on
 desktop, 593px in landscape). Fixture-only wrong-code rejection, cancellation,
 unfinished-setup restart and successful verification were observed. These use
 an explicitly fake QR illustration and fixed synthetic code, not live factors.
-Browser control then became unavailable (Work settings reports local browser
-use disabled, including after the user attempted to enable it). Consequently
-the final clean UI rehearsal and real Supabase enrollment are not claimed.
-Public version verification must finish before marking code deployed; owner
-enrollment and fresh-sign-in verification remain a separate manual gate.
-Existing user accounts/factors unchanged during implementation.
+Browser control was temporarily unavailable, then recovered after the user
+restarted the app. A clean final local-browser rehearsal on October 28 passed:
+password-only sign-in reached setup without clinic navigation, an incorrect
+synthetic code was rejected, the valid fixture code opened the empty workspace,
+and sign-out followed by password sign-in required the existing authenticator
+again. Browser warnings/errors were empty. These are synthetic checks, not real
+Supabase enrollment or verification of a real one-time code.
+
+The uncached public release manifests now match runtime commit
+`94124beaad4e9689d9ffe55fb898139113d8a9e5` on both `https://orthoguide.tech`
+and the healthy `https://orthoguide-api.onrender.com` backend. The live
+super-admin sign-in page renders with no observed browser warnings/errors.
+The owner's private authenticator enrollment and fresh-sign-in test remain a
+separate manual gate. Existing live accounts/factors and clinic records were
+not changed by these checks. Temporary synthetic servers were stopped afterward.
 
 Pre-MFA read-only release checkpoint: frontend
 `ad7f09fb52b15f5ae8193d3202dde22b0521f1b5`, healthy backend
 `9c92aec232d596d3def68fa680b2749a2cc4d0a2`. Both exact versions were verified
 before publishing. Do not roll back to password-only enforcement without an
 explicit security decision by the owner; that would weaken the MFA policy.
+
+### QR Rendering Correction (2026-10-28)
+
+The first live enrollment screenshot exposed a display bug missed by the initial
+fixture: Supabase's SVG generator includes an XML declaration and generator
+comment, whereas the fixture started directly with `<svg>`. The client rejected
+the valid provider image and silently omitted it. The corrected client removes
+only the optional XML declaration and leading comments, bounds the input, and
+encodes the SVG as image data. It still does not inject HTML or contact an
+external QR service. Missing or failed images now explain manual key entry.
+
+The fixture now includes the provider-style preamble. New regressions fail on
+the earlier implementation and pass after the correction. Focused MFA20/20,
+all production Node2341/2341 and build1509 pass. Synthetic browser confirms the
+208px image loads at390px viewport width without horizontal overflow; warnings
+and errors are empty. This is rendering verification, not a live TOTP enrollment
+or QR-scanner check. No backend enforcement or active factor changed.
+
+An enrollment key included in a shared screenshot must not be reused. The user
+should return to sign in and explicitly start a fresh setup, which replaces only
+unfinished OrthoGuide factors. If they already verified the exposed factor,
+identity-verified owner recovery is needed; never remove an active factor or
+weaken MFA automatically.
+
+Provider-format references: [Supabase Auth enrollment source](https://github.com/supabase/auth/blob/master/internal/api/mfa.go)
+and [SVG generator preamble](https://github.com/ajstarks/svgo/blob/master/svg.go).

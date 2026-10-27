@@ -239,6 +239,16 @@ export async function getClinicMfaFactors(session) {
   }))
 }
 
+function mfaQrImage(qrCode) {
+  if (typeof qrCode !== 'string' || qrCode.length >= 100000) return ''
+  // Supabase's SVG generator prefixes its image with XML and a generator comment.
+  const svg = qrCode.trim()
+    .replace(/^<\?xml\b[^?]*\?>\s*/i, '')
+    .replace(/^(?:<!--[\s\S]*?-->\s*)+/, '')
+  if (!/^<svg(?:\s|>)/.test(svg) || !/<\/svg>\s*$/.test(svg)) return ''
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+}
+
 export async function enrollClinicMfa(session) {
   const factors = await getClinicMfaFactors(session)
   if (factors.some(factor => factor.status === 'verified')) {
@@ -259,9 +269,7 @@ export async function enrollClinicMfa(session) {
   return {
     id: data.id,
     secret: data.totp.secret,
-    qr: typeof data.totp.qr_code === 'string' && data.totp.qr_code.length < 100000
-      && data.totp.qr_code.trimStart().startsWith('<svg')
-      ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(data.totp.qr_code)}` : '',
+    qr: mfaQrImage(data.totp.qr_code),
   }
 }
 

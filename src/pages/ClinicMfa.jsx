@@ -7,6 +7,7 @@ export default function ClinicMfa({ initialSession, onVerified, onCancel }) {
   const [factors, setFactors] = useState(null)
   const [factorId, setFactorId] = useState('')
   const [setup, setSetup] = useState(null)
+  const [qrFailed, setQrFailed] = useState(false)
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
@@ -72,6 +73,7 @@ export default function ClinicMfa({ initialSession, onVerified, onCancel }) {
     return run(async () => {
       const enrollment = await enrollClinicMfa(session)
       if (!mounted.current) return
+      setQrFailed(false)
       setSetup(enrollment)
       setFactorId(enrollment.id)
     })
@@ -119,8 +121,10 @@ export default function ClinicMfa({ initialSession, onVerified, onCancel }) {
         </button>
       </div>}
       {remaining > 0 && setup && <div className="admin-mfa-setup">
-        <p>Scan this QR code with your authenticator app, or enter the setup key manually.</p>
-        {setup.qr && <img className="admin-mfa-qr" src={setup.qr} alt="Authenticator setup QR code. Keep this private." width="208" height="208" />}
+        {setup.qr && !qrFailed ? <>
+          <p>Scan this QR code with your authenticator app, or enter the setup key manually.</p>
+          <img className="admin-mfa-qr" src={setup.qr} alt="Authenticator setup QR code. Keep this private." width="208" height="208" onError={() => setQrFailed(true)} />
+        </> : <p role="status">The QR code could not be displayed. Add an account manually in your authenticator app using the private setup key below.</p>}
         <label className="appointment-field"><span>Private setup key</span><code className="admin-mfa-secret">{setup.secret}</code></label>
         <p className="admin-mfa-security-note">Keep the key private. Do not send it, your QR code, or verification codes to anyone. Keep your authenticator available for future sign-ins.</p>
       </div>}
