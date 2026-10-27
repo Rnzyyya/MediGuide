@@ -110,6 +110,13 @@ const APPOINTMENT_STATUS_OPTIONS = [
 const APPOINTMENT_RECORD_STATUSES = new Set(['approved', 'confirmed', 'completed'])
 const DOCTOR_SPECIALTIES = ['Physician', 'Orthopedic Specialist']
 const INITIAL_ARCHIVE_PAGES = { patients: 1, appointments: 1, doctors: 1, schedules: 1 }
+const ARCHIVE_CATEGORIES = [
+  { id: 'appointments', label: 'Appointments' },
+  { id: 'schedules', label: 'Availability' },
+  { id: 'patients', label: 'Patients' },
+  { id: 'doctors', label: 'Doctors' },
+  { id: 'staff', label: 'Staff' },
+]
 const WORKSPACE_STATUS_DISMISS_MS = 5000
 
 function ArchivePagination({ label, page, hasMore, loading, onPageChange }) {
@@ -289,13 +296,18 @@ function ClinicAdmin({ portalMode = 'staff' }) {
   const activeTab = allowedSections.some((section) => section.id === requestedSection)
     ? requestedSection
     : allowedSections[0]?.id || 'appointments'
-  const viewScope = useViewScope(activeTab, adminSession)
+  const archiveCategories = ARCHIVE_CATEGORIES.filter(category => category.id !== 'staff' || adminRole === 'super_admin')
+  const requestedArchiveGroup = searchParams.get('archive') || 'appointments'
+  const archiveGroup = archiveCategories.some(category => category.id === requestedArchiveGroup) ? requestedArchiveGroup : 'appointments'
+  const workspaceView = activeTab === 'archive' ? `archive:${archiveGroup}` : activeTab
+  const viewScope = useViewScope(workspaceView, adminSession)
   const setStatusMessage = useMemo(() => viewScope.guard(publishStatusMessage), [viewScope])
   const setError = useMemo(() => viewScope.guard(publishError), [viewScope])
   const previousActiveTab = useRef(activeTab)
   const workspaceContentRef = useRef(null)
+  const archiveTabRefs = useRef({})
   const { pending: mutationPending, guard: guardStaffMutation } = useMutationGate()
-  const workspaceFeedback = getWorkspaceFeedback({ error, mutationPending, isLoading, statusMessage })
+  const workspaceFeedback = getWorkspaceFeedback({ error, mutationPending, isLoading: isLoading && activeTab !== 'archive', statusMessage })
   const writeRecovery = useSyncExternalStore(staffWriteRecovery.subscribe, staffWriteRecovery.getSnapshot, staffWriteRecovery.getSnapshot)
   const writeBlocked = writeRecovery.status === 'uncertain'
   const [workspaceRevision, setWorkspaceRevision] = useState(0)
@@ -374,6 +386,32 @@ function ClinicAdmin({ portalMode = 'staff' }) {
     if (group === 'doctors') setArchivedDoctors([])
     if (group === 'schedules') setArchivedSchedules([])
     setArchivePages((current) => ({ ...current, [group]: nextPage }))
+    workspaceContentRef.current?.scrollTo({ top: 0, behavior: 'instant' })
+  }
+
+  function changeArchiveGroup(group) {
+    if (group === archiveGroup || !archiveCategories.some(category => category.id === group)) return
+    loadGeneration.current += 1
+    setIsLoading(group !== 'staff')
+    setArchivedAppointments([])
+    setArchivedPatients([])
+    setArchivedDoctors([])
+    setArchivedSchedules([])
+    const next = new URLSearchParams(searchParams)
+    next.set('archive', group)
+    setSearchParams(next)
+  }
+
+  function handleArchiveTabKey(event, index) {
+    const last = archiveCategories.length - 1
+    const nextIndex = event.key === 'Home' ? 0 : event.key === 'End' ? last
+      : event.key === 'ArrowRight' ? (index + 1) % archiveCategories.length
+        : event.key === 'ArrowLeft' ? (index + last) % archiveCategories.length : null
+    if (nextIndex === null) return
+    event.preventDefault()
+    const group = archiveCategories[nextIndex].id
+    changeArchiveGroup(group)
+    archiveTabRefs.current[group]?.focus()
   }
 
   useEffect(() => {
@@ -431,6 +469,14 @@ function ClinicAdmin({ portalMode = 'staff' }) {
   }, [activeTab, adminSession])
 
   useEffect(() => {
+    if (activeTab !== 'archive') return
+    setStatusMessage('')
+    setError('')
+    setDeleteTarget(null)
+    workspaceContentRef.current?.scrollTo({ top: 0, behavior: 'instant' })
+  }, [activeTab, archiveGroup, adminSession])
+
+  useEffect(() => {
     if (!adminSession || !statusMessage || mutationPending || isLoading) return undefined
     const timeoutId = window.setTimeout(() => {
       setStatusMessage('')
@@ -460,7 +506,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
     } else {
       setIsLoading(false)
     }
-  }, [statusFilter, activeTab, adminSession, calendarMonth, listPage, archivePages])
+  }, [statusFilter, activeTab, archiveGroup, adminSession, calendarMonth, listPage, archivePages])
 
   useEffect(() => {
     if (adminSession && !adminSession.admin) {
@@ -695,49 +741,33 @@ function ClinicAdmin({ portalMode = 'staff' }) {
     setError('')
     try {
       if (activeTab === 'archive') {
-        const [appointmentData, doctorData, scheduleData, patientData] = await Promise.all([
-          listAppointments({ admin: true, archived: true, page: archivePages.appointments }),
-          listDoctors({ admin: true, archived: true, page: archivePages.doctors }),
-          listSchedules({ admin: true, archived: true, page: archivePages.schedules }),
-          listPatients({ archived: true, page: archivePages.patients }),
-        ])
+        if (archiveGroup === 'staff') return
+        const page = archivePages[archiveGroup]
+        const loaders = {
+          appointments: () => listAppointments({ admin: true, archived: true, page }),
+          doctors: () => listDoctors({ admin: true, archived: true, page }),
+          schedules: () => listSchedules({ admin: true, archived: true, page }),
+          patients: () => listPatients({ archived: true, page }),
+        }
+        const setters = { appointments: setArchivedAppointments, doctors: setArchivedDoctors, schedules: setArchivedSchedules, patients: setArchivedPatients }
+        setters[archiveGroup]([])
+        const data = await loaders[archiveGroup]()
         if (!isCurrentLoad()) return
-        if (
-          !Array.isArray(appointmentData.appointments) || typeof appointmentData.has_more !== 'boolean'
-          || !Array.isArray(doctorData.doctors) || typeof doctorData.has_more !== 'boolean'
-          || !Array.isArray(scheduleData.schedules) || typeof scheduleData.has_more !== 'boolean'
-          || !Array.isArray(patientData.patients) || !patientData.pagination
-        ) {
+        const records = data[archiveGroup]
+        const hasMore = archiveGroup === 'patients'
+          ? data.pagination?.page < data.pagination?.pages : data.has_more
+        const validPagination = archiveGroup !== 'patients'
+          || (Number.isInteger(data.pagination?.page) && Number.isInteger(data.pagination?.pages)
+            && data.pagination.page === page && data.pagination.pages >= 1)
+        if (!Array.isArray(records) || typeof hasMore !== 'boolean' || !validPagination) {
           throw new Error('The clinic service needs an update before it can show all archived records.')
         }
-        const emptyGroups = {
-          patients: patientData.patients,
-          appointments: appointmentData.appointments,
-          doctors: doctorData.doctors,
-          schedules: scheduleData.schedules,
-        }
-        const previousPages = Object.fromEntries(Object.entries(emptyGroups)
-          .filter(([group, records]) => archivePages[group] > 1 && records.length === 0)
-          .map(([group]) => [group, archivePages[group] - 1]))
-        if (Object.keys(previousPages).length) {
-          loadGeneration.current += 1
-          setArchivedAppointments([])
-          setArchivedDoctors([])
-          setArchivedSchedules([])
-          setArchivedPatients([])
-          setArchivePages((current) => ({ ...current, ...previousPages }))
+        if (page > 1 && records.length === 0) {
+          changeArchivePage(archiveGroup, page - 1)
           return
         }
-        setArchivedAppointments(appointmentData.appointments || [])
-        setArchivedDoctors(doctorData.doctors || [])
-        setArchivedSchedules(scheduleData.schedules || [])
-        setArchivedPatients(patientData.patients || [])
-        setArchiveHasMore({
-          patients: patientData.pagination.page < patientData.pagination.pages,
-          appointments: appointmentData.has_more,
-          doctors: doctorData.has_more,
-          schedules: scheduleData.has_more,
-        })
+        setters[archiveGroup](records)
+        setArchiveHasMore(current => ({ ...current, [archiveGroup]: hasMore }))
         return
       }
 
@@ -2143,10 +2173,28 @@ function ClinicAdmin({ portalMode = 'staff' }) {
             <p className="archive-intro">
               Archived records are hidden from active clinic workflows. Restoring an appointment does not reopen it. Only a super admin can permanently delete archived data.
             </p>
-            {isLoading && <p role="status">Loading archived records...</p>}
+            <div className="archive-category-toolbar">
+              <div className="archive-category-tabs" role="tablist" aria-label="Archived record categories">
+                {archiveCategories.map((category, index) => (
+                  <button key={category.id} type="button" role="tab" id={`archive-tab-${category.id}`}
+                    ref={element => { archiveTabRefs.current[category.id] = element }}
+                    aria-controls="archive-category-panel" aria-selected={archiveGroup === category.id}
+                    tabIndex={archiveGroup === category.id ? 0 : -1}
+                    onKeyDown={event => handleArchiveTabKey(event, index)} onClick={() => changeArchiveGroup(category.id)}>
+                    {category.label}
+                  </button>
+                ))}
+              </div>
+              {archiveGroup !== 'staff' && <ArchivePagination label={archiveCategories.find(category => category.id === archiveGroup).label}
+                page={archivePages[archiveGroup]} hasMore={archiveHasMore[archiveGroup]} loading={isLoading}
+                onPageChange={page => changeArchivePage(archiveGroup, page)} />}
+            </div>
+            <div id="archive-category-panel" className="archive-category-panel" role="tabpanel"
+              aria-labelledby={`archive-tab-${archiveGroup}`} aria-busy={archiveGroup !== 'staff' && isLoading} tabIndex={0}>
+            {isLoading && archiveGroup !== 'staff' && <p role="status">Loading archived records...</p>}
 
-            {adminRole === 'super_admin' && <ArchivedStaff writeBlocked={writeBlocked} guardMutation={guardStaffMutation} setStatusMessage={setStatusMessage} />}
-            <div className="archive-group">
+            {archiveGroup === 'staff' && adminRole === 'super_admin' && <ArchivedStaff writeBlocked={writeBlocked} guardMutation={guardStaffMutation} setStatusMessage={setStatusMessage} />}
+            {archiveGroup === 'patients' && <div className="archive-group">
               <h3>Patients</h3>
               {!isLoading && archivedPatients.length === 0 ? (
                 <p className="appointment-empty">No archived patient records.</p>
@@ -2167,10 +2215,9 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                   </div>
                 </article>
               ))}
-              <ArchivePagination label="Patient" page={archivePages.patients} hasMore={archiveHasMore.patients} loading={isLoading} onPageChange={(page) => changeArchivePage('patients', page)} />
-            </div>
+            </div>}
 
-            <div className="archive-group">
+            {archiveGroup === 'appointments' && <div className="archive-group">
               <h3>Appointments</h3>
               {!isLoading && archivedAppointments.length === 0 ? (
                 <p className="appointment-empty">No archived appointments.</p>
@@ -2191,10 +2238,9 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                   </div>
                 </article>
               ))}
-              <ArchivePagination label="Appointment" page={archivePages.appointments} hasMore={archiveHasMore.appointments} loading={isLoading} onPageChange={(page) => changeArchivePage('appointments', page)} />
-            </div>
+            </div>}
 
-            <div className="archive-group">
+            {archiveGroup === 'doctors' && <div className="archive-group">
               <h3>Doctors</h3>
               {!isLoading && archivedDoctors.length === 0 ? (
                 <p className="appointment-empty">No archived doctors.</p>
@@ -2215,10 +2261,9 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                   </div>
                 </article>
               ))}
-              <ArchivePagination label="Doctor" page={archivePages.doctors} hasMore={archiveHasMore.doctors} loading={isLoading} onPageChange={(page) => changeArchivePage('doctors', page)} />
-            </div>
+            </div>}
 
-            <div className="archive-group">
+            {archiveGroup === 'schedules' && <div className="archive-group">
               <h3>Availability</h3>
               {!isLoading && archivedSchedules.length === 0 ? (
                 <p className="appointment-empty">No archived availability records.</p>
@@ -2226,7 +2271,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                 <article className="archive-row" key={schedule.id}>
                   <div>
                     <strong>{schedule.doctor_name || 'Orthopedic specialist'}</strong>
-                    <span>{dateLabel(schedule.schedule_date)} at {timeLabel(schedule.start_time)}</span>
+                    <span>{dateLabel(schedule.schedule_date)} at {timeLabel(schedule.start_time)}{schedule.end_time ? ` - ${timeLabel(schedule.end_time)}` : ''}</span>
                     {schedule.archive_reason && <small>{schedule.archive_reason}</small>}
                   </div>
                   <div className="archive-row__actions">
@@ -2239,7 +2284,7 @@ function ClinicAdmin({ portalMode = 'staff' }) {
                   </div>
                 </article>
               ))}
-              <ArchivePagination label="Availability" page={archivePages.schedules} hasMore={archiveHasMore.schedules} loading={isLoading} onPageChange={(page) => changeArchivePage('schedules', page)} />
+            </div>}
             </div>
           </section>
         )}

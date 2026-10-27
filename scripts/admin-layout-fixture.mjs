@@ -3,7 +3,7 @@ import http from 'node:http'
 import { pathToFileURL } from 'node:url'
 import { randomUUID } from 'node:crypto'
 
-export function createAdminLayoutFixture({ mutationDelayMs = 0, readDelayMs = 0, doctorWorkflow = false, uncertainMutations = false, replyWorkflow = false, replyRecovery = false, receiptMisses = 0 } = {}) {
+export function createAdminLayoutFixture({ mutationDelayMs = 0, readDelayMs = 0, doctorWorkflow = false, uncertainMutations = false, replyWorkflow = false, replyRecovery = false, receiptMisses = 0, archiveRecordCount = 1, role = 'super_admin' } = {}) {
   if (!Number.isInteger(mutationDelayMs) || mutationDelayMs < 0 || mutationDelayMs > 5000) {
     throw new RangeError('Fixture mutation delay must be 0..5000 milliseconds')
   }
@@ -11,10 +11,13 @@ export function createAdminLayoutFixture({ mutationDelayMs = 0, readDelayMs = 0,
     throw new RangeError('Fixture read delay must be 0..5000 milliseconds')
   }
   if (!Number.isInteger(receiptMisses) || receiptMisses < 0 || receiptMisses > 5) throw new RangeError('Fixture receipt misses must be 0..5')
+  if (!Number.isInteger(archiveRecordCount) || archiveRecordCount < 0 || archiveRecordCount > 500) throw new RangeError('Fixture archive count must be 0..500')
+  if (!['super_admin', 'clinic_admin'].includes(role)) throw new RangeError('Unsupported fixture role')
   const protectedReplies = replyWorkflow && replyRecovery
   const receipts = new Map()
   let lookups = 0
   const mutationCounts = new Map()
+  const readCounts = new Map()
   const doctors = Array.from({ length: 4 }, (_, index) => ({
     id: `layout-doctor-${index}`, name: `Synthetic Doctor ${index + 1}`,
     specialty: 'Orthopedic Specialist', phone: '09170000001',
@@ -24,7 +27,7 @@ export function createAdminLayoutFixture({ mutationDelayMs = 0, readDelayMs = 0,
     user_id: `layout-staff-${index}`, doctor_id: doctor.id, role: 'doctor',
     full_name: doctor.name, email: `doctor${index}@example.invalid`, is_active: true,
   }))
-  const user = { user_id: protectedReplies ? '10000000-0000-4000-8000-000000000001' : 'layout-admin', full_name: 'Synthetic Layout Admin', role: 'super_admin', is_active: true }
+  const user = { user_id: protectedReplies ? '10000000-0000-4000-8000-000000000001' : 'layout-admin', full_name: 'Synthetic Layout Admin', role, is_active: true }
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date())
   const patients = Array.from({ length: 3 }, (_, index) => ({
     id: `layout-patient-${index}`, full_name: `Synthetic Patient ${index + 1} With A Longer Display Name`,
@@ -140,6 +143,8 @@ export function createAdminLayoutFixture({ mutationDelayMs = 0, readDelayMs = 0,
     if (path === '/_fixture/mutation-counts') {
       return response.end(JSON.stringify(Object.fromEntries(mutationCounts)))
     }
+    if (path === '/_fixture/read-counts') return response.end(JSON.stringify(Object.fromEntries(readCounts)))
+    readCounts.set(`${path}${url.search}`, (readCounts.get(`${path}${url.search}`) || 0) + 1)
     if (protectedReplies && path === '/api/clinic-messages/receipt') {
       lookups += 1
       mutationCounts.set('GET /api/clinic-messages/receipt', lookups)
@@ -153,7 +158,7 @@ export function createAdminLayoutFixture({ mutationDelayMs = 0, readDelayMs = 0,
     }
     const data = {
       '/api/health': { status: 'local-admin-layout-fixture', clinic_reply_retry_enabled: protectedReplies },
-      '/api/admin/session': { user },
+      '/api/admin/session': { user: { ...user, id: user.user_id, mfa_verified: true } },
       '/api/doctors': { doctors: archived ? [{ ...doctors[0], id: 'layout-archived-doctor', archive_reason: 'Synthetic archive reason' }] : doctors, has_more: false },
       '/api/doctors/candidates': { candidates: [] },
       '/api/staff': { staff: archived ? [{ ...staff[0], user_id: 'layout-archived-staff', is_active: false }] : staff, has_more: false },
@@ -180,6 +185,24 @@ export function createAdminLayoutFixture({ mutationDelayMs = 0, readDelayMs = 0,
         daily_patient_limit: 30, daily_booked_count: index % 4 === 0 ? 30 : 12,
       })), has_more: false },
     }
+    if (archived && ['/api/appointments', '/api/schedules', '/api/patients', '/api/doctors', '/api/staff'].includes(path)) {
+      const page = Number(url.searchParams.get('page') || 1)
+      if (!Number.isInteger(page) || page < 1 || page > 1000) return response.writeHead(400).end('{"error":"Invalid fixture archive page"}')
+      const field = path.split('/').at(-1)
+      const records = Array.from({ length: archiveRecordCount }, (_, index) => {
+        const base = data[path][field][0]
+        const number = index + 1
+        const idKey = field === 'staff' ? 'user_id' : 'id'
+        return { ...base, [idKey]: `${base[idKey]}-${number}`,
+          ...(field === 'appointments' ? { patient_name: `Synthetic Archived Appointment ${number}` }
+            : field === 'schedules' ? { doctor_name: `Synthetic Archived Shift ${number}` }
+              : field === 'doctors' ? { name: `Synthetic Archived Doctor ${number}` }
+                : { full_name: `Synthetic Archived ${field === 'staff' ? 'Staff' : 'Patient'} ${number}` }) }
+      })
+      data[path][field] = records.slice((page - 1) * 20, page * 20)
+      data[path].has_more = records.length > page * 20
+      if (field === 'patients') data[path].pagination = { page, pages: Math.max(1, Math.ceil(records.length / 20)), total: records.length }
+    }
     const patient = patients.find((item) => path === `/api/patients/${item.id}`)
     if (patient) return response.end(JSON.stringify({ patient, encounters: [], documents: [], appointments: appointments.filter((item) => item.patient_id === patient.id), archived_encounters: [], archived_documents: [] }))
     if (data[path]) {
@@ -202,6 +225,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     replyWorkflow: process.argv.includes('--reply-workflow'),
     replyRecovery: process.argv.includes('--reply-recovery'),
     receiptMisses: process.argv.includes('--missing-first-receipt') ? 1 : 0,
+    archiveRecordCount: process.argv.includes('--large-archive') ? 65 : 1,
+    role: process.argv.includes('--clinic-admin') ? 'clinic_admin' : 'super_admin',
   }).listen(5002, '127.0.0.1', () => {
     console.log('Synthetic admin fixture (reply writes opt-in only): http://127.0.0.1:5002')
   })
