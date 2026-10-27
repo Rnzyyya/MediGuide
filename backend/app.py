@@ -2651,15 +2651,17 @@ def validate_date_and_time(date_value, time_value):
     return parsed_date, parsed_time
 
 
-def validate_shift_preferred_time(schedule, preferred_time_value):
+def parse_preferred_appointment_time(preferred_time_value):
     if not preferred_time_value:
         raise ValueError("Choose a preferred appointment time")
-    try:
-        preferred_time = datetime.strptime(
-            str(preferred_time_value)[:5], "%H:%M"
-        ).time()
-    except (TypeError, ValueError):
-        raise ValueError("Choose a valid preferred appointment time") from None
+    text = str(preferred_time_value)
+    if not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9](?::00)?", text):
+        raise ValueError("Choose a valid preferred appointment time")
+    return datetime.strptime(text[:5], "%H:%M").time()
+
+
+def validate_shift_preferred_time(schedule, preferred_time_value):
+    preferred_time = parse_preferred_appointment_time(preferred_time_value)
 
     start_time = schedule["start_time"]
     end_time = schedule["end_time"]
@@ -2672,9 +2674,6 @@ def validate_shift_preferred_time(schedule, preferred_time_value):
         raise ValueError("The clinic shift has an invalid end time")
     if preferred_at < shift_start or preferred_at + timedelta(minutes=APPOINTMENT_INTERVAL_MINUTES) > shift_end:
         raise ValueError("Choose a preferred time within the doctor's shift")
-    offset_minutes = int((preferred_at - shift_start).total_seconds() // 60)
-    if offset_minutes % APPOINTMENT_INTERVAL_MINUTES != 0:
-        raise ValueError("Preferred times must use 30-minute intervals")
     if preferred_at.replace(tzinfo=CLINIC_TIMEZONE) <= clinic_now():
         raise ValueError("Preferred appointment time must be in the future")
     return preferred_time
@@ -3805,10 +3804,7 @@ def create_appointment():
         attachment_url = validate_optional_url(limited_field(data, "attachment_url", 1000))
         receipt = None
         if request_key:
-            try:
-                canonical_time = datetime.strptime(preferred_time_value[:5], "%H:%M").time().isoformat()
-            except ValueError:
-                raise ValueError("Select a valid appointment time") from None
+            canonical_time = parse_preferred_appointment_time(preferred_time_value).isoformat()
             receipt = prepare_receipt(request_key, {
                 "schedule_id": schedule_id, "preferred_time": canonical_time,
                 "patient_name": patient_name, "contact_number": contact_number,

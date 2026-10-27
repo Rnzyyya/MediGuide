@@ -141,6 +141,21 @@ class BookingIdempotencyTests(unittest.TestCase):
         response = self.post({**self.payload, 'contact_number': '+63 917 123 4567', 'preferred_time': '09:00:00'})
         self.assertEqual(response.status_code, 200)
 
+    def test_manual_minute_is_saved_exactly_and_replayed_without_another_insert(self):
+        self.payload['preferred_time'] = '09:17'
+        first = self.post()
+        self.assertEqual(first.status_code, 201, first.get_json())
+        inserts = [params for sql, params in self.cursor.calls if sql.startswith('insert into appointments')]
+        self.assertEqual(len(inserts), 1)
+        self.assertIn(time(9, 17), inserts[0])
+        replay = self.post({**self.payload, 'preferred_time': '09:17:00'})
+        self.assertEqual(replay.status_code, 200, replay.get_json())
+        self.assertEqual(first.get_json(), replay.get_json())
+        self.assertEqual(sum(sql.startswith('insert into appointments') for sql, _ in self.cursor.calls), 1)
+        changed = self.post({**self.payload, 'preferred_time': '09:18'})
+        self.assertEqual(changed.status_code, 409)
+        self.assertEqual(changed.get_json()['code'], 'booking_key_conflict')
+
     def test_reused_key_with_changed_details_is_rejected_without_disclosure(self):
         self.post()
         for field, value in [('concern', 'Different concern'), ('contact_number', '09179999999'), ('schedule_id', 'other-shift'), ('date_of_birth', '2001-01-02'), ('patient_name', 'Another Patient')]:

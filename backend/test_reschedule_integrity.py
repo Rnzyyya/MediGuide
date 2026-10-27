@@ -135,6 +135,14 @@ class RescheduleIntegrityTests(unittest.TestCase):
         self.assertIn("status = %s", cursor.appointment_update()[0])
         self.assertIn("pending", cursor.appointment_update()[1])
 
+    def test_manual_minute_is_preserved_for_patient_rescheduling(self):
+        response, cursor = self.call(
+            {"schedule_id": "shift-1", "preferred_time": "10:17:00"}, patient=True
+        )
+        self.assertEqual(response.status_code, 200, response.get_json())
+        self.assertEqual(cursor.appointment_update()[1][3], time(10, 17))
+        self.assertIn("pending", cursor.appointment_update()[1])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2,7 +2,7 @@ import os
 from io import BytesIO
 import unittest
 from contextlib import contextmanager
-from datetime import time, timedelta
+from datetime import datetime, time, timedelta
 from unittest.mock import patch
 
 import app as app_module
@@ -60,14 +60,40 @@ class AppointmentSecurityTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "within the doctor's shift"):
             app_module.validate_shift_preferred_time(schedule, "12:00")
 
-    def test_preferred_time_uses_thirty_minute_intervals(self):
+    def test_preferred_time_accepts_manual_minutes(self):
         schedule = {
             "schedule_date": app_module.clinic_today() + timedelta(days=1),
             "start_time": time(9, 0),
             "end_time": time(12, 0),
         }
-        with self.assertRaisesRegex(ValueError, "30-minute intervals"):
-            app_module.validate_shift_preferred_time(schedule, "09:15")
+        self.assertEqual(app_module.validate_shift_preferred_time(schedule, "09:15"), time(9, 15))
+        self.assertEqual(app_module.validate_shift_preferred_time(schedule, "10:17:00"), time(10, 17))
+
+    def test_manual_time_preserves_shift_and_final_start_cutoff(self):
+        schedule = {
+            "schedule_date": app_module.clinic_today() + timedelta(days=1),
+            "start_time": time(16), "end_time": time(23),
+        }
+        self.assertEqual(app_module.validate_shift_preferred_time(schedule, "16:15"), time(16, 15))
+        self.assertEqual(app_module.validate_shift_preferred_time(schedule, "22:30"), time(22, 30))
+        for value in ("15:59", "22:31", "23:00"):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "within the doctor's shift"):
+                app_module.validate_shift_preferred_time(schedule, value)
+
+    def test_manual_time_rejects_seconds_and_malformed_values_without_rounding(self):
+        for value in ("16:15:01", "16:15:59", "16:15xyz", "16:15:000", "16:99", "24:00", "4:15 PM", [], {}):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                app_module.parse_preferred_appointment_time(value)
+        self.assertEqual(app_module.parse_preferred_appointment_time(time(16, 17)), time(16, 17))
+
+    def test_manual_time_still_must_be_in_the_future_in_manila(self):
+        now = datetime(2026, 10, 28, 16, 15, tzinfo=app_module.CLINIC_TIMEZONE)
+        schedule = {"schedule_date": now.date(), "start_time": time(16), "end_time": time(23)}
+        with patch.object(app_module, "clinic_now", return_value=now):
+            for value in ("16:00", "16:15"):
+                with self.subTest(value=value), self.assertRaisesRegex(ValueError, "future"):
+                    app_module.validate_shift_preferred_time(schedule, value)
+            self.assertEqual(app_module.validate_shift_preferred_time(schedule, "16:16"), time(16, 16))
 
     def test_access_code_hash_is_case_insensitive_and_peppered(self):
         with patch.dict(os.environ, {"PATIENT_ACCESS_PEPPER": "test-only-pepper"}):
