@@ -93,7 +93,8 @@ reads confirm both shifts are available with limit 30 and zero reservations;
 the original public row is byte-for-byte unchanged in the captured projection.
 No account, existing shift, appointment or medical data was changed. One new
 shift and its normal audit entry were created. No patient booking was submitted.
-Live preferred-time selection still needs a presentation-device rehearsal.
+Read-only live preferred-time selection now passes; the actual presentation
+device/connection still needs the final team run-through.
 
 Keep functionality frozen after this user-requested schedule/preset update and
 rehearse on the actual presentation device/connection. Evidence-only docs may
@@ -187,14 +188,48 @@ appointment start. A cap of 30 does not promise 30 available time slots.
 
 All production Node checks pass 2,286/2,286 (unpublished Groq tests excluded),
 focused booking/clinic-hours checks 55/55, backend schedule/capacity 14/14,
-and the production build passes with 1,508 modules. Local browser rendering
-exposes both named preset controls. The browser-control connection closed
-before interactive preset/responsive checks could finish; do not claim those
-checks or live booking were completed. The two live shifts were saved/verified
-before that interruption; do not resend the Saturday save. Screenshot:
-`clinic-live-approved-shifts.png` in the visualization folder. NEXT: confirm
-deployment and finish a read-only preferred-time/preset rehearsal when browser
-control returns. Never submit a real patient booking as a rehearsal.
+and the production build passes with 1,508 modules. The browser-control
+connection initially closed before the interactive checks; the follow-up
+below completes that rehearsal. The two live shifts were saved/verified before
+the interruption; do not resend the Saturday save. Screenshot:
+`clinic-live-approved-shifts.jpg` in the visualization folder.
+
+## Completed Scheduling Rehearsal (2026-10-27)
+
+- The healthy public backend reports
+  `d6875e1a964c453671361ab34100185c10705869`; the clinic-hours frontend reports
+  `95338fab045c8eb6d890c73e6c014d0be14e684a`. These component versions are
+  expected and compatible. A later docs-only commit does not change app logic.
+- Live booking offers fourteen half-hour times for each approved date. Selecting
+  October 28 at 21:00 retains the correct doctor/shift; changing to October 31
+  clears that selection. ArrowRight changes 22:00 to 22:30 on the correct
+  Saturday shift. No 23:00 start is offered. No patient details were entered,
+  consent given, appointment submitted, clinic message sent or feedback saved.
+- Live booking checks at 1280x720, 390x844 and 320x700 show no horizontal page
+  overflow. The phone layout keeps all fourteen choices and the selected time.
+- Local read-only admin fixture checks both draft presets: Wednesday gives
+  2026-10-28, Saturday gives 2026-10-31, both 16:00-23:00, preserving the chosen
+  synthetic doctor. Tab reaches Saturday and Enter activates it without
+  submitting. Fixture mutation counters remain `{}`. No Save Shift or other
+  record mutation control was used during this rehearsal.
+- Local preset layouts pass at 1280x720, 390x844 and 320x700 without horizontal
+  page overflow. At 844x390 the workspace remains keyboard-scrollable.
+- The live Clinic page shows Wednesday/Saturday regular hours separately from
+  the two published dates, with the actual doctor's name. Desktop and verified
+  390x844 views render map tiles and schedule rows. No location permission,
+  directions request, phone call or external clinic link was activated.
+- Observed live booking/Clinic and local preset browser warning/error logs are
+  empty. A final public schedule read retains the same two IDs, dates and hours,
+  daily limit 30 and zero reservations. No new live writes occurred this turn.
+- Screenshots in the visualization folder: `live-preferred-time-desktop.jpg`,
+  `live-preferred-time-mobile.jpg`, `clinic-preset-rehearsal-desktop.jpg`,
+  `clinic-preset-rehearsal-mobile.jpg`, `live-clinic-hours-rehearsal.jpg`, and
+  `live-clinic-hours-mobile.jpg`. This is a bounded no-submission rehearsal,
+  not end-to-end live booking, concurrency, clinical or screen-reader evidence.
+
+NEXT: the team should run the presentation sequence on its actual device and
+connection, then keep features frozen. Do not create live test appointments,
+extra shifts, or account changes for that run-through without separate approval.
 
 ## Rehearsal
 
@@ -220,8 +255,8 @@ unless separately authorized.
 
 ## Before Presenting
 
-- Check both release manifests against the approved full commit, not just the
-  frontend. Do not present during a frontend/backend version mismatch.
+- Check both release manifests against their expected full component commits,
+  not just the frontend. Do not present if either differs unexpectedly.
 - Open the site shortly before the session and allow the backend to become
   healthy. Do not use recurring traffic or an automatic keep-alive workaround.
 - Refresh the presentation browser once after the confirmed deployment and

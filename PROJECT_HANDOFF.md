@@ -24,10 +24,18 @@ the current doctor specialties.
   page; no recurring job, API/DB/medical/capacity/interval changes. Existing
   half-hour interval means 14 starts (16:00..22:30), not 30 promised slots.
   Node 2,286/2,286, focused 55/55, backend schedule/capacity 14/14, build 1,508.
-  Local AX renders presets; browser transport closed before interactive/mobile
-  preset and live preferred-time checks finished. Screenshot of verified live
-  shifts exists. NEXT: deployment verification, then read-only device rehearsal
-  when browser control returns. See `PRESENTATION_RELEASE.md`.
+  Follow-up completes the interrupted rehearsal: live metadata matches frontend
+  95338fab045c8eb6d890c73e6c014d0be14e684a and healthy backend d6875e1a.
+  Live preferred times and date-reset/arrow-key selection pass; fourteen starts
+  on each date, no 23:00 start, no patient data/submission. Booking widths
+  1280/390/320 pass. Local presets preserve the selected fake doctor, fill exact
+  dates/hours, support Tab/Enter, fit 1280/390/320 and scroll at 844x390; mutation
+  counters empty. Live Clinic desktop/390 shows regular hours and published
+  dates separately. No observed browser warnings/errors; public shifts retain
+  both IDs/hours, limit 30 and zero reservations. No new live writes. Screenshots
+  and limits in `PRESENTATION_RELEASE.md`. Application code unchanged in this
+  follow-up. NEXT: actual presentation-device team run-through, then feature
+  freeze. No fresh live booking, role/IDOR, concurrency or clinical claims.
 
 - Workspace feedback repair 2026-10-27: user reported sticky stacked loading/
   success notices over doctor fields. Feedback now sits outside the scroll
